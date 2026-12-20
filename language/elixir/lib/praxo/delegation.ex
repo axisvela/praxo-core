@@ -49,11 +49,17 @@ defmodule Praxo.SubagentManager do
         {{id, task}, %{current | sequence: sequence, tasks: Map.put(current.tasks, id, %{task: task, pid: nil})}}
       end)
 
-    pid = spawn(fn ->
-      receive do
-        :start -> execute(manager, id, request)
-      end
-    end)
+    deadline_context = Praxo.Execution.deadline_context()
+
+    pid =
+      spawn(fn ->
+        receive do
+          :start ->
+            Praxo.Execution.with_deadline_context(deadline_context, fn ->
+              execute(manager, id, request)
+            end)
+        end
+      end)
 
     Agent.update(state, fn current ->
       update_in(current.tasks[id], fn entry -> %{entry | pid: pid} end)

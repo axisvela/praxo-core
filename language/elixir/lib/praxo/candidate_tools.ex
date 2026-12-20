@@ -27,25 +27,48 @@ defmodule Praxo.Candidate.Tools do
             {:error, error, options}
 
           {:ok, prepared, options, limit} ->
-            {outcomes, options} = execute_batch(options, prepared, parallel)
-            {observation_error, options} = observe_outcomes(options, outcomes)
-            first_error = Enum.find_value(outcomes, fn outcome -> outcome.error end) || observation_error
+            case execute_batch(options, prepared, parallel) do
+              {:error, %Error{} = error, options} ->
+                {:error, error, options}
 
-            case first_error do
-              nil ->
-                effective = effective ++ Enum.map(outcomes, fn outcome -> outcome.call end)
-                messages = messages ++ Enum.map(outcomes, fn outcome -> outcome.message end)
+              {:ok, outcomes, options} ->
+                {observation_error, options} = observe_outcomes(options, outcomes)
 
-                case Execution.check_cancelled(options) do
-                  {:error, %Error{} = error} ->
-                    {:error, error, options}
+                first_error =
+                  Enum.find_value(outcomes, fn outcome -> outcome.error end) ||
+                    observation_error
+
+                case Execution.check_deadline() do
+                  {:error, %Error{} = deadline_error} ->
+                    {:error, Praxo.Execution.attach_secondary(deadline_error, first_error),
+                     options}
 
                   :ok ->
-                    process_batches(options, rest, run_id, limit, parallel, effective, messages)
-                end
+                    case first_error do
+                      nil ->
+                        effective = effective ++ Enum.map(outcomes, fn outcome -> outcome.call end)
+                        messages = messages ++ Enum.map(outcomes, fn outcome -> outcome.message end)
 
-              error ->
-                {:error, ensure_error(error), options}
+                        case Execution.check_cancelled(options) do
+                          {:error, %Error{} = error} ->
+                            {:error, error, options}
+
+                          :ok ->
+                            process_batches(
+                              options,
+                              rest,
+                              run_id,
+                              limit,
+                              parallel,
+                              effective,
+                              messages
+                            )
+                        end
+
+                      error ->
+                        {:error, ensure_error(error), options}
+                    end
+                end
             end
         end
     end
@@ -287,17 +310,50 @@ defmodule Praxo.Candidate.Tools do
         execute_task(index, tool, tool_call, options.pii)
       end)
 
-    {outcomes, apply_tool_updates(options, outcomes)}
+    {:ok, outcomes, apply_tool_updates(options, outcomes)}
   end
 
   defp execute_batch(options, prepared, _parallel) do
+    context = Praxo.Execution.deadline_context()
+
     tasks =
       Enum.map(prepared, fn {index, tool, tool_call} ->
-        Task.async(fn -> execute_task(index, tool, tool_call, options.pii) end)
+        Task.async(fn ->
+          Praxo.Execution.with_deadline_context(context, fn ->
+            execute_task(index, tool, tool_call, options.pii)
+          end)
+        end)
       end)
 
-    outcomes = Enum.map(tasks, fn task -> Task.await(task, 30_000) end)
-    {outcomes, apply_tool_updates(options, outcomes)}
+    case await_tasks(tasks, []) do
+      {:ok, outcomes} ->
+        {:ok, outcomes, apply_tool_updates(options, outcomes)}
+
+      :deadline ->
+        Enum.each(tasks, &Task.shutdown(&1, :brutal_kill))
+        {:error, Execution.deadline_error(), options}
+    end
+  end
+
+  defp await_tasks([], outcomes), do: {:ok, Enum.reverse(outcomes)}
+
+  defp await_tasks([task | rest], outcomes) do
+    case Praxo.Execution.remaining_time() do
+      nil ->
+        await_tasks(rest, [Task.await(task, 30_000) | outcomes])
+
+      0 ->
+        :deadline
+
+      remaining ->
+        timeout = min(30_000, remaining)
+
+        case Task.yield(task, timeout) do
+          {:ok, outcome} -> await_tasks(rest, [outcome | outcomes])
+          nil -> :deadline
+          {:exit, reason} -> exit(reason)
+        end
+    end
   end
 
   defp apply_tool_updates(options, outcomes) do
@@ -311,31 +367,37 @@ defmodule Praxo.Candidate.Tools do
   end
 
   defp execute_task(index, tool, tool_call, pii) do
-    try do
-      {updated, value} =
-        Boundary.call("tool.invoke", fn -> Agent.call(tool, tool_call.arguments) end)
-
-      value = if pii, do: Middleware.redact_value(value), else: value
-
-      message =
-        Boundary.call("tool.result", fn ->
-          Models.message_tool(Json.encode(value), tool_call.id)
-        end)
-
-      %{call: tool_call, index: index, tool: updated, value: value, message: message, error: nil}
-    rescue
-      error in Error ->
+    case Execution.check_deadline() do
+      {:error, %Error{} = error} ->
         %{call: tool_call, index: index, tool: tool, value: nil, message: nil, error: error}
 
-      error ->
-        %{
-          call: tool_call,
-          index: index,
-          tool: tool,
-          value: nil,
-          message: nil,
-          error: Boundary.classify(error, "tool.invoke")
-        }
+      :ok ->
+        try do
+          {updated, value} =
+            Boundary.call("tool.invoke", fn -> Agent.call(tool, tool_call.arguments) end)
+
+          value = if pii, do: Middleware.redact_value(value), else: value
+
+          message =
+            Boundary.call("tool.result", fn ->
+              Models.message_tool(Json.encode(value), tool_call.id)
+            end)
+
+          %{call: tool_call, index: index, tool: updated, value: value, message: message, error: nil}
+        rescue
+          error in Error ->
+            %{call: tool_call, index: index, tool: tool, value: nil, message: nil, error: error}
+
+          error ->
+            %{
+              call: tool_call,
+              index: index,
+              tool: tool,
+              value: nil,
+              message: nil,
+              error: Boundary.classify(error, "tool.invoke")
+            }
+        end
     end
   end
 

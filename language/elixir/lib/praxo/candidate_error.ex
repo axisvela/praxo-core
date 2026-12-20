@@ -6,7 +6,7 @@ defmodule Praxo.Candidate.Error do
   allowlisted `code`, `category` and `operation` fields.
   """
 
-  defexception [:code, :category, :operation, :cause, :message]
+  defexception [:code, :category, :operation, :cause, :message, secondary_errors: []]
 
   @impl true
   def message(%__MODULE__{message: message}) when is_binary(message) and message != "" do
@@ -26,6 +26,14 @@ defmodule Praxo.Candidate.Error do
 
   def metric_labels(%__MODULE__{} = error, extra \\ %{}) do
     Praxo.Candidate.Metrics.from_error(error, extra)
+  end
+
+  def secondary_errors(%__MODULE__{secondary_errors: errors}) do
+    errors || []
+  end
+
+  def attach_secondary(%__MODULE__{} = error, secondary) do
+    Praxo.Execution.attach_secondary(error, secondary)
   end
 end
 

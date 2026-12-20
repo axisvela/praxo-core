@@ -8,6 +8,26 @@ defmodule Praxo.Candidate.Execution do
     run_id =
       "run-#{System.system_time(:nanosecond)}-#{System.unique_integer([:positive, :monotonic])}"
 
+    deadline = Praxo.Execution.resolve_deadline(options)
+
+    cond do
+      deadline != nil and (not is_number(deadline) or deadline <= 0) ->
+        error = deadline_error()
+        record_outcome(options, run_id, session.id, {:error, error, options})
+
+      deadline == nil ->
+        result = execute_run(options, run_id, session, prompt)
+        record_outcome(options, run_id, session.id, result)
+
+      true ->
+        Praxo.Execution.with_deadline(deadline, fn ->
+          result = execute_run(options, run_id, session, prompt)
+          record_outcome(options, run_id, session.id, result)
+        end)
+    end
+  end
+
+  defp execute_run(options, run_id, session, prompt) do
     messages = session.messages ++ [Models.message("user", prompt)]
 
     messages =
@@ -20,50 +40,53 @@ defmodule Praxo.Candidate.Execution do
     max_steps = if options.max_steps > 0, do: options.max_steps, else: 8
     limit = if options.call_limit == nil, do: nil, else: %{options.call_limit | models: 0, tools: 0}
 
-    case before_run(options, run_id, prompt) do
-      {:error, %Error{} = error, options} ->
-        _ = after_run(options, nil, error)
+    case check_deadline() do
+      {:error, %Error{} = error} ->
         {:error, error, options}
 
-      {:ok, options} ->
-        case emit_event(options, "run.started", run_id, :null) do
-          {:error, %Error{} = error} ->
-            fail(options, run_id, error)
+      :ok ->
+        case before_run(options, run_id, prompt) do
+          {:error, %Error{} = error, options} ->
+            cleanup_errors = after_run_errors(options, nil, error)
+            error = attach_secondaries(error, cleanup_errors)
+            {:error, error, options}
 
           {:ok, options} ->
-            case emit_stream(options, run_id, "values", 0, prompt) do
-              :ok ->
-                case compact(options, messages) do
-                  {:ok, messages} ->
-                    case loop(options, messages, run_id, 1, max_steps, %Usage{}, limit) do
-                      {:ok, result, options} ->
-                        finish_run(options, result, run_id)
+            case emit_event(options, "run.started", run_id, :null) do
+              {:error, %Error{} = error} ->
+                fail(options, run_id, error)
 
-                      other ->
-                        other
+              {:ok, options} ->
+                case emit_stream(options, run_id, "values", 0, prompt) do
+                  :ok ->
+                    case compact(options, messages) do
+                      {:ok, messages} ->
+                        case loop(options, messages, run_id, 1, max_steps, %Usage{}, limit) do
+                          {:ok, result, options} ->
+                            finish_run(options, result, run_id)
+
+                          other ->
+                            other
+                        end
+
+                      {:error, %Error{} = error} ->
+                        fail(options, run_id, error)
                     end
 
                   {:error, %Error{} = error} ->
                     fail(options, run_id, error)
                 end
-
-              {:error, %Error{} = error} ->
-                fail(options, run_id, error)
             end
         end
     end
   end
 
   defp finish_run(options, result, run_id) do
-    case after_run(options, result, nil) do
-      %Error{} = error ->
-        options = report_failure(options, run_id, error)
-        {:error, error, options}
-
-      nil ->
+    case after_run_errors(options, result, nil) do
+      [] ->
         case check_cancelled(options) do
           {:error, %Error{} = error} ->
-            options = report_failure(options, run_id, error)
+            {options, error} = report_failure(options, run_id, error)
             {:error, error, options}
 
           :ok ->
@@ -72,6 +95,11 @@ defmodule Praxo.Candidate.Execution do
               {:error, %Error{} = error} -> {:error, error, options}
             end
         end
+
+      [first | rest] ->
+        first = attach_secondaries(first, rest)
+        {options, error} = report_failure(options, run_id, first)
+        {:error, error, options}
     end
   end
 
@@ -96,22 +124,28 @@ defmodule Praxo.Candidate.Execution do
     )
   end
 
-  defp after_run(options, result, error) do
-    Enum.reduce(options.entered, nil, fn middleware, first ->
+  defp after_run_errors(options, result, error) do
+    Enum.reduce(options.entered, [], fn middleware, errors ->
       if is_function(middleware[:after_run], 2) do
         try do
           middleware.after_run.(result, error)
-          first
+          errors
         rescue
           caught in Error ->
-            first || caught
+            errors ++ [caught]
 
           caught ->
-            first || Boundary.classify(caught, "middleware.invoke")
+            errors ++ [Boundary.classify(caught, "middleware.invoke")]
         end
       else
-        first
+        errors
       end
+    end)
+  end
+
+  defp attach_secondaries(error, secondaries) do
+    Enum.reduce(secondaries, error, fn secondary, acc ->
+      Praxo.Execution.attach_secondary(acc, secondary)
     end)
   end
 
@@ -174,7 +208,15 @@ defmodule Praxo.Candidate.Execution do
   defp run_model(options, messages, request, run_id, step, max_steps, total, limit) do
     case generate(options, request) do
       {:error, %Error{} = error, model} ->
-        fail(%{options | model: model}, run_id, error)
+        options = %{options | model: model}
+
+        case check_deadline() do
+          {:error, %Error{} = deadline} ->
+            fail(options, run_id, attach_secondaries(deadline, [error]))
+
+          :ok ->
+            fail(options, run_id, error)
+        end
 
       {:ok, response, model} ->
         options = %{options | model: model}
@@ -301,9 +343,7 @@ defmodule Praxo.Candidate.Execution do
         end
 
       {:error, %Error{} = error} ->
-        _ = after_run(options, nil, error)
-        options = report_failure(options, run_id, error)
-        {:error, error, options}
+        fail(options, run_id, error)
     end
   end
 
@@ -356,25 +396,45 @@ defmodule Praxo.Candidate.Execution do
   def check_tool_limit(nil), do: {:ok, nil}
   def check_tool_limit(limit), do: Middleware.tool_call(limit)
 
-  def check_cancelled(%AgentOptions{cancellation: nil}), do: :ok
+  def check_deadline do
+    if Praxo.Execution.deadline_expired?() do
+      {:error, deadline_error()}
+    else
+      :ok
+    end
+  end
+
+  def deadline_error do
+    Boundary.error_for_code("AGENT_DEADLINE_EXCEEDED", "run.execute")
+  end
+
+  def check_cancelled(%AgentOptions{cancellation: nil}) do
+    check_deadline()
+  end
 
   def check_cancelled(options) do
-    try do
-      cancelled =
-        cond do
-          is_function(options.cancellation, 0) -> options.cancellation.()
-          is_function(options.cancellation, 1) -> options.cancellation.(options)
-          true -> options.cancellation
-        end
+    case check_deadline() do
+      {:error, %Error{} = error} ->
+        {:error, error}
 
-      if cancelled do
-        {:error, Boundary.error_for_code("AGENT_CANCELLED", "run.execute")}
-      else
-        :ok
-      end
-    rescue
-      error in Error -> {:error, error}
-      error -> {:error, Boundary.classify(error, "run.execute")}
+      :ok ->
+        try do
+          cancelled =
+            cond do
+              is_function(options.cancellation, 0) -> options.cancellation.()
+              is_function(options.cancellation, 1) -> options.cancellation.(options)
+              true -> options.cancellation
+            end
+
+          if cancelled do
+            {:error, Boundary.error_for_code("AGENT_CANCELLED", "run.execute")}
+          else
+            :ok
+          end
+        rescue
+          error in Error -> {:error, error}
+          error -> {:error, Boundary.classify(error, "run.execute")}
+        end
     end
   end
 
@@ -397,8 +457,9 @@ defmodule Praxo.Candidate.Execution do
   end
 
   def fail(options, run_id, %Error{} = error) do
-    _ = after_run(options, nil, error)
-    options = report_failure(options, run_id, error)
+    cleanup_errors = after_run_errors(options, nil, error)
+    error = attach_secondaries(error, cleanup_errors)
+    {options, error} = report_failure(options, run_id, error)
     {:error, error, options}
   end
 
@@ -406,15 +467,74 @@ defmodule Praxo.Candidate.Execution do
     fail(options, run_id, Boundary.classify(other, "run.execute"))
   end
 
-  defp report_failure(options, run_id, error) do
-    if error.code == "AGENT_CANCELLED" do
-      _ = emit_stream(options, run_id, "values", 0, %{"status" => "cancelled", "reason" => "AGENT_CANCELLED"})
-    end
+  defp report_failure(options, run_id, %Error{} = error) do
+    {options, stream_errors} =
+      if error.code == "AGENT_CANCELLED" do
+        case emit_stream(options, run_id, "values", 0, %{"status" => "cancelled", "reason" => "AGENT_CANCELLED"}) do
+          :ok -> {options, []}
+          {:error, %Error{} = stream_error} -> {options, [stream_error]}
+        end
+      else
+        {options, []}
+      end
 
-    case emit_event(options, "run.failed", run_id, Error.projection(error)) do
-      {:ok, options} -> options
-      {:error, _} -> options
+    {options, event_errors} =
+      case emit_event(options, "run.failed", run_id, Error.projection(error)) do
+        {:ok, options} -> {options, []}
+        {:error, %Error{} = event_error} -> {options, [event_error]}
+      end
+
+    error = attach_secondaries(error, stream_errors ++ event_errors)
+    {options, error}
+  end
+
+  defp record_outcome(options, run_id, session_id, {:ok, _result, _opts} = result) do
+    record = outcome_record(run_id, session_id, "succeeded", "OK")
+
+    case Praxo.Execution.record_outcome_safe(options.outcome_ledger, record) do
+      :ok ->
+        result
+
+      {:error, ledger_error} ->
+        error = Boundary.classify(ledger_error, "run.execute")
+        {:ok, _result, opts} = result
+        {:error, error, opts}
     end
+  end
+
+  defp record_outcome(options, run_id, session_id, {:error, %Error{} = error, opts} = result) do
+    {state, reason} =
+      if error.code == "AGENT_CANCELLED" do
+        {"cancelled", "AGENT_CANCELLED"}
+      else
+        {"failed", error.code}
+      end
+
+    record = outcome_record(run_id, session_id, state, reason)
+
+    case Praxo.Execution.record_outcome_safe(options.outcome_ledger, record) do
+      :ok ->
+        result
+
+      {:error, ledger_error} ->
+        {:error, Praxo.Execution.attach_secondary(error, ledger_error), opts}
+    end
+  end
+
+  defp record_outcome(options, run_id, session_id, {:error, error, opts}) do
+    classified = Boundary.classify(error, "run.execute")
+    record_outcome(options, run_id, session_id, {:error, classified, opts})
+  end
+
+  defp outcome_record(run_id, session_id, state, reason) do
+    %Praxo.OutcomeRecord{
+      run_id: run_id,
+      session_id: session_id,
+      state: state,
+      reason: reason,
+      effect_certainty: "unknown",
+      retry_authorized: false
+    }
   end
 
   defp check_model_limit(nil), do: {:ok, nil}
