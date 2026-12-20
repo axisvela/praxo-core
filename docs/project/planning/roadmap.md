@@ -4,16 +4,17 @@ Current core release: `2.19.1`.
 
 ## Current Source and Distribution
 
-**Status reconciliation: 2026-12-07.** The active source contract is
+**Status reconciliation: 2026-12-20.** The active source contract is
 `SPEC_VERSION` `0.3.0`. Go `agent.New` requires an explicit tool scope and rejects
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
 
-The remote `v2.16.0` source tag exists. No GitHub Release for that tag was found
-in this observation; GitHub Latest remains `v2.14.0`. The recorded Go registry
-version is `v2.14.0`; this observation did not audit proxy resolution of `v2.16.0`.
-Source version, source tag, Release assets, registry availability and consumer
-acceptance are separate claims. See [Support](../../languages/support.md) and
+The `v2.19.1` source tag, matching GitHub Release (Latest), and Go module proxy
+resolution were verified on 2026-12-20. Language registry publication remains
+separate: TypeScript `0.21.1` is staged for npm approval, and Java `0.21.1`
+Maven Central publication is deferred. Source version, source tag, Release
+assets, registry availability and consumer acceptance are separate claims. See
+[Support](../../languages/support.md) and
 [Status Reporting](../../contributing/status-reporting.md).
 
 Issues [#30](https://github.com/axisvela/praxo-core/issues/30),

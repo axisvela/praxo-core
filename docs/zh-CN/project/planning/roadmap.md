@@ -9,13 +9,13 @@
 
 ## 当前源码与分发
 
-**状态核对：2026-12-07。** 活动源码契约为 `SPEC_VERSION` `0.3.0`。
+**状态核对：2026-12-20。** 活动源码契约为 `SPEC_VERSION` `0.3.0`。
 Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式设置 `AllowNoPolicy`；`NewLegacy`
 在迁移期间保留旧默认值。参见[治理迁移说明](../release/migration-governance.md)。
 
-远端已存在 `v2.16.0` 源码标签。本次观察未找到该标签的 GitHub Release，GitHub Latest
-仍为 `v2.14.0`。已记录 Go 注册表版本为 `v2.14.0`；本次未审计代理能否解析 `v2.16.0`。
-源码版本、源码标签、Release 资产、注册表可获取性和消费者验收是独立声明。
+`v2.19.1` 源码标签、对应的 GitHub Release（Latest）与 Go 模块代理解析已于
+2026-12-20 验证。各语言注册表发布仍分开处理：TypeScript `0.21.1` 已 staged 等待 npm 审批，
+Java `0.21.1` Maven Central 发布延期。源码版本、源码标签、Release 资产、注册表可获取性和消费者验收是独立声明。
 参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。
 
 本快照中的 [#30](https://github.com/axisvela/praxo-core/issues/30)、
