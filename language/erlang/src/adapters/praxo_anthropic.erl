@@ -63,14 +63,21 @@ generate_stream(Adapter, Request, OnDelta) ->
                     Payload0 = payload(Adapter, Request),
                     Payload = Payload0#{<<"stream">> => true},
                     Path = <<"/v1/messages">>,
+                    Custom = maps:get(stream_transport, Adapter) =/= undefined,
                     Result =
                         case maps:get(stream_transport, Adapter) of
-                            undefined -> post_stream(Adapter, Path, Payload);
+                            undefined ->
+                                post_stream(Adapter, Path, Payload,
+                                    fun(Line) -> emit_stream_line(Line, OnDelta) end);
                             Transport -> Transport(Path, Payload)
                         end,
                     case Result of
                         {ok, Text} when is_binary(Text) ->
-                            case parse_sse(Text, OnDelta) of
+                            ParserDelta = case Custom of
+                                true -> OnDelta;
+                                false -> fun(_) -> ok end
+                            end,
+                            case parse_sse(Text, ParserDelta) of
                                 {ok, Response} -> {ok, Response, Adapter};
                                 {error, Code} -> {error, Code, Adapter}
                             end;
@@ -396,7 +403,7 @@ post(Adapter, Path, Payload) ->
             {error, <<"PROVIDER_HTTP">>}
     end.
 
-post_stream(Adapter, Path, Payload) ->
+post_stream(Adapter, Path, Payload, OnLine) ->
     _ = application:ensure_all_started(inets),
     Url = binary_to_list(<<(maps:get(base_url, Adapter))/binary, Path/binary>>),
     Headers = [
@@ -406,19 +413,137 @@ post_stream(Adapter, Path, Payload) ->
         {"anthropic-version", binary_to_list(maps:get(version, Adapter))}
     ],
     Body = binary_to_list(praxo_json:encode(Payload)),
-    HttpOptions = [{timeout, maps:get(timeout, Adapter)}, {autoredirect, false}],
-    Options = [{body_format, binary}, {max_body_size, 64 * 1024 * 1024}],
-    case httpc:request(post, {Url, Headers, "application/json", Body}, HttpOptions, Options) of
-        {ok, {{_, Status, _}, _ResponseHeaders, ResponseBody}}
-                when Status >= 200, Status < 300 ->
-            case byte_size(ResponseBody) =< 64 * 1024 * 1024 of
-                true -> {ok, ResponseBody};
-                false -> {error, <<"PROVIDER_HTTP">>}
-            end;
-        {ok, {{_, Status, _}, _ResponseHeaders, ResponseBody}} ->
-            {error, <<"PROVIDER_HTTP">>, #{status => Status, body => bounded(ResponseBody)}};
+    Timeout = maps:get(timeout, Adapter),
+    HttpOptions = [{timeout, Timeout}, {autoredirect, false}],
+    Options = [{sync, false}, {stream, self}, {body_format, binary}],
+    case httpc:request(post, {Url, Headers, "application/json", Body},
+                       HttpOptions, Options) of
+        {ok, ReqId} ->
+            collect_stream(ReqId, OnLine, <<>>, 0, Timeout, <<>>);
         {error, _Reason} ->
             {error, <<"PROVIDER_HTTP">>}
+    end.
+
+collect_stream(ReqId, OnLine, Pending, Total, Timeout, Body) ->
+    receive
+        {http, {ReqId, stream_start, _Headers}} ->
+            collect_stream(ReqId, OnLine, Pending, Total, Timeout, Body);
+        {http, {ReqId, stream, Chunk}} when is_binary(Chunk) ->
+            NextTotal = Total + byte_size(Chunk),
+            if
+                NextTotal > 64 * 1024 * 1024 ->
+                    _ = httpc:cancel_request(ReqId),
+                    {error, <<"PROVIDER_HTTP">>};
+                true ->
+                    NextBody = <<Body/binary, Chunk/binary>>,
+                    case split_lines(<<Pending/binary, Chunk/binary>>, []) of
+                        {Lines, Rest} ->
+                            case emit_lines(Lines, OnLine) of
+                                ok ->
+                                    collect_stream(ReqId, OnLine, Rest, NextTotal,
+                                                   Timeout, NextBody);
+                                {error, Code} ->
+                                    _ = httpc:cancel_request(ReqId),
+                                    {error, Code}
+                            end
+                    end
+            end;
+        {http, {ReqId, stream_end, _Headers}} ->
+            case Pending of
+                <<>> -> {ok, Body};
+                _ ->
+                    case OnLine(strip_cr(Pending)) of
+                        {error, Code} -> {error, Code};
+                        _ -> {ok, Body}
+                    end
+            end;
+        {http, {ReqId, {{_, Status, _}, _Headers, ResponseBody}}} ->
+            if
+                Status >= 200, Status < 300 ->
+                    handle_stream_body(ResponseBody, OnLine);
+                true ->
+                    {error, <<"PROVIDER_HTTP">>,
+                     #{status => Status, body => bounded(ResponseBody)}}
+            end;
+        {http, {ReqId, {error, _Reason}}} ->
+            {error, <<"PROVIDER_HTTP">>};
+        {http, {ReqId, _Other}} ->
+            {error, <<"PROVIDER_HTTP">>}
+    after Timeout ->
+        _ = httpc:cancel_request(ReqId),
+        {error, <<"PROVIDER_HTTP">>}
+    end.
+
+handle_stream_body(Body, OnLine) ->
+    {Lines, Rest} = split_lines(Body, []),
+    case emit_lines(Lines, OnLine) of
+        ok ->
+            case Rest of
+                <<>> -> {ok, Body};
+                _ ->
+                    case OnLine(strip_cr(Rest)) of
+                        {error, Code} -> {error, Code};
+                        _ -> {ok, Body}
+                    end
+            end;
+        {error, Code} -> {error, Code}
+    end.
+
+split_lines(Data, Acc) ->
+    case binary:match(Data, <<"\n">>) of
+        nomatch -> {lists:reverse(Acc), Data};
+        {Pos, 1} ->
+            Line0 = binary:part(Data, 0, Pos),
+            Rest = binary:part(Data, Pos + 1, byte_size(Data) - Pos - 1),
+            split_lines(Rest, [strip_cr(Line0) | Acc])
+    end.
+
+strip_cr(Line) when byte_size(Line) > 0 ->
+    case binary:last(Line) of
+        $\r -> binary:part(Line, 0, byte_size(Line) - 1);
+        _ -> Line
+    end;
+strip_cr(Line) -> Line.
+
+emit_lines([], _OnLine) -> ok;
+emit_lines([Line | Rest], OnLine) ->
+    case OnLine(Line) of
+        {error, Code} -> {error, Code};
+        _ -> emit_lines(Rest, OnLine)
+    end.
+
+emit_stream_line(Line, OnDelta) ->
+    Trimmed = string:trim(Line),
+    case Trimmed of
+        <<"data:", Rest/binary>> ->
+            Chunk = string:trim(Rest),
+            case Chunk of
+                <<>> -> ok;
+                _ ->
+                    case praxo_json:parse(Chunk) of
+                        {ok, Event} when is_map(Event) ->
+                            emit_event(Event, OnDelta);
+                        _ -> ok
+                    end
+            end;
+        _ -> ok
+    end.
+
+emit_event(Event, OnDelta) ->
+    case praxo_json:get_string(Event, <<"type">>) of
+        <<"content_block_delta">> ->
+            Delta = praxo_json:get_object(Event, <<"delta">>),
+            case praxo_json:get_string(Delta, <<"type">>) of
+                <<"text_delta">> ->
+                    Piece = praxo_json:get_string(Delta, <<"text">>),
+                    case Piece of
+                        undefined -> ok;
+                        <<>> -> ok;
+                        _ -> OnDelta(Piece)
+                    end;
+                _ -> ok
+            end;
+        _ -> ok
     end.
 
 default_bin(undefined) -> <<>>;

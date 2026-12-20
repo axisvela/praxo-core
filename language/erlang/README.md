@@ -137,8 +137,9 @@ tool-argument JSON returns `PROVIDER_JSON`.
 `praxo_sse:parse_response/2`, reassembles content, fragmented tool calls, usage,
 and `finish_reason`, and invokes the delta callback. Inject `stream_transport`
 returning raw SSE text to run without network access; the bundled `httpc` path
-buffers the complete response body. Set `on_delta` in the agent options to use
-the streaming path.
+uses streaming mode, delivers SSE lines incrementally within the 64 MiB stream
+limit, and reassembles the final response. Set `on_delta` in the agent options
+to use the streaming path.
 
 Public declarations are inventoried in [`api/0.4.0.txt`](api/0.4.0.txt).
 This is a source declaration check, not a binary ABI promise. Regenerate it with
@@ -190,7 +191,8 @@ cancel, and typed call errors.
   provided. The loop is synchronous; tool batches can execute in spawned
   processes when `max_parallel_tools` is greater than one. Default `httpc`
   provider responses are limited to 16 MiB, streams/HTTP MCP to 64 MiB, and
-  Harmovela/OTel to 16 MiB.
+  Harmovela/OTel to 16 MiB; the default streaming path reads `httpc` chunks
+  incrementally and invokes delta callbacks as lines arrive.
 - Optional `cancellation`, `on_stream`, and `max_parallel_tools` agent options
   add cooperative cancellation, stream parts, and bounded parallel tool
   execution. `praxo_sse:parse/1` rejects truncated and half-packet streams.

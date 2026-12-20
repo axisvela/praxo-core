@@ -41,7 +41,7 @@
 | Perl | native | `Praxo::Adapters::OpenAICompatible` |
 | Nim | native | `praxo/adapters/openai_compatible`；内置基于 Nim 标准 socket（`std/nativesockets`）的 HTTP/1.1 transport，单调总期限，普通 16 MiB / SSE 64 MiB 上限，并随 SSE 行到达增量触发 delta 回调；HTTPS 需要 `-d:ssl`、运行时 OpenSSL 与信任库 |
 | R | native | `openai_compatible` adapter；`openai_compatible_streaming_model` 从默认 `curl` 管道随 SSE 行到达增量触发 delta 回调，并重组内容、工具调用、usage 与 finish reason |
-| Erlang | native | `praxo_openai_compatible` |
+| Erlang | native | `praxo_openai_compatible`；`streaming_model/1` 与 `generate_stream/3` 从默认 `httpc` 流式路径随 SSE 行到达增量触发 delta 回调，并重组内容、工具调用、usage 与 finish reason |
 | Julia | native | `OpenAICompatibleModel` |
 | V | native | `praxo.openaicompat`；已用 V 0.5.2 与 `x.json2` 验证 |
 | Dart | native | `OpenAiCompatibleModel`，支持注入同步 transport 与强制超时的异步 transport；默认同步 HTTP 以 `PROVIDER_HTTP` 失败关闭 |
