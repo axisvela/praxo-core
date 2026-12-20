@@ -13,8 +13,9 @@ of identity, storage and business effects.
 - No runtime dependencies; Node.js 20 or newer.
 
 Current source is `0.21.1`, bound to `SPEC_VERSION` `0.3.0` with governed
-defaults. The npm package is `@axisvela/praxo-core` and includes portable
-configuration. See
+defaults; the `0.21.1` patch maps deadline aborts deterministically to the
+dedicated deadline error. The npm package is `@axisvela/praxo-core` and includes
+portable configuration. See
 [release status](https://axisvela.github.io/praxo-core/languages/registry-status/)
 and [governance migration](https://axisvela.github.io/praxo-core/project/release/migration-governance/).
 
