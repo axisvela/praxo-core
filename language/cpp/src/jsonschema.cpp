@@ -2,8 +2,9 @@
 
 #include <cmath>
 #include <limits>
-#include <regex>
 #include <stdexcept>
+
+#include "portable_pattern.hpp"
 
 namespace praxo {
 
@@ -90,14 +91,13 @@ void visit_string(const Json& schema, const Json& data, const std::string& path,
                                   ", got " + std::to_string(length)});
     }
     if (schema.contains("pattern") && schema.at("pattern").is_string()) {
+        const std::string& pattern = schema.at("pattern").as_string();
         try {
-            std::regex pattern(schema.at("pattern").as_string());
-            if (!std::regex_search(text, pattern)) {
-                errors.push_back({path, "pattern '" + schema.at("pattern").as_string() +
-                                          "' not matched"});
+            if (!portable_pattern::portable_pattern_search(pattern, text)) {
+                errors.push_back({path, "pattern '" + pattern + "' not matched"});
             }
-        } catch (const std::regex_error&) {
-            errors.push_back({path, "invalid pattern '" + schema.at("pattern").as_string() + "'"});
+        } catch (const std::invalid_argument&) {
+            errors.push_back({path, "invalid pattern '" + pattern + "'"});
         }
     }
     check_enum(schema, data, path, errors);
