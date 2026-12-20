@@ -20,6 +20,7 @@ AgentOptions.model var
 AgentOptions.onDelta var
 AgentOptions.onInterrupt var
 AgentOptions.onInterruptDecision var
+AgentOptions.onStream var
 AgentOptions.policy var
 AgentOptions.requirePolicy var
 AgentOptions.requireToolScope var
@@ -55,6 +56,7 @@ CandidateOptions.modelMiddleware var
 CandidateOptions.onDelta var
 CandidateOptions.onInterrupt var
 CandidateOptions.onInterruptDecision var
+CandidateOptions.onStream var
 CandidateOptions.onToolResult var
 CandidateOptions.policy var
 CandidateOptions.policyHandler var
@@ -309,6 +311,13 @@ Session.messages var
 StaticModel.generate func
 StaticModel.init
 StdioMcpTransport.init
+StreamPart.at var
+StreamPart.data var
+StreamPart.init
+StreamPart.kind var
+StreamPart.runID var
+StreamPart.sessionID var
+StreamPart.step var
 StructuredOutput.init
 StructuredOutput.maxRepairs let
 StructuredOutput.repairer var
@@ -524,6 +533,7 @@ struct Request
 struct Response
 struct RunResult
 struct Session
+struct StreamPart
 struct SubagentRequest
 struct SubagentResult
 struct SubagentTask
