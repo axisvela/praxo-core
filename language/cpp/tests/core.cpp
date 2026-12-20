@@ -1032,6 +1032,38 @@ int main() {
             check(streamed_response.finish_reason.value_or("") == "tool_calls",
                   "cpp openai stream finish reason");
 
+            std::string chunked_stream;
+            const std::string chunked_body =
+                "data: {\"choices\":[{\"delta\":{\"content\":\"he\"}}]}\n\n"
+                "data: {\"choices\":[{\"delta\":{\"content\":\"llo\"}}]}\n\n"
+                "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n"
+                "data: [DONE]\n\n";
+            OpenAICompatible chunked(
+                adapter_options,
+                [](const std::string&, const Json&,
+                   const std::map<std::string, std::string>&) {
+                    return Json(nullptr);
+                },
+                {},
+                [&](const std::string&, const Json&,
+                    const std::map<std::string, std::string>&,
+                    const OpenAICompatibleChunkCallback& on_chunk) {
+                    const std::string first =
+                        "data: {\"choices\":[{\"delta\":{\"content\":\"he\"}}]}\n\n";
+                    on_chunk(first);
+                    check(chunked_stream == "he", "cpp openai chunk incremental delta");
+                    on_chunk(chunked_body.substr(first.size()));
+                    return chunked_body;
+                });
+            Response chunked_response = chunked.generate_stream(
+                adapter_request,
+                [&](const std::string& delta) { chunked_stream += delta; });
+            check(chunked_stream == "hello", "cpp openai chunk deltas");
+            check(chunked_response.message.content.value_or("") == "hello",
+                  "cpp openai chunk content");
+            check(chunked_response.finish_reason.value_or("") == "stop",
+                  "cpp openai chunk finish reason");
+
             bool missing_stream = false;
             try {
                 (void)adapter.generate_stream(

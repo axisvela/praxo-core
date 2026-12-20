@@ -9,7 +9,7 @@ Use it when an existing Fortran application needs a governed model/tool loop
 without adding a Python or Go sidecar. It is not an HTTP user agent, crawler,
 hosted agent service, or model provider.
 
-Current source is `fortran/v0.19.0` (version `0.17.0`). Version `0.6.0` adds cancellation, stream
+Current source is `fortran/v0.20.0` (version `0.17.0`). Version `0.6.0` adds cancellation, stream
 callbacks, a native SSE parser, and caller-provided batch tool dispatch. Version
 `0.4.0` replaced the bounded ASCII matcher with upstream RE2 through a small C
 ABI library. The agent loop, JSON, policy, middleware, and human-in-the-loop
@@ -199,10 +199,12 @@ transport and make no network calls.
 
 `generate_stream` sets `stream: true`, parses the SSE response, reassembles
 content, fragmented tool calls, usage, and `finish_reason`, and invokes the
-delta callback for each text delta. The transport still returns the complete
-SSE body; true incremental network reads depend on the caller's transport.
-Set `options%delta%callback` and `options%delta%ctx` to use the agent's
-streaming path.
+delta callback for each text delta. `openai_chunk_transport` adds an
+interruptible chunk seam: the transport receives an `openai_chunk_callback`,
+pushes response chunks as they arrive for incremental delta delivery, and
+returns the complete SSE body for final reassembly. Existing `openai_transport`
+complete-response transports remain supported. Set `options%delta%callback` and
+`options%delta%ctx` to use the agent's streaming path.
 
 ```fortran
 use praxo_openai

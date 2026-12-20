@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C++, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on xmake. Current version `0.19.0`, source
-tag `cpp/v0.19.0`. Registry pages are release snapshots; verify
+**Status:** published on xmake. Current version `0.20.0`, source
+tag `cpp/v0.20.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core-cpp` |
 | Registry | [xmake](https://packages.xmake.io/packages/praxo-core-cpp) |
-| Version | `0.19.0` |
+| Version | `0.20.0` |
 | Install | `xrepo install praxo-core-cpp` |
 | Install (source/release prepared) | `CMake source build (see README)` |
-| Source tag | `cpp/v0.19.0` |
+| Source tag | `cpp/v0.20.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/cpp/ |
@@ -71,7 +71,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 | Adapter | Status | Detail |
 | --- | --- | --- |
-| OpenAI-compatible model | native (transport seam) | `OpenAICompatible`; caller supplies HTTP and streaming transports; `OpenAICompatibleStreamTransport` reassembles SSE content, tool calls, usage, and finish reason |
+| OpenAI-compatible model | native (transport seam) | `OpenAICompatible`; caller supplies HTTP and streaming transports; `OpenAICompatibleStreamTransport` reassembles SSE content, tool calls, usage, and finish reason; `OpenAICompatibleChunkTransport` adds interruptible chunked delivery with incremental `on_delta` callbacks |
 | Anthropic model | native (transport seam) | `Anthropic`; caller supplies HTTP and streaming transports; Anthropic SSE reassembly |
 | Gemini model | native (transport seam) | `Gemini`; caller supplies HTTP and streaming transports; Gemini SSE reassembly |
 | MCP client | native (transport seam) | `McpClient`; caller supplies `McpTransport` |

@@ -4,7 +4,7 @@
 is [`spec/`](../../spec/README.md); Go remains the reference implementation.
 
 - `SPEC_VERSION`: `0.3.0`
-- Framework version: `0.19.0`
+- Framework version: `0.20.0`
 - Tier: core
 - License: MIT
 - Dependencies: C++20 standard library; the optional `ProcessPluginHost` links
@@ -140,8 +140,11 @@ missing base URL throws `PROVIDER_HTTP` before any transport call.
 An optional `OpenAICompatibleStreamTransport` returning SSE text enables
 `generate_stream`. Content, fragmented tool calls, usage, and `finish_reason`
 are reassembled, and each text delta is forwarded to
-`AgentOptions::on_delta`. `Model::generate_stream` defaults to `generate` for
-models that do not stream.
+`AgentOptions::on_delta`. `OpenAICompatibleChunkTransport` adds an interruptible
+chunk seam: the transport receives an `OpenAICompatibleChunkCallback`, pushes
+response bytes as they arrive for incremental delta delivery, and returns the
+complete SSE body for final reassembly. `Model::generate_stream` defaults to
+`generate` for models that do not stream.
 
 No HTTP client is bundled. The transport callback is the only network seam, so
 production use requires a caller-provided POST implementation. Adding one is a
