@@ -170,18 +170,19 @@ deterministic tests. Missing base URLs and non-2xx responses raise
 and `finish_reason`, and calls the delta callback. Inject `stream_transport`
 returning raw SSE text.
 
-The MATLAB default transport sends the raw JSON request body with
-`Content-Type: application/json` through `webwrite` and receives raw response
-text (`ContentType` `text`) that is parsed once by the framework JSON codec.
-MATLAB `webwrite` buffers the full response and does not provide mid-download
-abort or framework-controlled redirect rejection; the framework JSON parser
-limit is not a network receive limit. For receive-size bounds, redirect
-control, or exact status reporting, supply a caller-owned bounded transport via
-`options.transport` or `options.stream_transport` (and the sink transport).
-MATLAB `webwrite` still buffers the complete SSE body before reassembly and
-`onDelta` callbacks run. Octave uses a Java `HttpURLConnection` default with
-incremental bounds, redirect rejection, and incremental SSE delta delivery; see
-the Octave README. Native MATLAB runtime verification is not claimed.
+With a Java runtime (`usejava('jvm')`, the default in MATLAB), the shared
+default transport sends the raw JSON request body with `Content-Type:
+application/json` through Java `HttpURLConnection`, rejects redirects, applies
+the request timeout, bounds reads incrementally (16 MiB normal / 64 MiB SSE,
+64 KiB error diagnostics, 1 MiB single-line cap), and delivers SSE deltas
+incrementally as lines arrive. Without a JVM, MATLAB falls back to `webwrite`
+with raw JSON request bodies and raw text responses parsed once by the
+framework JSON codec; that fallback buffers the full response, cannot abort
+mid-download, control redirects, bound receive size, or deliver SSE
+incrementally, so callers needing those controls must supply a caller-owned
+bounded transport via `options.transport` or `options.stream_transport` (and the
+sink transport). Native MATLAB runtime verification is not claimed; the Java
+default is exercised through the shared Octave runtime.
 
 ```matlab
 options = struct('baseUrl', 'https://api.openai.com/v1', ...

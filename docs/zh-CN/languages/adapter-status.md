@@ -52,7 +52,7 @@
 | Delphi / Free Pascal | native | `TPraxoAnthropicAdapter`；FPC HTTP transport |
 | Delphi / Free Pascal | native | `TPraxoGeminiAdapter`；FPC HTTP transport |
 | Objective-C | native | `PXROpenAIGenerate`，可注入 transport；默认 NSURLConnection transport 拒绝重定向、增量限制读取（普通 16 MiB，流 64 MiB），并随 SSE 行到达增量触发 delta 回调 |
-| MATLAB | native | `praxo.openai_compatible`，默认 `webwrite` 原始 JSON/文本路径；无法中止下载或控制重定向，需调用方提供有界 transport，并在 `onDelta` 前完整缓冲 SSE |
+| MATLAB | native | `praxo.openai_compatible`；JVM 可用时默认使用 Java `HttpURLConnection` transport（拒绝重定向、应用超时、增量限制读取：普通 16 MiB / SSE 64 MiB，并随 SSE 行到达增量触发 `onDelta`）；无 JVM 时的 `webwrite` 回退仍完整缓冲且无法中止下载或控制重定向 |
 | GNU Octave | native | 共享 `praxo.openai_compatible` 实现，默认 Java `HttpURLConnection` transport 需要 JVM，发送原始 JSON，拒绝重定向，增量限制读取（普通 16 MiB，SSE 64 MiB），并随 SSE 行到达增量触发 `onDelta` |
 | Zig | native | `openaicompat.Adapter`，使用 `std.http` |
 | C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport |

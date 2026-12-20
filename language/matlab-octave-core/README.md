@@ -42,19 +42,18 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 
 ## Default HTTP Transport
 
-Provider adapters and event sinks use a shared default transport. Under Octave
-with a Java runtime (`usejava('jvm')`), it sends raw JSON request bodies with
-`HttpURLConnection`, rejects redirects, enforces the request timeout, and reads
-responses incrementally with a 16 MiB normal / 64 MiB SSE limit and 64 KiB error
-diagnostics; if no JVM is available the default fails clearly and requires an
-injected transport. Under MATLAB it uses `webwrite` with raw JSON request bodies
-and raw text responses parsed once through the framework JSON codec; MATLAB
-`webwrite` does not provide mid-download abort or framework-controlled redirect
-rejection, so callers needing those controls must inject a bounded transport.
-Under Octave, SSE lines are delivered incrementally to delta callbacks within
-the 64 MiB stream limit and a 1 MiB pending-line cap. Under MATLAB, `webwrite`
-still buffers the complete response before parsing and delta callbacks. Native
-MATLAB runtime verification remains pending.
+Provider adapters and event sinks use a shared default transport. When a Java
+runtime is available (`usejava('jvm')`, the default under MATLAB and Octave),
+it sends raw JSON request bodies with `HttpURLConnection`, rejects redirects,
+enforces the request timeout, reads responses incrementally with a 16 MiB
+normal / 64 MiB SSE limit and 64 KiB error diagnostics, and delivers SSE lines
+incrementally to delta callbacks within a 1 MiB single-line cap. If no JVM is
+available, Octave fails clearly and requires an injected transport, while
+MATLAB falls back to `webwrite` with raw JSON request bodies and raw text
+responses parsed once through the framework JSON codec; that fallback cannot
+abort mid-download, control redirects, bound receive size, or deliver SSE
+incrementally, so callers needing those controls must inject a bounded
+transport. Native MATLAB runtime verification remains pending.
 
 ## Optional Java Process Host
 

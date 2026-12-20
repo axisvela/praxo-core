@@ -4,7 +4,8 @@
 
 - Deliver OpenAI-compatible, Anthropic, and Gemini SSE delta callbacks
   incrementally on the default Java `HttpURLConnection` transport instead of
-  waiting for the full response body.
+  waiting for the full response body, reading the response line by line through
+  a UTF-8 Java reader with redirect rejection and bounded reads.
 
 ## 0.17.0 - 2026-12-20
 
