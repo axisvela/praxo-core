@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## [2.21.1] - 2026-12-21
+
+Source tags `v2.21.1` and `go/v2.21.1`.
+
+### Fixed
+
+- Create the repository root `dist` directory before generating the SBOM and
+  source archive in the root and Go source release workflows.
+
 ## [2.21.0] - 2026-12-21
 
 Source tag `go/v2.21.0`.

@@ -1,0 +1,26 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-21",
+  "note": "Patch source release plan for Go and Dart after the 2026-12-21 minor tags: fix the root/Go source release workspace artifact path and remove the unused Dart pub.dev validation warning parameter. Source tags are created only after this fix is merged.",
+  "languages": {
+    "Go": {
+      "current": "2.21.0",
+      "target": "2.21.1",
+      "source_tag": "go/v2.21.1",
+      "mirror_repo": "axisvela/praxo-core-go",
+      "mirror_tag": "v2.21.1",
+      "registry_workflow": "release-go.yml",
+      "bump": "patch"
+    },
+    "Dart": {
+      "current": "0.17.0",
+      "target": "0.17.1",
+      "source_tag": "dart/v0.17.1",
+      "mirror_repo": "axisvela/praxo-core-dart",
+      "mirror_tag": "v0.17.1",
+      "registry_workflow": "release-dart.yml",
+      "bump": "patch"
+    }
+  }
+}

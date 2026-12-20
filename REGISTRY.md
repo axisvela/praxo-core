@@ -19,7 +19,7 @@ require separately configured providers and credentials.
 
 | Language | Package | Registry | Current version | Documentation |
 | --- | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core-go/v2` | [Go module proxy / pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | `v2.21.0` | https://axisvela.github.io/praxo-core/ |
+| Go | `github.com/axisvela/praxo-core-go/v2` | [Go module proxy / pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | `v2.21.1` | https://axisvela.github.io/praxo-core/ |
 | Python | `praxo-core` | [PyPI](https://pypi.org/project/praxo-core/) | `0.22.0` | https://axisvela.github.io/praxo-core/languages/python/ |
 | TypeScript | `@axisvela/praxo-core` | [npm](https://www.npmjs.com/package/@axisvela/praxo-core) | `0.22.0` | https://axisvela.github.io/praxo-core/languages/typescript/ |
 | Java | `com.axisvela:praxo-core` | [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | `0.22.0` | https://axisvela.github.io/praxo-core/languages/java/ |
@@ -27,7 +27,7 @@ require separately configured providers and credentials.
 | C# | `Praxo.Core` | [NuGet](https://www.nuget.org/packages/Praxo.Core) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/csharp/ |
 | Ruby | `praxo-core` | [RubyGems](https://rubygems.org/gems/praxo-core) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/ruby/ |
 | PHP | `axisvela/praxo-core` | [Packagist](https://packagist.org/packages/axisvela/praxo-core) | `0.22.0` | https://axisvela.github.io/praxo-core/languages/php/ |
-| Dart | `praxo_core` | [pub.dev](https://pub.dev/packages/praxo_core) | `0.17.0` | https://axisvela.github.io/praxo-core/languages/dart/ |
+| Dart | `praxo_core` | [pub.dev](https://pub.dev/packages/praxo_core) | `0.17.1` | https://axisvela.github.io/praxo-core/languages/dart/ |
 | Elixir | `praxo_core` | [Hex](https://hex.pm/packages/praxo_core) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/elixir/ |
 | Erlang | `praxo_core_erlang` | [Hex](https://hex.pm/packages/praxo_core_erlang) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/erlang/ |
 | Lua | `praxo-core` | [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core) | `0.18.0-1` | https://axisvela.github.io/praxo-core/languages/lua/ |

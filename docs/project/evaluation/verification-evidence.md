@@ -1,7 +1,7 @@
 # Verification Evidence
 
 **Status:** public evidence summary, current-state reconciliation 2026-12-01. Current core release:
-`2.21.0`. Earlier records retain
+`2.21.1`. Earlier records retain
 their original revisions and limits.
 
 This page indexes the verification claims PRAXO-CORE can support today. It is a

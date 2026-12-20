@@ -11,7 +11,6 @@ class _Translation {
   final PortableCharSet charset;
   final int? single;
   final bool boundary;
-  final bool negateBoundary;
 
   const _Translation(
     this.text,
@@ -19,7 +18,6 @@ class _Translation {
     this.charset, {
     this.single,
     this.boundary = false,
-    this.negateBoundary = false,
   });
 }
 

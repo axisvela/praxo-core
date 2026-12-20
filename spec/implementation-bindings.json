@@ -21,7 +21,7 @@
     {
       "specVersion": "0.3.0",
       "releases": {
-        "Go": "go/v2.21.0",
+        "Go": "go/v2.21.1",
         "Python": "python/v0.22.0",
         "TypeScript": "typescript/v0.22.0",
         "Java": "java/v0.22.0",
@@ -35,7 +35,7 @@
         "C++": "cpp/v0.21.0",
         "Swift": "swift/v0.19.0",
         "Julia": "julia/v0.19.0",
-        "Dart": "dart/v0.17.0",
+        "Dart": "dart/v0.17.1",
         "Haskell": "haskell/v0.19.0",
         "R": "r/v0.22.0",
         "Fortran": "fortran/v0.21.0",

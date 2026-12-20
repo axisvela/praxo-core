@@ -67,10 +67,11 @@ jobs:
         working-directory: language/go
         run: |
           go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
-          mkdir -p ../dist
-          cyclonedx-gomod mod -json -output ../dist/sbom.json
+          mkdir -p ../../dist
+          cyclonedx-gomod mod -json -output ../../dist/sbom.json
       - name: Create source archive
         run: |
+          mkdir -p dist
           version="${GITHUB_REF_NAME#v}"
           git archive --format=tar.gz --prefix="praxo-core-${version}/" \
             -o "dist/praxo-core-${version}.tar.gz" HEAD

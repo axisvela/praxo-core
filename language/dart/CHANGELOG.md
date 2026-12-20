@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.17.1 - 2026-12-21
+
+Source tag `dart/v0.17.1`.
+
+- Remove an unused pub.dev validation warning parameter from portable pattern translation.
+
 ## 0.17.0 - 2026-12-21
 
 Source tag `dart/v0.17.0`.
