@@ -19,6 +19,9 @@ __global (
 	execution_trace     []string
 	execution_events    []string
 	execution_cancelled bool
+	execution_streams   []praxo.StreamPart
+	execution_projection_trace []string
+	execution_stream_fail bool
 	execution_after_run int
 	shared_calls        int
 	shared_model_calls  int
@@ -2087,6 +2090,7 @@ fn exec03_batch_outcome_observation() {
 
 fn exec04_capture(event praxo.Event) ! {
 	execution_events << event.kind
+	execution_projection_trace << 'event:${event.kind}'
 }
 
 fn exec04_commit_cancel(event praxo.Event) ! {
@@ -2096,14 +2100,45 @@ fn exec04_commit_cancel(event praxo.Event) ! {
 	}
 }
 
+fn exec04_stream(part praxo.StreamPart) ! {
+	execution_streams << part
+	status := praxo.get_string(part.data, 'status') or { '' }
+	if part.kind == 'values' && status == 'cancelled' {
+		execution_projection_trace << 'stream:cancelled'
+		if execution_stream_fail {
+			return error('stream delivery failed')
+		}
+		return
+	}
+	execution_projection_trace << 'stream:${part.kind}'
+}
+
+fn exec04_cancelled_projections() int {
+	mut count := 0
+	for part in execution_streams {
+		if part.kind != 'values' || part.step != 0 {
+			continue
+		}
+		if (praxo.get_string(part.data, 'status') or { '' }) != 'cancelled' {
+			continue
+		}
+		count++
+	}
+	return count
+}
+
 fn exec04_cancellation_commit_ordering() {
 	execution_events = []
 	execution_cancelled = false
+	execution_streams = []praxo.StreamPart{}
+	execution_projection_trace = []string{}
+	execution_stream_fail = false
 	mut pre_opts := praxo.agent_options(praxo.static_model('done'))
 	pre_opts.policy = allow_all_policy
 	pre_opts.events = &praxo.Sink{
 		handler: exec04_capture
 	}
+	pre_opts = candidate.candidate_on_stream(pre_opts, exec04_stream)
 	pre_opts = candidate.candidate_cancellation(pre_opts, fn () bool {
 		return execution_cancelled
 	})
@@ -2119,9 +2154,67 @@ fn exec04_cancellation_commit_ordering() {
 	}
 	assert code == 'AGENT_CANCELLED'
 	assert execution_events == ['run.started', 'run.failed']
+	assert exec04_cancelled_projections() == 1
+	mut projection_index := -1
+	mut failed_index := -1
+	for index, entry in execution_projection_trace {
+		if entry == 'stream:cancelled' {
+			projection_index = index
+		}
+		if entry == 'event:run.failed' {
+			failed_index = index
+		}
+	}
+	assert projection_index >= 0 && failed_index >= 0 && projection_index < failed_index
+	for part in execution_streams {
+		if part.kind != 'values' || part.step != 0 {
+			continue
+		}
+		if (praxo.get_string(part.data, 'status') or { '' }) != 'cancelled' {
+			continue
+		}
+		assert (praxo.get_string(part.data, 'status') or { '' }) == 'cancelled'
+		assert (praxo.get_string(part.data, 'reason') or { '' }) == 'AGENT_CANCELLED'
+		encoded := praxo.encode_json(part.data)
+		assert encoded.contains('"status":"cancelled"')
+		assert encoded.contains('"reason":"AGENT_CANCELLED"')
+		assert !encoded.contains('prompt')
+		assert part.run_id != '' && part.session_id == 'exec04-pre' && part.at != ''
+	}
 
 	execution_events = []
 	execution_cancelled = false
+	execution_streams = []praxo.StreamPart{}
+	execution_projection_trace = []string{}
+	execution_stream_fail = true
+	mut failing_opts := praxo.agent_options(praxo.static_model('done'))
+	failing_opts.policy = allow_all_policy
+	failing_opts.events = &praxo.Sink{
+		handler: exec04_capture
+	}
+	failing_opts = candidate.candidate_on_stream(failing_opts, exec04_stream)
+	failing_opts = candidate.candidate_cancellation(failing_opts, fn () bool {
+		return execution_cancelled
+	})
+	failing_opts = candidate.candidate_after_run(failing_opts, fn (_result praxo.RunResult, _failure string) ! {
+		execution_cancelled = true
+	})
+	failing := candidate.assemble_candidate(failing_opts, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	code = ''
+	failing.run(praxo.session('exec04-stream-fail', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_CANCELLED'
+	assert execution_events == ['run.started', 'run.failed']
+	assert exec04_cancelled_projections() == 1
+	execution_stream_fail = false
+
+	execution_events = []
+	execution_cancelled = false
+	execution_streams = []praxo.StreamPart{}
+	execution_projection_trace = []string{}
 	mut committed_opts := praxo.agent_options(praxo.static_model('done'))
 	committed_opts.policy = allow_all_policy
 	committed_opts.events = &praxo.Sink{
