@@ -296,7 +296,12 @@ sub _exec03_batch_outcome_observation {
 
 sub _exec04_cancellation_commit_ordering {
     my $flag = { value => 0 };
-    my $sink = ExecSink->new;
+    my @trace;
+    my $sink = ExecSink->new(sub {
+        my ($event) = @_;
+        push @trace, 'event:' . $event->{type};
+    });
+    my @projections;
     my $options = _exec_options(ExecPlainModel->new(sub {
         return Praxo::Models::response(
             message => Praxo::Models::message_assistant('done'),
@@ -304,6 +309,15 @@ sub _exec04_cancellation_commit_ordering {
     }));
     $options->{cancellation} = sub { $flag->{value} };
     $options->{events} = $sink;
+    $options->{on_stream} = sub {
+        my ($part) = @_;
+        if ($part->{kind} eq 'values'
+            && ref($part->{data}) eq 'HASH'
+            && ($part->{data}{status} // '') eq 'cancelled') {
+            push @projections, [$part->{step}, $part->{data}];
+            push @trace, 'stream:cancelled';
+        }
+    };
     $options->{middleware} = [{
         after_run => sub { $flag->{value} = 1; },
     }];
@@ -315,6 +329,35 @@ sub _exec04_cancellation_commit_ordering {
         'EXEC-04 pre-commit single terminal event');
     is(scalar(grep { $_ eq 'run.completed' || $_ eq 'run.failed' }
         @{ $sink->types }), 1, 'EXEC-04 pre-commit one terminal');
+    is_deeply(\@projections, [
+        [0, { status => 'cancelled', reason => 'AGENT_CANCELLED' }],
+    ], 'EXEC-04 cancellation stream projection');
+    is_deeply(\@trace, [
+        'event:run.started', 'stream:cancelled', 'event:run.failed',
+    ], 'EXEC-04 cancellation projection ordering');
+
+    my $throwing_sink = ExecSink->new;
+    my $throwing_options = _exec_options(ExecPlainModel->new(sub {
+        return Praxo::Models::response(
+            message => Praxo::Models::message_assistant('done'),
+        );
+    }));
+    $throwing_options->{cancellation} = sub { 1 };
+    $throwing_options->{events} = $throwing_sink;
+    $throwing_options->{on_stream} = sub {
+        my ($part) = @_;
+        die "stream failed\n"
+            if $part->{kind} eq 'values'
+            && ref($part->{data}) eq 'HASH'
+            && ($part->{data}{status} // '') eq 'cancelled';
+    };
+    my $throwing_error = _exec_failure('AGENT_CANCELLED', sub {
+        _exec_run($throwing_options);
+    }, 'EXEC-04 stream failure cancellation');
+    is($throwing_error->operation, 'run.execute',
+        'EXEC-04 stream failure preserves cancellation operation');
+    is_deeply($throwing_sink->types, [qw(run.started run.failed)],
+        'EXEC-04 stream failure still emits run.failed');
 
     $flag = { value => 0 };
     $sink = ExecSink->new(sub {
