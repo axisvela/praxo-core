@@ -34,6 +34,7 @@ defmodule Praxo.Tests do
     test_json()
     test_toolcall()
     test_jsonschema()
+    test_portable_pattern()
     test_plugin()
     test_plugin_process()
     test_memory()
@@ -139,6 +140,172 @@ defmodule Praxo.Tests do
     check(JsonSchema.validate(Json.parse!(~s({"type":"number","enum":[1]})), 1.0) == [], "schema numeric enum")
     check(length(JsonSchema.validate(Json.parse!(~s({"type":"number","enum":[1]})), true)) == 1, "schema bool enum reject")
     check(JsonSchema.validate(Json.parse!(~s({"type":"object","enum":[{"x":1}]})), %{"x" => 1.0}) == [], "schema object enum")
+  end
+
+  defp pattern_errors(pattern, value) do
+    JsonSchema.validate(%{"type" => "string", "pattern" => pattern}, value)
+  end
+
+  defp assert_valid_pattern(pattern, value) do
+    check(pattern_errors(pattern, value) == [], "expected match: #{pattern}")
+  end
+
+  defp assert_not_matched(pattern, value) do
+    errors = pattern_errors(pattern, value)
+    check(length(errors) == 1, "expected mismatch: #{pattern}")
+    check(String.contains?(hd(errors).message, "not matched"), "not matched error")
+  end
+
+  defp assert_invalid_pattern(pattern) do
+    errors = pattern_errors(pattern, "aaaa")
+    check(length(errors) == 1, "expected invalid pattern: #{pattern}")
+    check(hd(errors).path == "$", "invalid pattern path")
+    check(String.starts_with?(hd(errors).message, "invalid pattern"), "invalid pattern message")
+  end
+
+  defp test_portable_pattern do
+    assert_valid_pattern("^a+$", "aaa")
+    assert_not_matched("^a+$", "b")
+    assert_not_matched("^a+$", "aaa\n")
+    assert_valid_pattern("^a$", "a")
+    assert_not_matched("^a$", "a\n")
+    assert_valid_pattern("a$", "ba")
+    assert_not_matched("a$", "a\n")
+    assert_valid_pattern("^a", "ab")
+    assert_not_matched("^a", "ba")
+
+    assert_valid_pattern("^.$", "😀")
+    assert_not_matched("^.$", "\n")
+    assert_valid_pattern("^..$", "é你")
+
+    assert_valid_pattern("^\\d+$", "123")
+    assert_not_matched("^\\d+$", "٣")
+    assert_valid_pattern("^\\w+$", "abc_1")
+    assert_not_matched("^\\w+$", "café")
+    assert_valid_pattern("^\\W+$", "é你")
+    assert_not_matched("^\\W+$", "a")
+    assert_valid_pattern("^\\s+$", " \t\n\f\r")
+    assert_not_matched("^\\s+$", "\u00A0")
+    assert_valid_pattern("^\\bfoo\\b$", "foo")
+    assert_not_matched("^\\bfoo\\b$", "éfoo")
+
+    assert_valid_pattern("^é$", "é")
+    assert_not_matched("^é$", "e")
+    assert_valid_pattern("^[é]$", "é")
+    assert_valid_pattern("^[α-ω]$", "β")
+    assert_valid_pattern("^[^a]$", "é")
+    assert_not_matched("^[^a]$", "a")
+    assert_valid_pattern("^\\x41$", "A")
+    assert_valid_pattern("^a\\.b$", "a.b")
+    assert_not_matched("^a\\.b$", "axb")
+
+    assert_valid_pattern("^a+?$", "aaa")
+    assert_valid_pattern("^a{2,3}?$", "aa")
+    assert_not_matched("^a{2,3}?$", "aaaa")
+    assert_valid_pattern("^a{2,}$", "aaaa")
+    assert_valid_pattern("^a{1,1000}$", String.duplicate("a", 1000))
+    assert_valid_pattern("^a+a+a+b$", "aaab")
+
+    accepted = [
+      {"^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+\\.[v][0-9]+$", "com.example.echo.v1"},
+      {"^[0-9]+\\.[0-9]+\\.[0-9]+$", "1.2.3"},
+      {"^[A-Za-z_][A-Za-z0-9_]*$", "API_KEY_1"},
+      {"^https?://", "https://example.com"},
+      {"^(foo|bar)+$", "foobar"},
+      {"^(ab+c)+$", "abbcabc"},
+      {"^[a-z]+([0-9]+)?$", "abc123"},
+      {"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$", "a.b+tag@example.com"},
+      {"^\\d{4}-\\d{2}-\\d{2}$", "2026-12-18"}
+    ]
+
+    Enum.each(accepted, fn {pattern, value} -> assert_valid_pattern(pattern, value) end)
+
+    pathological = [
+      "(a+)+$",
+      "(a*)*",
+      "(a|a)+$",
+      "(a|aa)+$",
+      "(a?)+",
+      "(\\w+|\\d+)+$",
+      "a+a+a+a+b",
+      "(a{2,3})+",
+      String.duplicate("(", 40) <> "a" <> String.duplicate(")", 40)
+    ]
+
+    Enum.each(pathological, &assert_invalid_pattern/1)
+
+    unsupported = [
+      "a(?=b)",
+      "(?!a)",
+      "(?<=a)b",
+      "(?<!a)b",
+      "(a)\\1",
+      "(?i)a",
+      "(?P<name>a)",
+      "[[:alpha:]]",
+      "a++",
+      "a*+",
+      "\\q",
+      "\\p{L}",
+      "\\P{L}",
+      "\\A",
+      "a\\z",
+      "\\v",
+      "\\a",
+      "\\x{41}",
+      "a{1001}",
+      "a**",
+      "(?:a",
+      "a)",
+      "[abc",
+      "[]",
+      "[^]",
+      "(a|",
+      "\\",
+      "[\\D]",
+      "[\\b]",
+      "a{3,2}",
+      "a{,2}"
+    ]
+
+    Enum.each(unsupported, &assert_invalid_pattern/1)
+
+    check(JsonSchema.validate(%{"type" => "number", "maximum" => 0}, 5) == [], "maximum zero unset")
+    check(JsonSchema.validate(%{"enum" => ["a"]}, "a") == [], "bare enum match")
+    check(length(JsonSchema.validate(%{"enum" => ["a"]}, "b")) == 1, "bare enum reject")
+    check(JsonSchema.validate(%{"enum" => [1]}, 1.0) == [], "numeric enum equality")
+    check(length(JsonSchema.validate(%{"enum" => [1]}, true)) == 1, "numeric enum bool distinct")
+
+    unicode_length = %{"type" => "string", "minLength" => 2, "maxLength" => 2}
+    check(JsonSchema.validate(unicode_length, "你好") == [], "unicode length two")
+    check(length(JsonSchema.validate(unicode_length, "😀")) == 1, "unicode length emoji one")
+
+    invalid_shapes = [
+      [],
+      %{"type" => 42},
+      %{"required" => true},
+      %{"properties" => []},
+      %{"items" => false},
+      %{"minimum" => "x"},
+      %{"minimum" => true},
+      %{"maxLength" => "x"},
+      %{"minLength" => 1.5},
+      %{"enum" => %{}},
+      %{"pattern" => 42},
+      %{"properties" => %{"absent" => %{"type" => 42}}}
+    ]
+
+    Enum.each(invalid_shapes, fn schema ->
+      raised =
+        try do
+          JsonSchema.validate(schema, :null)
+          false
+        rescue
+          ArgumentError -> true
+        end
+
+      check(raised, "malformed schema accepted: #{inspect(schema)}")
+    end)
   end
 
   defp test_plugin do
