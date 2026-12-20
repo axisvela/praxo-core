@@ -629,6 +629,17 @@ defmodule Praxo.Agent do
 
   defp fail(options, run_id, code) do
     _ = after_run(options, nil, code)
+
+    if code == "AGENT_CANCELLED" do
+      try do
+        _ = emit_stream(options, run_id, "values", 0, %{"status" => "cancelled", "reason" => "AGENT_CANCELLED"})
+      rescue
+        _ -> :ok
+      catch
+        _, _ -> :ok
+      end
+    end
+
     options =
       try do
         emit(options, "run.failed", run_id, %{"error" => code})

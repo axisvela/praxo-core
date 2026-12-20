@@ -407,6 +407,10 @@ defmodule Praxo.Candidate.Execution do
   end
 
   defp report_failure(options, run_id, error) do
+    if error.code == "AGENT_CANCELLED" do
+      _ = emit_stream(options, run_id, "values", 0, %{"status" => "cancelled", "reason" => "AGENT_CANCELLED"})
+    end
+
     case emit_event(options, "run.failed", run_id, Error.projection(error)) do
       {:ok, options} -> options
       {:error, _} -> options

@@ -935,6 +935,7 @@ defmodule Praxo.Tests do
 
   defp test_agent_cancellation do
     ref = :atomics.new(1, [])
+    parent = self()
     model = fn _request ->
       :atomics.put(ref, 1, 1)
       {:ok, Models.response(Models.message_assistant("done"))}
@@ -943,13 +944,41 @@ defmodule Praxo.Tests do
     options = %{
       Agent.new_agent_options(model) |
         cancellation: fn -> :atomics.get(ref, 1) == 1 end,
-        events: Sink.new()
+        events: Sink.new(),
+        on_stream: fn part -> send(parent, {:agent_cancel_stream, part.kind, part.data}) end
     }
 
     {:error, "AGENT_CANCELLED", options} =
       Agent.run_agent(options, Models.session("s1"), "go")
 
     check(options.events.kinds == ["run.started", "run.failed"], "elixir model cancellation events")
+
+    streams = receive_messages()
+
+    projections =
+      Enum.filter(streams, fn
+        {:agent_cancel_stream, "values", %{"status" => "cancelled", "reason" => "AGENT_CANCELLED"}} -> true
+        _ -> false
+      end)
+
+    check(length(projections) == 1, "elixir cancellation stream projection once")
+
+    throwing_options = %{
+      Agent.new_agent_options(Agent.static_model("done")) |
+        cancellation: fn -> true end,
+        events: Sink.new(),
+        on_stream: fn part ->
+          if is_map(part.data) and Map.has_key?(part.data, "status") do
+            raise "stream failed"
+          end
+        end
+    }
+
+    {:error, "AGENT_CANCELLED", throwing_options} =
+      Agent.run_agent(throwing_options, Models.session("s1"), "go")
+
+    check(throwing_options.events.kinds == ["run.started", "run.failed"],
+      "elixir cancellation stream failure keeps terminal event")
 
     tool_ref = :atomics.new(1, [])
     tool = Agent.new_tool("wait", "wait", fn _args ->
