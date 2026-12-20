@@ -5,12 +5,29 @@ public struct ExecutionFailure: Error {
     public let category: String
     public let operation: String
     public let cause: Error?
+    let secondaryBox: SecondaryErrorBox
 
     public init(code: String, category: String, operation: String, cause: Error? = nil) {
         self.code = code
         self.category = category
         self.operation = operation
         self.cause = cause
+        self.secondaryBox = SecondaryErrorBox()
+    }
+
+    public var secondaryErrors: [Error] { secondaryBox.errors }
+
+    @discardableResult
+    public func addSecondary(_ error: Error) -> ExecutionFailure {
+        if !sameErrorInstance(self, error) {
+            secondaryBox.add(error)
+        }
+        return self
+    }
+
+    @discardableResult
+    public func attachSecondary(_ error: Error) -> ExecutionFailure {
+        addSecondary(error)
     }
 
     public var projection: [String: Any] {

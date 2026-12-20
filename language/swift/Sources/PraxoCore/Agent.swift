@@ -104,6 +104,8 @@ public final class AgentOptions {
     public var onStream: ((StreamPart) throws -> Void)?
     public var requirePolicy: Bool = false
     public var requireToolScope: Bool = false
+    public var deadline: TimeInterval?
+    public var outcomeLedger: OutcomeLedger?
 
     public init(_ model: Model) {
         self.model = model
@@ -128,6 +130,11 @@ public final class Agent {
     public init(_ options: AgentOptions) throws { try validateAgentOptions(options); self.options = options }
 
     public func run(_ session: Session, _ prompt: String) throws -> RunResult {
+        if let deadline = options.deadline, deadline <= 0 {
+            throw PraxoError.deadlineExceeded("agent: execution deadline exceeded")
+        }
+        let scope = options.deadline.map { ExecutionDeadline.enter($0) }
+        defer { scope?.close() }
         let maxSteps = options.maxSteps > 0 ? options.maxSteps : 8
         let runID = "run-\(UUID().uuidString)"
         var messages = session.messages
@@ -136,11 +143,14 @@ public final class Agent {
         }
         messages.append(Message.text(Roles.user, prompt))
         var usage = Usage()
+        var outcomeRecorded = false
         do {
+            try checkBoundary()
             try emitStream(runID, session.id, "values", 0,
                            ["prompt": prompt, "messages": messages.count])
             emit("run.started", session.id, runID)
             for step in 1...maxSteps {
+                try checkBoundary()
                 try authorize(Action(kind: "model.generate", sessionID: session.id))
                 if let budget = options.context {
                     let (compacted, ok) = budget.compact(messages)
@@ -152,14 +162,21 @@ public final class Agent {
                 }
                 let request = Request(messages: messages, tools: specs)
                 let response: Response
-                if let onDelta = options.onDelta {
-                    guard let streaming = options.model as? StreamingModel else {
-                        throw PraxoError("AGENT_STREAM", "agent: model does not support streaming")
+                do {
+                    try checkBoundary()
+                    if let onDelta = options.onDelta {
+                        guard let streaming = options.model as? StreamingModel else {
+                            throw PraxoError("AGENT_STREAM", "agent: model does not support streaming")
+                        }
+                        response = try streaming.generateStream(request, onDelta: onDelta)
+                    } else {
+                        response = try options.model.generate(request)
                     }
-                    response = try streaming.generateStream(request, onDelta: onDelta)
-                } else {
-                    response = try options.model.generate(request)
+                } catch {
+                    try mapBoundaryFailure(error)
+                    throw error
                 }
+                try checkBoundary()
                 try emitStream(runID, session.id, "messages", step, response.message)
                 usage = usage.plus(response.usage)
                 if options.maxTokens > 0 && usage.inputTokens + usage.outputTokens > options.maxTokens {
@@ -174,11 +191,25 @@ public final class Agent {
                         usage: usage
                     )
                     try emitStream(runID, session.id, "checkpoint", result.steps, result)
+                    try checkBoundary()
                     emit("run.completed", session.id, runID)
+                    outcomeRecorded = true
+                    do {
+                        try recordOutcome(runID, session.id, .succeeded, "OK")
+                    } catch {
+                    }
                     return result
                 }
                 for call in response.message.toolCalls {
-                    let (message, name) = try invokeTool(call, runID, session.id, step)
+                    try checkBoundary()
+                    let (message, name): (Message, String)
+                    do {
+                        (message, name) = try invokeTool(call, runID, session.id, step)
+                    } catch {
+                        try mapBoundaryFailure(error)
+                        throw error
+                    }
+                    try checkBoundary()
                     messages.append(message)
                     try emitStream(runID, session.id, "updates", step,
                                    ["messages": messages.count, "tool": name])
@@ -186,9 +217,63 @@ public final class Agent {
             }
             throw PraxoError("AGENT_MAX_STEPS", "maximum steps")
         } catch {
-            let praxo = error as? PraxoError
-            emit("run.failed", session.id, runID, ["error": praxo?.message ?? "\(error)"])
-            throw error
+            var finalError: Error = error
+            if ExecutionDeadline.expired {
+                let code = (finalError as? PraxoError)?.code
+                if code == "AGENT_CANCELLED" || finalError is CancellationError {
+                    finalError = PraxoError.deadlineExceeded("agent: execution deadline exceeded")
+                        .attachSecondary(finalError)
+                }
+            }
+            let praxo = finalError as? PraxoError
+            emit("run.failed", session.id, runID, ["error": praxo?.message ?? "\(finalError)"])
+            if !outcomeRecorded {
+                outcomeRecorded = true
+                let classified = ExecutionErrorClassifier.classify(finalError, operation: "run.execute")
+                let cancelled = classified.code == "AGENT_CANCELLED"
+                let state: ExecutionState = cancelled ? .cancelled : .failed
+                let reason = cancelled ? "AGENT_CANCELLED" : classified.code
+                do {
+                    try recordOutcome(runID, session.id, state, reason)
+                } catch {
+                    finalError = attachSecondary(finalError, error)
+                }
+            }
+            throw finalError
+        }
+    }
+
+    private func recordOutcome(_ runID: String, _ sessionID: String,
+                               _ state: ExecutionState, _ reason: String) throws {
+        guard let ledger = options.outcomeLedger else { return }
+        let record = OutcomeRecord(
+            runID: runID,
+            sessionID: sessionID,
+            state: state,
+            reason: reason,
+            effectCertainty: .unknown,
+            retryAuthorized: false
+        )
+        try ledger.recordOutcome(record)
+    }
+
+    private func checkBoundary() throws {
+        if ExecutionDeadline.expired {
+            throw PraxoError.deadlineExceeded("agent: execution deadline exceeded")
+        }
+        if currentTaskIsCancelled() {
+            throw PraxoError("AGENT_CANCELLED", "agent: run cancelled")
+        }
+    }
+
+    private func mapBoundaryFailure(_ error: Error) throws {
+        if ExecutionDeadline.expired {
+            throw PraxoError.deadlineExceeded("agent: execution deadline exceeded")
+                .attachSecondary(error)
+        }
+        if error is CancellationError || currentTaskIsCancelled() {
+            throw PraxoError("AGENT_CANCELLED", "agent: run cancelled")
+                .attachSecondary(error)
         }
     }
 

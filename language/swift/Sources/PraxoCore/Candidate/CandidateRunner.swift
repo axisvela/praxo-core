@@ -17,7 +17,15 @@ public final class CandidateRunner {
 
     public func run(_ session: Session, _ prompt: String) throws -> RunResult {
         try ExecutionErrorClassifier.call("run.execute") {
+            if let deadline = self.source.deadline, deadline <= 0 {
+                throw PraxoError.deadlineExceeded("candidate: execution deadline exceeded")
+            }
             let config = try ExecutionErrorClassifier.call("run.validate") { try snapshot() }
+            if let deadline = config.deadline {
+                let scope = ExecutionDeadline.enter(deadline)
+                defer { scope.close() }
+                return try execute(config, session, prompt)
+            }
             return try execute(config, session, prompt)
         }
     }
@@ -45,6 +53,8 @@ public final class CandidateRunner {
         let onInterrupt: InterruptApproval?
         let onDelta: ((String) throws -> Void)?
         let onStream: ((StreamPart) throws -> Void)?
+        let deadline: TimeInterval?
+        let outcomeLedger: OutcomeLedger?
     }
 
     private struct PreparedTool {
@@ -116,7 +126,9 @@ public final class CandidateRunner {
             onInterruptDecision: source.onInterruptDecision,
             onInterrupt: source.onInterrupt,
             onDelta: source.onDelta,
-            onStream: source.onStream
+            onStream: source.onStream,
+            deadline: source.deadline,
+            outcomeLedger: source.outcomeLedger
         )
     }
 
@@ -132,6 +144,7 @@ public final class CandidateRunner {
         var entered: [ToolMiddleware] = []
         var afterRunInvoked = false
         var committed = false
+        var outcomeRecorded = false
         do {
             for middleware in config.middleware {
                 entered.append(middleware)
@@ -157,7 +170,14 @@ public final class CandidateRunner {
                     messages = compacted.0
                 }
                 let request = Request(messages: messages, tools: config.specs)
-                let response = try generate(config, request)
+                try checkCancelled(config)
+                let response: Response
+                do {
+                    response = try generate(config, request)
+                } catch {
+                    try checkBoundaryFailure(error)
+                    throw error
+                }
                 try checkCancelled(config)
                 try emitStream(config, runID, session.id, "messages", step, response.message)
                 usage = usage.plus(response.usage)
@@ -176,6 +196,11 @@ public final class CandidateRunner {
                     try emitStream(config, runID, session.id, "checkpoint", result.steps, result)
                     committed = true
                     try emit(config, "run.completed", session.id, runID)
+                    outcomeRecorded = true
+                    do {
+                        try recordOutcome(config, runID, session.id, .succeeded, "OK")
+                    } catch {
+                    }
                     return result
                 }
                 let batch = try invokeTools(
@@ -191,19 +216,80 @@ public final class CandidateRunner {
             }
             throw PraxoError("AGENT_MAX_STEPS", "maximum steps")
         } catch {
-            let classified = ExecutionErrorClassifier.classify(error, operation: "run.execute")
+            var classified = ExecutionErrorClassifier.classify(error, operation: "run.execute")
+            if ExecutionDeadline.expired && classified.code == "AGENT_CANCELLED" {
+                classified = deadlineFailure(secondary: classified)
+            }
             if !afterRunInvoked {
-                _ = afterRun(config, entered, runID, session.id, nil, classified)
+                if let cleanupError = afterRun(config, entered, runID, session.id, nil, classified) {
+                    classified = classified.attachSecondary(cleanupError)
+                }
             }
             if !committed {
                 if classified.code == "AGENT_CANCELLED" {
-                    try? emitStream(config, runID, session.id, "values", 0,
-                                     ["status": "cancelled", "reason": "AGENT_CANCELLED"])
+                    do {
+                        try emitStream(config, runID, session.id, "values", 0,
+                                       ["status": "cancelled", "reason": "AGENT_CANCELLED"])
+                    } catch {
+                        classified = classified.attachSecondary(error)
+                    }
                 }
-                try? emit(config, "run.failed", session.id, runID,
-                          ExecutionErrorClassifier.project(classified))
+                do {
+                    try emit(config, "run.failed", session.id, runID,
+                              ExecutionErrorClassifier.project(classified))
+                } catch {
+                    classified = classified.attachSecondary(error)
+                }
+            }
+            if !outcomeRecorded {
+                outcomeRecorded = true
+                let cancelled = classified.code == "AGENT_CANCELLED"
+                let state: ExecutionState = cancelled ? .cancelled : .failed
+                let reason = cancelled ? "AGENT_CANCELLED" : classified.code
+                do {
+                    try recordOutcome(config, runID, session.id, state, reason)
+                } catch {
+                    classified = classified.attachSecondary(error)
+                }
             }
             throw classified
+        }
+    }
+
+    private func recordOutcome(_ config: EffectiveConfig, _ runID: String, _ sessionID: String,
+                               _ state: ExecutionState, _ reason: String) throws {
+        guard let ledger = config.outcomeLedger else { return }
+        let record = OutcomeRecord(
+            runID: runID,
+            sessionID: sessionID,
+            state: state,
+            reason: reason,
+            effectCertainty: .unknown,
+            retryAuthorized: false
+        )
+        try ledger.recordOutcome(record)
+    }
+
+    private func deadlineFailure(secondary: Error? = nil) -> ExecutionFailure {
+        let failure = ExecutionErrorClassifier.classify(
+            PraxoError.deadlineExceeded("candidate: execution deadline exceeded"),
+            operation: "run.execute"
+        )
+        if let secondary = secondary {
+            return failure.attachSecondary(secondary)
+        }
+        return failure
+    }
+
+    private func checkBoundaryFailure(_ error: Error) throws {
+        if ExecutionDeadline.expired {
+            throw deadlineFailure(secondary: error)
+        }
+        if error is CancellationError || currentTaskIsCancelled() {
+            throw ExecutionErrorClassifier.classify(
+                PraxoError("AGENT_CANCELLED", "candidate: run cancelled"),
+                operation: "run.execute"
+            ).attachSecondary(error)
         }
     }
 
@@ -263,11 +349,21 @@ public final class CandidateRunner {
         try checkCancelled(config)
         var prepared: [PreparedTool] = []
         for call in calls {
+            try checkCancelled(config)
             prepared.append(try prepareTool(config, call, runID, sessionID, step))
         }
         var outcomes: [ToolOutcome] = []
         for entry in prepared {
-            outcomes.append(executePrepared(entry))
+            try checkCancelled(config)
+            let outcome = executePrepared(entry)
+            if let outcomeError = outcome.error {
+                if ExecutionDeadline.expired {
+                    throw deadlineFailure(secondary: outcomeError)
+                }
+            } else if ExecutionDeadline.expired {
+                throw deadlineFailure()
+            }
+            outcomes.append(outcome)
         }
         var effectiveCalls: [ToolCall] = []
         var messages: [Message] = []
@@ -278,7 +374,7 @@ public final class CandidateRunner {
             do {
                 try emitStream(config, runID, sessionID, "tasks", step, taskEndData(outcome))
             } catch {
-                if let firstError = firstError { throw firstError }
+                if let firstError = firstError { throw attachSecondary(firstError, error) }
                 throw error
             }
             if let handler = config.onToolResult {
@@ -287,12 +383,12 @@ public final class CandidateRunner {
                         try handler(outcome.call, outcome.value, outcome.error)
                     }
                 } catch {
-                    if let firstError = firstError { throw firstError }
-                    if observationError == nil { observationError = error }
+                    if let firstError = firstError { throw attachSecondary(firstError, error) }
+                    self.firstError(&observationError, error)
                 }
             }
             if let outcomeError = outcome.error {
-                if firstError == nil { firstError = outcomeError }
+                self.firstError(&firstError, outcomeError)
                 continue
             }
             if firstError != nil { continue }
@@ -304,15 +400,28 @@ public final class CandidateRunner {
                         "tool": outcome.call.name,
                     ])
                 } catch {
-                    if let firstError = firstError { throw firstError }
+                    if let firstError = firstError { throw attachSecondary(firstError, error) }
                     throw error
                 }
             }
         }
-        if let firstError = firstError { throw firstError }
+        if let firstError = firstError {
+            if let observationError = observationError {
+                throw attachSecondary(firstError, observationError)
+            }
+            throw firstError
+        }
         if let observationError = observationError { throw observationError }
         try checkCancelled(config)
         return (effectiveCalls, messages)
+    }
+
+    private func firstError(_ current: inout Error?, _ error: Error) {
+        if let existing = current {
+            current = attachSecondary(existing, error)
+        } else {
+            current = error
+        }
     }
 
     private func taskEndData(_ outcome: ToolOutcome) -> [String: Any] {
@@ -477,18 +586,32 @@ public final class CandidateRunner {
                     try after(runID, sessionID, result, error)
                 }
             } catch {
-                if first == nil { first = error }
+                if let existing = first {
+                    first = attachSecondary(existing, error)
+                } else {
+                    first = error
+                }
             }
         }
         return first
     }
 
     private func checkCancelled(_ config: EffectiveConfig) throws {
-        guard let cancellation = config.cancellation, cancellation() else { return }
-        throw ExecutionErrorClassifier.classify(
-            PraxoError("AGENT_CANCELLED", "candidate: run cancelled"),
-            operation: "run.execute"
-        )
+        if ExecutionDeadline.expired {
+            throw PraxoError.deadlineExceeded("candidate: execution deadline exceeded")
+        }
+        if let cancellation = config.cancellation, cancellation() {
+            throw ExecutionErrorClassifier.classify(
+                PraxoError("AGENT_CANCELLED", "candidate: run cancelled"),
+                operation: "run.execute"
+            )
+        }
+        if currentTaskIsCancelled() {
+            throw ExecutionErrorClassifier.classify(
+                PraxoError("AGENT_CANCELLED", "candidate: run cancelled"),
+                operation: "run.execute"
+            )
+        }
     }
 
     private func allowed(_ config: EffectiveConfig, _ name: String) -> Bool {

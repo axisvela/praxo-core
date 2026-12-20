@@ -22,7 +22,7 @@ $sources = (Get-ChildItem "$root\Sources\PraxoCore" -Recurse -Filter "*.swift").
     -module-name PraxoCore -emit-module-path "$out\PraxoCore.swiftmodule" `
     -o "$out\PraxoCore.dll" @sources
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$tests = @("CandidateTests", "ExecutionContractTests")
+$tests = @("CandidateTests", "ExecutionContractTests", "ExecutionRuntimeTests")
 $testFiles = @($tests | ForEach-Object { "$root\Tests\PraxoCoreTests\$_.swift" })
 & $swiftc -use-ld=lld -sdk $sdk -enable-testing -emit-library -emit-module `
     -module-name PraxoCoreTests -I $out -I "$xctest\lib\swift\windows" `

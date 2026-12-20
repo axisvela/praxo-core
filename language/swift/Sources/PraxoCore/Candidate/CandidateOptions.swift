@@ -26,6 +26,8 @@ public final class CandidateOptions {
     public var requireToolScope: Bool
     public var allowNoPolicy: Bool
     public var allowAllTools: Bool
+    public var deadline: TimeInterval?
+    public var outcomeLedger: OutcomeLedger?
 
     public init(_ model: Model? = nil) {
         self.model = model
