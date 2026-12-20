@@ -30,6 +30,9 @@ procedure division using px-options px-candidate-controls
     move px-cand-tool-observer-program to px-ef-tool-observer
     move px-cand-after-run-program to px-ef-after-run-program
     move px-cand-after-run-program-2 to px-ef-after-run-program-2
+    move px-deadline-ms to px-ef-deadline-ms
+    move px-deadline-provided to px-ef-deadline-provided
+    move px-outcome-ledger-program to px-ef-outcome-ledger-program
     move 0 to px-ef-scope-count
     if px-ef-model-program = spaces
         move spaces to ws-code

@@ -16,7 +16,8 @@ json_sources = [
     ROOT / "src" / "json-generate.cob",
     ROOT / "src" / "utf8.cob",
 ]
-modules = [ROOT / "src" / "agent.cob", ROOT / "src" / "openai.cob", *json_sources]
+modules = [ROOT / "src" / "agent.cob", ROOT / "src" / "execution.cob",
+           ROOT / "src" / "openai.cob", *json_sources]
 compiler = shutil.which(os.environ.get("COBC", "cobc"))
 if not compiler:
     sys.exit("GnuCOBOL compiler not found; set COBC")

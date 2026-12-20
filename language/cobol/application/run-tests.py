@@ -51,6 +51,7 @@ def build(cobc: str, env: dict[str, str]) -> Path:
     executable = BUILD / (
         "cobol-batch-analyst" + (".exe" if os.name == "nt" else "")
     )
+    execution_object = BUILD / "batch-analyst-execution.o"
     subprocess.run(
         [cobc, "-c", "-free", "-I", str(ROOT / "copy"),
          "-o", str(agent_object), str(ROOT / "src" / "agent.cob")],
@@ -59,9 +60,17 @@ def build(cobc: str, env: dict[str, str]) -> Path:
         check=True,
     )
     subprocess.run(
+        [cobc, "-c", "-free", "-I", str(ROOT / "copy"),
+         "-o", str(execution_object), str(ROOT / "src" / "execution.cob")],
+        cwd=ROOT,
+        env=env,
+        check=True,
+    )
+    subprocess.run(
         [cobc, "-x", "-free", "-I", str(ROOT / "copy"),
          "-I", str(HERE), "-o", str(executable),
-         str(HERE / "application.cob"), str(agent_object)],
+         str(HERE / "application.cob"), str(agent_object),
+         str(execution_object)],
         cwd=ROOT,
         env=env,
         check=True,

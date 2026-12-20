@@ -7,7 +7,7 @@ invoke-tool-batch.
         until call-number > px-call-count
             or px-result-error not = spaces
         move px-calls(call-number) to px-call
-        perform check-cancelled
+        perform check-boundaries
         if px-result-error not = spaces exit perform end-if
         perform prepare-batch-call
         if px-result-error not = spaces exit perform end-if
@@ -34,6 +34,8 @@ invoke-tool-batch.
         move px-tool-batch-status to px-result-error
         exit paragraph
     end-if
+    perform check-boundaries
+    if px-result-error not = spaces exit paragraph end-if
     if px-tb-result-count not = px-tb-count
         move "INVALID_REQUEST" to px-result-error
         exit paragraph

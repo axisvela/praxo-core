@@ -10,7 +10,9 @@ BUILD.mkdir(exist_ok=True)
 
 main_source = Path(__file__).with_name("consumer_example.cob")
 agent_source = ROOT / "src" / "agent.cob"
+execution_source = ROOT / "src" / "execution.cob"
 agent_object = BUILD / "consumer-agent.o"
+execution_object = BUILD / "consumer-execution.o"
 compiler = shutil.which(os.environ.get("COBC", "cobc"))
 if not compiler:
     sys.exit("GnuCOBOL compiler not found; set COBC")
@@ -35,8 +37,16 @@ subprocess.run(
     check=True,
 )
 subprocess.run(
+    [compiler, "-c", "-free", "-I", "copy", "-o", str(execution_object),
+     str(execution_source)],
+    cwd=ROOT,
+    env=env,
+    check=True,
+)
+subprocess.run(
     [compiler, "-x", "-free", "-I", "copy", "-I", str(main_source.parent),
-     "-o", str(executable), str(main_source), str(agent_object)],
+     "-o", str(executable), str(main_source), str(agent_object),
+     str(execution_object)],
     cwd=ROOT,
     env=env,
     check=True,

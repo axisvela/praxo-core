@@ -9,6 +9,13 @@ local-storage section.
 copy "callbacks.cpy".
 copy "interrupt.cpy".
 copy "tool-batch.cpy".
+copy "execution.cpy".
+01 ws-runtime-flags.
+   05 ws-deadline-entered pic 9.
+   05 ws-outcome-recorded pic 9.
+   05 ws-attach-candidate pic x(64).
+   05 ws-sec-index binary-long.
+   05 ws-ledger-reason pic x(64).
 01 work-session.
    copy "history.cpy".
 01 step-limit binary-long.
@@ -37,28 +44,13 @@ procedure division using px-options px-session px-prompt
     move px-session to work-session
     if (px-require-policy = 1 and px-policy-program = spaces)
         or (px-require-tool-scope = 1 and px-allowed-tool-count = 0)
-        move "AGENT_INVALID_OPTIONS" to px-result-error
-        goback
-    end-if
-    if px-message-count of work-session < 0 or > 63
-        move "AGENT_CONTEXT_BUDGET" to px-result-error
-        goback
-    end-if
-    if px-prompt-length < 0 or > 2048
-        move "INVALID_REQUEST" to px-result-error
-        goback
-    end-if
-    if px-allowed-tool-count < 0 or > 8
-        move "INVALID_REQUEST" to px-result-error
-        goback
-    end-if
-    perform varying message-number from 1 by 1
-        until message-number > px-message-count of work-session
-        if px-content-length of work-session(message-number)
-            < 0 or > 2048
-            move "INVALID_REQUEST" to px-result-error
-            goback
-        end-if
+        move "AGENT_INVALID_OPTIONS" to px-result-error goback end-if
+    if px-message-count of work-session < 0 or > 63 move "AGENT_CONTEXT_BUDGET" to px-result-error goback end-if
+    if px-prompt-length < 0 or > 2048 move "INVALID_REQUEST" to px-result-error goback end-if
+    if px-allowed-tool-count < 0 or > 8 move "INVALID_REQUEST" to px-result-error goback end-if
+    perform varying message-number from 1 by 1 until message-number > px-message-count of work-session
+        if px-content-length of work-session(message-number) < 0 or > 2048
+            move "INVALID_REQUEST" to px-result-error goback end-if
     end-perform
     move px-max-steps to step-limit
     if step-limit <= 0 move 8 to step-limit end-if
@@ -67,19 +59,14 @@ procedure division using px-options px-session px-prompt
     initialize px-messages of work-session(message-number)
     move "user" to px-role of work-session(message-number)
     move px-prompt-text to px-content of work-session(message-number)
-    move px-prompt-length
-        to px-content-length of work-session(message-number)
-    move 0 to entered-count
+    move px-prompt-length to px-content-length of work-session(message-number)
+    move 0 to entered-count ws-deadline-entered ws-outcome-recorded
+    perform enter-run-deadline
+    if px-result-error not = spaces goback end-if
     perform before-run-hooks
-    if px-result-error not = spaces
-        perform after-run-hooks
-        goback
-    end-if
-    perform check-cancelled
-    if px-result-error not = spaces
-        perform after-run-hooks
-        goback
-    end-if
+    if px-result-error not = spaces perform after-run-hooks perform finalize-run goback end-if
+    perform check-boundaries
+    if px-result-error not = spaces perform after-run-hooks perform finalize-run goback end-if
     initialize px-event
     move "run.started" to px-event-kind
     perform emit-event
@@ -93,27 +80,20 @@ procedure division using px-options px-session px-prompt
         perform after-run-hooks
         initialize px-event
         move "run.failed" to px-event-kind
-        perform emit-event
-        goback
+        perform emit-event perform finalize-run goback
     end-if
-    perform varying step-number from 1 by 1
-        until step-number > step-limit or px-result-error not = spaces
-        perform check-cancelled
+    perform varying step-number from 1 by 1 until step-number > step-limit or px-result-error not = spaces
+        perform check-boundaries
         if px-result-error not = spaces exit perform end-if
-        initialize px-action
-        move "model.generate" to px-action-kind
+        initialize px-action move "model.generate" to px-action-kind
         perform authorize-action
         if px-result-error not = spaces exit perform end-if
         initialize px-response px-status
-        call px-model-program using work-session px-response
-            px-user-data px-status
+        call px-model-program using work-session px-response px-user-data px-status
             on exception move "MODEL_ERROR" to px-status
         end-call
-        if px-status not = spaces
-            move px-status to px-result-error
-            exit perform
-        end-if
-        perform check-cancelled
+        if px-status not = spaces move px-status to px-result-error exit perform end-if
+        perform check-boundaries
         if px-result-error not = spaces exit perform end-if
         move step-number to px-result-steps
         if px-answer-length < 0 or > 2048
@@ -126,18 +106,13 @@ procedure division using px-options px-session px-prompt
             until call-number > px-call-count
             if px-call-input-length(call-number) < 0 or > 2048
                 or px-call-name(call-number) = spaces
-                move "INVALID_REQUEST" to px-result-error
-            end-if
+                move "INVALID_REQUEST" to px-result-error end-if
         end-perform
         if px-result-error not = spaces exit perform end-if
         add px-input-tokens to px-result-input-tokens
-            on size error
-                move "AGENT_MAX_TOKENS" to px-result-error
-        end-add
+            on size error move "AGENT_MAX_TOKENS" to px-result-error end-add
         add px-output-tokens to px-result-output-tokens
-            on size error
-                move "AGENT_MAX_TOKENS" to px-result-error
-        end-add
+            on size error move "AGENT_MAX_TOKENS" to px-result-error end-add
         compute token-total = px-result-input-tokens
             + px-result-output-tokens
         if px-max-tokens > 0 and token-total > px-max-tokens
@@ -154,7 +129,7 @@ procedure division using px-options px-session px-prompt
             move px-answer-length to px-stream-data-length
             perform emit-stream
             perform after-run-hooks
-            if px-result-error = spaces perform check-cancelled end-if
+            if px-result-error = spaces perform check-boundaries end-if
             if px-result-error = spaces
                 initialize px-stream-part
                 move "checkpoint" to px-stream-kind
@@ -167,6 +142,7 @@ procedure division using px-options px-session px-prompt
             if px-result-error = spaces move "run.completed" to px-event-kind
             else move "run.failed" to px-event-kind end-if
             perform emit-event
+            perform finalize-run
             goback
         end-if
         if px-message-count of work-session + 1 + px-call-count > 64
@@ -208,26 +184,23 @@ procedure division using px-options px-session px-prompt
             and px-interrupt-count <= 0
             perform invoke-tool-batch
         else
-            perform varying call-number from 1 by 1
-                until call-number > px-call-count
-                    or px-result-error not = spaces
+            perform varying call-number from 1 by 1 until call-number > px-call-count or px-result-error not = spaces
                 move px-calls(call-number) to px-call
-                perform check-cancelled
+                perform check-boundaries
                 if px-result-error not = spaces exit perform end-if
-                perform invoke-tool
-                perform check-cancelled
+                perform invoke-tool perform check-boundaries
                 if px-result-error not = spaces exit perform end-if
             end-perform
         end-if
     end-perform
-    if px-result-error = spaces
-        move "AGENT_MAX_STEPS" to px-result-error
-    end-if
+    if px-result-error = spaces move "AGENT_MAX_STEPS" to px-result-error end-if
     perform after-run-hooks
     initialize px-event
     move "run.failed" to px-event-kind
     perform emit-event
+    perform finalize-run
     goback.
+       copy "agent-execution.cpy".
 before-run-hooks.
     if px-before-run-program = spaces and px-after-run-program = spaces exit paragraph end-if
     add 1 to entered-count
@@ -260,33 +233,32 @@ call-before-run-2.
     if px-status not = spaces move px-status to px-result-error end-if.
 
 after-run-hooks.
-    move spaces to first-cleanup-error
     if entered-count >= 1 and px-after-run-program not = spaces
         perform call-after-run-1
     end-if
     if entered-count >= 2 and px-after-run-program-2 not = spaces
         perform call-after-run-2
-    end-if
-    if px-result-error = spaces and first-cleanup-error not = spaces
-        move first-cleanup-error to px-result-error
     end-if.
-
+account-cleanup.
+    if cleanup-status = spaces exit paragraph end-if
+    if px-result-error = spaces
+        move cleanup-status to px-result-error
+    else
+        move cleanup-status to ws-attach-candidate
+        perform attach-result-secondary
+    end-if.
 call-after-run-1.
     move spaces to cleanup-status
     call px-after-run-program using px-result px-user-data cleanup-status
         on exception move "MIDDLEWARE_ERROR" to cleanup-status
     end-call
-    if cleanup-status not = spaces and first-cleanup-error = spaces
-        move cleanup-status to first-cleanup-error
-    end-if.
+    perform account-cleanup.
 call-after-run-2.
     move spaces to cleanup-status
     call px-after-run-program-2 using px-result px-user-data cleanup-status
         on exception move "MIDDLEWARE_ERROR" to cleanup-status
     end-call
-    if cleanup-status not = spaces and first-cleanup-error = spaces
-        move cleanup-status to first-cleanup-error
-    end-if.
+    perform account-cleanup.
 before-tool-hooks.
     if px-before-tool-program = spaces exit paragraph end-if
     move spaces to px-status
@@ -323,6 +295,8 @@ authorize-action.
     end-call
     if px-status not = spaces move "POLICY_ERROR" to px-result-error end-if.
 invoke-tool.
+    perform check-boundaries
+    if px-result-error not = spaces exit paragraph end-if
     perform check-tool-allowed
     if tool-allowed-flag = 0
         move "AGENT_TOOL_NOT_ALLOWED" to px-result-error
@@ -382,6 +356,8 @@ invoke-tool.
         perform emit-tool-projection
         exit paragraph
     end-if
+    perform check-boundaries
+    if px-result-error not = spaces exit paragraph end-if
     if px-tool-output-length < 0 or > 2048
         move "INVALID_REQUEST" to px-result-error
         move "tasks" to ws-stream-kind
@@ -470,7 +446,12 @@ emit-stream.
         on exception move "STREAM_ERROR" to stream-status
     end-call
     if stream-status not = spaces
-        move stream-status to px-result-error
+        if px-result-error = spaces
+            move stream-status to px-result-error
+        else
+            move stream-status to ws-attach-candidate
+            perform attach-result-secondary
+        end-if
     end-if.
 emit-event.
     if px-event-kind = "run.failed"
@@ -481,7 +462,11 @@ emit-event.
     move spaces to event-status
     call px-event-program using px-event px-user-data event-status
         on exception continue
-    end-call.
+    end-call
+    if event-status not = spaces and px-result-error not = spaces
+        move event-status to ws-attach-candidate
+        perform attach-result-secondary
+    end-if.
 emit-cancellation-projection.
     if px-result-error not = "AGENT_CANCELLED"
         or px-stream-program = spaces exit paragraph
@@ -492,7 +477,12 @@ emit-cancellation-projection.
     move '{"status":"cancelled","reason":"AGENT_CANCELLED"}'
         to px-stream-data
     move 49 to px-stream-data-length
+    move spaces to stream-status
     call px-stream-program using px-stream-part px-user-data stream-status
         on exception continue
-    end-call.
+    end-call
+    if stream-status not = spaces and px-result-error not = spaces
+        move stream-status to ws-attach-candidate
+        perform attach-result-secondary
+    end-if.
 end program praxo-run.

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 
 SOURCES = [
     "candidate-validate.cob", "candidate-model.cob", "candidate-run.cob",
-    "candidate-errors.cob", "candidate-project.cob",
+    "candidate-errors.cob", "candidate-project.cob", "execution.cob",
 ]
 
 CONSUMER = r"""       >>source format free

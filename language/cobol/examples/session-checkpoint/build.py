@@ -11,6 +11,7 @@ BUILD.mkdir(exist_ok=True)
 parts = [
     Path(__file__).with_name("session_checkpoint_example.cob"),
     ROOT / "src" / "agent.cob",
+    ROOT / "src" / "execution.cob",
     ROOT / "src" / "checkpoint.cob",
     ROOT / "src" / "slice.cob",
     ROOT / "src" / "json-parse.cob",
