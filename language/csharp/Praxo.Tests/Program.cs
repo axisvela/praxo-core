@@ -137,6 +137,18 @@ internal static class Program
         Check(!ValidPattern("^\\w+$", "\u00e9"), "unicode word");
         Check(ValidPattern("^\\bword\\b$", "word"), "word boundary");
         Check(!ValidPattern("^\\bword\\b$", "xword"), "word boundary inside");
+        Check(ValidPattern("^(foo|bar)+$", "foobar"), "alternation pattern");
+        Check(!ValidPattern("^(foo|bar)+$", "foobaz"), "alternation reject");
+        Check(ValidPattern("^(?:ab)+$", "abab"), "noncapturing group");
+        Check(ValidPattern("^[\\x41-\\x43]+$", "ABC"), "escaped class range");
+        Check(ValidPattern("^[\\d]+$", "123"), "escaped class shorthand");
+        Check(ValidPattern("^[^\\d]+$", "abc"), "negated class shorthand");
+        Check(ValidPattern("^[a-\u00e9]+$", "b\u00e9"), "unicode class range high");
+        Check(ValidPattern("^[^a]$", "\u00e9"), "negated class unicode");
+        Check(ValidPattern("^a+a+a+b$", "aaab"), "disjoint quantifier separator");
+        Check(ValidPattern("^a{1,1000}$", new string('a', 1000)), "repeat upper bound");
+        Check(ValidPattern("^a+?$", "aaa"), "lazy quantifier");
+        Check(ValidPattern("^a\\.b$", "a.b"), "escaped dot");
         foreach (var pattern in new[]
         {
             "(a+)+$", "(a*)*", "(a|a)+$", "(a|aa)+$", "(a?)+",

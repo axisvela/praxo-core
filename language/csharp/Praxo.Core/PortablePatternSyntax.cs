@@ -122,6 +122,7 @@ internal static partial class PortablePattern
             if (ch == '\\')
             {
                 atom = TranslateEscape(pattern, index, true);
+                output.Append(atom.Text);
                 index = atom.Next;
             }
             else if (ch == '[')

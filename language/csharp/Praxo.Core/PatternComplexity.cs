@@ -117,15 +117,39 @@ internal sealed class PatternCharSet
         return found;
     }
 
+    internal bool IsEmpty()
+    {
+        if (NonAscii)
+        {
+            return false;
+        }
+        for (var index = 0; index < 256; index++)
+        {
+            if (Bits[index])
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     internal void AddRange(int low, int high)
     {
         if (high < low)
         {
             throw new ArgumentException("invalid character class range");
         }
-        for (var code = low; code <= high; code++)
+        if (low < 256)
         {
-            Bits[code] = true;
+            var finish = Math.Min(high, 255);
+            for (var code = low; code <= finish; code++)
+            {
+                Bits[code] = true;
+            }
+        }
+        if (high >= 256)
+        {
+            NonAscii = true;
         }
     }
 }
@@ -223,7 +247,7 @@ internal sealed class PatternGroupState
                 Active.Union(atom.Active);
                 OverlapCount = Math.Max(OverlapCount, atom.OverlapCount);
             }
-            else
+            else if (!atom.Active.IsEmpty())
             {
                 Active = atom.Active.Copy();
                 OverlapCount = atom.OverlapCount;

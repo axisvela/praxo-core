@@ -131,6 +131,7 @@ internal static partial class PortablePattern
                 else if (ch == '|')
                 {
                     FlushAtom();
+                    _out.Append('|');
                     var group = _stack.Peek();
                     group.EndBranch();
                     group.HasAlternation = true;

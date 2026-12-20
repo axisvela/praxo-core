@@ -5,6 +5,9 @@
 - Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile and reject
   unsupported syntax, pathological backtracking structures, and malformed
   schema shapes consistently with the shared subset.
+- Preserve alternation output, character-class escape output, Unicode class
+  range guards, and empty-active quantifier overlap resets in the portable
+  pattern translator.
 
 ## 0.20.0 - 2026-12-20
 
