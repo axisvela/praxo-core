@@ -60,7 +60,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 | Adapter | Status | Detail |
 | --- | --- | --- |
-| OpenAI-compatible model | native | `praxo.openai_compatible`; default transport invokes external `curl` executable (connect/total timeouts, 16 MiB normal / 64 MiB stream caps) and fully buffers SSE output before delta callbacks |
+| OpenAI-compatible model | native | `praxo.openai_compatible`; default transport invokes external `curl` executable (connect/total timeouts, 16 MiB normal / 64 MiB stream caps) and delivers SSE deltas incrementally as lines arrive |
 | Anthropic model | native | `praxo.adapters.anthropic`; `stream` reassembles Anthropic SSE |
 | Gemini model | native | `praxo.adapters.gemini`; `stream` reassembles Gemini SSE |
 | MCP client | native (transport seam) | `praxo.adapters.mcp`; caller supplies transport |

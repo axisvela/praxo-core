@@ -94,7 +94,21 @@ local function build_payload(request, config, stream)
   return payload
 end
 
-local function default_stream_transport(payload, config)
+local function emit_stream_delta(line, on_delta)
+  if not on_delta then return end
+  local trimmed = tostring(line):match("^%s*(.-)%s*$")
+  local chunk = trimmed:match("^data:%s*(.*)$")
+  if not chunk or chunk == "" then return end
+  local ok, event = pcall(json.parse, chunk)
+  if not ok or type(event) ~= "table" then return end
+  if event.type ~= "content_block_delta" then return end
+  local delta = event.delta or {}
+  if delta.type == "text_delta" and type(delta.text) == "string" and delta.text ~= "" then
+    on_delta(delta.text)
+  end
+end
+
+local function default_stream_transport(payload, config, on_delta)
   local headers = {
     { "Content-Type", "application/json" },
     { "Accept", "text/event-stream" },
@@ -107,6 +121,7 @@ local function default_stream_transport(payload, config)
     body = json.encode(payload),
     stream = true,
     fail = true,
+    on_line = function(line) emit_stream_delta(line, on_delta) end,
   })
   if not ok then errors.raise("PROVIDER_HTTP", "provider request failed") end
   return body
@@ -276,9 +291,10 @@ function M.new(opts)
         errors.raise("MODEL_CONFIG", "anthropic: model is required")
       end
       local payload = build_payload(request, config, true)
-      local text = config.stream_transport and config.stream_transport(payload)
-        or default_stream_transport(payload, config)
-      local response, code = parse_sse(text, on_delta)
+      local custom = config.stream_transport ~= nil
+      local text = custom and config.stream_transport(payload)
+        or default_stream_transport(payload, config, on_delta)
+      local response, code = parse_sse(text, custom and on_delta or function() end)
       if not response then errors.raise(code, "anthropic: stream failed") end
       return response
     end,
