@@ -4,7 +4,8 @@ unit praxo;
 interface
 
 uses
-  SysUtils, Classes, StrUtils, Math, fpjson, jsonparser, RegExpr;
+  SysUtils, Classes, StrUtils, Math, fpjson, jsonparser, RegExpr
+  {$IFDEF UNIX}, cwstring{$ENDIF};
 
 const
   PraxoSpecVersion = '0.3.0';
