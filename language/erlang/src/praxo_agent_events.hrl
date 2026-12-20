@@ -60,8 +60,22 @@ emit_stream(Options, RunId, Kind, Step, Data) ->
             end
     end.
 
+maybe_emit_cancel_projection(Options, RunId, <<"AGENT_CANCELLED">>) ->
+    try
+        _ = emit_stream(Options, RunId, <<"values">>, 0, #{
+            <<"status">> => <<"cancelled">>,
+            <<"reason">> => <<"AGENT_CANCELLED">>
+        }),
+        ok
+    catch
+        _:_ -> ok
+    end;
+maybe_emit_cancel_projection(_Options, _RunId, _Code) ->
+    ok.
+
 fail(Options, RunId, Code) ->
     _ = after_run(Options, undefined, Code),
+    maybe_emit_cancel_projection(Options, RunId, Code),
     record_primary(Options, Code),
     Options1 =
         try
@@ -72,6 +86,7 @@ fail(Options, RunId, Code) ->
     {error, Code, Options1}.
 
 terminal_fail(Options, RunId, Code) ->
+    maybe_emit_cancel_projection(Options, RunId, Code),
     record_primary(Options, Code),
     Options1 =
         try

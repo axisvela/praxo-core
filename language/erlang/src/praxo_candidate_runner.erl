@@ -175,10 +175,25 @@ wrap_stream(_Ref, undefined) ->
     undefined;
 wrap_stream(Ref, Handler) when is_function(Handler, 1) ->
     fun(Part) ->
-        invoke(Ref, fun() -> Handler(Part) end, <<"stream.deliver">>)
+        case is_cancel_projection(Part) of
+            true -> Handler(Part);
+            false -> invoke(Ref, fun() -> Handler(Part) end, <<"stream.deliver">>)
+        end
     end;
 wrap_stream(_Ref, Handler) ->
     Handler.
+
+is_cancel_projection(Part) when is_map(Part) ->
+    maps:get(kind, Part, undefined) =:= <<"values">> andalso
+        maps:get(step, Part, undefined) =:= 0 andalso
+        case maps:get(data, Part, undefined) of
+            #{<<"status">> := <<"cancelled">>, <<"reason">> := <<"AGENT_CANCELLED">>} ->
+                true;
+            _ ->
+                false
+        end;
+is_cancel_projection(_Part) ->
+    false.
 
 wrap_decision(_Ref, undefined) ->
     undefined;

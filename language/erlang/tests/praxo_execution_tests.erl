@@ -458,6 +458,55 @@ exec04_cancellation_commit_ordering() ->
         {exec04_committed_terminal, CommittedEvents}
     ),
     check(terminal_count(CommittedEvents) =:= 1, exec04_committed_single_terminal),
+    ProjectionKey = exec04_projection_calls,
+    put(ProjectionKey, 0),
+    put(CancelKey, false),
+    put(Key, []),
+    ProjectionHandler = fun(Event) ->
+        put(Key, get(Key) ++ [maps:get(kind, Event)])
+    end,
+    ProjectionStream = fun(Part) ->
+        IsProjection = maps:get(kind, Part, undefined) =:= <<"values">> andalso
+            maps:get(step, Part, undefined) =:= 0 andalso
+            maps:get(data, Part, undefined) =:=
+                #{<<"status">> => <<"cancelled">>,
+                  <<"reason">> => <<"AGENT_CANCELLED">>},
+        case IsProjection of
+            true ->
+                put(ProjectionKey, get(ProjectionKey) + 1),
+                erlang:error(stream_projection_failed);
+            false ->
+                ok
+        end
+    end,
+    ProjectionOptions = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(praxo_agent:static_model(<<"done">>)))#{
+            policy => fun allow/1,
+            cancellation => fun() -> get(CancelKey) end,
+            events => #{handler => ProjectionHandler, kinds => []},
+            on_stream => ProjectionStream,
+            middleware => [
+                #{after_run => fun(_Result, _Error) -> put(CancelKey, true) end}
+            ]
+        },
+        []
+    ),
+    {error, ProjectionFailure, _} = go(ProjectionOptions),
+    check(
+        maps:get(code, ProjectionFailure) =:= <<"AGENT_CANCELLED">>,
+        exec04_projection_code
+    ),
+    check(get(ProjectionKey) =:= 1, exec04_projection_once),
+    ProjectionEvents = get(Key),
+    check(
+        ProjectionEvents =:= [<<"run.started">>, <<"run.failed">>],
+        {exec04_projection_events, ProjectionEvents}
+    ),
+    check(
+        terminal_count(ProjectionEvents) =:= 1,
+        exec04_projection_single_terminal
+    ),
+    erase(ProjectionKey),
     erase(Key),
     erase(CancelKey).
 
