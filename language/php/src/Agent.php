@@ -241,6 +241,17 @@ final class Agent
             if (!$afterRunInvoked) {
                 $this->afterRun($entered, null, self::asPraxoException($error));
             }
+            $cancelled = ($error instanceof ExecutionFailure || $error instanceof PraxoException)
+                && $error->praxoCode === 'AGENT_CANCELLED';
+            if ($cancelled && !$completionStarted) {
+                try {
+                    $this->emitStream($runId, $session->id, StreamKinds::VALUES, 0, [
+                        'status' => 'cancelled',
+                        'reason' => 'AGENT_CANCELLED',
+                    ]);
+                } catch (\Throwable) {
+                }
+            }
             if ($this->candidate !== null && !$completionStarted) {
                 try {
                     $this->emit('run.failed', $session->id, $runId, ExecutionFailure::project($error));

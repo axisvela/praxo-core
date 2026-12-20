@@ -47,6 +47,8 @@ use Praxo\Core\RunState;
 use Praxo\Core\Session;
 use Praxo\Core\StaticModel;
 use Praxo\Core\StreamingModel;
+use Praxo\Core\StreamKinds;
+use Praxo\Core\StreamPart;
 use Praxo\Core\Tool;
 use Praxo\Core\ToolCall;
 use Praxo\Core\ToolCallParser;
@@ -895,12 +897,20 @@ $lifecycle = new LifecycleMiddleware();
 $lifecycle->after = static function (?RunResult $result, ?PraxoException $error) use (&$calls): void {
     $calls[] = 'after';
 };
+$projections = [];
 $options = new AgentOptions(new CancellingModel(static function () use (&$cancelled): void {
     $cancelled = true;
 }));
 $options->cancellation = $cancellation;
 $options->events = $sink;
 $options->middleware[] = $lifecycle;
+$options->onStream = static function (StreamPart $part) use (&$projections): void {
+    if ($part->kind === StreamKinds::VALUES
+        && is_array($part->data)
+        && ($part->data['status'] ?? null) === 'cancelled') {
+        $projections[] = [$part->step, $part->data];
+    }
+};
 try {
     (new Agent($options))->run(new Session('s1'), 'go');
     check(false, 'model cancellation');
@@ -911,6 +921,10 @@ check($calls === ['after'], 'model cancellation runs after-run');
 check(
     array_map(static fn(Event $event): string => $event->type, $sink->events) === ['run.started', 'run.failed'],
     'model cancellation emits failed',
+);
+check(
+    $projections === [[0, ['status' => 'cancelled', 'reason' => 'AGENT_CANCELLED']]],
+    'model cancellation emits values projection',
 );
 
 $cancelled = false;

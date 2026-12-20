@@ -29,6 +29,8 @@ use Praxo\Core\RunResult;
 use Praxo\Core\Session;
 use Praxo\Core\StaticModel;
 use Praxo\Core\StreamingModel;
+use Praxo\Core\StreamKinds;
+use Praxo\Core\StreamPart;
 use Praxo\Core\ToolCall;
 use Praxo\Core\ToolRegistry;
 use Praxo\Core\ToolResult;
@@ -300,10 +302,22 @@ function exec03_batch_outcome_observation(): void
 function exec04_cancellation_commit_ordering(): void
 {
     $flag = new CancelFlag();
-    $sink = new Sink();
+    $trace = [];
+    $sink = new Sink(static function (Event $event) use (&$trace): void {
+        $trace[] = 'event:' . $event->type;
+    });
+    $projections = [];
     $options = new AgentOptions(new StaticModel('done'));
     $options->events = $sink;
     $options->cancellation = static fn (): bool => $flag->value;
+    $options->onStream = static function (StreamPart $part) use (&$projections, &$trace): void {
+        if ($part->kind === StreamKinds::VALUES
+            && is_array($part->data)
+            && ($part->data['status'] ?? null) === 'cancelled') {
+            $projections[] = [$part->step, $part->data];
+            $trace[] = 'stream:cancelled';
+        }
+    };
     $options->middleware = [new class($flag) extends BaseMiddleware {
         public function __construct(private CancelFlag $flag)
         {
@@ -322,6 +336,47 @@ function exec04_cancellation_commit_ordering(): void
     $types = array_map(static fn (Event $event): string => $event->type, $sink->events);
     check($types === ['run.started', 'run.failed'], 'EXEC-04 pre-commit cancellation prevents completion');
     check(count(array_filter($types, static fn (string $type): bool => $type === 'run.failed')) === 1, 'EXEC-04 exactly one terminal event');
+    check(
+        $projections === [[0, ['status' => 'cancelled', 'reason' => 'AGENT_CANCELLED']]],
+        'EXEC-04 cancellation emits values projection',
+    );
+    check(
+        $trace === ['event:run.started', 'stream:cancelled', 'event:run.failed'],
+        'EXEC-04 cancellation projection precedes run.failed',
+    );
+
+    $throwingFlag = new CancelFlag();
+    $throwingSink = new Sink();
+    $throwingOptions = new AgentOptions(new StaticModel('done'));
+    $throwingOptions->events = $throwingSink;
+    $throwingOptions->cancellation = static fn (): bool => $throwingFlag->value;
+    $throwingOptions->middleware = [new class($throwingFlag) extends BaseMiddleware {
+        public function __construct(private CancelFlag $flag)
+        {
+        }
+
+        public function afterRun(?RunResult $result, ?PraxoException $error): void
+        {
+            $this->flag->value = true;
+        }
+    }];
+    $throwingOptions->onStream = static function (StreamPart $part): void {
+        if ($part->kind === StreamKinds::VALUES
+            && is_array($part->data)
+            && ($part->data['status'] ?? null) === 'cancelled') {
+            throw new \RuntimeException('stream failed');
+        }
+    };
+    $throwing = failure(
+        static fn () => (new Agent($throwingOptions, new ExecutionControls([], allowWithoutPolicy: true)))
+            ->run(new Session('exec04-stream'), 'go'),
+        'AGENT_CANCELLED',
+    );
+    check($throwing instanceof PraxoException, 'EXEC-04 stream failure preserves cancellation error');
+    check(
+        array_map(static fn (Event $event): string => $event->type, $throwingSink->events) === ['run.started', 'run.failed'],
+        'EXEC-04 stream failure still emits run.failed',
+    );
 
     $committed = new CancelFlag();
     $secondSink = new Sink(static function (Event $event) use ($committed): void {
