@@ -1160,7 +1160,11 @@ function Test-Exec03BatchOutcomeObservation {
 function Test-Exec04CancellationTerminalOrdering {
     $cts = [System.Threading.CancellationTokenSource]::new()
     $sink = [PraxoRecordingSink]::new()
-    $options = New-PraxoAgentOptions -Model (New-PraxoStaticModel -Content 'done')
+    $streamParts = [System.Collections.ArrayList]::new()
+    $options = New-PraxoAgentOptions -Model (New-PraxoStaticModel -Content 'done') -OnStream {
+        param($part)
+        [void]$streamParts.Add($part)
+    }
     $options.Events = $sink
     $options.CancellationToken = $cts.Token
     $options.Middleware.Add([PraxoCancelAfterRun]::new($cts))
@@ -1177,6 +1181,13 @@ function Test-Exec04CancellationTerminalOrdering {
     }
     Assert-True $cancelled 'EXEC-04 cancellation surfaces'
     Assert-True (($sink.Types -join ',') -eq 'run.started,run.failed') 'EXEC-04 single terminal event'
+    $projections = @($streamParts | Where-Object {
+        $_.Kind -eq 'values' -and $_.Step -eq 0 -and
+        ($_.Data -is [System.Text.Json.Nodes.JsonObject]) -and
+        [Praxo.Core.Json]::GetString($_.Data, 'status') -eq 'cancelled'
+    })
+    Assert-True ($projections.Count -eq 1) 'EXEC-04 cancellation stream projection count'
+    Assert-True ([Praxo.Core.Json]::GetString($projections[0].Data, 'reason') -eq 'AGENT_CANCELLED') 'EXEC-04 cancellation stream projection reason'
 
     $toolCts = [System.Threading.CancellationTokenSource]::new()
     $toolSink = [PraxoRecordingSink]::new()
@@ -1203,6 +1214,33 @@ function Test-Exec04CancellationTerminalOrdering {
     Assert-True $toolCancelled 'EXEC-04 tool cancellation surfaces'
     Assert-True ($effect.Calls -eq 0) 'EXEC-04 cancellation stops later effects'
     Assert-True (($toolSink.Types -join ',') -eq 'run.started,tool.call,run.failed') 'EXEC-04 tool terminal ordering'
+
+    $throwingCts = [System.Threading.CancellationTokenSource]::new()
+    $throwingSink = [PraxoRecordingSink]::new()
+    $throwingOptions = New-PraxoAgentOptions -Model (New-PraxoStaticModel -Content 'done') -OnStream {
+        param($part)
+        if ($part.Kind -eq 'values' -and
+            ($part.Data -is [System.Text.Json.Nodes.JsonObject]) -and
+            [Praxo.Core.Json]::GetString($part.Data, 'status') -eq 'cancelled') {
+            throw 'stream failed'
+        }
+    }
+    $throwingOptions.Events = $throwingSink
+    $throwingOptions.CancellationToken = $throwingCts.Token
+    $throwingOptions.Middleware.Add([PraxoCancelAfterRun]::new($throwingCts))
+    $throwingAgent = New-PraxoAgent -Options $throwingOptions
+    $throwingCancelled = $false
+    try {
+        Invoke-PraxoAgent -Agent $throwingAgent -Session (New-PraxoSession -Id 'exec04-stream') -Prompt 'go' | Out-Null
+    } catch {
+        if ((Get-BaseError $_) -is [System.OperationCanceledException]) {
+            $throwingCancelled = $true
+        } else {
+            throw
+        }
+    }
+    Assert-True $throwingCancelled 'EXEC-04 stream failure preserves cancellation'
+    Assert-True (($throwingSink.Types -join ',') -eq 'run.started,run.failed') 'EXEC-04 stream failure terminal event'
 }
 
 function Test-Exec05PrimaryErrorPrecedence {
