@@ -27,13 +27,25 @@ candidate_outcomes(_Options, Prepared, _Parallel) ->
     Workers = lists:map(
         fun({Index, Tool, Call}) ->
             Ref = make_ref(),
+            Remaining = praxo_execution:remaining_time(),
             {Pid, Mon} = spawn_monitor(fun() ->
-                Result =
-                    try call(Tool, maps:get(arguments, Call))
-                    catch
-                        Class:Reason:Stack -> {praxo_candidate_worker_error, Class, Reason, Stack}
-                    end,
-                Parent ! {Ref, Result}
+                Scope = case Remaining of
+                    undefined -> undefined;
+                    _ -> praxo_execution:enter_deadline(Remaining)
+                end,
+                try
+                    Result =
+                        try call(Tool, maps:get(arguments, Call))
+                        catch
+                            Class:Reason:Stack -> {praxo_candidate_worker_error, Class, Reason, Stack}
+                        end,
+                    Parent ! {Ref, Result}
+                after
+                    case Scope of
+                        undefined -> ok;
+                        _ -> praxo_execution:leave_deadline(Scope)
+                    end
+                end
             end),
             {Ref, Pid, Mon, Index, Call}
         end,

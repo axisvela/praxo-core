@@ -111,16 +111,136 @@ new_agent_options(Model) ->
         on_interrupt => undefined,
         require_policy => false,
         require_tool_scope => false,
-        entered => []
+        entered => [],
+        deadline => undefined,
+        outcome_ledger => undefined
     }.
 
 run_agent(Options0, Session, Prompt) ->
     case validate_options(Options0) of
         ok ->
-            run_agent_validated(Options0, Session, Prompt);
+            RunId = unique_run_id(),
+            run_agent_with_deadline(Options0, Session, Prompt, RunId);
         {error, Code} ->
             {error, Code, Options0}
     end.
+
+run_agent_with_deadline(Options0, Session, Prompt, RunId) ->
+    case normalize_deadline(maps:get(deadline, Options0, undefined)) of
+        undefined ->
+            run_agent_with_outcome(Options0, Session, Prompt, RunId);
+        {error, Code} ->
+            Result0 = add_run_id({error, Code, Options0}, RunId),
+            maybe_record_core_outcome(Options0, RunId, Result0);
+        Timeout ->
+            Scope = praxo_execution:enter_deadline(Timeout),
+            try
+                run_agent_with_outcome(Options0, Session, Prompt, RunId)
+            after
+                praxo_execution:leave_deadline(Scope)
+            end
+    end.
+
+normalize_deadline(undefined) ->
+    undefined;
+normalize_deadline(Deadline) when is_number(Deadline), Deadline =< 0 ->
+    {error, <<"AGENT_DEADLINE_EXCEEDED">>};
+normalize_deadline(Deadline) when is_number(Deadline) ->
+    Timeout = trunc(Deadline),
+    case Timeout > 0 of
+        true -> Timeout;
+        false -> 1
+    end;
+normalize_deadline(_Other) ->
+    {error, <<"AGENT_INVALID_OPTIONS">>}.
+
+run_agent_with_outcome(Options0, Session, Prompt, RunId) ->
+    Result =
+        try run_agent_validated(Options0, Session, Prompt, RunId)
+        catch
+            Class:Reason:Stack ->
+                Code = classified_exception_code(Reason),
+                Failed = add_run_id({error, Code, Options0}, RunId),
+                _ = maybe_record_core_outcome(Options0, RunId, Failed),
+                erlang:raise(Class, Reason, Stack)
+        end,
+    Result1 = add_run_id(Result, RunId),
+    maybe_record_core_outcome(Options0, RunId, Result1).
+
+classified_exception_code(Reason) ->
+    Failure = praxo_candidate_errors:classify(Reason, <<"run.execute">>),
+    maps:get(code, Failure, <<"EXECUTION_INTERNAL">>).
+
+add_run_id({ok, Result, Returned}, RunId) when is_map(Returned) ->
+    {ok, Result, Returned#{run_id => RunId}};
+add_run_id({error, Code, Returned}, RunId) when is_map(Returned) ->
+    {error, Code, Returned#{run_id => RunId}};
+add_run_id(Other, _RunId) ->
+    Other.
+
+maybe_record_core_outcome(Options, _RunId, Result) when not is_map(Options) ->
+    Result;
+maybe_record_core_outcome(Options, RunId, Result) ->
+    case maps:get(candidate, Options, false) of
+        true ->
+            Result;
+        _ ->
+            case maps:get(outcome_ledger, Options, undefined) of
+                undefined ->
+                    Result;
+                Ledger ->
+                    {State, Reason} = outcome_state(Result),
+                    Record = praxo_execution:outcome_record(
+                        RunId,
+                        maps:get(session_id, Options, <<>>),
+                        State,
+                        Reason
+                    ),
+                    case praxo_execution:record_outcome(Ledger, Record) of
+                        ok ->
+                            Result;
+                        {error, LedgerError} ->
+                            Secondary = {outcome_ledger_failed, LedgerError},
+                            attach_result_secondary(Result, Secondary)
+                    end
+            end
+    end.
+
+attach_result_secondary({ok, Result, Returned}, Secondary) when is_map(Returned) ->
+    {ok, Result, praxo_execution:attach_secondary(Returned, Secondary)};
+attach_result_secondary({error, Code, Returned}, Secondary) when is_map(Returned) ->
+    {error, Code, praxo_execution:attach_secondary(Returned, Secondary)};
+attach_result_secondary(Result, _Secondary) ->
+    Result.
+
+outcome_state({ok, _Result, _Returned}) ->
+    {<<"succeeded">>, <<"OK">>};
+outcome_state({error, <<"AGENT_CANCELLED">>, _Returned}) ->
+    {<<"cancelled">>, <<"AGENT_CANCELLED">>};
+outcome_state({error, <<"AGENT_DEADLINE_EXCEEDED">>, _Returned}) ->
+    {<<"failed">>, <<"AGENT_DEADLINE_EXCEEDED">>};
+outcome_state({error, Code, _Returned}) ->
+    {<<"failed">>, classified_agent_code(Code)};
+outcome_state(_Other) ->
+    {<<"failed">>, <<"EXECUTION_INTERNAL">>}.
+
+classified_agent_code(Code) when is_binary(Code) ->
+    Failure = praxo_candidate_errors:classify(
+        {praxo_error, Code},
+        run_operation_for_code(Code)
+    ),
+    maps:get(code, Failure, Code);
+classified_agent_code(Other) ->
+    to_code(Other).
+
+run_operation_for_code(<<"AGENT_CANCELLED">>) -> <<"run.execute">>;
+run_operation_for_code(<<"AGENT_DEADLINE_EXCEEDED">>) -> <<"run.execute">>;
+run_operation_for_code(<<"AGENT_STRUCTURED_OUTPUT">>) -> <<"model.generate">>;
+run_operation_for_code(<<"AGENT_APPROVAL_DENIED">>) -> <<"approval.decide">>;
+run_operation_for_code(<<"AGENT_MODEL_CALL_LIMIT">>) -> <<"model.generate">>;
+run_operation_for_code(<<"TOOL_", _/binary>>) -> <<"tool.invoke">>;
+run_operation_for_code(<<"MODEL_", _/binary>>) -> <<"model.generate">>;
+run_operation_for_code(_Code) -> <<"run.execute">>.
 
 validate_options(Options) ->
     RequirePolicy = maps:get(require_policy, Options, false),
@@ -137,8 +257,7 @@ validate_options(Options) ->
             end
     end.
 
-run_agent_validated(Options0, Session, Prompt) ->
-    RunId = unique_run_id(),
+run_agent_validated(Options0, Session, Prompt, RunId) ->
     Messages0 = maps:get(messages, Session) ++ [praxo_models:message(<<"user">>, Prompt)],
     Messages =
         case maps:get(system_prompt, Options0) of
@@ -154,8 +273,10 @@ run_agent_validated(Options0, Session, Prompt) ->
         end,
     case before_run(Options0#{entered => []}, RunId, Prompt) of
         {error, Reason, Options1} ->
-            _ = after_run(Options1, undefined, Reason),
-            {error, to_code(Reason), Options1};
+            Cleanup = after_run(Options1, undefined, Reason),
+            Code = to_code(Reason),
+            Options2 = attach_secondary_error(Options1, Cleanup, Code),
+            {error, Code, Options2};
         {ok, Options1} ->
             case safe_emit(Options1, <<"run.started">>) of
                 {error, Reason} ->
@@ -236,7 +357,7 @@ compact(Options, Messages) ->
     end.
 
 loop(Options, Messages, RunId, Step, MaxSteps, Total, Limit) ->
-    case check_cancelled(Options) of
+    case check_stop(Options) of
         {error, Code} ->
             fail(Options, RunId, Code);
         ok ->
@@ -273,6 +394,14 @@ loop(Options, Messages, RunId, Step, MaxSteps, Total, Limit) ->
 run_model(Options, Messages, Request, RunId, Step, MaxSteps, Total, Limit) ->
     CurrentModel = maps:get(model, Options),
     Result = call_model(Options, CurrentModel, Request),
+    case praxo_execution:deadline_expired() of
+        true ->
+            fail(Options, RunId, <<"AGENT_DEADLINE_EXCEEDED">>);
+        false ->
+            run_model_result(Options, Messages, RunId, Step, MaxSteps, Total, Limit, Result)
+    end.
+
+run_model_result(Options, Messages, RunId, Step, MaxSteps, Total, Limit, Result) ->
     case Result of
         {error, Code, Model1} ->
             fail(Options#{model => Model1}, RunId, Code);
@@ -364,7 +493,7 @@ finish(Options, Message, RunId, Step, Total) ->
                     Result = praxo_models:run_result(RunId, ValidOutput, Step, Total),
                     case after_run(Options, Result, undefined) of
                         undefined ->
-                            case check_cancelled(Options) of
+                            case check_stop(Options) of
                                 {error, Code} ->
                                     terminal_fail(Options, RunId, Code);
                                 ok ->
@@ -372,27 +501,24 @@ finish(Options, Message, RunId, Step, Total) ->
                                     {ok, Result, Options1}
                             end;
                         Reason ->
-                            Options1 = emit(Options, <<"run.failed">>, RunId,
-                                #{<<"error">> => to_code(Reason)}),
-                            {error, to_code(Reason), Options1}
+                            Code = to_code(Reason),
+                            {Options0, ReportError} =
+                                emit_failure(Options, RunId, Code),
+                            Options1 = attach_secondary_error(
+                                Options0, ReportError, Code),
+                            {error, Code, Options1}
                     end
             end;
         {error, Code} when is_binary(Code) ->
             fail(Options, RunId, Code);
         {error, Error} ->
-            _ = after_run(Options, undefined, Error),
+            Cleanup = after_run(Options, undefined, Error),
             record_primary(Options, <<"AGENT_STRUCTURED_OUTPUT">>),
-            Options1 =
-                try
-                    emit(
-                        Options,
-                        <<"run.failed">>,
-                        RunId,
-                        #{<<"error">> => <<"AGENT_STRUCTURED_OUTPUT">>}
-                    )
-                catch
-                    _:_ -> Options
-                end,
+            OptionsA = attach_secondary_error(Options, Cleanup, to_code(Error)),
+            {OptionsB, ReportError} = emit_failure(
+                OptionsA, RunId, <<"AGENT_STRUCTURED_OUTPUT">>),
+            Options1 = attach_secondary_error(
+                OptionsB, ReportError, to_code(Error)),
             {error, Error, Options1}
     end.
 

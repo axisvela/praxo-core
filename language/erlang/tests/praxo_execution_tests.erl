@@ -11,7 +11,12 @@
     exec05_primary_error_precedence/0,
     exec06_completion_delivery_failure/0,
     err03_effect_certainty/0,
-    obs01_metric_labels/0
+    obs01_metric_labels/0,
+    runtime_deadline_success/0,
+    runtime_deadline_expiry/0,
+    runtime_cancellation_ledger/0,
+    runtime_secondary_retention/0,
+    runtime_outcome_validation/0
 ]).
 
 run() ->
@@ -25,7 +30,12 @@ run() ->
         {<<"EXEC-05 primary error precedence">>, fun exec05_primary_error_precedence/0},
         {<<"EXEC-06 completion delivery failure">>, fun exec06_completion_delivery_failure/0},
         {<<"ERR-03 effect certainty">>, fun err03_effect_certainty/0},
-        {<<"OBS-01 bounded metric labels">>, fun obs01_metric_labels/0}
+        {<<"OBS-01 bounded metric labels">>, fun obs01_metric_labels/0},
+        {<<"runtime deadline success">>, fun runtime_deadline_success/0},
+        {<<"runtime deadline expiry">>, fun runtime_deadline_expiry/0},
+        {<<"runtime cancellation ledger">>, fun runtime_cancellation_ledger/0},
+        {<<"runtime secondary retention">>, fun runtime_secondary_retention/0},
+        {<<"runtime outcome validation">>, fun runtime_outcome_validation/0}
     ],
     lists:foreach(
         fun({Name, Test}) ->
@@ -714,6 +724,228 @@ obs01_metric_labels() ->
     ProjectionA = praxo_candidate_errors:projection(FailureA),
     ProjectionB = praxo_candidate_errors:projection(FailureB),
     check(ProjectionA =:= ProjectionB, obs01_messages_do_not_change_series).
+
+runtime_go(Model, Extra) ->
+    Base = (praxo_candidate:new_options(Model))#{policy => fun allow/1},
+    praxo_candidate:set_scope(maps:merge(Base, Extra), []).
+
+runtime_deadline_success() ->
+    Parent = self(),
+    Ledger = praxo_execution:new_memory_outcome_ledger(),
+    Model = fun(_Request) ->
+        Parent ! {deadline_probe, praxo_execution:remaining_time(),
+            praxo_execution:deadline_owned()},
+        {ok, praxo_models:response(praxo_models:message_assistant(<<"done">>)),
+            praxo_agent:failing_model()}
+    end,
+    Options = runtime_go(Model, #{deadline => 1000, outcome_ledger => Ledger}),
+    {ok, Result, Returned} = go(Options),
+    check(maps:get(output, Result) =:= <<"done">>, runtime_deadline_output),
+    receive
+        {deadline_probe, Remaining, Owned} ->
+            check(is_integer(Remaining) andalso Remaining > 0,
+                runtime_deadline_remaining),
+            check(Owned =:= true, runtime_deadline_owned)
+    after
+        1000 -> erlang:error(runtime_deadline_probe_missing)
+    end,
+    check(praxo_execution:remaining_time() =:= undefined,
+        runtime_deadline_cleared),
+    check(not praxo_execution:deadline_expired(), runtime_deadline_not_expired),
+    [Record] = praxo_execution:memory_outcome_ledger_records(Ledger),
+    check(maps:get(state, Record) =:= <<"succeeded">>, runtime_success_state),
+    check(maps:get(reason, Record) =:= <<"OK">>, runtime_success_reason),
+    check(maps:get(effect_certainty, Record) =:= <<"unknown">>,
+        runtime_success_certainty),
+    check(maps:get(retry_authorized, Record) =:= false,
+        runtime_success_retry),
+    check(maps:get(run_id, Record) =:= maps:get(run_id, Returned),
+        runtime_success_run_id),
+    {ok, Loaded} = praxo_execution:memory_outcome_ledger_load(
+        Ledger, maps:get(run_id, Record)),
+    check(Loaded =:= Record, runtime_success_load),
+    praxo_execution:delete_memory_outcome_ledger(Ledger).
+
+runtime_deadline_expiry() ->
+    Ledger = praxo_execution:new_memory_outcome_ledger(),
+    Model = fun(_Request) ->
+        timer:sleep(60),
+        {ok, praxo_models:response(praxo_models:message_assistant(<<"late">>)),
+            praxo_agent:failing_model()}
+    end,
+    Options = runtime_go(Model, #{deadline => 20, outcome_ledger => Ledger}),
+    {error, Failure, _} = go(Options),
+    check(maps:get(code, Failure) =:= <<"AGENT_DEADLINE_EXCEEDED">>,
+        runtime_deadline_code),
+    check(maps:get(category, Failure) =:= <<"lifecycle">>,
+        runtime_deadline_category),
+    check(maps:get(operation, Failure) =:= <<"run.execute">>,
+        runtime_deadline_operation),
+    check(praxo_execution:remaining_time() =:= undefined,
+        runtime_deadline_expiry_cleared),
+    check(not praxo_execution:deadline_expired(),
+        runtime_deadline_expiry_not_expired),
+    [Record] = praxo_execution:memory_outcome_ledger_records(Ledger),
+    check(maps:get(state, Record) =:= <<"failed">>, runtime_deadline_state),
+    check(maps:get(reason, Record) =:= <<"AGENT_DEADLINE_EXCEEDED">>,
+        runtime_deadline_reason),
+    check(maps:get(effect_certainty, Record) =:= <<"unknown">>,
+        runtime_deadline_certainty),
+    praxo_execution:delete_memory_outcome_ledger(Ledger),
+    Parent = self(),
+    RejectedLedger = praxo_execution:new_memory_outcome_ledger(),
+    RejectedModel = fun(_Request) ->
+        Parent ! model_called,
+        {ok, praxo_models:response(praxo_models:message_assistant(<<"x">>)),
+            praxo_agent:failing_model()}
+    end,
+    Rejected = runtime_go(RejectedModel,
+        #{deadline => 0, outcome_ledger => RejectedLedger}),
+    {error, RejectedFailure, _} = go(Rejected),
+    check(maps:get(code, RejectedFailure) =:= <<"AGENT_DEADLINE_EXCEEDED">>,
+        runtime_rejected_deadline_code),
+    receive
+        model_called -> erlang:error(runtime_rejected_deadline_called_model)
+    after
+        100 -> ok
+    end,
+    [RejectedRecord] = praxo_execution:memory_outcome_ledger_records(
+        RejectedLedger),
+    check(maps:get(state, RejectedRecord) =:= <<"failed">>,
+        runtime_rejected_deadline_state),
+    check(maps:get(reason, RejectedRecord) =:= <<"AGENT_DEADLINE_EXCEEDED">>,
+        runtime_rejected_deadline_reason),
+    praxo_execution:delete_memory_outcome_ledger(RejectedLedger).
+
+runtime_cancellation_ledger() ->
+    Ledger = praxo_execution:new_memory_outcome_ledger(),
+    CancelKey = runtime_cancel_key,
+    put(CancelKey, false),
+    Options = runtime_go(praxo_agent:static_model(<<"done">>), #{
+        cancellation => fun() -> get(CancelKey) end,
+        outcome_ledger => Ledger,
+        middleware => [
+            #{after_run => fun(_Result, _Error) -> put(CancelKey, true) end}
+        ]
+    }),
+    {error, Failure, _} = go(Options),
+    erase(CancelKey),
+    check(maps:get(code, Failure) =:= <<"AGENT_CANCELLED">>,
+        runtime_cancel_code),
+    [Record] = praxo_execution:memory_outcome_ledger_records(Ledger),
+    check(maps:get(state, Record) =:= <<"cancelled">>, runtime_cancel_state),
+    check(maps:get(reason, Record) =:= <<"AGENT_CANCELLED">>,
+        runtime_cancel_reason),
+    check(maps:get(effect_certainty, Record) =:= <<"unknown">>,
+        runtime_cancel_certainty),
+    praxo_execution:delete_memory_outcome_ledger(Ledger).
+
+runtime_secondary_retention() ->
+    PrimaryLedger = praxo_execution:new_memory_outcome_ledger(),
+    PrimaryModel = fun(_Request) -> erlang:error(primary_boom) end,
+    FailingLedger = fun(_Record) -> {error, ledger_down} end,
+    Options = runtime_go(PrimaryModel, #{
+        outcome_ledger => FailingLedger,
+        middleware => [
+            #{after_run => fun(_Result, _Error) -> erlang:error(cleanup_failed) end}
+        ],
+        events => #{
+            handler => fun(Event) ->
+                case maps:get(kind, Event) of
+                    <<"run.failed">> -> erlang:error(report_failed);
+                    _ -> ok
+                end
+            end,
+            kinds => []
+        }
+    }),
+    {error, Failure, _} = go(Options),
+    check(maps:get(code, Failure) =:= <<"AGENT_MODEL_FAILED">>,
+        runtime_primary_code_preserved),
+    case maps:get(cause, Failure) of
+        {error, primary_boom, _} -> ok;
+        Other -> erlang:error({runtime_primary_cause, Other})
+    end,
+    Secondary = praxo_execution:secondary_errors(Failure),
+    check(has_secondary_code(Secondary, <<"MIDDLEWARE_FAILED">>),
+        runtime_cleanup_secondary),
+    check(has_secondary_code(Secondary, <<"SINK_DELIVERY_FAILED">>),
+        runtime_report_secondary),
+    check(lists:any(
+        fun(Item) -> Item =:= {outcome_ledger_failed, ledger_down} end,
+        Secondary), runtime_ledger_secondary),
+    check(length(Secondary) =:= 3, runtime_secondary_dedupe),
+    check(not maps:is_key(secondary_errors,
+        praxo_candidate:projection(Failure)), runtime_projection_excludes_secondary),
+    PrimaryOptions = runtime_go(PrimaryModel, #{outcome_ledger => PrimaryLedger}),
+    {error, PrimaryFailure, _} = go(PrimaryOptions),
+    [Record] = praxo_execution:memory_outcome_ledger_records(PrimaryLedger),
+    check(maps:get(code, PrimaryFailure) =:= <<"AGENT_MODEL_FAILED">>,
+        runtime_ledger_primary_code),
+    check(maps:get(state, Record) =:= <<"failed">>, runtime_ledger_state),
+    check(maps:get(reason, Record) =:= <<"AGENT_MODEL_FAILED">>,
+        runtime_ledger_reason),
+    praxo_execution:delete_memory_outcome_ledger(PrimaryLedger).
+
+has_secondary_code(Items, Code) ->
+    lists:any(
+        fun(Item) when is_map(Item) -> maps:get(code, Item, undefined) =:= Code;
+           (_) -> false
+        end,
+        Items).
+
+runtime_outcome_validation() ->
+    Valid = praxo_execution:outcome_record(
+        <<"run-1">>, <<"s1">>, <<"succeeded">>, <<"OK">>),
+    check(praxo_execution:validate_outcome_record(Valid) =:= ok,
+        runtime_valid_outcome),
+    check(maps:get(effect_certainty, Valid) =:= <<"unknown">>,
+        runtime_valid_certainty),
+    check(maps:get(retry_authorized, Valid) =:= false,
+        runtime_valid_retry),
+    lists:foreach(
+        fun(Record) ->
+            check(praxo_execution:validate_outcome_record(Record) =/= ok,
+                {runtime_invalid_outcome, Record})
+        end,
+        [
+            Valid#{run_id => <<>>},
+            Valid#{state => <<"completed">>},
+            Valid#{reason => <<>>},
+            Valid#{effect_certainty => <<"bogus">>},
+            Valid#{retry_authorized => true}
+        ]
+    ),
+    Committed = Valid#{effect_certainty => <<"committed">>,
+        retry_authorized => true},
+    check(praxo_execution:validate_outcome_record(Committed) =:= ok,
+        runtime_retry_committed),
+    Ledger = praxo_execution:new_memory_outcome_ledger(),
+    RejectedFun = maps:get(record_outcome, Ledger),
+    check(RejectedFun(Valid#{run_id => <<>>}) =/= ok,
+        runtime_memory_rejects_invalid),
+    check(praxo_execution:memory_outcome_ledger_records(Ledger) =:= [],
+        runtime_memory_invalid_not_stored),
+    ok = praxo_execution:record_outcome(Ledger, Valid),
+    check(praxo_execution:record_outcome(Ledger, Valid#{state => <<"completed">>})
+        =/= ok, runtime_record_rejects_invalid),
+    [Stored] = praxo_execution:memory_outcome_ledger_records(Ledger),
+    check(Stored =:= Valid, runtime_memory_stored),
+    {ok, Loaded} = praxo_execution:memory_outcome_ledger_load(Ledger, <<"run-1">>),
+    check(Loaded =:= Valid, runtime_memory_load),
+    check(praxo_execution:memory_outcome_ledger_load(Ledger, <<"missing">>)
+        =:= not_found, runtime_memory_missing),
+    Second = praxo_execution:outcome_record(
+        <<"run-2">>, <<"s1">>, <<"failed">>, <<"AGENT_DEADLINE_EXCEEDED">>),
+    ok = praxo_execution:record_outcome(Ledger, Second),
+    Replacement = Valid#{reason => <<"AGENT_CANCELLED">>, state => <<"cancelled">>},
+    ok = praxo_execution:record_outcome(Ledger, Replacement),
+    Records = praxo_execution:memory_outcome_ledger_records(Ledger),
+    check(length(Records) =:= 2, runtime_memory_count),
+    {ok, Replaced} = praxo_execution:memory_outcome_ledger_load(Ledger, <<"run-1">>),
+    check(maps:get(reason, Replaced) =:= <<"AGENT_CANCELLED">>,
+        runtime_memory_replaced),
+    praxo_execution:delete_memory_outcome_ledger(Ledger).
 
 expect_raise(Fun) ->
     try Fun() of

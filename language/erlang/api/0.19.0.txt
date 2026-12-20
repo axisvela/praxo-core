@@ -61,7 +61,9 @@ praxo_candidate_errors.projection/1
 ## praxo_candidate_runner
 praxo_candidate_runner.build/1
 praxo_candidate_runner.classify_exception/4
+praxo_candidate_runner.clear/1
 praxo_candidate_runner.failure_from/2
+praxo_candidate_runner.secondary_errors/1
 praxo_candidate_runner.stash_key/1
 praxo_candidate_runner.tool_names/1
 
@@ -73,6 +75,25 @@ praxo_checkpoint.unmarshal/2
 
 ## praxo_delegation
 praxo_delegation.subagent_run/2
+
+## praxo_execution
+praxo_execution.attach_secondary/2
+praxo_execution.current_deadline/0
+praxo_execution.deadline_active/0
+praxo_execution.deadline_expired/0
+praxo_execution.deadline_owned/0
+praxo_execution.delete_memory_outcome_ledger/1
+praxo_execution.enter_deadline/1
+praxo_execution.leave_deadline/1
+praxo_execution.memory_outcome_ledger_load/2
+praxo_execution.memory_outcome_ledger_records/1
+praxo_execution.new_memory_outcome_ledger/0
+praxo_execution.outcome_record/4
+praxo_execution.record_outcome/2
+praxo_execution.remaining_time/0
+praxo_execution.secondary_errors/1
+praxo_execution.validate_outcome_record/1
+praxo_execution.with_deadline/2
 
 ## praxo_gemini
 praxo_gemini.generate/2

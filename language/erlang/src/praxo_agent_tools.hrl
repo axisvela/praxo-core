@@ -9,7 +9,7 @@ invoke_tools(Options, Calls, Messages, RunId, Limit) ->
 process_tool_batches(Options, [], Messages, _RunId, Limit, _Parallel, Effective) ->
     {ok, Options, Messages, Effective, Limit};
 process_tool_batches(Options, Calls, Messages, RunId, Limit, Parallel, Effective) ->
-    case check_cancelled(Options) of
+    case check_stop(Options) of
         {error, Code} ->
             tool_fail(Options, RunId, Code);
         ok ->
@@ -286,8 +286,20 @@ execute_batch_legacy(Options, Prepared, Messages, _Parallel) ->
     Workers = lists:map(
         fun({Index, Tool, Call}) ->
             Ref = make_ref(),
+            Remaining = praxo_execution:remaining_time(),
             {Pid, Mon} = spawn_monitor(fun() ->
-                Parent ! {Ref, call(Tool, maps:get(arguments, Call))}
+                Scope = case Remaining of
+                    undefined -> undefined;
+                    _ -> praxo_execution:enter_deadline(Remaining)
+                end,
+                try
+                    Parent ! {Ref, call(Tool, maps:get(arguments, Call))}
+                after
+                    case Scope of
+                        undefined -> ok;
+                        _ -> praxo_execution:leave_deadline(Scope)
+                    end
+                end
             end),
             {Ref, Pid, Mon, Call, Index}
         end,
@@ -344,5 +356,9 @@ replace_at(List, Index, Value) ->
     lists:sublist(List, Index) ++ [Value] ++ lists:nthtail(Index + 1, List).
 
 tool_fail(Options, RunId, Code) ->
-    {error, ErrorCode, Options1} = fail(Options, RunId, Code),
+    EffectiveCode = case praxo_execution:deadline_expired() of
+        true -> <<"AGENT_DEADLINE_EXCEEDED">>;
+        false -> Code
+    end,
+    {error, ErrorCode, Options1} = fail(Options, RunId, EffectiveCode),
     {error, ErrorCode, Options1}.
