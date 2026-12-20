@@ -1,131 +1,7 @@
 open Praxo_types
 open Praxo_json
-type predicate =
-  | Literal of char
-  | Any
-  | Digit
-  | Word
-  | Space
-  | Class of bool * (char * char) list
 
-let pattern_supported pattern =
-  let n = String.length pattern in
-  let rec check i =
-    if i >= n then true
-    else
-      let c = pattern.[i] in
-      if c = '\\' && i + 1 < n then
-        if pattern.[i + 1] >= '1' && pattern.[i + 1] <= '9' then false
-        else check (i + 2)
-      else if c = '(' || c = ')' || c = '{' || c = '}' || c = '|' then false
-      else check (i + 1)
-  in
-  check 0
-
-let compile_pattern body =
-  let n = String.length body in
-  let atom i =
-    if i >= n then raise (Schema_error "unsupported pattern")
-    else match body.[i] with
-    | '.' -> (Any, i + 1)
-    | '\\' when i + 1 < n ->
-        begin match body.[i + 1] with
-        | 'd' -> (Digit, i + 2)
-        | 'w' -> (Word, i + 2)
-        | 's' -> (Space, i + 2)
-        | c when List.mem c ['.'; '^'; '$'; '['; ']'; '('; ')'; '{'; '}'; '|'; '*'; '+'; '?'; '\\'; '-'] ->
-            (Literal c, i + 2)
-        | _ -> raise (Schema_error "unsupported pattern")
-        end
-    | '[' ->
-        let negate = i + 1 < n && body.[i + 1] = '^' in
-        let start = if negate then i + 2 else i + 1 in
-        let rec ranges j acc =
-          if j >= n then raise (Schema_error "unsupported pattern")
-          else if body.[j] = ']' then (List.rev acc, j + 1)
-          else if j + 2 < n && body.[j + 1] = '-' && body.[j + 2] <> ']' then
-            if body.[j] > body.[j + 2] then raise (Schema_error "unsupported pattern")
-            else ranges (j + 3) ((body.[j], body.[j + 2]) :: acc)
-          else ranges (j + 1) ((body.[j], body.[j]) :: acc)
-        in
-        let ranges, next = ranges start [] in
-        (Class (negate, ranges), next)
-    | c when List.mem c ['('; ')'; '{'; '}'; '|'; '*'; '+'; '?'; '\\'] -> raise (Schema_error "unsupported pattern")
-    | c -> (Literal c, i + 1)
-  in
-  let rec tokens i acc =
-    if i >= n then List.rev acc
-    else
-      let predicate, next = atom i in
-      let quantifier, next =
-        if next < n && List.mem body.[next] ['*'; '+'; '?'] then (body.[next], next + 1)
-        else ('1', next)
-      in
-      tokens next ((predicate, quantifier) :: acc)
-  in
-  tokens 0 []
-
-let predicate_matches predicate c =
-  match predicate with
-  | Literal expected -> c = expected
-  | Any -> c <> '\n'
-  | Digit -> c >= '0' && c <= '9'
-  | Word -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || is_digit c || c = '_'
-  | Space -> is_space c
-  | Class (negate, ranges) ->
-      let found = List.exists (fun (low, high) -> c >= low && c <= high) ranges in
-      found <> negate
-
-let pattern_matches pattern input =
-  if not (pattern_supported pattern) then raise (Schema_error "unsupported pattern");
-  if String.length input > 4096 then raise (Schema_error "pattern input exceeds limit");
-  let n = String.length pattern in
-  let anchored_start = n > 0 && pattern.[0] = '^' in
-  let anchored_end = n > 0 && pattern.[n - 1] = '$'
-    && (n < 2 || pattern.[n - 2] <> '\\') in
-  let start_index = if anchored_start then 1 else 0 in
-  let end_index = if anchored_end then n - 1 else n in
-  let body = String.sub pattern start_index (end_index - start_index) in
-  let tokens = compile_pattern body in
-  let unique values = List.sort_uniq compare values in
-  let one predicate position =
-    if position < String.length input && predicate_matches predicate input.[position]
-    then [position + 1] else []
-  in
-  let closure predicate start =
-    let rec loop position acc =
-      let next = one predicate position in
-      match next with
-      | [] -> List.rev acc
-      | [next] when next > position && not (List.mem next acc) -> loop next (next :: acc)
-      | _ -> List.rev acc
-    in
-    loop start (start :: [])
-  in
-  let step predicate quantifier positions =
-    List.concat_map (fun position ->
-      match quantifier with
-      | '1' -> one predicate position
-      | '?' -> position :: one predicate position
-      | '*' -> closure predicate position
-      | '+' -> List.filter (fun p -> p > position) (closure predicate position)
-      | _ -> raise (Schema_error "unsupported pattern")) positions
-    |> unique
-  in
-  let matches_from start =
-    let positions = List.fold_left (fun positions (predicate, quantifier) ->
-      step predicate quantifier positions) [start] tokens in
-    if anchored_end then List.mem (String.length input) positions
-    else positions <> []
-  in
-  if anchored_start then matches_from 0
-  else
-    let rec search start =
-      if start > String.length input then false
-      else if matches_from start then true
-      else search (start + 1)
-    in
-    search 0
+let pattern_matches = Praxo_portable_pattern.matches
 
 let add_path paths path = paths @ [path]
 
@@ -175,7 +51,7 @@ let rec check_schema_shape schema depth =
         | _ -> raise (Schema_error "invalid bound")) ["minimum"; "maximum"];
       begin match find_last_field "pattern" fields with
       | None -> ()
-      | Some (String pattern) -> if not (pattern_supported pattern) then raise (Schema_error "unsupported pattern")
+      | Some (String pattern) -> Praxo_portable_pattern.validate_pattern pattern
       | _ -> raise (Schema_error "invalid pattern")
       end;
       begin match find_last_field "description" fields with
