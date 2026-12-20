@@ -93,6 +93,7 @@ Praxo::Models::tool_spec
 Praxo::Models::usage
 Praxo::Models::usage_plus
 Praxo::Plugin::parse_manifest
+Praxo::PortablePattern::matches
 Praxo::Runtime::CheckpointAllowlist::marshal
 Praxo::Runtime::CheckpointAllowlist::new
 Praxo::Runtime::CheckpointAllowlist::register

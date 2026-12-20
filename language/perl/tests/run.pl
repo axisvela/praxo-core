@@ -52,6 +52,82 @@ is(scalar @{ Praxo::JsonSchema::validate(Praxo::Json::parse('{"type":"number","e
 is(scalar @{ Praxo::JsonSchema::validate(Praxo::Json::parse('{"type":"number","enum":[1]}'), JSON::PP::true) }, 1, 'schema bool enum reject');
 is(scalar @{ Praxo::JsonSchema::validate(Praxo::Json::parse('{"type":"object","enum":[{"x":1}]}'), { x => 1.0 }) }, 0, 'schema object enum');
 
+my $pattern_errors = sub {
+    my ($pattern, $value) = @_;
+    return Praxo::JsonSchema::validate({ type => 'string', pattern => $pattern }, $value);
+};
+for my $case (
+    [ '^a+$', 'aaa', 1 ],
+    [ '^a+$', 'aaa\n', 0 ],
+    [ '^.$', "\x{1F600}", 1 ],
+    [ '^.$', "\n", 0 ],
+    [ '^..$', "\x{00E9}\x{4F60}", 1 ],
+    [ '^\\d+$', '123', 1 ],
+    [ '^\\d+$', "\x{0663}", 0 ],
+    [ '^\\w+$', 'abc_1', 1 ],
+    [ '^\\w+$', "caf\x{00E9}", 0 ],
+    [ '^\\W+$', "\x{00E9}\x{4F60}", 1 ],
+    [ '^\\s+$', " \t\n\f\r", 1 ],
+    [ '^\\s+$', "\x{00A0}", 0 ],
+    [ '^\\bfoo\\b$', 'foo', 1 ],
+    [ '^\\bfoo\\b$', "\x{00E9}foo", 0 ],
+    [ '^\\x41$', 'A', 1 ],
+    [ '^a\\.b$', 'a.b', 1 ],
+    [ '^a+?$', 'aaa', 1 ],
+    [ '^a{2,3}?$', 'aa', 1 ],
+    [ '^a{1,1000}$', 'a' x 1000, 1 ],
+    [ '^a+a+a+b$', 'aaab', 1 ],
+    [ '^' . chr(0xE9) . '$', "\x{00E9}", 1 ],
+    [ '^[' . chr(0xE9) . ']$', "\x{00E9}", 1 ],
+    [ '^[' . chr(0x3B1) . '-' . chr(0x3C9) . ']$', "\x{03B2}", 1 ],
+    [ '^[^a]$', "\x{00E9}", 1 ],
+    [ '^(foo|bar)+$', 'foobar', 1 ],
+    [ '^(ab+c)+$', 'abbcabc', 1 ],
+    [ '^[a-z]+([0-9]+)?$', 'abc123', 1 ],
+) {
+    my ($pattern, $value, $valid) = @$case;
+    my $errors = $pattern_errors->($pattern, $value);
+    is(scalar @$errors, $valid ? 0 : 1, "pattern match: $pattern");
+    if (!$valid && @$errors) {
+        like($errors->[0]{message}, qr/not matched/, "pattern mismatch message: $pattern");
+    }
+}
+for my $pattern (
+    '(a+)+$', '(a*)*', '(a|a)+$', '(a|aa)+$', '(a?)+',
+    '(\\w+|\\d+)+$', 'a+a+a+a+b', '(a{2,3})+',
+    ('(' x 40) . 'a' . (')' x 40),
+    'a(?=b)', '(?!a)', '(?<=a)b', '(?<!a)b', '(a)\\1', '(?i)a',
+    '(?P<name>a)', '[[:alpha:]]', 'a++', 'a*+', '\\q', '\\p{L}',
+    '\\P{L}', '\\A', 'a\\z', '\\v', '\\a', '\\x{41}', 'a{1001}',
+    'a**', '(?:a', 'a)', '[abc', '[]', '[^]', '(a|', '\\',
+    '[\\D]', '[\\b]', 'a{3,2}', 'a{,2}',
+) {
+    my $errors = $pattern_errors->($pattern, 'aaaa');
+    is(scalar @$errors, 1, "invalid pattern rejected: $pattern");
+    like($errors->[0]{message}, qr/^invalid pattern/, "invalid pattern message: $pattern");
+}
+is(scalar @{ Praxo::JsonSchema::validate({ type => 'number', maximum => 0 }, 5) }, 0,
+    'schema maximum zero unset');
+is(scalar @{ Praxo::JsonSchema::validate({ enum => ['a'] }, 'a') }, 0, 'bare enum match');
+is(scalar @{ Praxo::JsonSchema::validate({ enum => ['a'] }, 'b') }, 1, 'bare enum reject');
+is(scalar @{ Praxo::JsonSchema::validate({ enum => [1] }, 1.0) }, 0, 'numeric enum equality');
+is(scalar @{ Praxo::JsonSchema::validate({ enum => [1] }, JSON::PP::true) }, 1,
+    'numeric enum boolean distinct');
+my $unicode_length = { type => 'string', minLength => 2, maxLength => 2 };
+is(scalar @{ Praxo::JsonSchema::validate($unicode_length, "\x{4F60}\x{597D}") }, 0,
+    'unicode length two');
+is(scalar @{ Praxo::JsonSchema::validate($unicode_length, "\x{1F600}") }, 1,
+    'unicode length emoji one code point');
+for my $bad_schema (
+    [], { type => 42 }, { required => JSON::PP::true }, { properties => [] },
+    { items => JSON::PP::false }, { minimum => 'x' }, { minimum => JSON::PP::true },
+    { maxLength => 'x' }, { minLength => 1.5 }, { enum => {} }, { pattern => 42 },
+    { properties => { absent => { type => 42 } } },
+) {
+    my $ok = eval { Praxo::JsonSchema::validate($bad_schema, undef); 1 };
+    ok(!$ok && $@ =~ /invalid schema/, 'malformed schema rejected');
+}
+
 my $manifest = Praxo::Plugin::parse_manifest(
     '{"schemaVersion":1,"id":"com.example.echo","version":"1.0.0",'
     . '"kind":"tool.provider.v1","entrypoint":{"type":"process","command":"echo"},'
