@@ -149,13 +149,13 @@ openai_compatible_post <- function(adapter, path, payload) {
   )
 }
 
-openai_compatible_post_stream <- function(adapter, path, payload) {
+openai_compatible_post_stream <- function(adapter, path, payload, on_line = NULL) {
   if (!nzchar(adapter$baseUrl)) {
     praxo_error("PROVIDER_HTTP", "provider base URL is required")
   }
   input <- tempfile()
-  output <- tempfile()
-  on.exit(unlink(c(input, output)), add = TRUE)
+  headers <- tempfile()
+  on.exit(unlink(c(input, headers)), add = TRUE)
   writeLines(json_encode(payload), input, useBytes = TRUE)
   args <- c("-sS", "-N", "-X", "POST", "-H", "Content-Type: application/json",
             "-H", "Accept: text/event-stream")
@@ -163,15 +163,47 @@ openai_compatible_post_stream <- function(adapter, path, payload) {
     args <- c(args, "-H", paste0("Authorization: Bearer ", gsub("[\r\n]", "", adapter$apiKey)))
   }
   args <- c(args, .curl_timeout_args(adapter), "--max-filesize", as.character(64 * 1024 * 1024),
-            "--data-binary", paste0("@", input), "-o", output,
-            "-w", "%{http_code}", paste0(adapter$baseUrl, path))
-  status_text <- tryCatch(
-    suppressWarnings(system2("curl", args, stdout = TRUE, stderr = FALSE)),
-    error = function(error) character()
-  )
-  status <- suppressWarnings(as.integer(tail(status_text, 1L)))
+            "--data-binary", paste0("@", input), "-D", headers,
+            paste0(adapter$baseUrl, path))
+  quote_arg <- function(value) {
+    if (.Platform$OS.type == "windows") shQuote(value, type = "cmd")
+    else shQuote(value, type = "sh")
+  }
+  command <- paste(c("curl", vapply(args, quote_arg, character(1))), collapse = " ")
+  connection <- NULL
+  lines <- list()
+  total <- 0
+  failure <- NULL
+  tryCatch({
+    connection <- pipe(command, open = "r")
+    repeat {
+      line <- readLines(connection, n = 1L, warn = FALSE)
+      if (length(line) == 0L) break
+      total <- total + nchar(line, type = "bytes") + 1L
+      if (total > 64 * 1024 * 1024 + 1L) {
+        praxo_error("PROVIDER_HTTP", "stream exceeds size limit")
+      }
+      lines[[length(lines) + 1L]] <- line
+      if (!is.null(on_line)) on_line(line)
+    }
+    close(connection)
+    connection <- NULL
+  }, error = function(caught) {
+    failure <<- caught
+  })
+  if (!is.null(connection)) try(close(connection), silent = TRUE)
+  if (!is.null(failure)) stop(failure)
+  body <- paste(unlist(lines), collapse = "\n")
+  status_lines <- if (file.exists(headers)) readLines(headers, warn = FALSE) else character()
+  status <- NA_integer_
+  for (header in rev(status_lines)) {
+    if (startsWith(header, "HTTP/")) {
+      parts <- strsplit(trimws(header), "\\s+")[[1L]]
+      if (length(parts) >= 2L) status <- suppressWarnings(as.integer(parts[[2L]]))
+      break
+    }
+  }
   if (is.na(status)) praxo_error("PROVIDER_HTTP", "provider request failed")
-  body <- if (file.exists(output)) paste(readLines(output, warn = FALSE), collapse = "\n") else ""
   if (status < 200L || status >= 300L) {
     praxo_error("PROVIDER_HTTP",
                 paste0("provider returned HTTP ", status, ": ", substr(body, 1L, 512L)))
@@ -183,6 +215,21 @@ openai_compatible_stream_generate <- function(adapter, request,
                                               on_delta = function(delta) invisible(NULL)) {
   payload <- openai_compatible_payload(adapter, request, stream = TRUE)
   path <- "/chat/completions"
+  custom <- !is.null(adapter$streamTransport) || !is.null(adapter$transport)
+  emit_line <- function(line) {
+    trimmed <- trimws(line)
+    if (!startsWith(trimmed, "data:")) return(invisible(NULL))
+    data <- trimws(sub("^data:", "", trimmed))
+    if (!nzchar(data) || identical(data, "[DONE]")) return(invisible(NULL))
+    chunk <- tryCatch(json_parse(data), error = function(error) NULL)
+    if (is.null(chunk) || !is.list(chunk)) return(invisible(NULL))
+    for (choice in json_array(chunk, "choices")) {
+      delta <- json_get(choice, "delta", list())
+      piece <- json_string(delta, "content", NULL)
+      if (!is.null(piece) && nzchar(piece)) on_delta(piece)
+    }
+    invisible(NULL)
+  }
   text <- if (!is.null(adapter$streamTransport)) {
     adapter$streamTransport(path, payload)
   } else if (!is.null(adapter$transport)) {
@@ -191,13 +238,14 @@ openai_compatible_stream_generate <- function(adapter, request,
       praxo_error("PROVIDER_HTTP",
                   "openai-compatible: stream transport must return SSE text")
   } else {
-    openai_compatible_post_stream(adapter, path, payload)
+    openai_compatible_post_stream(adapter, path, payload, emit_line)
   }
   if (!is.character(text)) {
     praxo_error("PROVIDER_HTTP",
                 "openai-compatible: stream transport must return SSE text")
   }
-  parse_sse_stream(paste0(text, collapse = "\n"), on_delta)
+  parser_delta <- if (custom) on_delta else function(delta) invisible(NULL)
+  parse_sse_stream(paste0(text, collapse = "\n"), parser_delta)
 }
 
 openai_compatible_streaming_model <- function(adapter) {

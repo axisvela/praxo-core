@@ -65,7 +65,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 | Adapter | Status | Detail |
 | --- | --- | --- |
-| OpenAI-compatible model | native | `openai_compatible` adapter; `openai_compatible_streaming_model` reassembles SSE content, tool calls, usage, and finish reason |
+| OpenAI-compatible model | native | `openai_compatible` adapter; `openai_compatible_streaming_model` delivers SSE deltas incrementally from the default `curl` pipe and reassembles content, tool calls, usage, and finish reason |
 | Anthropic model | native (transport seam) | `anthropic`; caller may supply `transport`; `anthropic_streaming_model` reassembles SSE |
 | Gemini model | native (transport seam) | `gemini`; caller may supply `transport`; SSE streaming |
 | MCP client | native (transport seam) | `mcp_client`; base R needs caller-supplied transport for stdio |
