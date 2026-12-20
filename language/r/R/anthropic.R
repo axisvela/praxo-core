@@ -174,15 +174,33 @@ anthropic_stream_generate <- function(adapter, request,
   }
   path <- "/v1/messages"
   payload <- anthropic_payload(adapter, request, stream = TRUE)
-  text <- if (!is.null(adapter$streamTransport)) {
+  custom <- !is.null(adapter$streamTransport)
+  emit_line <- function(line) {
+    trimmed <- trimws(line)
+    if (!startsWith(trimmed, "data:")) return(invisible(NULL))
+    data <- trimws(sub("^data:", "", trimmed))
+    if (!nzchar(data) || identical(data, "[DONE]")) return(invisible(NULL))
+    event <- tryCatch(json_parse(data), error = function(error) NULL)
+    if (is.null(event) || !is.list(event) ||
+        !identical(event$type, "content_block_delta")) {
+      return(invisible(NULL))
+    }
+    delta <- event$delta %||% list()
+    if (!identical(delta$type, "text_delta")) return(invisible(NULL))
+    piece <- delta$text %||% ""
+    if (is.character(piece) && nzchar(piece)) on_delta(piece)
+    invisible(NULL)
+  }
+  text <- if (custom) {
     adapter$streamTransport(path, payload)
   } else {
-    anthropic_post_stream(adapter, path, payload)
+    anthropic_post_stream(adapter, path, payload, emit_line)
   }
   if (!is.character(text)) {
     praxo_error("PROVIDER_HTTP", "anthropic: stream transport must return SSE text")
   }
-  anthropic_parse_sse(paste0(text, collapse = "\n"), on_delta)
+  parser_delta <- if (custom) on_delta else function(delta) invisible(NULL)
+  anthropic_parse_sse(paste0(text, collapse = "\n"), parser_delta)
 }
 
 anthropic_streaming_model <- function(adapter) {
@@ -285,13 +303,13 @@ anthropic_parse_sse <- function(text, on_delta) {
   result
 }
 
-anthropic_post_stream <- function(adapter, path, payload) {
+anthropic_post_stream <- function(adapter, path, payload, on_line = NULL) {
   if (!nzchar(adapter$baseUrl)) {
     praxo_error("PROVIDER_HTTP", "provider base URL is required")
   }
   input <- tempfile()
-  output <- tempfile()
-  on.exit(unlink(c(input, output)), add = TRUE)
+  headers <- tempfile()
+  on.exit(unlink(c(input, headers)), add = TRUE)
   writeLines(json_encode(payload), input, useBytes = TRUE)
   args <- c(
     "-sS", "-N", "-X", "POST",
@@ -301,25 +319,51 @@ anthropic_post_stream <- function(adapter, path, payload) {
     "-H", paste0("anthropic-version: ", adapter$version),
     .curl_timeout_args(adapter),
     "--max-filesize", as.character(64 * 1024 * 1024),
-    "--data-binary", paste0("@", input),
-    "-o", output, "-w", "%{http_code}",
+    "--data-binary", paste0("@", input), "-D", headers,
     paste0(adapter$baseUrl, path)
   )
-  status_text <- tryCatch(
-    suppressWarnings(system2("curl", args, stdout = TRUE, stderr = FALSE)),
-    error = function(error) character()
-  )
-  status <- suppressWarnings(as.integer(tail(status_text, 1L)))
-  if (is.na(status)) praxo_error("PROVIDER_HTTP", "provider request failed")
-  body <- if (file.exists(output)) {
-    paste(readLines(output, warn = FALSE), collapse = "\n")
-  } else {
-    ""
+  quote_arg <- function(value) {
+    if (.Platform$OS.type == "windows") shQuote(value, type = "cmd")
+    else shQuote(value, type = "sh")
   }
+  command <- paste(c("curl", vapply(args, quote_arg, character(1))), collapse = " ")
+  connection <- NULL
+  lines <- list()
+  total <- 0
+  failure <- NULL
+  tryCatch({
+    connection <- pipe(command, open = "r")
+    repeat {
+      line <- readLines(connection, n = 1L, warn = FALSE)
+      if (length(line) == 0L) break
+      total <- total + nchar(line, type = "bytes") + 1L
+      if (total > 64 * 1024 * 1024 + 1L) {
+        praxo_error("PROVIDER_HTTP", "stream exceeds size limit")
+      }
+      lines[[length(lines) + 1L]] <- line
+      if (!is.null(on_line)) on_line(line)
+    }
+    close(connection)
+    connection <- NULL
+  }, error = function(caught) {
+    failure <<- caught
+  })
+  if (!is.null(connection)) try(close(connection), silent = TRUE)
+  if (!is.null(failure)) stop(failure)
+  body <- paste(unlist(lines), collapse = "\n")
+  status_lines <- if (file.exists(headers)) readLines(headers, warn = FALSE) else character()
+  status <- NA_integer_
+  for (header in rev(status_lines)) {
+    if (startsWith(header, "HTTP/")) {
+      parts <- strsplit(trimws(header), "\\s+")[[1L]]
+      if (length(parts) >= 2L) status <- suppressWarnings(as.integer(parts[[2L]]))
+      break
+    }
+  }
+  if (is.na(status)) praxo_error("PROVIDER_HTTP", "provider request failed")
   if (status < 200L || status >= 300L) {
     praxo_error("PROVIDER_HTTP",
-                paste0("provider returned HTTP ", status, ": ",
-                       substr(body, 1L, 512L)))
+                paste0("provider returned HTTP ", status, ": ", substr(body, 1L, 512L)))
   }
   body
 }

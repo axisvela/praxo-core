@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Deliver OpenAI-compatible, Anthropic, and Gemini SSE delta callbacks
+  incrementally from the default `curl` pipe instead of waiting for the full
+  response body.
+
 ## 0.21.0 - 2026-12-20
 
 Source tag `r/v0.21.0`.
