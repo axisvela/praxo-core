@@ -1,8 +1,12 @@
 import std/[monotimes, nativesockets, os, osproc, strutils, times]
 
 import praxo/errors
+import praxo/models
 import praxo/adapters/http_budget
 import praxo/adapters/http_transport
+import praxo/adapters/openai_compatible
+import praxo/adapters/anthropic
+import praxo/adapters/gemini
 import ./http_fixture_server
 import ./http_tls_fixtures
 
@@ -75,6 +79,41 @@ proc runHttpFixtureClient(caseName, url, fixtureDir: string) =
     expectSuccess(url, "alpha bravo", 1024, 3000)
   of "chunked-over":
     expectFailure(url, "exceeds size limit", 10, 3000)
+  of "sse-lines":
+    var lines: seq[string] = @[]
+    let response = boundedRequest(url, "POST",
+      @[("Content-Type", "application/json")], "{}", 1024, 3000,
+      "PROVIDER_HTTP", "provider",
+      onLine = proc(line: string) = lines.add(line))
+    assert response.status == 200
+    assert response.body == "data: one\n\ndata: two\n\n"
+    assert lines == @["data: one", "", "data: two", ""]
+  of "openai-stream":
+    var deltas: seq[string] = @[]
+    let adapter = newOpenAICompatible(baseUrl = url, model = "test-model")
+    let response = adapter.generateStream(
+      newRequest(@[newMessage(ROLE_USER, "hi")]),
+      proc(delta: string) = deltas.add(delta))
+    assert deltas == @["he", "llo"]
+    assert response.message.content == "hello"
+  of "anthropic-stream":
+    var deltas: seq[string] = @[]
+    let adapter = newAnthropicCompatible(baseUrl = url, model = "test-model",
+                                         apiKey = "key")
+    let response = adapter.generateStream(
+      newRequest(@[newMessage(ROLE_USER, "hi")]),
+      proc(delta: string) = deltas.add(delta))
+    assert deltas == @["he", "llo"]
+    assert response.message.content == "hello"
+  of "gemini-stream":
+    var deltas: seq[string] = @[]
+    let adapter = newGeminiCompatible(baseUrl = url, model = "test-model",
+                                      apiKey = "key")
+    let response = adapter.generateStream(
+      newRequest(@[newMessage(ROLE_USER, "hi")]),
+      proc(delta: string) = deltas.add(delta))
+    assert deltas == @["he", "llo"]
+    assert response.message.content == "hello"
   of "close":
     expectSuccess(url, "close body", 1024, 3000)
   of "truncated":
@@ -152,6 +191,14 @@ proc fixtureCases(): seq[FixtureCase] =
     FixtureCase(client: "chunked", scenario: "chunked", family: "ipv4",
                 host: "127.0.0.1", expectServerExit: 0),
     FixtureCase(client: "chunked-over", scenario: "chunked", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "sse-lines", scenario: "sse-lines", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "openai-stream", scenario: "sse-openai", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "anthropic-stream", scenario: "sse-anthropic",
+                family: "ipv4", host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "gemini-stream", scenario: "sse-gemini", family: "ipv4",
                 host: "127.0.0.1", expectServerExit: 0),
     FixtureCase(client: "close", scenario: "close", family: "ipv4",
                 host: "127.0.0.1", expectServerExit: 0),

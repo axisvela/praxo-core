@@ -165,6 +165,33 @@ proc runHttpFixtureServer*(scenario, family, readyFile,
           sendResponse(conn,
             "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" &
             "5\r\nalpha\r\n6\r\n bravo\r\n0\r\n\r\n")
+        of "sse-lines":
+          sendResponse(conn,
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" &
+            "b\r\ndata: one\n\n\r\n6\r\ndata: \r\n5\r\ntwo\n\n\r\n0\r\n\r\n")
+        of "sse-openai":
+          let body = "data: {\"choices\":[{\"delta\":{\"content\":\"he\"}}]}\n\n" &
+            "data: {\"choices\":[{\"delta\":{\"content\":\"llo\"}}]}\n\n" &
+            "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n" &
+            "data: [DONE]\n\n"
+          sendResponse(conn, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" &
+            toHex(body.len) & "\r\n" & body & "\r\n0\r\n\r\n")
+        of "sse-anthropic":
+          let body =
+            "data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":2}}}\n\n" &
+            "data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"he\"}}\n\n" &
+            "data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"llo\"}}\n\n" &
+            "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":2}}\n\n" &
+            "data: {\"type\":\"message_stop\"}\n\n"
+          sendResponse(conn, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" &
+            toHex(body.len) & "\r\n" & body & "\r\n0\r\n\r\n")
+        of "sse-gemini":
+          let body =
+            "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"he\"}]}}]}\n\n" &
+            "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"llo\"}]}}]}\n\n" &
+            "data: {\"candidates\":[{\"content\":{\"parts\":[]},\"finishReason\":\"STOP\"}]}\n\n"
+          sendResponse(conn, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" &
+            toHex(body.len) & "\r\n" & body & "\r\n0\r\n\r\n")
         of "close":
           sendResponse(conn,
             "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nclose body")
