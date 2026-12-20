@@ -57,6 +57,107 @@ begin
     raise Exception.Create(MessageText);
 end;
 
+function UTF8Bytes(const Values: array of Byte): UTF8String;
+var
+  i: Integer;
+begin
+  SetLength(Result, Length(Values));
+  for i := 0 to High(Values) do
+    Result[i + 1] := Chr(Values[i]);
+end;
+
+function JSONQuote(const Value: UTF8String): UTF8String;
+var
+  i: Integer;
+  b: Byte;
+begin
+  Result := '"';
+  for i := 1 to Length(Value) do
+  begin
+    b := Ord(Value[i]);
+    case b of
+      Ord('"'): Result := Result + '\"';
+      Ord('\'): Result := Result + '\\';
+      8: Result := Result + '\b';
+      9: Result := Result + '\t';
+      10: Result := Result + '\n';
+      12: Result := Result + '\f';
+      13: Result := Result + '\r';
+    else
+      if b < 32 then
+        Result := Result + '\u' + IntToHex(b, 4)
+      else
+        Result := Result + Value[i];
+    end;
+  end;
+  Result := Result + '"';
+end;
+
+procedure CheckPattern(const Pattern, Value: UTF8String; Expected: Boolean);
+var
+  schemaNode, dataNode: TJSONData;
+  paths: TPraxoStringArray;
+begin
+  schemaNode := PraxoParseJSON('{"type":"string","pattern":' +
+    JSONQuote(Pattern) + '}');
+  dataNode := PraxoParseJSON(JSONQuote(Value));
+  try
+    paths := PraxoValidateSchema(schemaNode, dataNode);
+    Check((Length(paths) = 0) = Expected,
+      'pattern match expectation: ' + Pattern + ' value ' + Value);
+  finally
+    schemaNode.Free;
+    dataNode.Free;
+  end;
+end;
+
+procedure CheckInvalidPattern(const Pattern: UTF8String);
+var
+  schemaNode, dataNode: TJSONData;
+  paths: TPraxoStringArray;
+  rejected: Boolean;
+begin
+  schemaNode := PraxoParseJSON('{"type":"string","pattern":' +
+    JSONQuote(Pattern) + '}');
+  dataNode := PraxoParseJSON('"aaaa"');
+  rejected := False;
+  try
+    try
+      paths := PraxoValidateSchema(schemaNode, dataNode);
+    except
+      on E: EPraxoSchema do
+        rejected := True;
+    end;
+  finally
+    schemaNode.Free;
+    dataNode.Free;
+  end;
+  Check(rejected, 'invalid pattern accepted: ' + Pattern);
+end;
+
+procedure CheckInvalidShape(const Raw: UTF8String);
+var
+  schemaNode, dataNode: TJSONData;
+  paths: TPraxoStringArray;
+  rejected: Boolean;
+begin
+  schemaNode := PraxoParseJSON(Raw);
+  dataNode := PraxoParseJSON('null');
+  rejected := False;
+  try
+    try
+      paths := PraxoValidateSchema(schemaNode, dataNode);
+    except
+      on E: EPraxoSchema do
+        rejected := True;
+    end;
+  finally
+    schemaNode.Free;
+    dataNode.Free;
+  end;
+  Check(rejected, 'invalid schema accepted: ' + Raw);
+end;
+
 procedure CheckPaths(const Actual: TPraxoStringArray; Expected: TJSONArray; const MessageText: UTF8String);
 var
   i, j: Integer;
@@ -329,6 +430,267 @@ begin
   Writeln('test_schema passed');
 end;
 
+procedure TestPortablePattern;
+const
+  PathologicalPatterns: array[0..8] of UTF8String = (
+    '(a+)+$',
+    '(a*)*',
+    '(a|a)+$',
+    '(a|aa)+$',
+    '(a?)+',
+    '(\w+|\d+)+$',
+    'a+a+a+a+b',
+    '(a{2,3})+',
+    '(a|b?)+'
+  );
+  UnsupportedPatterns: array[0..48] of UTF8String = (
+    'a(?=b)',
+    '(?!a)',
+    '(?<=a)b',
+    '(?<!a)b',
+    '(a)\1',
+    '(?i)a',
+    '(?P<name>a)',
+    '(?<name>a)',
+    '[[:alpha:]]',
+    'a++',
+    'a*+',
+    'a?+',
+    'a{1,2}+',
+    '\q',
+    '\p{L}',
+    '\P{L}',
+    '\A',
+    'a\z',
+    '\v',
+    '\a',
+    '\1',
+    '\x{41}',
+    '\x4',
+    '\xZZ',
+    'a{1001}',
+    'a{0,1001}',
+    'a{2',
+    'a{3,2}',
+    'a{,2}',
+    'a{}',
+    'a**',
+    '(?:a',
+    'a)',
+    '[abc',
+    '[]',
+    '[^]',
+    '[z-a]',
+    '[\d-a]',
+    '[a-\d]',
+    '(a|',
+    '\',
+    '[\D]',
+    '[\W]',
+    '[\S]',
+    '[\b]',
+    '?a',
+    '*a',
+    '{1}a',
+    '^*'
+  );
+var
+  pattern: UTF8String;
+  EAcute, ChineseNi, GreekAlpha, GreekBeta, GreekOmega: UTF8String;
+  Emoji, ArabicThree, Nbsp: UTF8String;
+  i: Integer;
+begin
+  EAcute := UTF8Bytes([$C3, $A9]);
+  ChineseNi := UTF8Bytes([$E4, $BD, $A0]);
+  GreekAlpha := UTF8Bytes([$CE, $B1]);
+  GreekBeta := UTF8Bytes([$CE, $B2]);
+  GreekOmega := UTF8Bytes([$CF, $89]);
+  Emoji := UTF8Bytes([$F0, $9F, $98, $80]);
+  ArabicThree := UTF8Bytes([$D9, $A3]);
+  Nbsp := UTF8Bytes([$C2, $A0]);
+  CheckPattern('^a+$', 'aaa', True);
+  CheckPattern('^a+$', 'b', False);
+  CheckPattern('^a+$', 'aaa' + #10, False);
+  CheckPattern('^a$', 'a', True);
+  CheckPattern('^a$', 'a' + #10, False);
+  CheckPattern('a$', 'ba', True);
+  CheckPattern('a$', 'a' + #10, False);
+  CheckPattern('^a', 'ab', True);
+  CheckPattern('^a', 'ba', False);
+  CheckPattern('a', 'ba', True);
+
+  CheckPattern('^.$', Emoji, True);
+  CheckPattern('^.$', #10, False);
+  CheckPattern('^..$', EAcute + ChineseNi, True);
+  CheckPattern('^..$', Emoji, False);
+
+  CheckPattern('^\d+$', '123', True);
+  CheckPattern('^\d+$', ArabicThree, False);
+  CheckPattern('^\w+$', 'abc_1', True);
+  CheckPattern('^\w+$', 'caf' + EAcute, False);
+  CheckPattern('^\W+$', EAcute + ChineseNi, True);
+  CheckPattern('^\W+$', 'a', False);
+  CheckPattern('^\s+$', ' ' + #9#10#12#13, True);
+  CheckPattern('^\s+$', Nbsp, False);
+  CheckPattern('^\bfoo\b$', 'foo', True);
+  CheckPattern('^\bfoo\b$', EAcute + 'foo', False);
+  CheckPattern('\Boo\B', 'foobar', True);
+  CheckPattern('\Boo\B', 'oo', False);
+
+  CheckPattern('^' + EAcute + '$', EAcute, True);
+  CheckPattern('^' + EAcute + '$', 'e', False);
+  CheckPattern('^[' + EAcute + ']$', EAcute, True);
+  CheckPattern('^[' + GreekAlpha + '-' + GreekOmega + ']$', GreekBeta, True);
+  CheckPattern('^[' + GreekAlpha + '-' + GreekOmega + ']$', 'b', False);
+  CheckPattern('^[^a]$', EAcute, True);
+  CheckPattern('^[^a]$', 'a', False);
+  CheckPattern('^\x41$', 'A', True);
+  CheckPattern('^a\.b$', 'a.b', True);
+  CheckPattern('^a\.b$', 'axb', False);
+  CheckPattern('^a\nb$', 'a' + #10 + 'b', True);
+  CheckPattern('^[\d]+$', '123', True);
+  CheckPattern('^[\w]+$', 'abc_1', True);
+  CheckPattern('^[\s]+$', ' ' + #9, True);
+  CheckPattern('^[^\s]+$', 'abc', True);
+  CheckPattern('^[^\s]+$', ' ', False);
+  CheckPattern('^[\x41-\x5a]+$', 'ABC', True);
+
+  CheckPattern('^a+?$', 'aaa', True);
+  CheckPattern('^a{2,3}?$', 'aa', True);
+  CheckPattern('^a{2,3}?$', 'aaaa', False);
+  CheckPattern('^a{2,}$', 'aaaa', True);
+  CheckPattern('^a{0}$', '', True);
+  CheckPattern('^a{1,1000}$', StringOfChar('a', 1000), True);
+  CheckPattern('^a{1,1000}$', StringOfChar('a', 1001), False);
+  CheckPattern('^a+a+a+b$', 'aaab', True);
+  pattern := '^';
+  for i := 1 to 31 do
+    pattern := pattern + '(';
+  pattern := pattern + 'a';
+  for i := 1 to 31 do
+    pattern := pattern + ')';
+  pattern := pattern + '$';
+  CheckPattern(pattern, 'a', True);
+
+  CheckPattern('^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+\.v[0-9]+$',
+    'com.example.echo.v1', True);
+  CheckPattern('^[0-9]+\.[0-9]+\.[0-9]+$', '1.2.3', True);
+  CheckPattern('^[A-Za-z_][A-Za-z0-9_]*$', 'API_KEY_1', True);
+  CheckPattern('^[a-z0-9][a-z0-9.-]*$', 'example.com', True);
+  CheckPattern('^https?://', 'https://example.com', True);
+  CheckPattern('^(foo|bar)+$', 'foobar', True);
+  CheckPattern('^(ab+c)+$', 'abbcabc', True);
+  CheckPattern('^[a-z]+([0-9]+)?$', 'abc123', True);
+  CheckPattern('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+    'a.b+tag@example.com', True);
+  CheckPattern('^\d{4}-\d{2}-\d{2}$', '2026-12-18', True);
+  CheckPattern('^(?:ab)+$', 'abab', True);
+  CheckPattern('^(a|b)+$', 'abab', True);
+  CheckPattern('^(a|b)+$', 'abc', False);
+
+  for i := Low(PathologicalPatterns) to High(PathologicalPatterns) do
+    CheckInvalidPattern(PathologicalPatterns[i]);
+  CheckInvalidPattern(StringOfChar('(', 32) + 'a' + StringOfChar(')', 32));
+  CheckInvalidPattern(StringOfChar('(', 40) + 'a' + StringOfChar(')', 40));
+  for i := Low(UnsupportedPatterns) to High(UnsupportedPatterns) do
+    CheckInvalidPattern(UnsupportedPatterns[i]);
+  Writeln('test_portable_pattern passed');
+end;
+
+procedure TestSchemaShapeEdges;
+var
+  schemaNode, dataNode: TJSONData;
+  paths: TPraxoStringArray;
+const
+  InvalidShapes: array[0..11] of UTF8String = (
+    '[]',
+    '{"type":42}',
+    '{"required":true}',
+    '{"properties":[]}',
+    '{"items":false}',
+    '{"minimum":"x"}',
+    '{"minimum":true}',
+    '{"maxLength":"x"}',
+    '{"minLength":1.5}',
+    '{"enum":{}}',
+    '{"pattern":42}',
+    '{"properties":{"absent":{"type":42}}}'
+  );
+var
+  i: Integer;
+begin
+  for i := Low(InvalidShapes) to High(InvalidShapes) do
+    CheckInvalidShape(InvalidShapes[i]);
+  schemaNode := PraxoParseJSON('{"type":"number","maximum":0}');
+  dataNode := PraxoParseJSON('5');
+  try
+    paths := PraxoValidateSchema(schemaNode, dataNode);
+    Check(Length(paths) = 0, 'maximum zero unset');
+  finally
+    schemaNode.Free;
+    dataNode.Free;
+  end;
+  schemaNode := PraxoParseJSON('{"enum":["a"]}');
+  try
+    dataNode := PraxoParseJSON('"a"');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, dataNode)) = 0, 'bare enum match');
+    finally
+      dataNode.Free;
+    end;
+    dataNode := PraxoParseJSON('"b"');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, dataNode)) = 1, 'bare enum reject');
+    finally
+      dataNode.Free;
+    end;
+  finally
+    schemaNode.Free;
+  end;
+  schemaNode := PraxoParseJSON('{"enum":[1]}');
+  try
+    dataNode := PraxoParseJSON('1.0');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, dataNode)) = 0,
+        'numeric enum equality');
+    finally
+      dataNode.Free;
+    end;
+    dataNode := PraxoParseJSON('true');
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, dataNode)) = 1,
+        'numeric enum boolean distinct');
+    finally
+      dataNode.Free;
+    end;
+  finally
+    schemaNode.Free;
+  end;
+  schemaNode := PraxoParseJSON(
+    '{"type":"string","minLength":2,"maxLength":2}');
+  try
+    dataNode := PraxoParseJSON(JSONQuote(
+      UTF8Bytes([$E4, $BD, $A0, $E5, $A5, $BD])));
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, dataNode)) = 0,
+        'unicode length two');
+    finally
+      dataNode.Free;
+    end;
+    dataNode := PraxoParseJSON(JSONQuote(
+      UTF8Bytes([$F0, $9F, $98, $80])));
+    try
+      Check(Length(PraxoValidateSchema(schemaNode, dataNode)) = 1,
+        'unicode length emoji one');
+    finally
+      dataNode.Free;
+    end;
+  finally
+    schemaNode.Free;
+  end;
+  Writeln('test_schema_shape_edges passed');
+end;
+
 procedure TestManifest;
 var
   document, vector, input, expect: TJSONObject;
@@ -378,6 +740,8 @@ begin
   TestJSON;
   TestToolCall;
   TestSchema;
+  TestPortablePattern;
+  TestSchemaShapeEdges;
   TestManifest;
   Writeln('All declared Delphi wire vector groups passed');
 end.

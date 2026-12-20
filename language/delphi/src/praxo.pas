@@ -38,6 +38,9 @@ function PraxoJSONEqual(A, B: TJSONData): Boolean;
 
 implementation
 
+uses
+  praxo_pattern;
+
 const
   MaxJSONChars = 1048576;
   MaxToolCallChars = 262144;
@@ -870,14 +873,11 @@ end;
 
 function PatternMatches(const Pattern, Value: UTF8String): Boolean;
 var
-  regex: TRegExpr;
+  errorText: UTF8String;
 begin
-  regex := TRegExpr.Create(Pattern);
-  try
-    Result := regex.Exec(Value);
-  finally
-    regex.Free;
-  end;
+  Result := PraxoPortablePatternMatches(Pattern, Value, errorText);
+  if errorText <> '' then
+    raise EPraxoSchema.Create('Invalid pattern: ' + errorText);
 end;
 
 procedure AddPath(var Paths: TPraxoStringArray; const Path: UTF8String);
@@ -899,24 +899,26 @@ begin
     raise EPraxoSchema.Create('Schema must be an object');
   objectValue := TJSONObject(Schema);
   data := LastField(objectValue, 'type');
-  if data <> nil then
+  if (data <> nil) and (data.JSONType <> jtNull) then
   begin
     if data.JSONType <> jtString then
       raise EPraxoSchema.Create('Invalid schema type');
   end;
   data := LastField(objectValue, 'properties');
-  if data <> nil then
+  if (data <> nil) and (data.JSONType <> jtNull) then
   begin
     if data.JSONType <> jtObject then
       raise EPraxoSchema.Create('Invalid properties');
     for i := 0 to TJSONObject(data).Count - 1 do
-      CheckSchemaShape(TJSONObject(data).Items[i], Depth + 1);
+      if (TJSONObject(data).Items[i] <> nil) and
+        (TJSONObject(data).Items[i].JSONType <> jtNull) then
+        CheckSchemaShape(TJSONObject(data).Items[i], Depth + 1);
   end;
   data := LastField(objectValue, 'items');
   if (data <> nil) and (data.JSONType <> jtNull) then
     CheckSchemaShape(data, Depth + 1);
   data := LastField(objectValue, 'required');
-  if data <> nil then
+  if (data <> nil) and (data.JSONType <> jtNull) then
   begin
     if data.JSONType <> jtArray then
       raise EPraxoSchema.Create('Invalid required');
@@ -925,12 +927,12 @@ begin
         raise EPraxoSchema.Create('Invalid required');
   end;
   data := LastField(objectValue, 'enum');
-  if (data <> nil) and (data.JSONType <> jtArray) then
+  if (data <> nil) and (data.JSONType <> jtNull) and (data.JSONType <> jtArray) then
     raise EPraxoSchema.Create('Invalid enum');
   for text in ['minLength', 'maxLength'] do
   begin
     data := LastField(objectValue, text);
-    if data <> nil then
+    if (data <> nil) and (data.JSONType <> jtNull) then
     begin
       if (data.JSONType <> jtNumber) or (TJSONNumber(data).NumberType <> ntInteger) or
         (TJSONNumber(data).AsInt64 < 0) then
@@ -940,11 +942,12 @@ begin
   for text in ['minimum', 'maximum'] do
   begin
     data := LastField(objectValue, text);
-    if (data <> nil) and (data.JSONType <> jtNumber) then
+    if (data <> nil) and (data.JSONType <> jtNull) and
+      (data.JSONType <> jtNumber) then
       raise EPraxoSchema.Create('Invalid bound');
   end;
   data := LastField(objectValue, 'pattern');
-  if data <> nil then
+  if (data <> nil) and (data.JSONType <> jtNull) then
   begin
     if data.JSONType <> jtString then
       raise EPraxoSchema.Create('Invalid pattern');
@@ -957,7 +960,8 @@ begin
     end;
   end;
   data := LastField(objectValue, 'description');
-  if (data <> nil) and (data.JSONType <> jtString) then
+  if (data <> nil) and (data.JSONType <> jtNull) and
+    (data.JSONType <> jtString) then
     raise EPraxoSchema.Create('Invalid description');
 end;
 
@@ -969,7 +973,7 @@ var
   matched: Boolean;
 begin
   keyword := LastField(Schema, 'enum');
-  if keyword = nil then Exit;
+  if (keyword = nil) or (keyword.JSONType <> jtArray) then Exit;
   if TJSONArray(keyword).Count = 0 then Exit;
   matched := False;
   for i := 0 to TJSONArray(keyword).Count - 1 do
@@ -999,7 +1003,7 @@ begin
   objectValue := TJSONObject(Schema);
   typeData := LastField(objectValue, 'type');
   schemaType := '';
-  if typeData <> nil then
+  if (typeData <> nil) and (typeData.JSONType = jtString) then
     schemaType := TJSONString(typeData).AsString;
   if Data.JSONType = jtNull then
   begin
@@ -1023,7 +1027,7 @@ begin
     end;
     dataObject := TJSONObject(Data);
     keyword := LastField(objectValue, 'required');
-    if keyword <> nil then
+    if (keyword <> nil) and (keyword.JSONType = jtArray) then
       for i := 0 to TJSONArray(keyword).Count - 1 do
       begin
         key := TJSONString(TJSONArray(keyword).Items[i]).AsString;
@@ -1032,14 +1036,15 @@ begin
       end;
     properties := nil;
     keyword := LastField(objectValue, 'properties');
-    if keyword <> nil then
+    if (keyword <> nil) and (keyword.JSONType = jtObject) then
       properties := TJSONObject(keyword);
     if properties <> nil then
       for i := 0 to properties.Count - 1 do
       begin
         key := properties.Names[i];
         keyword := LastField(dataObject, key);
-        if keyword <> nil then
+        if (keyword <> nil) and (properties.Items[i] <> nil) and
+          (properties.Items[i].JSONType = jtObject) then
           ValidateNode(properties.Items[i], keyword, Path + '.' + key, Depth + 1, Paths);
       end;
     CheckEnumNode(objectValue, Data, Path, Paths);
@@ -1052,7 +1057,7 @@ begin
       Exit;
     end;
     keyword := LastField(objectValue, 'items');
-    if keyword <> nil then
+    if (keyword <> nil) and (keyword.JSONType = jtObject) then
       for i := 0 to TJSONArray(Data).Count - 1 do
         ValidateNode(keyword, TJSONArray(Data).Items[i], Path + '[' + IntToStr(i) + ']', Depth + 1, Paths);
     CheckEnumNode(objectValue, Data, Path, Paths);
@@ -1067,13 +1072,15 @@ begin
     text := TJSONString(Data).AsString;
     codePoints := UTF8Length(text);
     keyword := LastField(objectValue, 'minLength');
-    if (keyword <> nil) and (TJSONNumber(keyword).AsInt64 > 0) and (codePoints < TJSONNumber(keyword).AsInt64) then
+    if (keyword <> nil) and (keyword.JSONType = jtNumber) and
+      (TJSONNumber(keyword).AsInt64 > 0) and (codePoints < TJSONNumber(keyword).AsInt64) then
       AddPath(Paths, Path);
     keyword := LastField(objectValue, 'maxLength');
-    if (keyword <> nil) and (TJSONNumber(keyword).AsInt64 > 0) and (codePoints > TJSONNumber(keyword).AsInt64) then
+    if (keyword <> nil) and (keyword.JSONType = jtNumber) and
+      (TJSONNumber(keyword).AsInt64 > 0) and (codePoints > TJSONNumber(keyword).AsInt64) then
       AddPath(Paths, Path);
     keyword := LastField(objectValue, 'pattern');
-    if keyword <> nil then
+    if (keyword <> nil) and (keyword.JSONType = jtString) then
     begin
       pattern := TJSONString(keyword).AsString;
       if not PatternMatches(pattern, text) then
@@ -1096,11 +1103,13 @@ begin
     end;
     CheckEnumNode(objectValue, Data, Path, Paths);
     keyword := LastField(objectValue, 'minimum');
-    if (keyword <> nil) and (TJSONNumber(keyword).AsFloat <> 0) and
+    if (keyword <> nil) and (keyword.JSONType = jtNumber) and
+      (TJSONNumber(keyword).AsFloat <> 0) and
       (number.AsFloat < TJSONNumber(keyword).AsFloat) then
       AddPath(Paths, Path);
     keyword := LastField(objectValue, 'maximum');
-    if (keyword <> nil) and (TJSONNumber(keyword).AsFloat <> 0) and
+    if (keyword <> nil) and (keyword.JSONType = jtNumber) and
+      (TJSONNumber(keyword).AsFloat <> 0) and
       (number.AsFloat > TJSONNumber(keyword).AsFloat) then
       AddPath(Paths, Path);
   end
