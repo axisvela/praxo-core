@@ -10,32 +10,45 @@
 #include <vector>
 
 #include "praxo/agent.hpp"
+#include "praxo/errors.hpp"
 
 namespace praxo::candidate {
 
 inline constexpr const char* kTargetSpecVersion = "0.3.0";
 
-class ExecutionFailure : public std::runtime_error {
+using praxo::CallbackOutcomeLedger;
+using praxo::DeadlineScope;
+using praxo::EffectCertainty;
+using praxo::MemoryOutcomeLedger;
+using praxo::OutcomeLedger;
+using praxo::OutcomeLedgerOption;
+using praxo::OutcomeRecord;
+using praxo::current_deadline;
+using praxo::deadline_active;
+using praxo::deadline_expired;
+using praxo::deadline_owned;
+using praxo::deadline_remaining;
+using praxo::enter_deadline;
+using praxo::remaining_time;
+using praxo::validate_outcome_record;
+
+class ExecutionFailure : public PraxoError {
 public:
     ExecutionFailure(std::string code, std::string category, std::string operation,
                      std::exception_ptr cause = nullptr);
 
-    const std::string& code() const noexcept { return code_; }
     const std::string& category() const noexcept { return category_; }
     const std::string& operation() const noexcept { return operation_; }
     std::exception_ptr cause() const noexcept { return cause_; }
     Json projection() const;
 
 private:
-    std::string code_;
     std::string category_;
     std::string operation_;
     std::exception_ptr cause_;
 };
 
 enum class ExecutionState { Succeeded, Failed, Cancelled };
-
-enum class EffectCertainty { Committed, NoEffect, Unknown };
 
 struct ExecutionOutcome {
     ExecutionState state = ExecutionState::Failed;

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add run-scoped execution deadlines with `AGENT_DEADLINE_EXCEEDED`
+  classification, bounded outcome ledger recording, and local secondary-error
+  retention for cleanup, ledger, and reporting failures.
 - Enforce the `praxo-re2-portable-v1` JSON Schema pattern profile with
   structural backtracking guards, rejecting unsupported syntax and
   pathological quantifier or nesting structures.

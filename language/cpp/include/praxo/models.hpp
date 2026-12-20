@@ -1,5 +1,6 @@
 #pragma once
 
+#include <exception>
 #include <optional>
 #include <string>
 #include <vector>
@@ -109,6 +110,7 @@ struct RunResult {
     std::string output;
     int steps = 0;
     Usage usage;
+    std::vector<std::exception_ptr> secondary_errors;
 };
 
 struct MemoryRecord {
