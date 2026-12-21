@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Map MCP Streamable HTTP request timeouts to `MCP_TIMEOUT`; add loopback tests for redirect refusal, empty non-2xx responses and request timeout handling.
+
 ## 0.22.0 - 2026-12-21
 
 Source tag `elixir/v0.22.0`.

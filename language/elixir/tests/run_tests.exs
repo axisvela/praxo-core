@@ -75,6 +75,7 @@ defmodule Praxo.Tests do
     test_mcp_timeout_and_cleanup()
     test_mcp_cancellation()
     test_mcp_http()
+    test_mcp_http_loopback()
     test_otel()
     test_otel_metrics()
     test_retriever()
@@ -1851,6 +1852,100 @@ defmodule Praxo.Tests do
       end,
       "mcp http close"
     )
+  end
+
+  defp start_http_once(responder) do
+    {:ok, listener} =
+      :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}, reuseaddr: true])
+
+    {:ok, port} = :inet.port(listener)
+    parent = self()
+
+    pid =
+      spawn(fn ->
+        case :gen_tcp.accept(listener) do
+          {:ok, socket} ->
+            _ = :gen_tcp.recv(socket, 0, 5_000)
+            send(parent, :http_request_seen)
+            responder.(socket)
+            :gen_tcp.close(socket)
+
+          _ ->
+            :ok
+        end
+      end)
+
+    {port, listener, pid}
+  end
+
+  defp test_mcp_http_loopback do
+    {port, listener, server} =
+      start_http_once(fn socket ->
+        :gen_tcp.send(socket, "HTTP/1.1 302 Found\r\nLocation: /target\r\nContent-Length: 0\r\n\r\n")
+      end)
+
+    try do
+      transport = Praxo.McpHttp.transport("http://127.0.0.1:#{port}/mcp", timeout: 2_000)
+
+      check(
+        match?({:error, %Praxo.Error{code: "MCP_TRANSPORT"}}, transport.request.("initialize", %{}, 2_000)),
+        "mcp http redirect refused"
+      )
+
+      check(
+        receive do
+          :http_request_seen -> true
+        after
+          500 -> false
+        end,
+        "mcp http redirect request seen"
+      )
+
+      transport.close.()
+    after
+      :gen_tcp.close(listener)
+      Process.exit(server, :kill)
+    end
+
+    {port, listener, server} =
+      start_http_once(fn socket ->
+        :gen_tcp.send(socket, "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n")
+      end)
+
+    try do
+      transport = Praxo.McpHttp.transport("http://127.0.0.1:#{port}/mcp", timeout: 2_000)
+
+      check(
+        match?({:error, %Praxo.Error{code: "MCP_TRANSPORT"}}, transport.request.("initialize", %{}, 2_000)),
+        "mcp http empty non-2xx rejected"
+      )
+
+      transport.close.()
+    after
+      :gen_tcp.close(listener)
+      Process.exit(server, :kill)
+    end
+
+    {port, listener, server} =
+      start_http_once(fn socket ->
+        Process.sleep(400)
+        _ = :gen_tcp.send(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}")
+        :ok
+      end)
+
+    try do
+      transport = Praxo.McpHttp.transport("http://127.0.0.1:#{port}/mcp", timeout: 100)
+
+      check(
+        match?({:error, %Praxo.Error{code: "MCP_TIMEOUT"}}, transport.request.("initialize", %{}, 100)),
+        "mcp http timeout"
+      )
+
+      transport.close.()
+    after
+      :gen_tcp.close(listener)
+      Process.exit(server, :kill)
+    end
   end
 
   defp fake_mcp_options(mode, marker \\ nil) do

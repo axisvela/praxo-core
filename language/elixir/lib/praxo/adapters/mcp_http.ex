@@ -39,6 +39,9 @@ defmodule Praxo.McpHttp do
         update_session(table, response_headers)
         handle_response(id, status, response_headers, body, table)
 
+      {:error, :timeout} ->
+        {:error, error("MCP_TIMEOUT", "mcp: HTTP request timed out")}
+
       {:error, _} ->
         {:error, error("MCP_TRANSPORT", "mcp: HTTP transport failed")}
     end
@@ -142,6 +145,9 @@ defmodule Praxo.McpHttp do
         else
           {:error, :transport}
         end
+
+      {:error, :timeout} ->
+        {:error, :timeout}
 
       _ ->
         {:error, :transport}
