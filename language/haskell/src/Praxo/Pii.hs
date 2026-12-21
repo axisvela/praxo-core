@@ -1,9 +1,11 @@
 module Praxo.Pii
-    ( piiRedact, redactValue
+    ( piiRedact, redactValue, redactEventValue
     ) where
 
-import Data.Char (isAlphaNum, isDigit, isLetter)
+import Control.Monad (foldM)
+import Data.Char (isAlphaNum, isDigit, isLetter, ord)
 import Data.List (findIndex)
+import Praxo.Agent (AgentError(..))
 import Praxo.Json (Json(..))
 
 piiRedact :: String -> String
@@ -121,3 +123,43 @@ redactValue (JString text) = JString (piiRedact text)
 redactValue (JArray values) = JArray (map redactValue values)
 redactValue (JObject fields) = JObject [(key, redactValue value) | (key, value) <- fields]
 redactValue value = value
+
+redactEventValue :: Json -> Either AgentError Json
+redactEventValue value = fst <$> go 0 1 value
+  where
+    policyError message = AgentError "POLICY_ERROR" message
+    go :: Int -> Int -> Json -> Either AgentError (Json, Int)
+    go depth nodes item
+        | depth > 32 = Left (policyError "pii: event data exceeds redaction max depth")
+        | depth > 0 && counted > 4096 = Left (policyError "pii: event data exceeds redaction max nodes")
+        | otherwise = case item of
+            JString text
+                | utf8Length text > 1048576 ->
+                    Left (policyError "pii: event data exceeds redaction max string size")
+                | otherwise -> Right (JString (piiRedact text), counted)
+            JArray values -> do
+                (items, finalNodes) <- foldM collect ([], counted) values
+                Right (JArray (reverse items), finalNodes)
+            JObject fields -> do
+                (pairs, finalNodes) <- foldM collectField ([], counted) fields
+                Right (JObject (reverse pairs), finalNodes)
+            _ -> Right (item, counted)
+      where
+        counted = if depth > 0 then nodes + 1 else nodes
+        collect (acc, current) child = do
+            (redacted, next) <- go (depth + 1) current child
+            Right (redacted : acc, next)
+        collectField (acc, current) (key, child) = do
+            (redacted, next) <- go (depth + 1) current child
+            Right ((key, redacted) : acc, next)
+
+utf8Length :: String -> Int
+utf8Length = sum . map charBytes
+  where
+    charBytes ch
+        | code <= 0x7f = 1
+        | code <= 0x7ff = 2
+        | code <= 0xffff = 3
+        | otherwise = 4
+      where
+        code = ord ch

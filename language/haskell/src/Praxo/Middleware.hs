@@ -1,11 +1,12 @@
 module Praxo.Middleware
-    ( piiRedact, redactValue, extractJson, StructuredOutput(..), structuredOutput, applyStructured
+    ( piiRedact, redactValue, redactEventValue, extractJson, StructuredOutput(..), structuredOutput, applyStructured
     , CallLimit(..), callLimit, callLimitModel, callLimitTool
     , toolSelection, selectTools, checkToolSelected
     , fallbackGenerate, fallbackEither
     ) where
 
 import Data.List (findIndex)
+import Praxo.Agent (AgentError(..))
 import Praxo.Json (Json(..), parseJson)
 import Praxo.JsonSchema (validateSchema)
 import qualified Praxo.Pii as Pii
@@ -15,6 +16,9 @@ piiRedact = Pii.piiRedact
 
 redactValue :: Json -> Json
 redactValue = Pii.redactValue
+
+redactEventValue :: Json -> Either AgentError Json
+redactEventValue = Pii.redactEventValue
 
 extractJson :: String -> Maybe Json
 extractJson text =

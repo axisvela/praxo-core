@@ -1,21 +1,22 @@
 module Praxo.Runtime
     ( MemoryRecord(..), MemoryStore, newMemoryStore, memoryPut, memorySearch
-    , Event(..), Sink(..), newSink, multiSink, filterSink, piiRedactedSink, emitSink, sinkKinds, sinkKindLists
+    , Event(..), Sink(..), newSink, multiSink, filterSink, piiRedactedSink, emitSink, emitSinkEither, sinkKinds, sinkKindLists
     , streamKinds
     , newCheckpoint, registerCheckpoint, checkpointMarshal, checkpointUnmarshal
     , PathGrant(..), PathChecker(..), Decision(..), normalizePath, pathChecker, pathCheck, pathAllowed
     , ContextBudget(..), ContextMessage(..), estimateTokens, compactContext, messageWire
     ) where
 
-import Control.Exception (IOException, try)
+import Control.Exception (IOException, throw, try)
 import Data.Char (toLower)
 import Data.List (intercalate, isInfixOf, sortBy)
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 import Data.Maybe (fromMaybe)
 import Data.Ord (comparing)
+import Praxo.Agent (AgentError(..))
 import Praxo.Json (Json(..), asString, encodeJson, field, parseJson)
-import Praxo.Pii (redactValue)
+import Praxo.Pii (redactEventValue)
 import System.Directory (canonicalizePath, doesPathExist, getCurrentDirectory, getSymbolicLinkTarget, pathIsSymbolicLink)
 import System.FilePath (isAbsolute, takeDirectory, takeFileName, (</>))
 import System.Info (os)
@@ -76,13 +77,18 @@ piiRedactedSink :: Sink -> Sink
 piiRedactedSink = PiiRedactedSink
 
 emitSink :: Sink -> Event -> Sink
-emitSink (MultiSink sinks) event = MultiSink (map (`emitSink` event) sinks)
-emitSink (FilterSink target predicate) event
-    | null predicate || eventKind event `elem` predicate = FilterSink (emitSink target event) predicate
-    | otherwise = FilterSink target predicate
-emitSink (PiiRedactedSink target) event =
-    PiiRedactedSink (emitSink target (event { eventData = redactValue (eventData event) }))
-emitSink (RecordSink kinds) event = RecordSink (kinds ++ [eventKind event])
+emitSink sink event = either throw id (emitSinkEither sink event)
+
+emitSinkEither :: Sink -> Event -> Either AgentError Sink
+emitSinkEither (MultiSink sinks) event = MultiSink <$> mapM (`emitSinkEither` event) sinks
+emitSinkEither (FilterSink target predicate) event
+    | null predicate || eventKind event `elem` predicate =
+        FilterSink <$> emitSinkEither target event <*> pure predicate
+    | otherwise = Right (FilterSink target predicate)
+emitSinkEither (PiiRedactedSink target) event = do
+    dataValue <- redactEventValue (eventData event)
+    PiiRedactedSink <$> emitSinkEither target (event { eventData = dataValue })
+emitSinkEither (RecordSink kinds) event = Right (RecordSink (kinds ++ [eventKind event]))
 
 sinkKinds :: Sink -> [String]
 sinkKinds (RecordSink kinds) = kinds

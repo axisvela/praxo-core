@@ -1,7 +1,7 @@
 module Main (main) where
 
 import Control.Concurrent (threadDelay)
-import Control.Exception (IOException, SomeException, displayException, throwIO, toException, try)
+import Control.Exception (IOException, SomeException, displayException, evaluate, throwIO, toException, try)
 import Control.Monad (forM_, unless)
 import Data.Either (isLeft, isRight)
 import Data.List (isInfixOf)
@@ -1211,11 +1211,35 @@ runtimeTests = do
         multi = foldl emitSink (multiSink [newSink, newSink]) events
     assert "event filter" (sinkKinds filtered == ["b"])
     assert "event multi" (sinkKindLists multi == [["a", "b"], ["a", "b"]])
-    let redacted = foldl emitSink (piiRedactedSink newSink)
-            [Event "tool" "s1" Nothing (JObject [("email", JString "a@b.com")])]
+    let piiEvent = Event "tool" "s1" Nothing (JObject [("email", JString "a@b.com")])
+        redacted = foldl emitSink (piiRedactedSink newSink) [piiEvent]
         expectedRedacted = PiiRedactedSink (RecordSink ["tool"])
     assert "pii redacted sink kinds" (sinkKinds redacted == ["tool"])
     assert "pii redacted sink wrapper" (redacted == expectedRedacted)
+    assert "pii sink preserves original" (eventData piiEvent == JObject [("email", JString "a@b.com")])
+    assert "pii redact event copy" (redactEventValue (eventData piiEvent)
+        == Right (JObject [("email", JString "[REDACTED:email]")]))
+    assert "pii event nested redaction" (redactEventValue
+        (JObject [("nested", JArray [JString "ssn 123-45-6789"])])
+        == Right (JObject [("nested", JArray [JString "ssn [REDACTED:ssn]"])]))
+    let deepPii = foldl (\inner _ -> JObject [("nested", inner)]) (JObject [("email", JString "a@b.com")])
+            [1 .. 34 :: Int]
+        boundedData =
+            [ deepPii
+            , JObject [("items", JArray (replicate 4096 (JString "x")))]
+            , JObject [("value", JString (replicate 1048577 'x'))]
+            ]
+        rejects dataValue = case emitSinkEither (piiRedactedSink (RecordSink []))
+                (Event "tool" "s1" Nothing dataValue) of
+            Left err -> A.errorCode err == "POLICY_ERROR"
+            Right _ -> False
+    forM_ boundedData $ \dataValue ->
+        assert "pii sink bounded rejection" (rejects dataValue)
+    thrown <- try (evaluate (emitSink (piiRedactedSink (RecordSink []))
+        (Event "tool" "s1" Nothing deepPii))) :: IO (Either A.AgentError Sink)
+    assert "pii sink bounded raises policy error" (case thrown of
+        Left err -> A.errorCode err == "POLICY_ERROR"
+        Right _ -> False)
     assert "stream kinds" (streamKinds == ["values", "updates", "messages", "tasks", "debug", "checkpoint"])
     let allow = either error id (registerCheckpoint newCheckpoint "spec.payload")
     case checkpointMarshal allow "spec.payload" (json "{\"value\":\"x\"}") of
@@ -1727,14 +1751,102 @@ seamTests = do
                             , asString (field "key" item) == key ]
                     assert "otel allowed data" (attributeValue "praxo.event.data.name" == ["echo"])
                     assert "otel data excluded" (null (attributeValue "praxo.event.data.secret"))
+                    assert "otel correlation omitted"
+                        (null (attributeValue "praxo.session.id") && null (attributeValue "praxo.run.id"))
                 _ -> fail "otel resource span count"
         _ -> fail "otel request count"
+    writeIORef calls []
+    emittedCorrelated <- Ot.emitOtelEvent (sink { Ot.otelIncludeCorrelationIds = True }) event
+    assert "otel correlated emit" (emittedCorrelated == Right ())
+    correlatedRequests <- readIORef calls
+    case correlatedRequests of
+        [request] -> do
+            let payload = either error id (parseJson (Ot.otelBody request))
+                spanValue = head (asArray (field "spans" (head (asArray (field "scopeSpans"
+                    (head (asArray (field "resourceSpans" payload))))))))
+                attributes = asArray (field "attributes" spanValue)
+                attributeValue key =
+                    [ asString (field "stringValue" (field "value" item))
+                    | item <- attributes
+                    , asString (field "key" item) == key ]
+            assert "otel correlated session" (attributeValue "praxo.session.id" == ["s1"])
+            assert "otel correlated run" (attributeValue "praxo.run.id" == ["run-123"])
+        _ -> fail "otel correlated request count"
     let failing = (Ot.newOtelSink "http://otel.test/v1/traces"
             (Ot.OtelTransport (\_ -> pure (Right (Ot.OtelResponse 503 "down"))))
             clock)
     failed <- Ot.emitOtelEvent failing event
     assert "otel error" (case failed of
         Left err -> A.errorCode err == "OTEL_HTTP"
+        Right () -> False)
+
+    assert "otel metrics default endpoint"
+        (Ot.defaultOtelMetricsEndpoint == "http://127.0.0.1:4318/v1/metrics")
+    metricCalls <- newIORef ([] :: [Ot.OtelRequest])
+    let metricTransport = Ot.OtelTransport (\request -> do
+            modifyIORef' metricCalls (++ [request])
+            pure (Right (Ot.OtelResponse 200 "")))
+        metrics = Ot.newOtelMetrics "http://otel.test/v1/metrics" metricTransport clock
+    recorded <- Ot.recordOtelFailure metrics
+        [("code", "AGENT_MAX_STEPS"), ("category", "resource"), ("operation", "run.execute")]
+    assert "otel metrics recorded" (recorded == Right ())
+    metricRequests <- readIORef metricCalls
+    case metricRequests of
+        [request] -> do
+            assert "otel metrics url" (Ot.otelURL request == "http://otel.test/v1/metrics")
+            assert "otel metrics content type"
+                (lookup "content-type" (Ot.otelHeaders request) == Just "application/json")
+            let payload = either error id (parseJson (Ot.otelBody request))
+                resourceMetric = head (asArray (field "resourceMetrics" payload))
+                scopeMetric = head (asArray (field "scopeMetrics" resourceMetric))
+                metricValue = head (asArray (field "metrics" scopeMetric))
+                sumValue = field "sum" metricValue
+                point = head (asArray (field "dataPoints" sumValue))
+                attributes = asArray (field "attributes" point)
+                attributePairs =
+                    [ (asString (field "key" item), asString (field "stringValue" (field "value" item)))
+                    | item <- attributes ]
+            assert "otel metric name"
+                (asString (field "name" metricValue) == "praxo.execution.failures")
+            assert "otel metric unit" (asString (field "unit" metricValue) == "{failure}")
+            assert "otel metric temporality"
+                (field "aggregationTemporality" sumValue == JNumber 2)
+            assert "otel metric monotonic" (field "isMonotonic" sumValue == JBool True)
+            assert "otel metric point value" (asString (field "asInt" point) == "1")
+            let expectedStamp = "1794294000000000000"
+            assert "otel metric timestamps"
+                (asString (field "startTimeUnixNano" point) == expectedStamp
+                    && asString (field "timeUnixNano" point) == expectedStamp)
+            assert "otel metric bounded labels"
+                (attributePairs ==
+                    [ ("code", "AGENT_MAX_STEPS")
+                    , ("category", "resource")
+                    , ("operation", "run.execute")
+                    ])
+        _ -> fail "otel metrics request count"
+    invalidCalls <- newIORef (0 :: Int)
+    let rejectingMetrics = Ot.newOtelMetrics "http://otel.test/v1/metrics"
+            (Ot.OtelTransport (\_ -> modifyIORef' invalidCalls (+ 1)
+                >> pure (Right (Ot.OtelResponse 200 "")))) clock
+    rejected <- Ot.recordOtelFailure rejectingMetrics
+        [ ("code", "AGENT_MAX_STEPS"), ("category", "resource")
+        , ("operation", "run.execute"), ("run_id", "run-123") ]
+    assert "otel metrics rejects unbounded labels" (case rejected of
+        Left err -> A.errorCode err == "AGENT_INVALID_OPTIONS"
+        Right () -> False)
+    rejectedEmpty <- Ot.recordOtelFailure rejectingMetrics
+        [ ("code", "AGENT_MAX_STEPS"), ("category", "resource"), ("operation", "") ]
+    assert "otel metrics rejects empty labels" (case rejectedEmpty of
+        Left err -> A.errorCode err == "AGENT_INVALID_OPTIONS"
+        Right () -> False)
+    invalidCount <- readIORef invalidCalls
+    assert "otel metrics rejected before transport" (invalidCount == 0)
+    failingMetrics <- Ot.recordOtelFailure (Ot.newOtelMetrics "http://otel.test/v1/metrics"
+            (Ot.OtelTransport (\_ -> pure (Right (Ot.OtelResponse 503
+                (concat (replicate 60 "unavailable ")))))) clock)
+        [("code", "AGENT_MAX_STEPS"), ("category", "resource"), ("operation", "run.execute")]
+    assert "otel metrics non-2xx error" (case failingMetrics of
+        Left err -> A.errorCode err == "OTEL_HTTP" && length (A.errorMessage err) <= 600
         Right () -> False)
 
     let retriever query limit = pure (Right

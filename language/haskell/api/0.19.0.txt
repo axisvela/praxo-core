@@ -149,6 +149,7 @@ extractJson :: String -> Maybe Json
 fallbackEither :: Either e a -> Either e a -> Either e a
 fallbackGenerate :: IO (Either e a) -> IO (Either e a) -> IO (Either e a)
 piiRedact :: String -> String
+redactEventValue :: Json -> Either AgentError Json
 redactValue :: Json -> Json
 selectTools :: ToolSelection -> [String] -> [String]
 structuredOutput :: Json -> Int -> Maybe (String -> Either String String) -> StructuredOutput
@@ -166,19 +167,25 @@ generateStream :: OpenAIConfig -> [Message] -> (String -> IO ()) -> IO (Either A
 parseResponse :: String -> Either AgentError Response
 
 ## Praxo.Otel
+data OtelMetrics = OtelMetrics
 data OtelRequest = OtelRequest
 data OtelResponse = OtelResponse
 data OtelSink = OtelSink
 newtype OtelTransport = OtelTransport
+buildOtelMetricsRequest :: OtelMetrics -> [(String, String)] -> IO (Either AgentError OtelRequest)
 buildOtelRequest :: OtelSink -> Event -> IO (Either AgentError OtelRequest)
+defaultOtelMetricsEndpoint :: String
 emitOtelEvent :: OtelSink -> Event -> IO (Either AgentError ())
+newOtelMetrics :: String -> OtelTransport -> IO Integer -> OtelMetrics
 newOtelSink :: String -> OtelTransport -> IO Integer -> OtelSink
+recordOtelFailure :: OtelMetrics -> [(String, String)] -> IO (Either AgentError ())
 
 ## Praxo.Pattern
 matchPattern :: String -> String -> Either String Bool
 
 ## Praxo.Pii
 piiRedact :: String -> String
+redactEventValue :: Json -> Either AgentError Json
 redactValue :: Json -> Json
 
 ## Praxo.Plugin
@@ -242,6 +249,7 @@ checkpointMarshal :: CheckpointAllowlist -> String -> Json -> Either String Stri
 checkpointUnmarshal :: CheckpointAllowlist -> String -> Either String Json
 compactContext :: ContextBudget -> [ContextMessage] -> ([ContextMessage], Bool)
 emitSink :: Sink -> Event -> Sink
+emitSinkEither :: Sink -> Event -> Either AgentError Sink
 estimateTokens :: [ContextMessage] -> Int
 filterSink :: Sink -> [String] -> Sink
 memoryPut :: MemoryStore -> String -> MemoryRecord -> (MemoryStore, MemoryRecord)
