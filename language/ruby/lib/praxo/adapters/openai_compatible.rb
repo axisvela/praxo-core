@@ -114,14 +114,22 @@ module Praxo
         request['Content-Type'] = 'application/json'
         request['Authorization'] = "Bearer #{@api_key}" if @api_key
         request.body = Json.stringify(payload)
-        response, body = Net::HTTP.start(
-          uri.host,
-          uri.port,
-          use_ssl: uri.scheme == 'https',
-          open_timeout: @timeout,
-          read_timeout: @timeout,
-          write_timeout: @timeout
-        ) { |http| HttpBudget.perform(http, request, HttpBudget::DEFAULT_LIMIT) }
+        response, body = begin
+          Net::HTTP.start(
+            uri.host,
+            uri.port,
+            use_ssl: uri.scheme == 'https',
+            open_timeout: @timeout,
+            read_timeout: @timeout,
+            write_timeout: @timeout
+          ) { |http| HttpBudget.perform(http, request, HttpBudget::DEFAULT_LIMIT) }
+        rescue Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout
+          Praxo.error('PROVIDER_HTTP', 'provider request timed out')
+        rescue Praxo::Error
+          raise
+        rescue StandardError => error
+          Praxo.error('PROVIDER_HTTP', "provider request failed: #{error.message}")
+        end
         body = body.to_s
         unless response.is_a?(Net::HTTPSuccess)
           Praxo.error('PROVIDER_HTTP', "provider returned HTTP #{response.code}: #{body}")
@@ -136,14 +144,22 @@ module Praxo
         request['Accept'] = 'text/event-stream'
         request['Authorization'] = "Bearer #{@api_key}" if @api_key
         request.body = Json.stringify(payload)
-        response, body = Net::HTTP.start(
-          uri.host,
-          uri.port,
-          use_ssl: uri.scheme == 'https',
-          open_timeout: @timeout,
-          read_timeout: @timeout,
-          write_timeout: @timeout
-        ) { |http| HttpBudget.perform(http, request, HttpBudget::STREAM_LIMIT) }
+        response, body = begin
+          Net::HTTP.start(
+            uri.host,
+            uri.port,
+            use_ssl: uri.scheme == 'https',
+            open_timeout: @timeout,
+            read_timeout: @timeout,
+            write_timeout: @timeout
+          ) { |http| HttpBudget.perform(http, request, HttpBudget::STREAM_LIMIT) }
+        rescue Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout
+          Praxo.error('PROVIDER_HTTP', 'provider request timed out')
+        rescue Praxo::Error
+          raise
+        rescue StandardError => error
+          Praxo.error('PROVIDER_HTTP', "provider request failed: #{error.message}")
+        end
         body = body.to_s
         unless response.is_a?(Net::HTTPSuccess)
           Praxo.error('PROVIDER_HTTP', "provider returned HTTP #{response.code}: #{body}")

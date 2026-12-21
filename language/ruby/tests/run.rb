@@ -1575,6 +1575,45 @@ end) do |port|
   end
 end
 
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  client.write "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" \
+               "Content-Length: 2\r\n\r\n{"
+  sleep 0.4
+end) do |port|
+  base = "http://127.0.0.1:#{port}"
+  provider_request = M.request(messages: [M.message_text(M::USER, 'hi')])
+  providers = [
+    ['openai', Praxo::Adapters::OpenAICompatible.new(
+      base_url: "#{base}/v1", model: 'm', api_key: 'k', timeout: 0.05
+    )],
+    ['anthropic', Praxo::Adapters::Anthropic.new(
+      base_url: base, model: 'm', api_key: 'k', timeout: 0.05
+    )],
+    ['gemini', Praxo::Adapters::Gemini.new(
+      base_url: base, model: 'm', api_key: 'k', timeout: 0.05
+    )],
+  ]
+  providers.each do |name, adapter|
+    error = nil
+    begin
+      adapter.generate(provider_request)
+    rescue Praxo::Error => caught
+      error = caught
+    end
+    check(error&.code == 'PROVIDER_HTTP' && error.message.include?('timed out'),
+          "#{name} provider timeout classified")
+    stream_error = nil
+    begin
+      adapter.generate_stream(provider_request, ->(_delta) {})
+    rescue Praxo::Error => caught
+      stream_error = caught
+    end
+    check(stream_error&.code == 'PROVIDER_HTTP' &&
+          stream_error.message.include?('timed out'),
+          "#{name} provider stream timeout classified")
+  end
+end
+
 document_value = Praxo::Document.new(
   id: 'doc-1', content: 'hello:3',
   metadata: { 'source' => 'test' }, score: 0.5
