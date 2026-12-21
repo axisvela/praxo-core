@@ -103,15 +103,17 @@ class OtelSink : EventSink {
     string[] allowedDataKeys;
     OtelTransport transport;
     OtelClock clock;
+    bool includeCorrelationIds;
 
     this(string endpoint, string serviceName = "praxo-core",
          string[] allowedDataKeys = null, OtelTransport transport = null,
-         OtelClock clock = null) {
+         OtelClock clock = null, bool includeCorrelationIds = false) {
         this.endpoint = endpoint;
         this.serviceName = serviceName.length == 0 ? "praxo-core" : serviceName;
         this.allowedDataKeys = allowedDataKeys is null ? [] : allowedDataKeys;
         this.transport = transport;
         this.clock = clock;
+        this.includeCorrelationIds = includeCorrelationIds;
     }
 
     void emit(Event event) {
@@ -148,11 +150,13 @@ class OtelSink : EventSink {
 
         JSONValue[] attributes;
         attributes ~= attribute("praxo.event.type", nonNull(event.type));
-        if (nonNull(event.sessionId).length > 0) {
-            attributes ~= attribute("praxo.session.id", event.sessionId);
-        }
-        if (nonNull(event.runId).length > 0) {
-            attributes ~= attribute("praxo.run.id", event.runId);
+        if (includeCorrelationIds) {
+            if (nonNull(event.sessionId).length > 0) {
+                attributes ~= attribute("praxo.session.id", event.sessionId);
+            }
+            if (nonNull(event.runId).length > 0) {
+                attributes ~= attribute("praxo.run.id", event.runId);
+            }
         }
         attributes ~= attribute("praxo.event.at", stamp);
         foreach (name; allowedDataKeys) {
@@ -183,6 +187,104 @@ class OtelSink : EventSink {
 
         JSONValue[string] root;
         root["resourceSpans"] = JSONValue([JSONValue(resourceSpan)]);
+        return stringify(JSONValue(root));
+    }
+}
+
+class OtelMetrics {
+    string endpoint;
+    string serviceName;
+    OtelTransport transport;
+    OtelClock clock;
+
+    this(string endpoint = "http://127.0.0.1:4318/v1/metrics",
+         string serviceName = "praxo-core",
+         OtelTransport transport = null, OtelClock clock = null) {
+        this.endpoint = endpoint is null ? "" : endpoint;
+        this.serviceName = serviceName.length == 0 ? "praxo-core" : serviceName;
+        this.transport = transport;
+        this.clock = clock;
+    }
+
+    void recordFailure(string[string] labels) {
+        auto projected = validateMetricLabels(labels);
+        auto target = endpoint is null ? "" : endpoint.strip();
+        if (target.length == 0) {
+            throw new PraxoError("OTEL_URL", "otel: endpoint is required");
+        }
+        auto nanos = clock is null ? defaultClock() : clock();
+        auto body = metricsPayload(projected, nanos);
+        string[string] headers;
+        headers["content-type"] = "application/json";
+        auto response = transport is null
+            ? post(target, body, headers)
+            : transport(target, body, headers);
+        if (response.status >= 200 && response.status < 300) return;
+        throw new PraxoError("OTEL_HTTP",
+            "otel: HTTP " ~ response.status.to!string ~ ": " ~ bounded(response.body).strip());
+    }
+
+    private string[string] validateMetricLabels(string[string] labels) {
+        foreach (key, value; labels) {
+            if (key != "code" && key != "category" && key != "operation") {
+                throw new PraxoError("AGENT_INVALID_OPTIONS",
+                    "execution: unbounded metric label: " ~ key);
+            }
+        }
+        string[string] projected;
+        foreach (field; ["code", "category", "operation"]) {
+            if (!(field in labels)) {
+                throw new PraxoError("AGENT_INVALID_OPTIONS",
+                    "execution: missing metric label: " ~ field);
+            }
+            auto value = labels[field];
+            if (value is null || value.length == 0) {
+                throw new PraxoError("AGENT_INVALID_OPTIONS",
+                    "execution: missing metric label: " ~ field);
+            }
+            projected[field] = value;
+        }
+        return projected;
+    }
+
+    private string metricsPayload(string[string] labels, long nanos) {
+        auto stamp = nanos.to!string;
+        JSONValue[] attributes;
+        attributes ~= attribute("code", labels["code"]);
+        attributes ~= attribute("category", labels["category"]);
+        attributes ~= attribute("operation", labels["operation"]);
+
+        JSONValue[string] point;
+        point["attributes"] = JSONValue(attributes);
+        point["startTimeUnixNano"] = JSONValue(stamp);
+        point["timeUnixNano"] = JSONValue(stamp);
+        point["asInt"] = JSONValue("1");
+
+        JSONValue[string] sum;
+        sum["dataPoints"] = JSONValue([JSONValue(point)]);
+        sum["aggregationTemporality"] = JSONValue(2);
+        sum["isMonotonic"] = JSONValue(true);
+
+        JSONValue[string] metric;
+        metric["name"] = JSONValue("praxo.execution.failures");
+        metric["description"] = JSONValue("Execution failures with bounded classification labels");
+        metric["unit"] = JSONValue("{failure}");
+        metric["sum"] = JSONValue(sum);
+
+        JSONValue[string] scopeValue;
+        scopeValue["name"] = JSONValue("praxo-core");
+        JSONValue[string] scopeMetric;
+        scopeMetric["scope"] = JSONValue(scopeValue);
+        scopeMetric["metrics"] = JSONValue([JSONValue(metric)]);
+
+        JSONValue[string] resource;
+        resource["attributes"] = JSONValue([attribute("service.name", serviceName)]);
+        JSONValue[string] resourceMetric;
+        resourceMetric["resource"] = JSONValue(resource);
+        resourceMetric["scopeMetrics"] = JSONValue([JSONValue(scopeMetric)]);
+
+        JSONValue[string] root;
+        root["resourceMetrics"] = JSONValue([JSONValue(resourceMetric)]);
         return stringify(JSONValue(root));
     }
 }

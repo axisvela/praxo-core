@@ -53,6 +53,7 @@ ModelHandler
 MultiSink
 OpenAICompatibleModel
 Options
+OtelMetrics
 OtelResponse
 OtelSink
 OutcomeLedger
@@ -182,8 +183,10 @@ postText
 projection
 put
 record
+recordFailure
 recordOutcome
 redact
+redactEventValue
 redactValue
 register
 reject
