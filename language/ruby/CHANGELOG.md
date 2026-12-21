@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success, map transport timeouts to `MCP_TIMEOUT`, and bound open/read/write timeouts; add loopback tests for redirect refusal, empty non-2xx and timeout handling.
+- Apply open/read/write timeouts to default Net::HTTP clients for model providers, Harmovela and OpenTelemetry sinks.
 
 ## 0.22.0 - 2026-12-21
 

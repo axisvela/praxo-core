@@ -242,7 +242,9 @@ module Praxo
           uri.host,
           uri.port,
           use_ssl: uri.scheme == 'https',
-          read_timeout: @timeout
+          open_timeout: @timeout,
+          read_timeout: @timeout,
+          write_timeout: @timeout
         ) { |http| HttpBudget.perform(http, request, HttpBudget::STREAM_LIMIT) }
         body = body.to_s
         unless response.is_a?(Net::HTTPSuccess)
@@ -261,7 +263,9 @@ module Praxo
           uri.host,
           uri.port,
           use_ssl: uri.scheme == 'https',
-          read_timeout: @timeout
+          open_timeout: @timeout,
+          read_timeout: @timeout,
+          write_timeout: @timeout
         ) { |http| HttpBudget.perform(http, request, HttpBudget::DEFAULT_LIMIT) }
         body = body.to_s
         unless response.is_a?(Net::HTTPSuccess)
