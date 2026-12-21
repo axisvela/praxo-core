@@ -37,20 +37,22 @@ pub fn otel_default_transport(endpoint string, body string, headers map[string]s
 
 pub struct OtelOptions {
 pub:
-	service_name      string        = 'praxo-core'
-	allowed_data_keys []string
-	transport         OtelTransport = otel_default_transport
-	clock             OtelClock     = otel_default_clock
+	service_name            string        = 'praxo-core'
+	allowed_data_keys       []string
+	transport               OtelTransport = otel_default_transport
+	clock                   OtelClock     = otel_default_clock
+	include_correlation_ids bool
 }
 
 @[heap]
 pub struct OtelSink {
 pub mut:
-	endpoint          string
-	service_name      string        = 'praxo-core'
-	allowed_data_keys []string
-	transport         OtelTransport = otel_default_transport
-	clock             OtelClock     = otel_default_clock
+	endpoint                string
+	service_name            string        = 'praxo-core'
+	allowed_data_keys       []string
+	transport               OtelTransport = otel_default_transport
+	clock                   OtelClock     = otel_default_clock
+	include_correlation_ids bool
 }
 
 pub fn new_otel_sink(endpoint string, options OtelOptions) &OtelSink {
@@ -60,6 +62,7 @@ pub fn new_otel_sink(endpoint string, options OtelOptions) &OtelSink {
 		allowed_data_keys: options.allowed_data_keys
 		transport: options.transport
 		clock: options.clock
+		include_correlation_ids: options.include_correlation_ids
 	}
 }
 
@@ -138,11 +141,13 @@ fn otel_payload(sink &OtelSink, event Event, stamp i64) map[string]json2.Any {
 	span_id := otel_stable_id('span:${key}')
 	mut attributes := []json2.Any{}
 	attributes << otel_attribute('praxo.event.type', event.kind)
-	if event.session_id != '' {
-		attributes << otel_attribute('praxo.session.id', event.session_id)
-	}
-	if event.run_id != '' {
-		attributes << otel_attribute('praxo.run.id', event.run_id)
+	if sink.include_correlation_ids {
+		if event.session_id != '' {
+			attributes << otel_attribute('praxo.session.id', event.session_id)
+		}
+		if event.run_id != '' {
+			attributes << otel_attribute('praxo.run.id', event.run_id)
+		}
 	}
 	attributes << otel_attribute('praxo.event.at', stamp_text)
 	data := as_object(event.data)
@@ -180,4 +185,100 @@ fn otel_payload(sink &OtelSink, event Event, stamp i64) map[string]json2.Any {
 	mut envelope := map[string]json2.Any{}
 	envelope['resourceSpans'] = json2.Any(resource_spans)
 	return envelope
+}
+
+pub struct OtelMetrics {
+pub mut:
+	endpoint     string
+	service_name string        = 'praxo-core'
+	transport    OtelTransport = otel_default_transport
+	clock        OtelClock     = otel_default_clock
+}
+
+pub fn new_otel_metrics(endpoint string, options OtelOptions) &OtelMetrics {
+	return &OtelMetrics{
+		endpoint: endpoint.trim_space()
+		service_name: if options.service_name != '' { options.service_name } else { 'praxo-core' }
+		transport: options.transport
+		clock: options.clock
+	}
+}
+
+fn otel_metric_labels(labels map[string]string) !map[string]string {
+	for key in labels.keys() {
+		if key !in ['code', 'category', 'operation'] {
+			return praxo_error('AGENT_INVALID_OPTIONS', 'execution: unbounded metric label: ${key}')
+		}
+	}
+	mut bounded := map[string]string{}
+	for field in ['code', 'category', 'operation'] {
+		value := labels[field] or {
+			return praxo_error('AGENT_INVALID_OPTIONS', 'execution: missing metric label: ${field}')
+		}
+		if value == '' {
+			return praxo_error('AGENT_INVALID_OPTIONS', 'execution: missing metric label: ${field}')
+		}
+		bounded[field] = value
+	}
+	return bounded
+}
+
+pub fn (metrics &OtelMetrics) record_failure(labels map[string]string) ! {
+	bounded := otel_metric_labels(labels)!
+	if metrics.endpoint == '' {
+		return praxo_error('OTEL_URL', 'otel: endpoint is required')
+	}
+	stamp := metrics.clock().str()
+	code := bounded['code'] or { '' }
+	category := bounded['category'] or { '' }
+	operation := bounded['operation'] or { '' }
+	mut attributes := []json2.Any{}
+	attributes << otel_attribute('code', code)
+	attributes << otel_attribute('category', category)
+	attributes << otel_attribute('operation', operation)
+	mut data_point := map[string]json2.Any{}
+	data_point['attributes'] = json2.Any(attributes)
+	data_point['startTimeUnixNano'] = json2.Any(stamp)
+	data_point['timeUnixNano'] = json2.Any(stamp)
+	data_point['asInt'] = json2.Any('1')
+	mut data_points := []json2.Any{}
+	data_points << json2.Any(data_point)
+	mut sum := map[string]json2.Any{}
+	sum['dataPoints'] = json2.Any(data_points)
+	sum['aggregationTemporality'] = json2.Any(f64(2))
+	sum['isMonotonic'] = json2.Any(true)
+	mut metric := map[string]json2.Any{}
+	metric['name'] = json2.Any('praxo.execution.failures')
+	metric['description'] = json2.Any('Execution failures with bounded classification labels')
+	metric['unit'] = json2.Any('{failure}')
+	metric['sum'] = json2.Any(sum)
+	mut metrics_list := []json2.Any{}
+	metrics_list << json2.Any(metric)
+	mut scope := map[string]json2.Any{}
+	scope['name'] = json2.Any('praxo-core')
+	mut scope_metrics := map[string]json2.Any{}
+	scope_metrics['scope'] = json2.Any(scope)
+	scope_metrics['metrics'] = json2.Any(metrics_list)
+	mut scope_metrics_list := []json2.Any{}
+	scope_metrics_list << json2.Any(scope_metrics)
+	mut resource_attributes := []json2.Any{}
+	resource_attributes << otel_attribute('service.name', if metrics.service_name != '' { metrics.service_name } else { 'praxo-core' })
+	mut resource := map[string]json2.Any{}
+	resource['attributes'] = json2.Any(resource_attributes)
+	mut resource_metric := map[string]json2.Any{}
+	resource_metric['resource'] = json2.Any(resource)
+	resource_metric['scopeMetrics'] = json2.Any(scope_metrics_list)
+	mut resource_metrics := []json2.Any{}
+	resource_metrics << json2.Any(resource_metric)
+	mut envelope := map[string]json2.Any{}
+	envelope['resourceMetrics'] = json2.Any(resource_metrics)
+	body := encode_json(json2.Any(envelope))
+	mut headers := map[string]string{}
+	headers['content-type'] = 'application/json'
+	response := metrics.transport(metrics.endpoint, body, headers)!
+	if response.status >= 200 && response.status < 300 {
+		return
+	}
+	detail := if response.body.len > 512 { response.body[..512] } else { response.body }
+	return praxo_error('OTEL_HTTP', 'otel: HTTP ${response.status}: ${detail}')
 }
