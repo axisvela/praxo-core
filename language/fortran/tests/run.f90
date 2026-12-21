@@ -326,6 +326,19 @@ program core_tests
   call check(index(sink%items(3)%arguments, '123-45-6789') == 0, 'pii sink redacts ssn')
   call check(index(sink%items(3)%arguments, '[REDACTED:email]') > 0, 'pii sink placeholder')
   call check(index(item%arguments, 'a@b.com') > 0, 'pii sink preserves original')
+  block
+    character(:), allocatable :: deep_json, many_json, large_json
+    integer :: depth
+    deep_json = '{"email":"a@b.com"}'
+    do depth = 1, 34
+      deep_json = '{"nested":'//deep_json//'}'
+    end do
+    many_json = '{"items":['//repeat('"x",', 4095)//'"x"]}'
+    large_json = '{"value":"'//repeat('x', 1048577)//'"}'
+    call check_bounded_pii(deep_json, 'pii sink rejects max depth')
+    call check_bounded_pii(many_json, 'pii sink rejects max nodes')
+    call check_bounded_pii(large_json, 'pii sink rejects max string size')
+  end block
 
   call store%put('s1', memory_record('m1', 'event', 'Alpha', '2026-01-01T00:00:00Z'))
   call store%put('s2', memory_record('other', 'event', 'alpha', '2026-01-04T00:00:00Z'))
@@ -616,6 +629,18 @@ contains
 
   subroutine run()
     call run_agent(options, state, 'hello', 'test-run', result, error)
+  end subroutine
+
+  subroutine check_bounded_pii(raw, label)
+    character(*), intent(in) :: raw, label
+    integer :: before
+    before = size(sink%items)
+    item = event('tool.call', 's1', 'r1', 'lookup', raw)
+    call pii_sink%emit(item)
+    call check(pii_sink%failed(), label//' failed flag')
+    call check(pii_sink%error_code == 'POLICY_ERROR', label//' policy error')
+    call check(size(sink%items) == before, label//' target skipped')
+    call check(item%arguments == raw, label//' original preserved')
   end subroutine
 
   subroutine check(ok, label)

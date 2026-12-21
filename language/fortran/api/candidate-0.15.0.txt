@@ -1122,7 +1122,7 @@ type(sdk_error), intent(out) :: error
 end interface declaration
 
 module praxo_otel
-public :: otel_response, otel_sink, otel_sink_new, otel_transport
+public :: otel_metrics, otel_metrics_new, otel_response, otel_sink, otel_sink_new, otel_transport
 type :: otel_response
 integer :: status = 0
 character(:), allocatable :: body
@@ -1141,20 +1141,44 @@ character(:), allocatable :: service_name
 character(:), allocatable :: allowed_data_keys(:)
 character(:), allocatable :: error_code
 character(:), allocatable :: error_message
+logical :: include_correlation_ids = .false.
 procedure(otel_transport), pointer, nopass :: transport => null()
 contains
 procedure :: emit => emit_otel
 procedure :: failed => failed_otel
 end type
+type :: otel_metrics
+character(:), allocatable :: endpoint
+character(:), allocatable :: service_name
+character(:), allocatable :: error_code
+character(:), allocatable :: error_message
+procedure(otel_transport), pointer, nopass :: transport => null()
+contains
+procedure :: record_failure => record_otel_metric_failure
+procedure :: failed => failed_otel_metrics
+end type
 subroutine otel_transport(method, url, content_type, body, response, error)
 end interface declaration
-function otel_sink_new(endpoint, service_name, transport) result(sink)
+function otel_sink_new(endpoint, service_name, transport, include_correlation_ids) result(sink)
 character(*), intent(in), optional :: endpoint, service_name
+logical, intent(in), optional :: include_correlation_ids
 type(otel_sink) :: sink
+end interface declaration
+function otel_metrics_new(endpoint, service_name, transport) result(metrics)
+character(*), intent(in), optional :: endpoint, service_name
+type(otel_metrics) :: metrics
 end interface declaration
 subroutine emit_otel(self, item)
 class(otel_sink), intent(inout) :: self
 type(event), intent(in) :: item
+end interface declaration
+subroutine record_otel_metric_failure(self, labels, error)
+class(otel_metrics), intent(inout) :: self
+character(*), intent(in) :: labels
+type(sdk_error), intent(out) :: error
+end interface declaration
+logical function failed_otel_metrics(self) result(failed)
+class(otel_metrics), intent(in) :: self
 end interface declaration
 logical function failed_otel(self) result(failed)
 class(otel_sink), intent(in) :: self
@@ -1257,7 +1281,7 @@ type(document), allocatable :: documents(:)
 end interface declaration
 
 module praxo_runtime
-public :: filter_sink, memory_record, memory_store, multi_sink, pii_redacted_sink, recording_sink
+public :: filter_sink, memory_record, memory_store, multi_sink, pii_redacted_sink, recording_sink, redact_event_value
 type, extends(event_sink) :: recording_sink
 type(event), allocatable :: items(:)
 contains
@@ -1271,8 +1295,10 @@ procedure :: emit => filter_event
 end type
 type, extends(event_sink) :: pii_redacted_sink
 class(event_sink), pointer :: target => null()
+character(:), allocatable :: error_code
 contains
 procedure :: emit => emit_pii_redacted
+procedure :: failed => failed_pii_redacted
 end type
 type, extends(event_sink) :: multi_sink
 private
@@ -1299,9 +1325,17 @@ subroutine filter_event(self, item)
 class(filter_sink), intent(inout) :: self
 type(event), intent(in) :: item
 end interface declaration
+function redact_event_value(raw, error) result(output)
+character(*), intent(in) :: raw
+type(sdk_error), intent(out) :: error
+character(:), allocatable :: output
+end interface declaration
 subroutine emit_pii_redacted(self, item)
 class(pii_redacted_sink), intent(inout) :: self
 type(event), intent(in) :: item
+end interface declaration
+logical function failed_pii_redacted(self) result(failed)
+class(pii_redacted_sink), intent(in) :: self
 end interface declaration
 subroutine add_sink(self, target)
 class(multi_sink), intent(inout) :: self
