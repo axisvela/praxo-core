@@ -627,6 +627,22 @@ copybook otel-event
   05 px-otel-event-datapic x(2048).
   05 px-otel-event-data-lengthbinary-long.
 
+copybook otel-metrics
+  01 px-otel-metrics-request.
+  05 px-otel-metrics-transportpic x(64).
+  05 px-otel-metrics-endpointpic x(512).
+  05 px-otel-metrics-service-namepic x(128).
+  05 px-otel-metrics-nanospic 9(19).
+  05 px-otel-metrics-label-countbinary-long.
+  05 px-otel-metrics-labelsoccurs 16 times.
+  10 px-otel-metrics-label-keypic x(64).
+  10 px-otel-metrics-label-valuepic x(128).
+  01 px-otel-metrics-result.
+  05 px-otel-metrics-outputpic x(16384).
+  05 px-otel-metrics-output-lengthbinary-long.
+  05 px-otel-metrics-error-bodypic x(512).
+  05 px-otel-metrics-err-lengthbinary-long.
+
 copybook otel
   01 px-otel-options.
   05 px-otel-transport-programpic x(64).
@@ -634,6 +650,7 @@ copybook otel
   05 px-otel-endpoint-lengthbinary-long.
   05 px-otel-service-namepic x(128).
   05 px-otel-service-name-lengthbinary-long.
+  05 px-otel-include-correlation-idspic 9.
   05 px-otel-allowed-key-countbinary-long.
   05 px-otel-allowed-keysoccurs 16 times pic x(64).
   01 px-otel-result.
@@ -1006,6 +1023,10 @@ program praxo-middleware
 module openai
 program praxo-openai
   using px-session px-response px-user-data px-status
+
+module otel-metrics
+program praxo-otel-metrics
+  using px-otel-metrics-request px-otel-metrics-result px-user-data px-status
 
 module otel
 program praxo-otel

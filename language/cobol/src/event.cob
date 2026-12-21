@@ -73,6 +73,7 @@ redact-events.
             px-middleware-result
         if px-mw-error not = spaces
             move px-mw-error to px-evt-error
+            move 0 to px-evt-delivered-count
             exit paragraph
         end-if
         add 1 to px-evt-delivered-count

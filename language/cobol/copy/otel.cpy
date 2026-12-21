@@ -4,6 +4,7 @@
           05 px-otel-endpoint-length binary-long.
           05 px-otel-service-name pic x(128).
           05 px-otel-service-name-length binary-long.
+          05 px-otel-include-correlation-ids pic 9.
           05 px-otel-allowed-key-count binary-long.
           05 px-otel-allowed-keys occurs 16 times pic x(64).
        01 px-otel-result.
