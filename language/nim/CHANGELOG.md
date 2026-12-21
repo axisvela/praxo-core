@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add local HTTP fixtures for default provider generation and Harmovela/OTel event transports.
+
 ## 0.19.0 - 2026-12-21
 
 Source tag `nim/v0.19.0`.

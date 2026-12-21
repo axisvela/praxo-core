@@ -192,6 +192,28 @@ proc runHttpFixtureServer*(scenario, family, readyFile,
             "data: {\"candidates\":[{\"content\":{\"parts\":[]},\"finishReason\":\"STOP\"}]}\n\n"
           sendResponse(conn, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" &
             toHex(body.len) & "\r\n" & body & "\r\n0\r\n\r\n")
+        of "json-openai":
+          let body = "{\"choices\":[{\"message\":{\"role\":\"assistant\"," &
+            "\"content\":\"hello\"},\"finish_reason\":\"stop\"}]," &
+            "\"usage\":{\"prompt_tokens\":2,\"completion_tokens\":3}}"
+          sendResponse(conn, "HTTP/1.1 200 OK\r\nContent-Length: " &
+            $body.len & "\r\n\r\n" & body)
+        of "json-anthropic":
+          let body = "{\"content\":[{\"type\":\"text\",\"text\":\"hello\"}]," &
+            "\"stop_reason\":\"end_turn\"," &
+            "\"usage\":{\"input_tokens\":2,\"output_tokens\":3}}"
+          sendResponse(conn, "HTTP/1.1 200 OK\r\nContent-Length: " &
+            $body.len & "\r\n\r\n" & body)
+        of "json-gemini":
+          let body = "{\"candidates\":[{\"content\":{\"parts\":[" &
+            "{\"text\":\"hello\"}]},\"finishReason\":\"STOP\"}]," &
+            "\"usageMetadata\":{\"promptTokenCount\":2," &
+            "\"candidatesTokenCount\":3}}"
+          sendResponse(conn, "HTTP/1.1 200 OK\r\nContent-Length: " &
+            $body.len & "\r\n\r\n" & body)
+        of "accepted":
+          sendResponse(conn,
+            "HTTP/1.1 201 Created\r\nContent-Length: 2\r\n\r\n{}")
         of "close":
           sendResponse(conn,
             "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nclose body")

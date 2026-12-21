@@ -7,6 +7,9 @@ import praxo/adapters/http_transport
 import praxo/adapters/openai_compatible
 import praxo/adapters/anthropic
 import praxo/adapters/gemini
+import praxo/adapters/harmovela_sink
+import praxo/adapters/otel_sink
+import praxo/runtime
 import ./http_fixture_server
 import ./http_tls_fixtures
 
@@ -65,6 +68,19 @@ proc expectFailure(url, detail: string, limit, timeoutMs: int,
     assert message.contains(detail),
       "expected '" & detail & "' in '" & message & "'"
 
+proc expectPraxo(code, detail: string, action: proc()) =
+  var caught = ""
+  var message = ""
+  try:
+    action()
+    assert false, "expected error containing " & detail
+  except PraxoError as error:
+    caught = errorCode(error)
+    message = error.msg
+  assert caught == code, "expected " & code & ", got " & caught
+  assert message.contains(detail),
+    "expected '" & detail & "' in '" & message & "'"
+
 proc runHttpFixtureClient(caseName, url, fixtureDir: string) =
   let caFile = fixtureDir / "ca.pem"
   let wrongCaFile = fixtureDir / "other-ca.pem"
@@ -114,6 +130,79 @@ proc runHttpFixtureClient(caseName, url, fixtureDir: string) =
       proc(delta: string) = deltas.add(delta))
     assert deltas == @["he", "llo"]
     assert response.message.content == "hello"
+  of "openai-json":
+    let adapter = newOpenAICompatible(baseUrl = url, model = "test-model")
+    let response = adapter.generate(
+      newRequest(@[newMessage(ROLE_USER, "hi")]))
+    assert response.message.content == "hello"
+    assert response.usage.inputTokens == 2
+    assert response.usage.outputTokens == 3
+  of "anthropic-json":
+    let adapter = newAnthropicCompatible(baseUrl = url,
+      model = "test-model", apiKey = "key")
+    let response = adapter.generate(
+      newRequest(@[newMessage(ROLE_USER, "hi")]))
+    assert response.message.content == "hello"
+    assert response.usage.inputTokens == 2
+    assert response.usage.outputTokens == 3
+  of "gemini-json":
+    let adapter = newGeminiCompatible(baseUrl = url,
+      model = "test-model", apiKey = "key")
+    let response = adapter.generate(
+      newRequest(@[newMessage(ROLE_USER, "hi")]))
+    assert response.message.content == "hello"
+    assert response.usage.inputTokens == 2
+    assert response.usage.outputTokens == 3
+  of "openai-redirect":
+    let adapter = newOpenAICompatible(baseUrl = url, model = "test-model")
+    expectPraxo("PROVIDER_HTTP", "redirect responses are not supported", proc() =
+      discard adapter.generate(newRequest(@[newMessage(ROLE_USER, "hi")])))
+  of "anthropic-redirect":
+    let adapter = newAnthropicCompatible(baseUrl = url,
+      model = "test-model", apiKey = "key")
+    expectPraxo("PROVIDER_HTTP", "redirect responses are not supported", proc() =
+      discard adapter.generate(newRequest(@[newMessage(ROLE_USER, "hi")])))
+  of "gemini-redirect":
+    let adapter = newGeminiCompatible(baseUrl = url,
+      model = "test-model", apiKey = "key")
+    expectPraxo("PROVIDER_HTTP", "redirect responses are not supported", proc() =
+      discard adapter.generate(newRequest(@[newMessage(ROLE_USER, "hi")])))
+  of "harmovela-ok":
+    let sink = newHarmovelaSink(baseUrl = url, timeoutMs = 3000)
+    sink.emit(newEvent("tool.call", "s1"))
+  of "harmovela-redirect":
+    let sink = newHarmovelaSink(baseUrl = url, timeoutMs = 3000)
+    expectPraxo("HARMOVELA_HTTP", "redirect responses are not supported", proc() =
+      sink.emit(newEvent("tool.call", "s1")))
+  of "harmovela-timeout":
+    let sink = newHarmovelaSink(baseUrl = url, timeoutMs = 250)
+    expectPraxo("HARMOVELA_HTTP", "timed out", proc() =
+      sink.emit(newEvent("tool.call", "s1")))
+  of "otel-ok":
+    let sink = newOtelSink(endpoint = url, timeoutMs = 3000)
+    sink.emit(newEvent("tool.call", "s1"))
+  of "otel-redirect":
+    let sink = newOtelSink(endpoint = url, timeoutMs = 3000)
+    expectPraxo("OTEL_HTTP", "redirect responses are not supported", proc() =
+      sink.emit(newEvent("tool.call", "s1")))
+  of "otel-timeout":
+    let sink = newOtelSink(endpoint = url, timeoutMs = 250)
+    expectPraxo("OTEL_HTTP", "timed out", proc() =
+      sink.emit(newEvent("tool.call", "s1")))
+  of "otel-metrics-ok":
+    let metrics = newOtelMetrics(endpoint = url, timeoutMs = 3000)
+    metrics.recordFailure(@[("code", "AGENT_MAX_STEPS"),
+      ("category", "resource"), ("operation", "run.execute")])
+  of "otel-metrics-redirect":
+    let metrics = newOtelMetrics(endpoint = url, timeoutMs = 3000)
+    expectPraxo("OTEL_HTTP", "redirect responses are not supported", proc() =
+      metrics.recordFailure(@[("code", "AGENT_MAX_STEPS"),
+        ("category", "resource"), ("operation", "run.execute")]))
+  of "otel-metrics-timeout":
+    let metrics = newOtelMetrics(endpoint = url, timeoutMs = 250)
+    expectPraxo("OTEL_HTTP", "timed out", proc() =
+      metrics.recordFailure(@[("code", "AGENT_MAX_STEPS"),
+        ("category", "resource"), ("operation", "run.execute")]))
   of "close":
     expectSuccess(url, "close body", 1024, 3000)
   of "truncated":
@@ -200,6 +289,36 @@ proc fixtureCases(): seq[FixtureCase] =
                 family: "ipv4", host: "127.0.0.1", expectServerExit: 0),
     FixtureCase(client: "gemini-stream", scenario: "sse-gemini", family: "ipv4",
                 host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "openai-json", scenario: "json-openai", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "anthropic-json", scenario: "json-anthropic",
+                family: "ipv4", host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "gemini-json", scenario: "json-gemini", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "openai-redirect", scenario: "redirect", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "anthropic-redirect", scenario: "redirect",
+                family: "ipv4", host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "gemini-redirect", scenario: "redirect", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "harmovela-ok", scenario: "accepted", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "harmovela-redirect", scenario: "redirect",
+                family: "ipv4", host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "harmovela-timeout", scenario: "stall", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "otel-ok", scenario: "accepted", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "otel-redirect", scenario: "redirect", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "otel-timeout", scenario: "stall", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "otel-metrics-ok", scenario: "accepted", family: "ipv4",
+                host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "otel-metrics-redirect", scenario: "redirect",
+                family: "ipv4", host: "127.0.0.1", expectServerExit: 0),
+    FixtureCase(client: "otel-metrics-timeout", scenario: "stall",
+                family: "ipv4", host: "127.0.0.1", expectServerExit: 0),
     FixtureCase(client: "close", scenario: "close", family: "ipv4",
                 host: "127.0.0.1", expectServerExit: 0),
     FixtureCase(client: "truncated", scenario: "truncated", family: "ipv4",
