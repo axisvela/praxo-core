@@ -42,6 +42,7 @@ function PraxoCompactContext(const Budget: TPraxoContextBudget;
 function PraxoMessageWire(const Message: TPraxoContextMessage): TJSONObject;
 function PraxoPiiRedact(const Text: UTF8String): UTF8String;
 function PraxoRedactValue(Value: TJSONData): TJSONData;
+function PraxoRedactEventValue(Value: TJSONData; out ErrorCode: UTF8String): TJSONData;
 function PraxoExtractJson(const Text: UTF8String): TJSONData;
 function PraxoStructuredOutput(Schema: TJSONData; MaxRepairs: Integer;
 function PraxoApplyStructured(const Config: TPraxoStructuredOutput; const Text: UTF8String): UTF8String;
