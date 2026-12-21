@@ -64,7 +64,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | Gemini model | native | `Praxo::Adapters::Gemini`; `generate_stream` reassembles Gemini SSE |
 | MCP client | native | `Praxo::Adapters::MCP`; stdio, plus `Praxo::Adapters::MCPHTTP` for Streamable HTTP 2025-03-26 |
 | Harmovela sink | native | `Praxo::Adapters::Harmovela` |
-| OpenTelemetry sink | native (transport seam) | `Praxo::Adapters::Otel`; caller supplies transport |
+| OpenTelemetry sink | native (transport seam) | `Praxo::Adapters::Otel` and `Praxo::Adapters::OtelMetrics`; caller supplies transport |
 | Subagent delegation | native (synchronous seam) | `subagent_run`; no asynchronous manager |
 | Retriever | native | `document`, `func_retriever`, `retrieve_documents` |
 

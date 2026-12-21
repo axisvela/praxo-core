@@ -90,8 +90,9 @@ MATLAB/Octave、Erlang 和 COBOL 提供基于调用方 OTLP/HTTP transport 的
 transport-seam sink。其他实现尚无 in-tree OTel sink。当前所有实现只使用确定性
 fixture 或内存 exporter 测试；不宣称 live Collector、采样策略或厂商后端。
 
-Go 以及 Python、TypeScript、Java、Rust、C# 的 transport-seam sink 已提供 metrics
-投影。其他 OTel sink 目前只映射 span，仍是 metrics emission 的诚实部分覆盖。
+Go 以及 Python、TypeScript、Java、Rust、C#、C++、Swift、Dart、Elixir、Ruby、
+OCaml、Perl 的 OTel sink 已提供 metrics 投影。其他 OTel sink 目前只映射 span，
+仍是 metrics emission 的诚实部分覆盖。
 
 ## 测试
 
