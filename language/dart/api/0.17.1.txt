@@ -43,6 +43,7 @@ class Message
 class Model
 class MultiSink
 class OpenAICompatibleModel
+class OtelMetrics
 class OtelResponse
 class OtelSink
 class OutcomeLedger
@@ -167,6 +168,7 @@ function _postSync
 function _randomToken
 function _readBody
 function _readSecondaryErrors
+function _redactEventValue
 function _remaining
 function _resolvePath
 function _runInContext
@@ -241,8 +243,10 @@ function postAsync
 function postSync
 function postTextSync
 function put
+function recordFailure
 function recordOutcome
 function redact
+function redactEventValue
 function redactValue
 function register
 function reject

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'errors.dart';
 import 'jsonschema.dart';
 import 'json.dart';
@@ -10,6 +12,10 @@ typedef ModelMiddleware = ModelHandler Function(ModelHandler next);
 
 /// The PiiRedactor API.
 class PiiRedactor {
+  static const int _maxDepth = 32;
+  static const int _maxNodes = 4096;
+  static const int _maxStringBytes = 1 << 20;
+
   static final List<(RegExp, String)> _rules = [
     (RegExp(r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}'), '[REDACTED:email]'),
     (RegExp(r'\b\d{3}-\d{2}-\d{4}\b'), '[REDACTED:ssn]'),
@@ -33,6 +39,41 @@ class PiiRedactor {
     if (value is List) return value.map(redactValue).toList();
     if (value is Map) {
       return value.map((key, item) => MapEntry(key, redactValue(item)));
+    }
+    return value;
+  }
+
+  dynamic redactEventValue(dynamic value) {
+    return _redactEventValue(value, 0, [1]);
+  }
+
+  dynamic _redactEventValue(dynamic value, int depth, List<int> nodes) {
+    if (depth > _maxDepth) {
+      throw const PraxoError(
+          'POLICY_ERROR', 'pii: event data exceeds redaction max depth');
+    }
+    if (depth > 0) {
+      nodes[0] += 1;
+      if (nodes[0] > _maxNodes) {
+        throw const PraxoError(
+            'POLICY_ERROR', 'pii: event data exceeds redaction max nodes');
+      }
+    }
+    if (value is String) {
+      if (utf8.encode(value).length > _maxStringBytes) {
+        throw const PraxoError(
+            'POLICY_ERROR', 'pii: event data exceeds redaction max string size');
+      }
+      return redact(value);
+    }
+    if (value is List) {
+      return [for (final item in value) _redactEventValue(item, depth + 1, nodes)];
+    }
+    if (value is Map) {
+      return {
+        for (final entry in value.entries)
+          entry.key: _redactEventValue(entry.value, depth + 1, nodes),
+      };
     }
     return value;
   }

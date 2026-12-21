@@ -55,7 +55,8 @@ class PiiRedactedSink implements EventSink {
 
   @override
   void emit(Event event) {
-    final data = event.data == null ? null : redactor.redactValue(event.data);
+    final data =
+        event.data == null ? null : redactor.redactEventValue(event.data);
     sink.emit(Event(
       type: event.type,
       sessionId: event.sessionId,
