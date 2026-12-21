@@ -109,7 +109,7 @@ class HttpMCPTransport implements MCPTransport
         if ($session !== '') {
             $this->sessionId = $session;
         }
-        if ($status === 202 || $status === 204 || trim($raw) === '') {
+        if ($status === 202 || $status === 204) {
             return [];
         }
         if ($status < 200 || $status >= 300) {
@@ -117,6 +117,9 @@ class HttpMCPTransport implements MCPTransport
                 'MCP_TRANSPORT',
                 "mcp: HTTP {$status}: " . substr($raw, 0, 512)
             );
+        }
+        if (trim($raw) === '') {
+            return [];
         }
         $contentType = self::header($headers, 'content-type');
         $decoded = str_contains(strtolower($contentType), 'text/event-stream')

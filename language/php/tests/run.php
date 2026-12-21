@@ -1654,6 +1654,25 @@ try {
 }
 check($httpRejected?->praxoCode === 'MCP_TRANSPORT', 'http mcp https required');
 
+$httpEmptyError = new class extends \Praxo\Core\Adapters\HttpMCPTransport {
+    public function __construct()
+    {
+        parent::__construct('http://127.0.0.1/mcp');
+    }
+
+    protected function send(string $method, ?string $body, array $headers, float $timeout): array
+    {
+        return [500, [], ''];
+    }
+};
+$httpEmptyCode = null;
+try {
+    $httpEmptyError->request('initialize', [], 1.0);
+} catch (\Praxo\Core\PraxoException $error) {
+    $httpEmptyCode = $error->praxoCode;
+}
+check($httpEmptyCode === 'MCP_TRANSPORT', 'http mcp empty non-2xx rejected');
+
 $otelCalls = [];
 $otelTransport = function (string $url, string $body, array $headers) use (&$otelCalls): array {
     $otelCalls[] = ['url' => $url, 'body' => $body, 'headers' => $headers];
