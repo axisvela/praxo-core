@@ -1,6 +1,7 @@
 otel_sink <- function(endpoint = "http://127.0.0.1:4318/v1/traces",
                       service_name = "praxo-core", transport = NULL,
-                      allowed_data_keys = character(), timeout = 30) {
+                      allowed_data_keys = character(), timeout = 30,
+                      include_correlation_ids = FALSE) {
   sink <- list(
     endpoint = if (is.null(endpoint) || !nzchar(endpoint)) {
       "http://127.0.0.1:4318/v1/traces"
@@ -13,6 +14,7 @@ otel_sink <- function(endpoint = "http://127.0.0.1:4318/v1/traces",
       service_name
     },
     allowedDataKeys = as.character(allowed_data_keys),
+    includeCorrelationIds = isTRUE(include_correlation_ids),
     transport = transport,
     timeout = timeout
   )
@@ -22,13 +24,15 @@ otel_sink <- function(endpoint = "http://127.0.0.1:4318/v1/traces",
 
 otel_emit <- function(sink, event) {
   attributes <- list(otel_attribute("praxo.event.type", event$type))
-  if (!is.null(event$sessionId) && nzchar(event$sessionId)) {
-    attributes[[length(attributes) + 1L]] <-
-      otel_attribute("praxo.session.id", event$sessionId)
-  }
-  if (!is.null(event$runId) && nzchar(event$runId)) {
-    attributes[[length(attributes) + 1L]] <-
-      otel_attribute("praxo.run.id", event$runId)
+  if (isTRUE(sink$includeCorrelationIds)) {
+    if (!is.null(event$sessionId) && nzchar(event$sessionId)) {
+      attributes[[length(attributes) + 1L]] <-
+        otel_attribute("praxo.session.id", event$sessionId)
+    }
+    if (!is.null(event$runId) && nzchar(event$runId)) {
+      attributes[[length(attributes) + 1L]] <-
+        otel_attribute("praxo.run.id", event$runId)
+    }
   }
   stamp <- if (!is.null(event$at) && nzchar(event$at)) {
     event$at
@@ -100,6 +104,103 @@ otel_attribute <- function(key, value) {
 
 otel_text <- function(value) {
   if (is.character(value)) as.character(value) else json_encode(value)
+}
+
+otel_metrics <- function(endpoint = "http://127.0.0.1:4318/v1/metrics",
+                         service_name = "praxo-core", transport = NULL,
+                         timeout = 30) {
+  metrics <- list(
+    endpoint = if (is.null(endpoint) || !nzchar(endpoint)) {
+      "http://127.0.0.1:4318/v1/metrics"
+    } else {
+      endpoint
+    },
+    serviceName = if (is.null(service_name) || !nzchar(service_name)) {
+      "praxo-core"
+    } else {
+      service_name
+    },
+    transport = transport,
+    timeout = timeout
+  )
+  metrics$record_failure <- function(labels) {
+    otel_metrics_record_failure(metrics, labels)
+  }
+  metrics$recordFailure <- metrics$record_failure
+  metrics
+}
+
+otel_metric_labels <- function(labels) {
+  fields <- c("code", "category", "operation")
+  if (!is.list(labels) || is.null(names(labels)) || any(!nzchar(names(labels)))) {
+    praxo_error("AGENT_INVALID_OPTIONS",
+                "execution: metric labels must be a named list")
+  }
+  extra <- setdiff(names(labels), fields)
+  if (length(extra) > 0L) {
+    praxo_error("AGENT_INVALID_OPTIONS",
+                paste0("execution: unbounded metric label: ", extra[[1L]]))
+  }
+  bounded <- list()
+  for (field in fields) {
+    value <- labels[[field]]
+    if (!is.character(value) || length(value) != 1L || is.na(value) ||
+        !nzchar(value)) {
+      praxo_error("AGENT_INVALID_OPTIONS",
+                  paste0("execution: missing metric label: ", field))
+    }
+    bounded[[field]] <- value
+  }
+  bounded
+}
+
+otel_metrics_record_failure <- function(metrics, labels) {
+  bounded <- otel_metric_labels(labels)
+  stamp <- sprintf("%.0f", as.numeric(Sys.time()) * 1e9)
+  attributes <- list(
+    otel_attribute("code", bounded$code),
+    otel_attribute("category", bounded$category),
+    otel_attribute("operation", bounded$operation)
+  )
+  point <- list(
+    attributes = attributes,
+    startTimeUnixNano = stamp,
+    timeUnixNano = stamp,
+    asInt = "1"
+  )
+  metric <- list(
+    name = "praxo.execution.failures",
+    description = "Execution failures with bounded classification labels",
+    unit = "{failure}",
+    sum = list(
+      dataPoints = list(point),
+      aggregationTemporality = 2L,
+      isMonotonic = TRUE
+    )
+  )
+  payload <- list(resourceMetrics = list(list(
+    resource = list(attributes = list(
+      otel_attribute("service.name", metrics$serviceName)
+    )),
+    scopeMetrics = list(list(
+      scope = list(name = "praxo-core"),
+      metrics = list(metric)
+    ))
+  )))
+  body <- json_encode(payload)
+  response <- if (!is.null(metrics$transport)) {
+    metrics$transport(metrics$endpoint, body)
+  } else {
+    otel_post(metrics, body)
+  }
+  status <- as.integer(response$status %||% 0L)
+  if (status < 200L || status >= 300L) {
+    message <- response$body %||% ""
+    praxo_error("OTEL_HTTP",
+                paste0("otel: HTTP ", status, ": ",
+                       substr(message, 1L, 512L)))
+  }
+  invisible(NULL)
 }
 
 otel_hash32 <- function(text, seed) {

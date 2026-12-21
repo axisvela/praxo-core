@@ -117,7 +117,7 @@ filter_sink <- function(sink, predicate) {
 pii_redacted_sink <- function(sink) {
   list(emit = function(event) {
     redacted <- event
-    if (!is.null(event$data)) redacted$data <- redact_value(event$data)
+    if (!is.null(event$data)) redacted$data <- redact_event_value(event$data)
     sink_emit(sink, redacted)
   })
 }
@@ -296,6 +296,39 @@ redact_value <- function(value) {
     return(out)
   }
   value
+}
+
+redact_event_value <- function(value) {
+  nodes <- 1L
+  walk <- function(item, depth) {
+    if (depth > 32L) {
+      praxo_error("POLICY_ERROR", "pii: event data exceeds redaction max depth")
+    }
+    if (depth > 0L) {
+      nodes <<- nodes + 1L
+      if (nodes > 4096L) {
+        praxo_error("POLICY_ERROR", "pii: event data exceeds redaction max nodes")
+      }
+    }
+    if (is.character(item)) {
+      if (length(item) == 0L) return(item)
+      if (length(item) > 1L) {
+        return(vapply(item, function(text) walk(text, depth + 1L), character(1L)))
+      }
+      if (is.na(item)) return(item)
+      if (nchar(item, type = "bytes") > 1048576L) {
+        praxo_error("POLICY_ERROR", "pii: event data exceeds redaction max string size")
+      }
+      return(pii_redact(item))
+    }
+    if (is.list(item)) {
+      out <- lapply(item, function(child) walk(child, depth + 1L))
+      names(out) <- names(item)
+      return(out)
+    }
+    item
+  }
+  walk(value, 0L)
 }
 
 structured_output <- function(schema, max_repairs = 0L, repairer = NULL) {

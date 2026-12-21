@@ -147,6 +147,29 @@ stopifnot(identical(pii_delivered$runId, "run-1"))
 stopifnot(identical(pii_delivered$data$email, "[REDACTED:email]"))
 stopifnot(identical(pii_delivered$data$nested$ssn, "[REDACTED:ssn]"))
 stopifnot(identical(pii_event$data$email, "a@b.com"))
+stopifnot(identical(
+  redact_event_value(list(email = "a@b.com")),
+  list(email = "[REDACTED:email]")
+))
+deep_pii <- list(email = "a@b.com")
+for (index in 1:34) deep_pii <- list(nested = deep_pii)
+bounded_pii_data <- list(
+  deep_pii,
+  list(items = lapply(1:4096, function(index) "x")),
+  list(value = strrep("x", 1048577L))
+)
+for (bounded_data in bounded_pii_data) {
+  bounded_called <- FALSE
+  bounded_sink <- pii_redacted_sink(list(emit = function(event) {
+    bounded_called <<- TRUE
+  }))
+  expect_code(
+    sink_emit(bounded_sink, list(type = "tool.call", sessionId = "s1",
+                                 runId = "run-1", data = bounded_data)),
+    "POLICY_ERROR"
+  )
+  stopifnot(!bounded_called)
+}
 
 allow <- checkpoint_allowlist()
 checkpoint_register(allow, "spec.payload")
@@ -917,8 +940,8 @@ otel_test <- function() {
                    character(1L))
   names(values) <- keys
   stopifnot(identical(values[["praxo.event.type"]], "tool.call"))
-  stopifnot(identical(values[["praxo.session.id"]], "s1"))
-  stopifnot(identical(values[["praxo.run.id"]], "run-123"))
+  stopifnot(!("praxo.session.id" %in% keys))
+  stopifnot(!("praxo.run.id" %in% keys))
   stopifnot(identical(values[["praxo.event.data.name"]], "echo"))
   stopifnot(!("praxo.event.data.secret" %in% keys))
 
@@ -928,12 +951,113 @@ otel_test <- function() {
   stopifnot(identical(span$traceId, second_span$traceId))
   stopifnot(identical(span$spanId, second_span$spanId))
 
+  correlated <- new.env(parent = emptyenv())
+  correlated_sink <- otel_sink(
+    "http://otel.test/v1/traces",
+    include_correlation_ids = TRUE,
+    transport = function(url, body) {
+      correlated$body <- body
+      list(status = 200L, body = "")
+    }
+  )
+  correlated_sink$emit(event)
+  correlated_payload <- json_parse(correlated$body)
+  correlated_span <- correlated_payload$resourceSpans[[1L]]$scopeSpans[[1L]]$spans[[1L]]
+  correlated_keys <- vapply(correlated_span$attributes,
+                            function(item) item$key, character(1L))
+  correlated_values <- vapply(correlated_span$attributes,
+                              function(item) item$value$stringValue,
+                              character(1L))
+  names(correlated_values) <- correlated_keys
+  stopifnot(identical(correlated_values[["praxo.session.id"]], "s1"))
+  stopifnot(identical(correlated_values[["praxo.run.id"]], "run-123"))
+
   failing <- otel_sink("http://otel.test/v1/traces",
                        transport = function(url, body) {
                          list(status = 503L, body = "down")
                        })
   error <- tryCatch({ failing$emit(event); NULL }, error = function(error) error)
   stopifnot(inherits(error, "praxo_error"), identical(error$code, "OTEL_HTTP"))
+
+  metric_captured <- new.env(parent = emptyenv())
+  metrics <- otel_metrics(
+    "http://otel.test/v1/metrics",
+    service_name = "praxo-test",
+    transport = function(url, body) {
+      metric_captured$url <- url
+      metric_captured$body <- body
+      list(status = 200L, body = "")
+    }
+  )
+  metrics$record_failure(list(code = "AGENT_MAX_STEPS",
+                              category = "resource",
+                              operation = "run.execute"))
+  stopifnot(identical(metric_captured$url,
+                      "http://otel.test/v1/metrics"))
+  metric_payload <- json_parse(metric_captured$body)
+  metric <- metric_payload$resourceMetrics[[1L]]$scopeMetrics[[1L]]$metrics[[1L]]
+  stopifnot(identical(metric$name, "praxo.execution.failures"))
+  stopifnot(identical(metric$unit, "{failure}"))
+  stopifnot(metric$sum$aggregationTemporality == 2)
+  stopifnot(identical(metric$sum$isMonotonic, TRUE))
+  metric_point <- metric$sum$dataPoints[[1L]]
+  stopifnot(identical(metric_point$asInt, "1"))
+  stopifnot(identical(metric_point$startTimeUnixNano,
+                      metric_point$timeUnixNano))
+  metric_attributes <- vapply(metric_point$attributes, function(item) {
+    item$value$stringValue
+  }, character(1L))
+  names(metric_attributes) <- vapply(metric_point$attributes,
+                                     function(item) item$key, character(1L))
+  stopifnot(identical(metric_attributes, c(
+    code = "AGENT_MAX_STEPS",
+    category = "resource",
+    operation = "run.execute"
+  )))
+
+  rejected_called <- FALSE
+  rejecting_metrics <- otel_metrics(
+    "http://otel.test/v1/metrics",
+    transport = function(url, body) {
+      rejected_called <<- TRUE
+      list(status = 200L, body = "")
+    }
+  )
+  expect_code(
+    rejecting_metrics$record_failure(list(
+      code = "AGENT_MAX_STEPS",
+      category = "resource",
+      operation = "run.execute",
+      run_id = "run-123"
+    )),
+    "AGENT_INVALID_OPTIONS"
+  )
+  expect_code(
+    rejecting_metrics$record_failure(list(
+      code = "AGENT_MAX_STEPS",
+      category = "resource",
+      operation = ""
+    )),
+    "AGENT_INVALID_OPTIONS"
+  )
+  stopifnot(!rejected_called)
+
+  failing_metrics <- otel_metrics(
+    "http://otel.test/v1/metrics",
+    transport = function(url, body) {
+      list(status = 503L, body = paste(rep("unavailable ", 60L), collapse = ""))
+    }
+  )
+  metric_error <- tryCatch({
+    failing_metrics$record_failure(list(
+      code = "AGENT_MAX_STEPS",
+      category = "resource",
+      operation = "run.execute"
+    ))
+    NULL
+  }, error = function(error) error)
+  stopifnot(inherits(metric_error, "praxo_error"),
+            identical(metric_error$code, "OTEL_HTTP"))
 }
 
 otel_test()
