@@ -238,7 +238,11 @@ class OpenAICompatibleModel:
                 f"openaicompat: HTTP {exc.code}: {body[:512]}"
             ) from exc
         except URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise PraxoError("openaicompat: request timed out") from exc
             raise PraxoError(f"openaicompat: {exc.reason}") from exc
+        except TimeoutError as exc:
+            raise PraxoError("openaicompat: request timed out") from exc
         finally:
             if response is not None:
                 state.detach(response)
@@ -330,7 +334,11 @@ class OpenAICompatibleModel:
                 f"openaicompat: HTTP {exc.code}: {body[:512]}"
             ) from exc
         except URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise PraxoError("openaicompat: request timed out") from exc
             raise PraxoError(f"openaicompat: {exc.reason}") from exc
+        except TimeoutError as exc:
+            raise PraxoError("openaicompat: request timed out") from exc
         except (OSError, ValueError) as exc:
             if state.cancelled.is_set():
                 raise _Cancelled() from exc

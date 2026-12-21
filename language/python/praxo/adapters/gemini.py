@@ -117,7 +117,11 @@ class GeminiModel:
                 f"gemini: HTTP {exc.code}: {body[:512]}"
             ) from exc
         except URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise PraxoError("gemini: request timed out") from exc
             raise PraxoError(f"gemini: {exc.reason}") from exc
+        except TimeoutError as exc:
+            raise PraxoError("gemini: request timed out") from exc
 
     def _post_stream(
         self,
@@ -199,7 +203,11 @@ class GeminiModel:
                 f"gemini: HTTP {exc.code}: {body[:512]}"
             ) from exc
         except URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise PraxoError("gemini: request timed out") from exc
             raise PraxoError(f"gemini: {exc.reason}") from exc
+        except TimeoutError as exc:
+            raise PraxoError("gemini: request timed out") from exc
         if not completed:
             raise PraxoError("gemini: stream ended before completion")
         return Response(
