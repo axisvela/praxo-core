@@ -807,6 +807,7 @@ $mcp->close;
 
 my $http = TestHTTPMCP->new(endpoint => 'http://127.0.0.1/mcp');
 ok($http->{http}->max_redirect == 0, 'http mcp redirects disabled');
+ok($http->{http}->max_size == 64 * 1024 * 1024, 'http mcp response bounded');
 my $http_client = Praxo::Adapters::MCP->new(
     transport => $http,
     protocol_version => '2025-03-26',

@@ -27,7 +27,11 @@ sub new {
         session_id => '',
         next_id => 0,
         closed => 0,
-        http => HTTP::Tiny->new(timeout => $timeout, max_redirect => 0),
+        http => HTTP::Tiny->new(
+            timeout => $timeout,
+            max_redirect => 0,
+            max_size => 64 * 1024 * 1024,
+        ),
     }, $class;
 }
 
