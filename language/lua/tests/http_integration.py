@@ -92,6 +92,23 @@ class QuietHandler(http.server.BaseHTTPRequestHandler):
             except OSError:
                 return
             return
+        if self.path.startswith("/redirect"):
+            self.send_response(302)
+            self.send_header(
+                "Location", f"http://{self.headers.get('Host')}/target"
+            )
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if self.path.startswith("/target"):
+            self.server.target_hits += 1
+            response = b"redirected"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(response)))
+            self.end_headers()
+            self.wfile.write(response)
+            return
         self.send_error(404)
 
 
@@ -101,6 +118,7 @@ class FixtureServer(http.server.ThreadingHTTPServer):
     def __init__(self, address):
         super().__init__(address, QuietHandler)
         self.requests = []
+        self.target_hits = 0
         self.stop_event = threading.Event()
 
 
@@ -278,6 +296,34 @@ def test_real_curl_total_timeout() -> None:
     print(f"lua http integration test: real curl max_time bounded ({elapsed:.2f}s)")
 
 
+def test_real_curl_ignores_curlrc_redirect() -> None:
+    with loopback_server() as (server, base_url), \
+            tempfile.TemporaryDirectory(prefix="praxo-curlrc-") as curl_home, \
+            tempfile.TemporaryDirectory(prefix="praxo-http-") as temp_dir:
+        (Path(curl_home) / "_curlrc").write_text(
+            "location\n", encoding="utf-8"
+        )
+        result, elapsed = run_driver(temp_dir, {
+            "url": base_url + "/redirect",
+            "capture_status": True,
+            "connect_timeout": 2,
+            "max_time": 2,
+        }, env={
+            "CURL_HOME": curl_home,
+            "HOME": curl_home,
+            "USERPROFILE": curl_home,
+        })
+        check_common_cleanup(result)
+        check_clean_temp_dir(temp_dir, result)
+        if result.get("status") != 302:
+            raise AssertionError(f"unexpected redirect status: {result}")
+        if server.target_hits != 0:
+            raise AssertionError("curl startup config redirect was followed")
+        if elapsed >= OUTER_TIMEOUT_SECONDS:
+            raise AssertionError(f"redirect probe exceeded bound: {elapsed}s")
+    print("lua http integration test: curl startup config ignored")
+
+
 def test_injected_fake_curl_flags() -> None:
     with tempfile.TemporaryDirectory(prefix="praxo-fake-curl-") as fake_dir_text, \
             tempfile.TemporaryDirectory(prefix="praxo-http-") as temp_dir:
@@ -299,6 +345,8 @@ def test_injected_fake_curl_flags() -> None:
         check_clean_temp_dir(temp_dir, result)
         info = json.loads(log_path.read_text(encoding="utf-8"))
         args = info["args"]
+        if not args or args[0] != "-q":
+            raise AssertionError(f"curl startup config was not disabled: {args}")
         expected_pairs = [
             ("--connect-timeout", "0.5"),
             ("--max-time", "1.25"),
@@ -346,6 +394,7 @@ def main() -> int:
         test_real_curl_roundtrip,
         test_real_curl_failure_cleanup,
         test_real_curl_total_timeout,
+        test_real_curl_ignores_curlrc_redirect,
         test_injected_fake_curl_flags,
         test_injected_fake_curl_failure_cleanup,
     ]

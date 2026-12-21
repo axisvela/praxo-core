@@ -744,6 +744,7 @@ jobs:
       - run: lua5.4 language/lua/conformance/run.lua
       - run: python3 language/lua/api-snapshot.py --check
       - run: lua5.4 language/lua/tests/run.lua
+      - run: python3 language/lua/tests/http_integration.py
       - name: Verify installed rock
         shell: bash
         run: |
