@@ -66,6 +66,24 @@ or delivery guarantee.
 - Allowed data keys become `praxo.event.data.<key>` string attributes. Selecting
   a key does not redact its value.
 
+## Metrics Projection
+
+`OtelMetrics` / `Metrics` records execution failures with the bounded
+`code`, `category`, and `operation` labels only. Labels are validated through the
+same allowlist as OBS-01 before any metric is recorded; raw messages, causes,
+arguments, tool names, URLs, session IDs, run IDs, and other correlation IDs are
+rejected. Validation failure must not produce a transport request or metric.
+
+- Go uses the OpenTelemetry metric SDK to increment
+  `praxo.execution.failures` through a `metric.MeterProvider`; a missing meter
+  reports `otel: meter provider is required`.
+- Transport-seam implementations post OTLP/HTTP JSON to the configured metrics
+  endpoint (default `http://127.0.0.1:4318/v1/metrics`) with one monotonic sum data point,
+  `asInt: "1"`, and the bounded labels. They use the same transport budget,
+  timeout, and redirect refusal rules as the trace sink.
+- Non-2xx responses are errors containing the status and a bounded response
+  body. The metric projection does not require the OpenTelemetry SDK outside Go.
+
 ## Transport Seam
 
 Implementations without the OpenTelemetry SDK may accept a caller-supplied
@@ -84,9 +102,15 @@ implementations do not have an in-tree OTel sink yet. All
 current implementations use deterministic fixtures or an in-memory exporter in
 tests; no live collector, sampling policy, or vendor backend is claimed.
 
+Metrics projection is available in Go and the Python, TypeScript, Java, Rust, and
+C# transport-seam sinks. Other OTel sinks currently map spans only and remain
+honest partial scopes for metrics emission.
+
 ## Testing
 
 Use an in-memory exporter or an injected transport. Required assertions: span
 name, trace/span identifier shape, start and end timestamps, default omission
 of session/run correlation attributes, explicit correlation opt-in, default
 data exclusion, explicit allowlist behavior, 2xx success, and non-2xx error.
+Metrics projection tests must assert the exported metric name, bounded labels,
+rejection of extra or correlation labels before transport, and non-2xx error.

@@ -33,6 +33,20 @@ later sink may not receive that event.
 `arguments` can contain tenant data, prompts, file paths, or credentials supplied
 by a tool caller. Redact before persisting or exporting it.
 
+## Redacted Application Sinks
+
+`PIIRedactedSink` / `PiiRedactedSink` wraps any event sink and redacts copies of
+string values in `Event.Data` with the configured PII rules. It never mutates the
+original event, its metadata, or nested data, and it does not alter authorization,
+approval, or execution arguments. The PII rules are a bounded helper for known
+identifiers, not a complete DLP or content-block policy.
+
+Event-sink redaction fails closed on bounded traversal: maximum nesting depth 32,
+maximum 4096 visited values per event, and maximum 1 MiB UTF-8 per string value.
+Exceeding a bound returns a policy error and the wrapped sink is not called.
+Unsupported value types are copied as-is; select event fields carefully when
+using custom sinks.
+
 ## Go Finalization Order
 
 In the unreleased Go source, a final answer passes `AfterRun` middleware,
