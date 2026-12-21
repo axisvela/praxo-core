@@ -166,6 +166,54 @@ pub fn redactJson(allocator: Allocator, value: json.Json) !json.Json {
     };
 }
 
+const pii_redaction_max_depth: usize = 32;
+const pii_redaction_max_nodes: usize = 4096;
+const pii_redaction_max_string_bytes: usize = 1 << 20;
+
+const RedactionState = struct {
+    nodes: usize,
+};
+
+pub fn redactJsonBounded(allocator: Allocator, value: json.Json) !json.Json {
+    var state = RedactionState{ .nodes = 1 };
+    return redactValueBounded(allocator, value, 0, &state);
+}
+
+fn redactValueBounded(allocator: Allocator, value: json.Json, depth: usize, state: *RedactionState) !json.Json {
+    if (depth > pii_redaction_max_depth) return error.PolicyError;
+    if (depth > 0) {
+        state.nodes += 1;
+        if (state.nodes > pii_redaction_max_nodes) return error.PolicyError;
+    }
+    return switch (value) {
+        .string => |text| blk: {
+            if (text.len > pii_redaction_max_string_bytes) return error.PolicyError;
+            break :blk .{ .string = try PiiRedactor.redact(allocator, text) };
+        },
+        .array => |items| blk: {
+            var out = std.json.Array.init(allocator);
+            for (items.items) |item| {
+                try out.append(try redactValueBounded(allocator, item, depth + 1, state));
+            }
+            break :blk .{ .array = out };
+        },
+        .object => |items| blk: {
+            var out = std.json.ObjectMap.empty;
+            var iterator = items.iterator();
+            while (iterator.next()) |entry| {
+                const key = try allocator.dupe(u8, entry.key_ptr.*);
+                try out.put(
+                    allocator,
+                    key,
+                    try redactValueBounded(allocator, entry.value_ptr.*, depth + 1, state),
+                );
+            }
+            break :blk .{ .object = out };
+        },
+        else => json.clone(allocator, value),
+    };
+}
+
 pub const StructuredResult = struct {
     output: ?[]u8 = null,
     error_code: ?[]const u8 = null,

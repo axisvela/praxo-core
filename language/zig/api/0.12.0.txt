@@ -55,6 +55,7 @@ MemoryStore
 Message
 MetadataEntry
 MetricLabels
+Metrics
 Model
 ModelHandler
 ModelMiddleware
@@ -147,6 +148,7 @@ currentDeadlineMs
 deadlineExpired
 deadlineOwned
 decide
+default_metrics_endpoint
 deinit
 delegation
 effectCertainty
@@ -166,6 +168,7 @@ handler
 harmovela
 has
 init
+initDefault
 integer
 integerStrict
 invoke
@@ -200,9 +203,11 @@ preserve
 projection
 providerCode
 put
+recordFailure
 recordOutcome
 redact
 redactJson
+redactJsonBounded
 register
 reject
 remainingTimeMs
