@@ -29,6 +29,7 @@ import praxo.runtime;
 import praxo.toolcall;
 
 import candidate_tests : runCandidateTests;
+import curl_transport_tests : runCurlTransportTests;
 import hitl_tests : runHitlTests;
 import kelivela_tests : runKelivelaTests;
 import praxo.experimental.portable_config;
@@ -1141,6 +1142,7 @@ void main() {
     runCandidateTests();
     runHitlTests();
     runKelivelaTests();
+    runCurlTransportTests();
     testPortableConfig();
     runPortableSharedConfigTests();
 
