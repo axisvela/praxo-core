@@ -49,7 +49,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Gemini model: native (Shared `praxo.gemini_compatible`; `onDelta` reassembles Gemini SSE)
 - MCP client: native (transport seam) (Shared `praxo.mcp_client` implementation)
 - Harmovela sink: native (Shared `praxo.harmovela_sink`)
-- OpenTelemetry sink: native (transport seam) (Shared `praxo.otel_sink`; caller supplies OTLP/HTTP transport)
+- OpenTelemetry sink: native (transport seam) (Shared `praxo.otel_sink` and `praxo.otel_metrics_record_failure`; caller supplies OTLP/HTTP transport)
 - Subagent delegation: native (synchronous seam) (Shared `praxo.subagent_run`; no asynchronous manager)
 - Retriever: native (Shared `praxo.document` and `praxo.retrieve_documents`)
 

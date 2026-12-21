@@ -91,8 +91,10 @@ transport-seam sink。其他实现尚无 in-tree OTel sink。当前所有实现�
 fixture 或内存 exporter 测试；不宣称 live Collector、采样策略或厂商后端。
 
 Go 以及 Python、TypeScript、Java、Rust、C#、C++、Swift、Dart、Elixir、Ruby、
-OCaml、Perl 的 OTel sink 已提供 metrics 投影。其他 OTel sink 目前只映射 span，
-仍是 metrics emission 的诚实部分覆盖。
+OCaml、Perl、C、Erlang、Julia、Fortran、Haskell、R、PHP、Delphi/Free Pascal、
+MATLAB/Octave、Objective-C、COBOL、PowerShell、Zig、V、D、Nim 的 OTel sink
+已提供 metrics 投影。只映射 span 的 OTel sink 仍是 metrics emission 的诚实部分
+覆盖。
 
 ## 测试
 

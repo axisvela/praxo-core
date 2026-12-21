@@ -64,7 +64,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | Gemini model | native | `newGeminiCompatible`; injectable transport; `generateStream` reassembles Gemini SSE |
 | MCP client | native (transport seam) | `praxo/adapters/mcp`; caller supplies transport |
 | Harmovela sink | native | `newHarmovelaSink` |
-| OpenTelemetry sink | native (transport seam) | `newOtelSink`; caller supplies OTLP/HTTP transport |
+| OpenTelemetry sink | native (transport seam) | `newOtelSink` and `newOtelMetrics`; caller supplies OTLP/HTTP transport |
 | Subagent delegation | native (synchronous seam) | `subagentRun`; no asynchronous manager |
 | Retriever | native | `Document`, `Retriever`, `FuncRetriever`, `retrieveDocuments` |
 
