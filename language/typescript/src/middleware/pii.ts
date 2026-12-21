@@ -7,6 +7,10 @@ import {
   ToolResult,
 } from "./base";
 
+const PII_REDACTION_MAX_DEPTH = 32;
+const PII_REDACTION_MAX_NODES = 4096;
+const PII_REDACTION_MAX_STRING_BYTES = 1 << 20;
+
 export type PIIFieldPolicy = "keep" | "drop" | "reject";
 
 export interface PIIBlockPolicy {
@@ -147,6 +151,55 @@ export function piiMiddleware(
   };
 }
 
+function redactEventValue(
+  redactor: PIIRedactor,
+  value: unknown,
+  depth: number,
+  state: { nodes: number }
+): unknown {
+  if (depth > PII_REDACTION_MAX_DEPTH) {
+    throw new PolicyError("pii: event data exceeds redaction max depth");
+  }
+  if (depth > 0) {
+    state.nodes += 1;
+    if (state.nodes > PII_REDACTION_MAX_NODES) {
+      throw new PolicyError("pii: event data exceeds redaction max nodes");
+    }
+  }
+  if (typeof value === "string") {
+    if (Buffer.byteLength(value, "utf8") > PII_REDACTION_MAX_STRING_BYTES) {
+      throw new PolicyError("pii: event data exceeds redaction max string size");
+    }
+    return redactor.redact(value);
+  }
+  if (Buffer.isBuffer(value)) {
+    if (value.length > PII_REDACTION_MAX_STRING_BYTES) {
+      throw new PolicyError("pii: event data exceeds redaction max string size");
+    }
+    return redactor.redact(value.toString("utf8"));
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) =>
+      redactEventValue(redactor, item, depth + 1, state)
+    );
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(
+      value as Record<string, unknown>
+    )) {
+      Object.defineProperty(out, key, {
+        value: redactEventValue(redactor, item, depth + 1, state),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    return out;
+  }
+  return value;
+}
+
 export class PIIRedactedSink implements Sink {
   constructor(
     private readonly sink: Sink,
@@ -157,10 +210,9 @@ export class PIIRedactedSink implements Sink {
     if (!this.sink) return;
     const copy: Event = { ...event };
     if (event.data !== undefined) {
-      copy.data = redactValue(this.redactor, event.data) as Record<
-        string,
-        unknown
-      >;
+      copy.data = redactEventValue(this.redactor, event.data, 0, {
+        nodes: 1,
+      }) as Record<string, unknown>;
     }
     await this.sink.emit(copy);
   }
