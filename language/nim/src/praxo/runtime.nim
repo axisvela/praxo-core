@@ -32,7 +32,7 @@ proc emit*(sink: Sink, event: Event) =
   if sink.mode == "pii_redacted":
     if not sink.target.isNil:
       var redacted = event
-      redacted.data = redactValue(event.data)
+      redacted.data = redactEventValue(event.data)
       sink.target.emit(redacted)
     return
   if sink.mode == "filter":

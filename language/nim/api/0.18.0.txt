@@ -173,6 +173,7 @@ project
 projection
 raisePraxo
 recordOutcome
+redactEventValue
 redactValue
 register
 remainingTimeMs

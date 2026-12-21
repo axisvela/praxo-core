@@ -111,6 +111,45 @@ proc redactValue*(value: JsonNode): JsonNode =
   else:
     return value
 
+const
+  piiRedactionMaxDepth = 32
+  piiRedactionMaxNodes = 4096
+  piiRedactionMaxStringBytes = 1 shl 20
+
+proc redactEventValueAt(value: JsonNode, depth: int,
+                        nodes: var int): JsonNode =
+  if depth > piiRedactionMaxDepth:
+    raisePraxo("POLICY_ERROR", "pii: event data exceeds redaction max depth")
+  if depth > 0:
+    inc nodes
+    if nodes > piiRedactionMaxNodes:
+      raisePraxo("POLICY_ERROR", "pii: event data exceeds redaction max nodes")
+  if value.isNil:
+    return value
+  case value.kind
+  of JString:
+    let text = value.getStr()
+    if text.len > piiRedactionMaxStringBytes:
+      raisePraxo("POLICY_ERROR",
+        "pii: event data exceeds redaction max string size")
+    return %piiRedact(text)
+  of JArray:
+    var items = newJArray()
+    for item in value.getElems():
+      items.add(redactEventValueAt(item, depth + 1, nodes))
+    return items
+  of JObject:
+    var output = newJObject()
+    for key in value.keys:
+      output[key] = redactEventValueAt(value[key], depth + 1, nodes)
+    return output
+  else:
+    return value
+
+proc redactEventValue*(value: JsonNode): JsonNode =
+  var nodes = 1
+  return redactEventValueAt(value, 0, nodes)
+
 proc extractJson*(text: string): Option[JsonNode] =
   var value = text.strip()
   if value.len == 0:
