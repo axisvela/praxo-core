@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Map MCP Streamable HTTP request timeouts to `MCP_TIMEOUT`; add loopback tests for redirect refusal, empty non-2xx responses and request timeout handling.
+- Add loopback redirect-refusal tests for OpenAI-compatible, Anthropic, Gemini, Harmovela and OpenTelemetry default transports.
 
 ## 0.22.0 - 2026-12-21
 

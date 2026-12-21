@@ -66,6 +66,7 @@ defmodule Praxo.Tests do
     test_sse()
     test_openai_adapter()
     test_httpc_chunked_limit()
+    test_http_redirect_refusal()
     test_anthropic_adapter()
     test_gemini_adapter()
     test_harmovela_sink()
@@ -1430,6 +1431,102 @@ defmodule Praxo.Tests do
       :gen_tcp.close(listener)
       Process.exit(server, :kill)
     end
+  end
+
+  defp with_redirect_server(fun) do
+    {port, listener, server} =
+      start_http_once(fn socket ->
+        :gen_tcp.send(
+          socket,
+          "HTTP/1.1 302 Found\r\nLocation: /target\r\nContent-Length: 0\r\n\r\n"
+        )
+      end)
+
+    try do
+      fun.(port)
+    after
+      :gen_tcp.close(listener)
+      Process.exit(server, :kill)
+    end
+  end
+
+  defp test_http_redirect_refusal do
+    request = Models.request([%Praxo.Message{role: "user", content: "hi"}], [])
+
+    for {name, build} <- [
+          openai: fn url ->
+            Praxo.OpenAICompatible.new(
+              base_url: url,
+              model: "test-model",
+              api_key: "sk-test",
+              timeout: 500
+            )
+          end,
+          anthropic: fn url ->
+            Praxo.Anthropic.new(
+              base_url: url,
+              model: "claude-test",
+              api_key: "ak-test",
+              timeout: 500
+            )
+          end,
+          gemini: fn url ->
+            Praxo.Gemini.new(
+              base_url: url,
+              model: "gemini-test",
+              api_key: "gk-test",
+              timeout: 500
+            )
+          end
+        ] do
+      with_redirect_server(fn port ->
+        adapter = build.("http://127.0.0.1:#{port}")
+        check(adapter.(request) == {:error, "PROVIDER_HTTP_302"},
+          "provider redirect refused #{name}")
+      end)
+    end
+
+    event = Models.event("tool.call", "s1", "run-1", %{"name" => "echo"})
+
+    with_redirect_server(fn port ->
+      sink = Praxo.HarmovelaSink.new(base_url: "http://127.0.0.1:#{port}")
+      error = try do
+        Sink.emit(sink, event)
+        nil
+      rescue
+        value -> value
+      end
+      check(match?(%Praxo.Error{code: "HARMOVELA_HTTP"}, error),
+        "harmovela redirect refused")
+    end)
+
+    with_redirect_server(fn port ->
+      sink = Praxo.OtelSink.new(endpoint: "http://127.0.0.1:#{port}/v1/traces")
+      error = try do
+        Praxo.OtelSink.emit(sink, event)
+        nil
+      rescue
+        value -> value
+      end
+      check(match?(%Praxo.Error{code: "OTEL_HTTP"}, error),
+        "otel redirect refused")
+    end)
+
+    with_redirect_server(fn port ->
+      metrics = Praxo.OtelMetrics.new(endpoint: "http://127.0.0.1:#{port}/v1/metrics")
+      error = try do
+        Praxo.OtelMetrics.record_failure(metrics, %{
+          "code" => "AGENT_MAX_STEPS",
+          "category" => "resource",
+          "operation" => "run.execute"
+        })
+        nil
+      rescue
+        value -> value
+      end
+      check(match?(%Praxo.Error{code: "OTEL_HTTP"}, error),
+        "otel metrics redirect refused")
+    end)
   end
 
   defp test_anthropic_adapter do
