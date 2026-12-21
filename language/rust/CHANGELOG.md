@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success; add transport-seam regression.
+- Add loopback fixtures for the Harmovela default HTTP transport covering successful posting and redirect refusal.
 
 ## 0.23.0 - 2026-12-21
 
