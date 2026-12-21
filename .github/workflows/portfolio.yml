@@ -808,6 +808,7 @@ jobs:
       - run: Rscript language/r/conformance/run.R
       - run: Rscript language/r/api-snapshot.R --check
       - run: Rscript language/r/tests/run_tests.R
+      - run: python3 language/r/tests/default_http_integration.py
       - run: Rscript language/r/tests/governance_candidate.R
 
   powershell-core:
