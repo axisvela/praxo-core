@@ -128,7 +128,7 @@ sub _stable_id {
 
 sub _post {
     my ($self, $body, $headers) = @_;
-    my $http = HTTP::Tiny->new(timeout => $self->{timeout});
+    my $http = HTTP::Tiny->new(timeout => $self->{timeout}, max_redirect => 0);
     my $response = $http->post(
         $self->{endpoint},
         { headers => $headers, content => $body },
@@ -246,7 +246,7 @@ sub _attribute {
 
 sub _post {
     my ($self, $body, $headers) = @_;
-    my $http = HTTP::Tiny->new(timeout => $self->{timeout});
+    my $http = HTTP::Tiny->new(timeout => $self->{timeout}, max_redirect => 0);
     my $response = $http->post(
         $self->{endpoint},
         { headers => $headers, content => $body },

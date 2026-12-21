@@ -398,6 +398,7 @@ require Praxo::Adapters::HttpBudget;
 my $bounded_client = Praxo::Adapters::HttpBudget->client(
     5, Praxo::Adapters::HttpBudget::RESPONSE_LIMIT);
 ok($bounded_client->max_size == 16 * 1024 * 1024, 'http response budget configured');
+ok($bounded_client->max_redirect == 0, 'http redirects disabled');
 my $stream_client = Praxo::Adapters::HttpBudget->client(
     5, Praxo::Adapters::HttpBudget::STREAM_LIMIT);
 ok($stream_client->max_size == 64 * 1024 * 1024, 'http stream budget configured');
@@ -805,6 +806,7 @@ $mcp->close;
 }
 
 my $http = TestHTTPMCP->new(endpoint => 'http://127.0.0.1/mcp');
+ok($http->{http}->max_redirect == 0, 'http mcp redirects disabled');
 my $http_client = Praxo::Adapters::MCP->new(
     transport => $http,
     protocol_version => '2025-03-26',

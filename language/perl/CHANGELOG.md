@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success; add subclass regression.
+- Disable automatic HTTP::Tiny redirects for provider, MCP, Harmovela and OTel defaults; add regression checks.
 
 ## 0.18.0 - 2026-12-21
 
