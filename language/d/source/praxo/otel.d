@@ -72,7 +72,7 @@ private OtelResponse post(string endpoint, string body, string[string] headers) 
     auto input = secureTempPath("praxo-otel");
     write(input, body);
     scope(exit) remove(input);
-    string[] command = ["curl", "-sS", "-X", "POST"];
+    string[] command = ["curl", "-q", "-sS", "-X", "POST"];
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }

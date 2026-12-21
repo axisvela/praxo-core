@@ -82,7 +82,7 @@ string defaultKey() {
 
 KelivelaResponse curlTransport(string method, string url,
     string[string] headers, string body) {
-    string[] command = ["curl", "-sS", "-X", method];
+    string[] command = ["curl", "-q", "-sS", "-X", method];
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }

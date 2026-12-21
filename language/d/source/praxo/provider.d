@@ -41,7 +41,7 @@ JSONValue postJSON(string baseUrl, string path, JSONValue payload, string[string
     auto input = secureTempPath("praxo-provider");
     write(input, stringify(payload));
     scope(exit) remove(input);
-    string[] command = ["curl", "-sS", "-X", "POST"];
+    string[] command = ["curl", "-q", "-sS", "-X", "POST"];
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }
@@ -80,7 +80,7 @@ string postText(string baseUrl, string path, JSONValue payload, string[string] h
     auto input = secureTempPath("praxo-provider");
     write(input, stringify(payload));
     scope(exit) remove(input);
-    string[] command = ["curl", "-sS", "-N", "-X", "POST"];
+    string[] command = ["curl", "-q", "-sS", "-N", "-X", "POST"];
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }

@@ -328,7 +328,7 @@ class HttpMcpTransport : McpTransport {
         closed = true;
         if (sessionId.length == 0) return;
         try {
-            string[] command = ["curl", "-sS", "-X", "DELETE"];
+            string[] command = ["curl", "-q", "-sS", "-X", "DELETE"];
             command ~= headerArgs();
             command ~= ["-H", "mcp-session-id: " ~ sessionId];
             command ~= ["--connect-timeout", "5", "--max-time", "5",
@@ -346,7 +346,7 @@ class HttpMcpTransport : McpTransport {
             remove(bodyFile);
             remove(headerFile);
         }
-        string[] command = ["curl", "-sS", "-X", "POST", "-D", headerFile];
+        string[] command = ["curl", "-q", "-sS", "-X", "POST", "-D", headerFile];
         command ~= headerArgs();
         if (sessionId.length > 0) {
             command ~= ["-H", "mcp-session-id: " ~ sessionId];
