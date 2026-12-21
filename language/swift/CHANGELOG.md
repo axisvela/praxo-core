@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject empty non-2xx MCP Streamable HTTP responses before returning success.
+
 ## 0.20.0 - 2026-12-21
 
 Source tag `swift/v0.20.0`.

@@ -355,11 +355,14 @@ public final class HttpMcpTransport: McpTransport {
            !session.isEmpty {
             sessionId = session
         }
-        if status == 202 || status == 204 || body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if status == 202 || status == 204 {
             return [:]
         }
         if status < 200 || status >= 300 {
             throw PraxoError("MCP_TRANSPORT", "mcp: HTTP \(status)")
+        }
+        if body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return [:]
         }
         let contentType = HttpMcpTransport.header(responseHeaders, "content-type") ?? ""
         let decoded = contentType.lowercased().contains("text/event-stream")
