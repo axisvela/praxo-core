@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Map MCP Streamable HTTP timeouts to `MCP_TIMEOUT` and classify Harmovela/OpenTelemetry default transport timeouts as `PraxoError`; add loopback timeout and redirect fixtures.
+
 ## 0.23.0 - 2026-12-21
 
 Source tag `python/v0.23.0`.

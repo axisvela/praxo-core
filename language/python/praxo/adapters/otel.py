@@ -56,7 +56,11 @@ class OtelSink:
         except HTTPError as exc:
             return exc.code, exc.read(512)
         except URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise PraxoError("otel: request timed out") from exc
             raise PraxoError(f"otel: {exc.reason}") from exc
+        except TimeoutError as exc:
+            raise PraxoError("otel: request timed out") from exc
 
     def _payload(self, event: Event) -> dict[str, object]:
         at = event.at
@@ -159,7 +163,11 @@ class OtelMetrics:
         except HTTPError as exc:
             return exc.code, exc.read(512)
         except URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise PraxoError("otel: request timed out") from exc
             raise PraxoError(f"otel: {exc.reason}") from exc
+        except TimeoutError as exc:
+            raise PraxoError("otel: request timed out") from exc
 
     def _payload(self, labels: dict[str, str]) -> dict[str, object]:
         now = datetime.now(timezone.utc)

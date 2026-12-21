@@ -52,7 +52,11 @@ class HarmovelaSink:
         except HTTPError as exc:
             return exc.code, exc.read(512)
         except URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise PraxoError("harmovela: request timed out") from exc
             raise PraxoError(f"harmovela: {exc.reason}") from exc
+        except TimeoutError as exc:
+            raise PraxoError("harmovela: request timed out") from exc
 
     def _envelope(self, event: Event) -> dict[str, object]:
         at = event.at
