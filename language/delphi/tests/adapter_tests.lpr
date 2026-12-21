@@ -159,10 +159,10 @@ begin
       Attributes := TJSONArray(LastField(Span, 'attributes'));
       Check(AttributeValue(Attributes, 'praxo.event.type') = 'tool.call',
         'otel event type attribute');
-      Check(AttributeValue(Attributes, 'praxo.session.id') = 's1',
-        'otel session attribute');
-      Check(AttributeValue(Attributes, 'praxo.run.id') = 'run-123',
-        'otel run attribute');
+      Check(not HasAttribute(Attributes, 'praxo.session.id'),
+        'otel session correlation omitted');
+      Check(not HasAttribute(Attributes, 'praxo.run.id'),
+        'otel run correlation omitted');
       Check(AttributeValue(Attributes, 'praxo.event.at') =
         '1794294000000000000', 'otel event time attribute');
       Check(AttributeValue(Attributes, 'praxo.event.data.name') = 'echo',
@@ -175,6 +175,27 @@ begin
 
     Sink.Emit(Event);
     Check(Fake.Requests[1].Body = Body, 'otel deterministic payload');
+
+    Sink.IncludeCorrelationIds := True;
+    SetLength(Fake.Requests, 0);
+    Sink.Emit(Event);
+    Root := TJSONObject(PraxoParseJSON(Fake.Requests[0].Body));
+    try
+      ResourceSpans := TJSONArray(LastField(Root, 'resourceSpans'));
+      ResourceSpan := TJSONObject(ResourceSpans.Items[0]);
+      ScopeSpans := TJSONArray(LastField(ResourceSpan, 'scopeSpans'));
+      Scope := TJSONObject(ScopeSpans.Items[0]);
+      Spans := TJSONArray(LastField(Scope, 'spans'));
+      Span := TJSONObject(Spans.Items[0]);
+      Attributes := TJSONArray(LastField(Span, 'attributes'));
+      Check(AttributeValue(Attributes, 'praxo.session.id') = 's1',
+        'otel correlated session');
+      Check(AttributeValue(Attributes, 'praxo.run.id') = 'run-123',
+        'otel correlated run');
+    finally
+      Root.Free;
+    end;
+    Sink.IncludeCorrelationIds := False;
 
     Fake.StatusCode := 200;
     Sink.ServiceName := '';
@@ -268,6 +289,133 @@ begin
     Fake.Free;
   end;
   WriteLn('test_otel passed');
+end;
+
+procedure TestOtelMetrics;
+var
+  Fake: TFakeOtelTransport;
+  Metrics: TPraxoOtelMetrics;
+  Labels: TJSONObject;
+  Root, ResourceMetric, ScopeMetric, MetricValue, SumValue, Point: TJSONObject;
+  ResourceMetrics, ScopeMetrics, MetricsArray, DataPoints, Attributes: TJSONArray;
+  MetricField: TJSONData;
+  Caught: Boolean;
+  I: Integer;
+begin
+  Fake := TFakeOtelTransport.Create;
+  Fake.StatusCode := 200;
+  Metrics := TPraxoOtelMetrics.Create;
+  try
+    Metrics.Transport := @Fake.Send;
+    Metrics.Clock := @FakeOtelClock;
+    Metrics.ServiceName := 'praxo-test';
+    Labels := TJSONObject.Create;
+    try
+      Labels.Add('code', 'AGENT_MAX_STEPS');
+      Labels.Add('category', 'resource');
+      Labels.Add('operation', 'run.execute');
+      Metrics.RecordFailure(Labels);
+    finally
+      Labels.Free;
+    end;
+    Check(Length(Fake.Requests) = 1, 'otel metrics request count');
+    Check(Fake.Requests[0].Method = 'POST', 'otel metrics method');
+    Check(Fake.Requests[0].URL = 'http://127.0.0.1:4318/v1/metrics',
+      'otel metrics default endpoint');
+    Check(Fake.Requests[0].ContentType = 'application/json',
+      'otel metrics content type');
+    Root := TJSONObject(PraxoParseJSON(Fake.Requests[0].Body));
+    try
+      ResourceMetrics := TJSONArray(LastField(Root, 'resourceMetrics'));
+      ResourceMetric := TJSONObject(ResourceMetrics.Items[0]);
+      ScopeMetrics := TJSONArray(LastField(ResourceMetric, 'scopeMetrics'));
+      ScopeMetric := TJSONObject(ScopeMetrics.Items[0]);
+      MetricsArray := TJSONArray(LastField(ScopeMetric, 'metrics'));
+      MetricValue := TJSONObject(MetricsArray.Items[0]);
+      Check(Str(MetricValue, 'name') = 'praxo.execution.failures',
+        'otel metric name');
+      Check(Str(MetricValue, 'unit') = '{failure}', 'otel metric unit');
+      SumValue := TJSONObject(LastField(MetricValue, 'sum'));
+      Check(Num(SumValue, 'aggregationTemporality') = 2,
+        'otel metric temporality');
+      MetricField := LastField(SumValue, 'isMonotonic');
+      Check((MetricField <> nil) and (MetricField.JSONType = jtBoolean) and
+        MetricField.AsBoolean, 'otel metric monotonic');
+      DataPoints := TJSONArray(LastField(SumValue, 'dataPoints'));
+      Point := TJSONObject(DataPoints.Items[0]);
+      Check(Str(Point, 'asInt') = '1', 'otel metric point value');
+      Check(Str(Point, 'startTimeUnixNano') = '1794294000000000000',
+        'otel metric start timestamp');
+      Check(Str(Point, 'timeUnixNano') = '1794294000000000000',
+        'otel metric end timestamp');
+      Attributes := TJSONArray(LastField(Point, 'attributes'));
+      Check(AttributeValue(Attributes, 'code') = 'AGENT_MAX_STEPS',
+        'otel metric code label');
+      Check(AttributeValue(Attributes, 'category') = 'resource',
+        'otel metric category label');
+      Check(AttributeValue(Attributes, 'operation') = 'run.execute',
+        'otel metric operation label');
+    finally
+      Root.Free;
+    end;
+
+    Labels := TJSONObject.Create;
+    try
+      Labels.Add('code', 'AGENT_MAX_STEPS');
+      Labels.Add('category', 'resource');
+      Labels.Add('operation', 'run.execute');
+      Labels.Add('run_id', 'run-123');
+      Caught := False;
+      try
+        Metrics.RecordFailure(Labels);
+      except
+        on E: EPraxoOtel do
+        begin
+          Caught := True;
+          Check(E.Code = 'AGENT_INVALID_OPTIONS',
+            'otel metrics rejects unbounded labels');
+        end;
+      end;
+      Check(Caught, 'otel metrics unbounded raises');
+    finally
+      Labels.Free;
+    end;
+    Check(Length(Fake.Requests) = 1, 'otel metrics rejected before transport');
+
+    Caught := False;
+    try
+      Metrics.RecordFailure('AGENT_MAX_STEPS', 'resource', '');
+    except
+      on E: EPraxoOtel do
+      begin
+        Caught := True;
+        Check(E.Code = 'AGENT_INVALID_OPTIONS',
+          'otel metrics rejects empty labels');
+      end;
+    end;
+    Check(Caught, 'otel metrics empty raises');
+    Check(Length(Fake.Requests) = 1, 'otel metrics empty rejected before transport');
+
+    Fake.StatusCode := 503;
+    Fake.ResponseBody := '';
+    for I := 1 to 60 do Fake.ResponseBody := Fake.ResponseBody + 'unavailable ';
+    Caught := False;
+    try
+      Metrics.RecordFailure('AGENT_MAX_STEPS', 'resource', 'run.execute');
+    except
+      on E: EPraxoOtel do
+      begin
+        Caught := True;
+        Check(E.Code = 'OTEL_HTTP', 'otel metrics error code');
+        Check(Length(E.Message) <= 600, 'otel metrics error bounded');
+      end;
+    end;
+    Check(Caught, 'otel metrics non-2xx raises');
+  finally
+    Metrics.Free;
+    Fake.Free;
+  end;
+  WriteLn('test_otel_metrics passed');
 end;
 
 function EchoRetriever(const Query: UTF8String; Limit: Integer): TPraxoDocuments;
@@ -425,6 +573,7 @@ end;
 
 begin
   TestOtel;
+  TestOtelMetrics;
   TestRetriever;
   TestDelegation;
   WriteLn('All Delphi adapter tests passed');

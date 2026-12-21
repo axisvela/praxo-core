@@ -20,6 +20,7 @@ final class OtelSink implements EventSink
         private $transport = null,
         private readonly array $allowedDataKeys = [],
         private readonly int $timeout = 10,
+        private readonly bool $includeCorrelationIds = false,
     ) {
     }
 
@@ -42,11 +43,13 @@ final class OtelSink implements EventSink
         $spanId = $this->hex32($this->fnv1a($spanKey, 2166136261))
             . $this->hex32($this->fnv1a($spanKey, 3307539480));
         $attributes = [$this->attribute('praxo.event.type', $event->type)];
-        if ($event->sessionId !== '') {
-            $attributes[] = $this->attribute('praxo.session.id', $event->sessionId);
-        }
-        if ($event->runId !== null && $event->runId !== '') {
-            $attributes[] = $this->attribute('praxo.run.id', $event->runId);
+        if ($this->includeCorrelationIds) {
+            if ($event->sessionId !== '') {
+                $attributes[] = $this->attribute('praxo.session.id', $event->sessionId);
+            }
+            if ($event->runId !== null && $event->runId !== '') {
+                $attributes[] = $this->attribute('praxo.run.id', $event->runId);
+            }
         }
         $attributes[] = $this->attribute('praxo.event.at', $at);
         foreach ($this->allowedDataKeys as $name) {

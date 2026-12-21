@@ -942,6 +942,35 @@ void main() {
         "pii sink nested");
     check(delivered.type == "tool" && delivered.sessionId == "s1"
         && delivered.runId == "r1", "pii sink metadata");
+    JSONValue deepData = parse(`{"value":"a@b.com"}`);
+    foreach (_; 0 .. 33) {
+        JSONValue[string] wrapper;
+        wrapper["nested"] = deepData;
+        deepData = JSONValue(wrapper);
+    }
+    JSONValue[] manyItems;
+    foreach (_; 0 .. 4096) manyItems ~= JSONValue("x");
+    JSONValue[string] manyRoot;
+    manyRoot["items"] = JSONValue(manyItems);
+    auto largeChars = new char[]((1 << 20) + 1);
+    largeChars[] = 'x';
+    JSONValue[string] largeRoot;
+    largeRoot["value"] = JSONValue(largeChars.idup);
+    JSONValue[] boundedCases = [
+        JSONValue(largeRoot), JSONValue(manyRoot), deepData
+    ];
+    foreach (boundedData; boundedCases) {
+        auto boundedCapture = new TestSink();
+        auto boundedSink = new PiiRedactedSink(boundedCapture, piiRedactor);
+        string boundedCode = "";
+        try {
+            boundedSink.emit(Event("tool", "s1", "r1", boundedData));
+        } catch (PraxoError error) {
+            boundedCode = error.code;
+        }
+        check(boundedCode == "POLICY_ERROR", "pii sink bounded rejection");
+        check(boundedCapture.events.length == 0, "pii sink fails closed");
+    }
 
     auto registry = new Registry();
     size_t invocations = 0;
@@ -1374,8 +1403,8 @@ void main() {
     check(getString(span, "startTimeUnixNano") == "1700000000123456789",
         "otel timestamp");
     auto attributeText = stringify(get(span, "attributes"));
-    check(attributeText.indexOf("praxo.session.id") >= 0, "otel session attribute");
-    check(attributeText.indexOf("praxo.run.id") >= 0, "otel run attribute");
+    check(attributeText.indexOf("praxo.session.id") < 0, "otel session omitted");
+    check(attributeText.indexOf("praxo.run.id") < 0, "otel run omitted");
     check(attributeText.indexOf("praxo.event.data.name") >= 0, "otel allowlist");
     check(attributeText.indexOf("hidden") < 0, "otel data excluded");
     otelSink.emit(otelEvent);
@@ -1383,6 +1412,22 @@ void main() {
         "spans")[0];
     check(getString(span, "traceId") == firstTrace, "otel deterministic trace");
     check(getString(span, "spanId") == firstSpan, "otel deterministic span");
+    JSONValue correlatedBody = JSONValue.init;
+    OtelTransport correlatedTransport = delegate OtelResponse(string endpoint,
+        string body, string[string] headers) {
+        correlatedBody = parse(body);
+        return OtelResponse(200, "");
+    };
+    auto correlatedSink = new OtelSink("http://127.0.0.1:4318/v1/traces",
+        "praxo-core", ["name"], correlatedTransport, otelClock, true);
+    correlatedSink.emit(otelEvent);
+    auto correlatedSpan = getArray(getArray(getArray(correlatedBody,
+        "resourceSpans")[0], "scopeSpans")[0], "spans")[0];
+    auto correlatedAttributes = stringify(get(correlatedSpan, "attributes"));
+    check(correlatedAttributes.indexOf("praxo.session.id") >= 0,
+        "otel correlated session attribute");
+    check(correlatedAttributes.indexOf("praxo.run.id") >= 0,
+        "otel correlated run attribute");
 
     string otelUrlCode = "";
     try {
@@ -1412,6 +1457,144 @@ void main() {
     check(otelHttpMessage.indexOf("500") >= 0, "otel error status");
     check(otelHttpMessage.indexOf("boom") >= 0, "otel error body");
     check(otelHttpMessage.length <= 512 + 16, "otel bounded body");
+
+    string metricEndpoint = "";
+    JSONValue metricBody = JSONValue.init;
+    int metricCalls = 0;
+    OtelTransport metricTransport = delegate OtelResponse(string endpoint,
+        string body, string[string] headers) {
+        metricEndpoint = endpoint;
+        metricBody = parse(body);
+        metricCalls++;
+        check(headers["content-type"] == "application/json",
+            "otel metrics content type");
+        return OtelResponse(200, "");
+    };
+    auto otelMetrics = new OtelMetrics("http://otel.test/v1/metrics",
+        "praxo-test", metricTransport, otelClock);
+    otelMetrics.recordFailure([
+        "code": "AGENT_MAX_STEPS",
+        "category": "resource",
+        "operation": "run.execute",
+    ]);
+    check(metricCalls == 1, "otel metrics request");
+    check(metricEndpoint == "http://otel.test/v1/metrics",
+        "otel metrics endpoint");
+    auto metricResource = getArray(metricBody, "resourceMetrics")[0];
+    auto metricResourceValue = get(metricResource, "resource");
+    check(getString(getArray(metricResourceValue, "attributes")[0],
+        "key") == "service.name", "otel metrics service key");
+    auto metricScope = getArray(metricResource, "scopeMetrics")[0];
+    auto metricValue = getArray(metricScope, "metrics")[0];
+    check(getString(metricValue, "name") == "praxo.execution.failures",
+        "otel metrics name");
+    check(getString(metricValue, "unit") == "{failure}",
+        "otel metrics unit");
+    auto metricSum = get(metricValue, "sum");
+    check(getInt(metricSum, "aggregationTemporality") == 2,
+        "otel metrics temporality");
+    check(getBool(metricSum, "isMonotonic"), "otel metrics monotonic");
+    auto metricPoint = getArray(metricSum, "dataPoints")[0];
+    check(getString(metricPoint, "asInt") == "1", "otel metrics increment");
+    check(getString(metricPoint, "startTimeUnixNano") == "1700000000123456789",
+        "otel metrics start timestamp");
+    check(getString(metricPoint, "timeUnixNano") == "1700000000123456789",
+        "otel metrics timestamp");
+    auto metricAttributeValues = getArray(metricPoint, "attributes");
+    check(metricAttributeValues.length == 3, "otel metrics label count");
+    string[string] metricLabels;
+    foreach (item; metricAttributeValues) {
+        metricLabels[getString(item, "key")] =
+            getString(get(item, "value"), "stringValue");
+    }
+    check(metricLabels["code"] == "AGENT_MAX_STEPS"
+        && metricLabels["category"] == "resource"
+        && metricLabels["operation"] == "run.execute",
+        "otel metrics bounded labels");
+
+    int rejectedMetricCalls = 0;
+    OtelTransport rejectingMetricTransport = delegate OtelResponse(
+        string endpoint, string body, string[string] headers) {
+        rejectedMetricCalls++;
+        return OtelResponse(200, "");
+    };
+    auto rejectingMetrics = new OtelMetrics("http://otel.test/v1/metrics",
+        "praxo-core", rejectingMetricTransport, otelClock);
+    string rejectedMetricCode = "";
+    try {
+        rejectingMetrics.recordFailure([
+            "code": "AGENT_MAX_STEPS",
+            "category": "resource",
+            "operation": "run.execute",
+            "run_id": "run-123",
+        ]);
+    } catch (PraxoError error) {
+        rejectedMetricCode = error.code;
+    }
+    check(rejectedMetricCode == "AGENT_INVALID_OPTIONS",
+        "otel metrics rejects unbounded label");
+    check(rejectedMetricCalls == 0, "otel metrics rejects before transport");
+    string rejectedRawCode = "";
+    try {
+        rejectingMetrics.recordFailure([
+            "code": "AGENT_MAX_STEPS",
+            "category": "resource",
+            "message": "raw secret",
+        ]);
+    } catch (PraxoError error) {
+        rejectedRawCode = error.code;
+    }
+    check(rejectedRawCode == "AGENT_INVALID_OPTIONS",
+        "otel metrics rejects raw labels");
+    check(rejectedMetricCalls == 0, "otel metrics raw labels not sent");
+    string rejectedEmptyCode = "";
+    try {
+        rejectingMetrics.recordFailure([
+            "code": "",
+            "category": "resource",
+            "operation": "run.execute",
+        ]);
+    } catch (PraxoError error) {
+        rejectedEmptyCode = error.code;
+    }
+    check(rejectedEmptyCode == "AGENT_INVALID_OPTIONS",
+        "otel metrics rejects empty labels");
+    check(rejectedMetricCalls == 0, "otel metrics empty labels not sent");
+
+    string failingMetricBody = "down";
+    OtelTransport failingMetricTransport = delegate OtelResponse(string endpoint,
+        string body, string[string] headers) {
+        return OtelResponse(503, failingMetricBody);
+    };
+    auto failingMetrics = new OtelMetrics("http://otel.test/v1/metrics",
+        "praxo-core", failingMetricTransport, otelClock);
+    string failingMetricCode = "";
+    string failingMetricMessage = "";
+    try {
+        failingMetrics.recordFailure([
+            "code": "AGENT_MAX_STEPS",
+            "category": "resource",
+            "operation": "run.execute",
+        ]);
+    } catch (PraxoError error) {
+        failingMetricCode = error.code;
+        failingMetricMessage = error.message.to!string;
+    }
+    check(failingMetricCode == "OTEL_HTTP", "otel metrics error code");
+    check(failingMetricMessage.indexOf("503") >= 0, "otel metrics error status");
+    check(failingMetricMessage.indexOf("down") >= 0, "otel metrics error body");
+
+    auto defaultMetrics = new OtelMetrics();
+    defaultMetrics.transport = metricTransport;
+    defaultMetrics.clock = otelClock;
+    metricEndpoint = "";
+    defaultMetrics.recordFailure([
+        "code": "AGENT_MAX_STEPS",
+        "category": "resource",
+        "operation": "run.execute",
+    ]);
+    check(metricEndpoint == "http://127.0.0.1:4318/v1/metrics",
+        "otel metrics default endpoint");
 
     auto retrieverDocument = Document("doc-1", "alpha",
         parse(`{"source":"test"}`), 0.5);

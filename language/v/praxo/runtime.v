@@ -30,12 +30,17 @@ pub mut:
 
 pub fn (mut s Sink) emit(event Event) {
 	if s.mode == 'pii_redacted' {
+		s.last_error = ''
 		if s.target != unsafe { nil } {
+			data := redact_event_value(event.data) or {
+				s.last_error = err.msg()
+				return
+			}
 			redacted := Event{
 				kind: event.kind
 				session_id: event.session_id
 				run_id: event.run_id
-				data: redact_value(event.data)
+				data: data
 			}
 			s.target.emit(redacted)
 		}

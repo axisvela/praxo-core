@@ -9,6 +9,7 @@ new(Endpoint, Options) ->
         endpoint => praxo_util:to_bin(Endpoint),
         service_name => maps:get(service_name, Options, <<"praxo-core">>),
         allowed_data_keys => maps:get(allowed_data_keys, Options, []),
+        include_correlation_ids => maps:get(include_correlation_ids, Options, false) =:= true,
         transport => maps:get(transport, Options, undefined),
         clock => maps:get(clock, Options, undefined),
         timeout => maps:get(timeout, Options, 10000)
@@ -60,16 +61,26 @@ payload(Sink, Event, Nanos) ->
     >>,
     Attributes0 = [attribute(<<"praxo.event.type">>, maps:get(kind, Event, <<>>))],
     Attributes1 =
-        case maps:get(session_id, Event, <<>>) of
-            Session when is_binary(Session), Session =/= <<>> ->
-                Attributes0 ++ [attribute(<<"praxo.session.id">>, Session)];
+        case maps:get(include_correlation_ids, Sink, false) of
+            true ->
+                case maps:get(session_id, Event, <<>>) of
+                    Session when is_binary(Session), Session =/= <<>> ->
+                        Attributes0 ++ [attribute(<<"praxo.session.id">>, Session)];
+                    _ ->
+                        Attributes0
+                end;
             _ ->
                 Attributes0
         end,
     Attributes2 =
-        case maps:get(run_id, Event, undefined) of
-            Run when is_binary(Run), Run =/= <<>> ->
-                Attributes1 ++ [attribute(<<"praxo.run.id">>, Run)];
+        case maps:get(include_correlation_ids, Sink, false) of
+            true ->
+                case maps:get(run_id, Event, undefined) of
+                    Run when is_binary(Run), Run =/= <<>> ->
+                        Attributes1 ++ [attribute(<<"praxo.run.id">>, Run)];
+                    _ ->
+                        Attributes1
+                end;
             _ ->
                 Attributes1
         end,

@@ -1,6 +1,6 @@
 module Praxo.Agent (AgentError(..), ToolCall(..), ToolSpec(..), SpecProvider(..), Tool(..), Action(..), Interrupt(..), InterruptDecision(..), InterruptHandler, InterruptApproval, interruptApprove, interruptEdit, interruptReject, interruptRespond, Message(..), Response(..), StreamPart(..), AgentOptions(..), RunResult(..), runAgent) where
 
-import Control.Exception (SomeException, try)
+import Control.Exception (Exception, SomeException, try)
 import Data.Maybe (isNothing)
 import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime)
 import Data.Time.Format (defaultTimeLocale, formatTime)
@@ -21,6 +21,7 @@ interruptRespond :: String
 interruptRespond = "respond"
 
 data AgentError = AgentError { errorCode :: String, errorMessage :: String } deriving (Eq, Show)
+instance Exception AgentError
 data ToolCall = ToolCall { toolCallId :: String, toolCallName :: String, toolCallArguments :: Json } deriving (Eq, Show)
 data ToolSpec = ToolSpec
     { toolSpecName :: String

@@ -3,7 +3,7 @@ unit praxo_otel;
 
 interface
 
-uses SysUtils, fpjson, praxo, praxo_core;
+uses SysUtils, fpjson, praxo, praxo_core, praxo_execution;
 
 type
   EPraxoOtel = class(Exception)
@@ -32,6 +32,7 @@ type
   private
     FEndpoint, FServiceName: UTF8String;
     FAllowedDataKeys: TPraxoOtelKeys;
+    FIncludeCorrelationIds: Boolean;
     FTransport: TPraxoOtelTransport;
     FClock: TPraxoOtelClock;
     function Send(const Request: TPraxoOtelRequest): TPraxoOtelResponse;
@@ -42,6 +43,25 @@ type
     property Endpoint: UTF8String read FEndpoint write FEndpoint;
     property ServiceName: UTF8String read FServiceName write FServiceName;
     property AllowedDataKeys: TPraxoOtelKeys read FAllowedDataKeys write FAllowedDataKeys;
+    property IncludeCorrelationIds: Boolean read FIncludeCorrelationIds
+      write FIncludeCorrelationIds;
+    property Transport: TPraxoOtelTransport read FTransport write FTransport;
+    property Clock: TPraxoOtelClock read FClock write FClock;
+  end;
+
+  TPraxoOtelMetrics = class
+  private
+    FEndpoint, FServiceName: UTF8String;
+    FTransport: TPraxoOtelTransport;
+    FClock: TPraxoOtelClock;
+  public
+    constructor Create(const AEndpoint: UTF8String =
+      'http://127.0.0.1:4318/v1/metrics');
+    procedure RecordFailure(const Labels: TJSONObject); overload;
+    procedure RecordFailure(const Code, Category, Operation: UTF8String);
+      overload;
+    property Endpoint: UTF8String read FEndpoint write FEndpoint;
+    property ServiceName: UTF8String read FServiceName write FServiceName;
     property Transport: TPraxoOtelTransport read FTransport write FTransport;
     property Clock: TPraxoOtelClock read FClock write FClock;
   end;
@@ -133,10 +153,13 @@ begin
 
   Attributes := TJSONArray.Create;
   Attributes.Add(OtelAttribute('praxo.event.type', Event.Kind));
-  if Event.SessionId <> '' then
-    Attributes.Add(OtelAttribute('praxo.session.id', Event.SessionId));
-  if Event.RunId <> '' then
-    Attributes.Add(OtelAttribute('praxo.run.id', Event.RunId));
+  if Sink.IncludeCorrelationIds then
+  begin
+    if Event.SessionId <> '' then
+      Attributes.Add(OtelAttribute('praxo.session.id', Event.SessionId));
+    if Event.RunId <> '' then
+      Attributes.Add(OtelAttribute('praxo.run.id', Event.RunId));
+  end;
   Attributes.Add(OtelAttribute('praxo.event.at', Stamp));
   if (Event.Data <> nil) and (Event.Data.JSONType = jtObject) then
   begin
@@ -192,6 +215,7 @@ begin
   FEndpoint := AEndpoint;
   FServiceName := 'praxo-core';
   SetLength(FAllowedDataKeys, 0);
+  FIncludeCorrelationIds := False;
   FClock := @DefaultOtelClock;
 end;
 
@@ -259,7 +283,7 @@ begin
     raise Exception.Create('response exceeds size limit');
 end;
 
-function TPraxoOtelSink.Send(const Request: TPraxoOtelRequest):
+function SendOtelRequest(const Request: TPraxoOtelRequest):
   TPraxoOtelResponse;
 var
   Client: TFPHTTPClient;
@@ -296,6 +320,149 @@ begin
     RequestStream.Free;
     ResponseStream.Free;
     Guard.Free;
+  end;
+end;
+
+function TPraxoOtelSink.Send(const Request: TPraxoOtelRequest):
+  TPraxoOtelResponse;
+begin
+  Result := SendOtelRequest(Request);
+end;
+
+constructor TPraxoOtelMetrics.Create(const AEndpoint: UTF8String);
+begin
+  inherited Create;
+  FEndpoint := AEndpoint;
+  FServiceName := 'praxo-core';
+  FClock := @DefaultOtelClock;
+end;
+
+function BuildMetricsPayload(const Code, Category, Operation, Service: UTF8String;
+  Nanos: Int64): TJSONObject;
+var
+  Stamp, ServiceName: UTF8String;
+  Attributes, ResourceAttributes, ScopeMetrics, MetricsArray, DataPoints: TJSONArray;
+  Point, Metric, SumValue, Scope, Resource, ResourceMetric: TJSONObject;
+begin
+  Stamp := IntToStr(Nanos);
+  Attributes := TJSONArray.Create;
+  Attributes.Add(OtelAttribute('code', Code));
+  Attributes.Add(OtelAttribute('category', Category));
+  Attributes.Add(OtelAttribute('operation', Operation));
+  Point := TJSONObject.Create;
+  Point.Add('attributes', Attributes);
+  Point.Add('startTimeUnixNano', Stamp);
+  Point.Add('timeUnixNano', Stamp);
+  Point.Add('asInt', '1');
+  DataPoints := TJSONArray.Create;
+  DataPoints.Add(Point);
+  SumValue := TJSONObject.Create;
+  SumValue.Add('dataPoints', DataPoints);
+  SumValue.Add('aggregationTemporality', 2);
+  SumValue.Add('isMonotonic', True);
+  Metric := TJSONObject.Create;
+  Metric.Add('name', 'praxo.execution.failures');
+  Metric.Add('description', 'Execution failures with bounded classification labels');
+  Metric.Add('unit', '{failure}');
+  Metric.Add('sum', SumValue);
+  MetricsArray := TJSONArray.Create;
+  MetricsArray.Add(Metric);
+  Scope := TJSONObject.Create;
+  Scope.Add('name', 'praxo-core');
+  Scope.Add('metrics', MetricsArray);
+  ScopeMetrics := TJSONArray.Create;
+  ScopeMetrics.Add(Scope);
+  ServiceName := Service;
+  if ServiceName = '' then ServiceName := 'praxo-core';
+  ResourceAttributes := TJSONArray.Create;
+  ResourceAttributes.Add(OtelAttribute('service.name', ServiceName));
+  Resource := TJSONObject.Create;
+  Resource.Add('attributes', ResourceAttributes);
+  ResourceMetric := TJSONObject.Create;
+  ResourceMetric.Add('resource', Resource);
+  ResourceMetric.Add('scopeMetrics', ScopeMetrics);
+  Result := TJSONObject.Create;
+  Result.Add('resourceMetrics', TJSONArray.Create);
+  TJSONArray(Result.Find('resourceMetrics')).Add(ResourceMetric);
+end;
+
+procedure TPraxoOtelMetrics.RecordFailure(const Labels: TJSONObject);
+const
+  RequiredFields: array[0..2] of UTF8String =
+    ('code', 'category', 'operation');
+var
+  I: Integer;
+  Field: UTF8String;
+  Data: TJSONData;
+  Code, Category, Operation, Target, Bound: UTF8String;
+  Nanos: Int64;
+  Payload: TJSONObject;
+  Request: TPraxoOtelRequest;
+  Response: TPraxoOtelResponse;
+  Sender: TPraxoOtelTransport;
+begin
+  if Labels = nil then
+    raise EPraxoOtel.CreateCode('AGENT_INVALID_OPTIONS',
+      'execution: metric labels must be an object');
+  for I := 0 to Labels.Count - 1 do
+    if not PraxoMetricLabelAllowed(Labels.Names[I]) then
+      raise EPraxoOtel.CreateCode('AGENT_INVALID_OPTIONS',
+        'execution: unbounded metric label: ' + Labels.Names[I]);
+  if Labels.Count <> 3 then
+    raise EPraxoOtel.CreateCode('AGENT_INVALID_OPTIONS',
+      'execution: metric labels must be exactly code/category/operation');
+  Code := '';
+  Category := '';
+  Operation := '';
+  for I := 0 to High(RequiredFields) do
+  begin
+    Field := RequiredFields[I];
+    Data := Labels.Find(Field);
+    if (Data = nil) or (Data.JSONType <> jtString) or (Data.AsString = '') then
+      raise EPraxoOtel.CreateCode('AGENT_INVALID_OPTIONS',
+        'execution: missing metric label: ' + Field);
+    if Field = 'code' then Code := Data.AsString
+    else if Field = 'category' then Category := Data.AsString
+    else Operation := Data.AsString;
+  end;
+  Target := Trim(FEndpoint);
+  if Target = '' then
+    raise EPraxoOtel.CreateCode('OTEL_URL', 'otel: endpoint is required');
+  Nanos := DefaultOtelClock;
+  if Assigned(FClock) then Nanos := FClock();
+  Payload := BuildMetricsPayload(Code, Category, Operation, FServiceName, Nanos);
+  try
+    Request.Method := 'POST';
+    Request.URL := Target;
+    Request.ContentType := 'application/json';
+    Request.Body := PraxoEncodeJSON(Payload);
+  finally
+    Payload.Free;
+  end;
+  Sender := FTransport;
+  if Assigned(Sender) then Response := Sender(Request)
+  else Response := SendOtelRequest(Request);
+  if (Response.StatusCode < 200) or (Response.StatusCode >= 300) then
+  begin
+    Bound := Copy(Trim(Response.Body), 1, MaxOtelBody);
+    raise EPraxoOtel.CreateCode('OTEL_HTTP',
+      'otel: HTTP ' + IntToStr(Response.StatusCode) + ': ' + Bound,
+      Response.StatusCode);
+  end;
+end;
+
+procedure TPraxoOtelMetrics.RecordFailure(const Code, Category, Operation: UTF8String);
+var
+  Labels: TJSONObject;
+begin
+  Labels := TJSONObject.Create;
+  try
+    Labels.Add('code', Code);
+    Labels.Add('category', Category);
+    Labels.Add('operation', Operation);
+    RecordFailure(Labels);
+  finally
+    Labels.Free;
   end;
 end;
 

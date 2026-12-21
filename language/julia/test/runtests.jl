@@ -69,6 +69,29 @@ PraxoCore.emit(sink::PiiCaptureSink, event::Event) = push!(sink.events, event)
     @test delivered.type == "tool"
     @test delivered.session_id == "s1"
     @test delivered.run_id == "r1"
+
+    deep = Dict{String,Any}("email" => "a@b.com")
+    for _ in 1:34
+        deep = Dict{String,Any}("nested" => deep)
+    end
+    bounded_cases = Any[
+        deep,
+        Dict{String,Any}("items" => repeat(["x"], 4096)),
+        Dict{String,Any}("value" => repeat("x", 1_048_577)),
+    ]
+    for bounded_data in bounded_cases
+        bounded_capture = PiiCaptureSink(Event[])
+        bounded_sink = PiiRedactedSink(bounded_capture, redactor)
+        bounded_error = try
+            emit(bounded_sink, Event("tool", "s1", "r1", bounded_data, nothing))
+            nothing
+        catch caught
+            caught
+        end
+        @test bounded_error isa PraxoError
+        @test bounded_error.code == "POLICY_ERROR"
+        @test isempty(bounded_capture.events)
+    end
 end
 
 @testset "PraxoCore wire" begin
@@ -526,10 +549,37 @@ end
         for item in span["attributes"]
     )
     @test attributes["praxo.event.type"] == "tool.call"
-    @test attributes["praxo.session.id"] == "s1"
-    @test attributes["praxo.run.id"] == "run-123"
+    @test !haskey(attributes, "praxo.session.id")
+    @test !haskey(attributes, "praxo.run.id")
     @test attributes["praxo.event.data.name"] == "echo"
     @test !haskey(attributes, "praxo.event.data.secret")
+
+    correlated_captured = Ref{Any}(nothing)
+    correlated_transport = (endpoint, body, headers) -> begin
+        correlated_captured[] = (
+            endpoint = endpoint,
+            body = Json.parse_json(body),
+            headers = headers,
+        )
+        (status = 200, body = "")
+    end
+    correlated_sink = otel_sink(
+        "https://otel.test/v1/traces";
+        service_name = "praxo-test",
+        allowed_data_keys = ["name"],
+        include_correlation_ids = true,
+        transport = correlated_transport,
+        clock = () -> (1700000000, 123456789),
+    )
+    emit(correlated_sink, event)
+    correlated_span =
+        correlated_captured[].body["resourceSpans"][1]["scopeSpans"][1]["spans"][1]
+    correlated_attributes = Dict(
+        item["key"] => item["value"]["stringValue"]
+        for item in correlated_span["attributes"]
+    )
+    @test correlated_attributes["praxo.session.id"] == "s1"
+    @test correlated_attributes["praxo.run.id"] == "run-123"
     first_span = span
     emit(sink, event)
     second_span = captured[].body["resourceSpans"][1]["scopeSpans"][1]["spans"][1]
@@ -573,6 +623,109 @@ end
     @test long_failure isa PraxoError
     @test long_failure.code == "OTEL_HTTP"
     @test length(long_failure.message) < 600
+end
+
+@testset "PraxoCore OpenTelemetry metrics projection" begin
+    @test PraxoCore.Otel.otel_metrics().endpoint ==
+          "http://127.0.0.1:4318/v1/metrics"
+    captured_metric = Ref{Any}(nothing)
+    metric_transport = (endpoint, body, headers) -> begin
+        captured_metric[] = (
+            endpoint = endpoint,
+            body = Json.parse_json(body),
+            headers = headers,
+        )
+        (status = 200, body = "")
+    end
+    metrics = otel_metrics(
+        "https://otel.test/v1/metrics";
+        service_name = "praxo-test",
+        transport = metric_transport,
+        clock = () -> (1700000000, 123456789),
+    )
+    record_failure(metrics, Dict(
+        "code" => "AGENT_MAX_STEPS",
+        "category" => "resource",
+        "operation" => "run.execute",
+    ))
+    @test captured_metric[].endpoint == "https://otel.test/v1/metrics"
+    @test captured_metric[].headers["content-type"] == "application/json"
+    resource_metric = captured_metric[].body["resourceMetrics"][1]
+    @test resource_metric["resource"]["attributes"][1]["value"]["stringValue"] ==
+          "praxo-test"
+    metric = resource_metric["scopeMetrics"][1]["metrics"][1]
+    @test metric["name"] == "praxo.execution.failures"
+    @test metric["unit"] == "{failure}"
+    @test metric["sum"]["aggregationTemporality"] == 2
+    @test metric["sum"]["isMonotonic"] === true
+    point = metric["sum"]["dataPoints"][1]
+    @test point["asInt"] == "1"
+    @test point["startTimeUnixNano"] == "1700000000123456789"
+    @test point["timeUnixNano"] == "1700000000123456789"
+    metric_attributes = Dict(
+        item["key"] => item["value"]["stringValue"]
+        for item in point["attributes"]
+    )
+    @test metric_attributes == Dict(
+        "code" => "AGENT_MAX_STEPS",
+        "category" => "resource",
+        "operation" => "run.execute",
+    )
+
+    rejecting = otel_metrics(
+        "https://otel.test/v1/metrics";
+        transport = (endpoint, body, headers) -> error("must not send"),
+    )
+    rejected = try
+        record_failure(rejecting, Dict(
+            "code" => "AGENT_MAX_STEPS",
+            "category" => "resource",
+            "operation" => "run.execute",
+            "run_id" => "run-123",
+        ))
+        nothing
+    catch caught
+        caught
+    end
+    @test rejected isa ArgumentError
+
+    failing_metrics = otel_metrics(
+        "https://otel.test/v1/metrics";
+        transport = (endpoint, body, headers) -> (status = 503, body = "down"),
+    )
+    failing_error = try
+        record_failure(failing_metrics, Dict(
+            "code" => "AGENT_MAX_STEPS",
+            "category" => "resource",
+            "operation" => "run.execute",
+        ))
+        nothing
+    catch caught
+        caught
+    end
+    @test failing_error isa PraxoError
+    @test failing_error.code == "OTEL_HTTP"
+    @test occursin("503", failing_error.message)
+    @test occursin("down", failing_error.message)
+
+    long_failing_metrics = otel_metrics(
+        "https://otel.test/v1/metrics";
+        transport = (endpoint, body, headers) ->
+            (status = 500, body = repeat("x", 600)),
+    )
+    long_metric_error = try
+        record_failure(long_failing_metrics, Dict(
+            "code" => "AGENT_MAX_STEPS",
+            "category" => "resource",
+            "operation" => "run.execute",
+        ))
+        nothing
+    catch caught
+        caught
+    end
+    @test long_metric_error isa PraxoError
+    @test long_metric_error.code == "OTEL_HTTP"
+    @test length(long_metric_error.message) < 600
 end
 
 @testset "PraxoCore retriever" begin

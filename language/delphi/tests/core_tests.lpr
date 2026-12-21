@@ -1,7 +1,8 @@
 program core_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, Classes, fpjson, praxo, praxo_core, praxo_harmovela;
+uses SysUtils, Classes, fpjson, praxo, praxo_core, praxo_harmovela,
+  praxo_execution;
 
 type
   TFakeHarmovelaTransport = class
@@ -155,12 +156,39 @@ begin
   writeln('test_memory passed');
 end;
 
+procedure CheckPiiBounded(DataValue: TJSONObject; const Detail: UTF8String);
+var
+  Target, Sink: TPraxoEventSink;
+  Event: TPraxoEvent;
+  Caught: Boolean;
+begin
+  Target := PraxoEventNew;
+  Sink := PraxoEventPiiRedacted(Target);
+  Event.Kind := 'tool.call';
+  Event.SessionId := 's1';
+  Event.RunId := 'r1';
+  Event.Data := DataValue;
+  Caught := False;
+  try
+    PraxoEventEmit(Sink, Event);
+  except
+    on E: EPraxoExecutionError do
+    begin
+      Caught := True;
+      Check(E.Code = 'POLICY_ERROR', Detail);
+    end;
+  end;
+  Check(Caught, Detail);
+  Check(Length(Target.Kinds) = 0, Detail + ' skipped');
+end;
+
 procedure TestEvent;
 var Vectors: TJSONArray; I, J, Count: Integer; Vector, Input, Expect: TJSONObject;
   Events: array of TPraxoEvent; Sink: TPraxoEventSink; Multi: TPraxoEventSink;
   PerSink: TJSONArray; Kinds: TJSONArray; Delivered: TJSONData;
   PiiSink: TPraxoEventSink; PiiTarget: TPraxoEventSink; PiiEvent: TPraxoEvent;
-  PiiData: TJSONObject;
+  PiiData, DeepData, Wrapper, ArrayData, LongData: TJSONObject;
+  Items: TJSONArray; ErrorCode: UTF8String; RedactedCopy: TJSONData;
 begin
   Vectors := Group('event');
   try
@@ -217,7 +245,36 @@ begin
     Check(Length(PiiTarget.Kinds) = 1, 'pii sink delivered');
     Check(PiiTarget.Kinds[0] = 'tool.call', 'pii sink kind');
     Check(PiiData.Find('email').AsString = 'a@b.com', 'pii sink preserves original');
+    RedactedCopy := PraxoRedactEventValue(PiiData, ErrorCode);
+    Check(ErrorCode = '', 'pii event value redacts');
+    Check((RedactedCopy <> nil) and
+      (TJSONObject(RedactedCopy).Find('email').AsString = '[REDACTED:email]'),
+      'pii event value copy');
+    RedactedCopy.Free;
     PraxoEventEmit(PraxoEventPiiRedacted(nil), PiiEvent);
+
+    DeepData := TJSONObject.Create;
+    DeepData.Add('email', 'a@b.com');
+    for I := 1 to 34 do
+    begin
+      Wrapper := TJSONObject.Create;
+      Wrapper.Add('nested', DeepData);
+      DeepData := Wrapper;
+    end;
+    CheckPiiBounded(DeepData, 'pii depth bound');
+    DeepData.Free;
+
+    Items := TJSONArray.Create;
+    for I := 1 to 4096 do Items.Add('x');
+    ArrayData := TJSONObject.Create;
+    ArrayData.Add('items', Items);
+    CheckPiiBounded(ArrayData, 'pii node bound');
+    ArrayData.Free;
+
+    LongData := TJSONObject.Create;
+    LongData.Add('value', StringOfChar('x', 1048577));
+    CheckPiiBounded(LongData, 'pii string bound');
+    LongData.Free;
   finally
     PiiEvent.Data := nil;
     PiiData.Free;

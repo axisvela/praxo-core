@@ -59,6 +59,71 @@ id PXRRedactValue(id value) {
     return value;
 }
 
+static id _Nullable PXRRedactEventNode(id value,
+                                       NSUInteger depth,
+                                       NSUInteger *nodes,
+                                       NSError **error) {
+    if (depth > 32) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"POLICY_ERROR",
+                @"pii: event data exceeds redaction max depth");
+        }
+        return nil;
+    }
+    if (depth > 0) {
+        *nodes += 1;
+        if (*nodes > 4096) {
+            if (error != NULL) {
+                *error = PXRCoreError(@"POLICY_ERROR",
+                    @"pii: event data exceeds redaction max nodes");
+            }
+            return nil;
+        }
+    }
+    if ([value isKindOfClass:[NSString class]]) {
+        NSString *text = value;
+        if ([text lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > (1UL << 20)) {
+            if (error != NULL) {
+                *error = PXRCoreError(@"POLICY_ERROR",
+                    @"pii: event data exceeds redaction max string size");
+            }
+            return nil;
+        }
+        return PXRPIIRedact(text);
+    }
+    if ([value isKindOfClass:[NSArray class]]) {
+        NSMutableArray *output = [NSMutableArray array];
+        for (id item in value) {
+            id redacted = PXRRedactEventNode(item, depth + 1, nodes, error);
+            if (redacted == nil) {
+                return nil;
+            }
+            [output addObject:redacted];
+        }
+        return output;
+    }
+    if ([value isKindOfClass:[NSDictionary class]]) {
+        NSMutableDictionary *output = [NSMutableDictionary dictionary];
+        for (id key in value) {
+            id redacted = PXRRedactEventNode(value[key], depth + 1, nodes, error);
+            if (redacted == nil) {
+                return nil;
+            }
+            output[key] = redacted;
+        }
+        return output;
+    }
+    return value;
+}
+
+id _Nullable PXRRedactEventValue(id value, NSError **error) {
+    if (value == nil) {
+        return nil;
+    }
+    NSUInteger nodes = 1;
+    return PXRRedactEventNode(value, 0, &nodes, error);
+}
+
 PXREventSink PXRPIIRedactedSink(PXREventSink target) {
     PXREventSink copy = [target copy];
     return [^(NSDictionary<NSString *, id> *event) {
@@ -68,7 +133,14 @@ PXREventSink PXRPIIRedactedSink(PXREventSink target) {
         NSMutableDictionary<NSString *, id> *redacted = [event mutableCopy];
         id data = event[@"data"];
         if (data != nil && data != [NSNull null]) {
-            redacted[@"data"] = PXRRedactValue(data);
+            NSError *redactError = nil;
+            id redactedData = PXRRedactEventValue(data, &redactError);
+            if (redactedData == nil && redactError != nil) {
+                return;
+            }
+            if (redactedData != nil) {
+                redacted[@"data"] = redactedData;
+            }
         }
         copy(redacted);
     } copy];

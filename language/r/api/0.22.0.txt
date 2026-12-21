@@ -177,6 +177,9 @@ otel_attribute
 otel_emit
 otel_hash32
 otel_hex32
+otel_metric_labels
+otel_metrics
+otel_metrics_record_failure
 otel_post
 otel_sink
 otel_text
@@ -196,6 +199,7 @@ plugin_check_keys
 plugin_parse_manifest
 plugin_text
 praxo_error
+redact_event_value
 redact_value
 request
 resolve_path

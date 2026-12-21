@@ -148,6 +148,7 @@ praxo_middleware.check_tool_selected/2
 praxo_middleware.extract_json/1
 praxo_middleware.model_call/1
 praxo_middleware.pii_redact/1
+praxo_middleware.redact_event_value/1
 praxo_middleware.redact_value/1
 praxo_middleware.select_tools/2
 praxo_middleware.structured_output/2
@@ -207,6 +208,12 @@ praxo_openai_compatible.streaming_model/1
 praxo_otel.emit/2
 praxo_otel.new/1
 praxo_otel.new/2
+
+## praxo_otel_metrics
+praxo_otel_metrics.new/0
+praxo_otel_metrics.new/1
+praxo_otel_metrics.new/2
+praxo_otel_metrics.record_failure/2
 
 ## praxo_plugin
 praxo_plugin.parse_manifest/1

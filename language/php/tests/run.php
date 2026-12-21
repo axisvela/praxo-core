@@ -483,6 +483,43 @@ $piiSink->emit($piiEvent);
 check($piiEvent->data['email'] === 'a@b.com', 'pii sink original unchanged');
 check($deliveredEvent !== null && $deliveredEvent->data['email'] === '[REDACTED:email]', 'pii sink email');
 check($deliveredEvent->data['nested']['note'] === 'ssn [REDACTED:ssn]', 'pii sink nested');
+check(
+    PiiRedactor::defaults()->redactEventValue(['email' => 'a@b.com']) === ['email' => '[REDACTED:email]'],
+    'pii event value redaction',
+);
+$deepPii = ['email' => 'a@b.com'];
+for ($depth = 0; $depth < 34; $depth++) {
+    $deepPii = ['nested' => $deepPii];
+}
+$boundedPiiData = [
+    $deepPii,
+    ['items' => array_fill(0, 4096, 'x')],
+    ['value' => str_repeat('x', (1 << 20) + 1)],
+];
+foreach ($boundedPiiData as $boundedData) {
+    $boundedCalled = false;
+    $boundedSink = new PiiRedactedSink(
+        new class ($boundedCalled) implements EventSink {
+            public function __construct(private bool &$called)
+            {
+            }
+
+            public function emit(Event $event): void
+            {
+                $this->called = true;
+            }
+        },
+        PiiRedactor::defaults(),
+    );
+    $boundedError = null;
+    try {
+        $boundedSink->emit(new Event('tool', 's1', 'r1', $boundedData));
+    } catch (PraxoException $error) {
+        $boundedError = $error;
+    }
+    check($boundedError?->praxoCode === 'POLICY_ERROR', 'pii sink bounded error');
+    check(!$boundedCalled, 'pii sink skipped after rejection');
+}
 foreach ([
     static fn () => new \Praxo\Core\Adapters\Anthropic('m', "key\r\nX-Test: bad"),
     static fn () => new \Praxo\Core\Adapters\Gemini('m', "key\nX-Test: bad"),
@@ -1650,11 +1687,31 @@ foreach ($otelSpan['attributes'] as $item) {
 }
 check($otelAttributes['praxo.event.data.name'] === 'echo', 'otel allowed data');
 check(!array_key_exists('praxo.event.data.secret', $otelAttributes), 'otel data excluded');
+check(!array_key_exists('praxo.session.id', $otelAttributes), 'otel correlation omitted');
+check(!array_key_exists('praxo.run.id', $otelAttributes), 'otel run correlation omitted');
 $otel->emit($otelEvent);
 $otelSecond = Json::decode($otelCalls[1]['body']);
 $otelSecondSpan = $otelSecond['resourceSpans'][0]['scopeSpans'][0]['spans'][0];
 check($otelSecondSpan['traceId'] === $otelSpan['traceId'], 'otel deterministic trace');
 check($otelSecondSpan['spanId'] === $otelSpan['spanId'], 'otel deterministic span');
+$correlatedCalls = [];
+$correlatedOtel = new \Praxo\Core\Adapters\OtelSink(
+    endpoint: 'http://otel.test/v1/traces',
+    includeCorrelationIds: true,
+    transport: function (string $url, string $body, array $headers) use (&$correlatedCalls): array {
+        $correlatedCalls[] = ['url' => $url, 'body' => $body, 'headers' => $headers];
+        return ['status' => 200, 'body' => ''];
+    },
+);
+$correlatedOtel->emit($otelEvent);
+$correlatedPayload = Json::decode($correlatedCalls[0]['body']);
+$correlatedSpan = $correlatedPayload['resourceSpans'][0]['scopeSpans'][0]['spans'][0];
+$correlatedAttributes = [];
+foreach ($correlatedSpan['attributes'] as $item) {
+    $correlatedAttributes[$item['key']] = $item['value']['stringValue'];
+}
+check($correlatedAttributes['praxo.session.id'] === 's1', 'otel correlated session');
+check($correlatedAttributes['praxo.run.id'] === 'run-123', 'otel correlated run');
 $otelError = null;
 try {
     (new \Praxo\Core\Adapters\OtelSink(
@@ -1666,6 +1723,91 @@ try {
     $otelError = $error;
 }
 check($otelError?->praxoCode === 'OTEL_HTTP', 'otel error');
+
+$metricCalls = [];
+$metricTransport = function (string $url, string $body, array $headers) use (&$metricCalls): array {
+    $metricCalls[] = ['url' => $url, 'body' => $body, 'headers' => $headers];
+    return ['status' => 200, 'body' => ''];
+};
+$otelMetrics = new \Praxo\Core\Adapters\OtelMetrics(
+    endpoint: 'http://otel.test/v1/metrics',
+    serviceName: 'praxo-test',
+    transport: $metricTransport,
+);
+$otelMetrics->recordFailure([
+    'code' => 'AGENT_MAX_STEPS',
+    'category' => 'resource',
+    'operation' => 'run.execute',
+]);
+check(count($metricCalls) === 1, 'otel metrics request');
+check($metricCalls[0]['url'] === 'http://otel.test/v1/metrics', 'otel metrics url');
+check($metricCalls[0]['headers']['content-type'] === 'application/json', 'otel metrics content type');
+$metricPayload = Json::decode($metricCalls[0]['body']);
+$metric = $metricPayload['resourceMetrics'][0]['scopeMetrics'][0]['metrics'][0];
+check($metric['name'] === 'praxo.execution.failures', 'otel metric name');
+check($metric['unit'] === '{failure}', 'otel metric unit');
+check($metric['sum']['aggregationTemporality'] === 2, 'otel metric temporality');
+check($metric['sum']['isMonotonic'] === true, 'otel metric monotonic');
+$metricPoint = $metric['sum']['dataPoints'][0];
+check($metricPoint['asInt'] === '1', 'otel metric point value');
+check($metricPoint['startTimeUnixNano'] === $metricPoint['timeUnixNano'], 'otel metric timestamps');
+$metricAttributes = [];
+foreach ($metricPoint['attributes'] as $item) {
+    $metricAttributes[$item['key']] = $item['value']['stringValue'];
+}
+check($metricAttributes === [
+    'code' => 'AGENT_MAX_STEPS',
+    'category' => 'resource',
+    'operation' => 'run.execute',
+], 'otel bounded metric labels');
+$rejectedMetricCalls = 0;
+$rejectingMetrics = new \Praxo\Core\Adapters\OtelMetrics(
+    endpoint: 'http://otel.test/v1/metrics',
+    transport: static function (string $url, string $body, array $headers) use (&$rejectedMetricCalls): array {
+        $rejectedMetricCalls++;
+        return ['status' => 200, 'body' => ''];
+    },
+);
+$rejectedMetric = null;
+try {
+    $rejectingMetrics->recordFailure([
+        'code' => 'AGENT_MAX_STEPS',
+        'category' => 'resource',
+        'operation' => 'run.execute',
+        'run_id' => 'run-123',
+    ]);
+} catch (\InvalidArgumentException $error) {
+    $rejectedMetric = $error;
+}
+check($rejectedMetric !== null, 'otel metrics rejects unbounded labels');
+$rejectedEmptyMetric = null;
+try {
+    $rejectingMetrics->recordFailure([
+        'code' => 'AGENT_MAX_STEPS',
+        'category' => 'resource',
+        'operation' => '',
+    ]);
+} catch (\InvalidArgumentException $error) {
+    $rejectedEmptyMetric = $error;
+}
+check($rejectedEmptyMetric !== null, 'otel metrics rejects empty labels');
+check($rejectedMetricCalls === 0, 'otel metrics rejected before transport');
+$failedMetric = null;
+try {
+    (new \Praxo\Core\Adapters\OtelMetrics(
+        endpoint: 'http://otel.test/v1/metrics',
+        transport: static fn (string $url, string $body, array $headers): array
+            => ['status' => 503, 'body' => str_repeat('unavailable ', 60)],
+    ))->recordFailure([
+        'code' => 'AGENT_MAX_STEPS',
+        'category' => 'resource',
+        'operation' => 'run.execute',
+    ]);
+} catch (\Praxo\Core\PraxoException $error) {
+    $failedMetric = $error;
+}
+check($failedMetric?->praxoCode === 'OTEL_HTTP', 'otel metrics error');
+check($failedMetric !== null && strlen($failedMetric->getMessage()) <= 600, 'otel metrics error bounded');
 
 $document = new \Praxo\Core\Document('doc-1', 'hello:3', ['source' => 'test'], 0.5);
 check($document->toWire()['score'] === 0.5, 'retriever wire');

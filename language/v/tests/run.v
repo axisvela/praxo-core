@@ -34,6 +34,8 @@ __global (
 	shared_extension_events []string
 	pii_captured []praxo.Event
 	tool_spec_seen []praxo.ToolSpec
+	otel_metric_body string
+	otel_metric_calls int
 )
 
 fn candidate_capture_event(event praxo.Event) ! {
@@ -263,6 +265,36 @@ fn test_pii() {
 	nested := praxo.get_object(pii_captured[0].data, 'nested')
 	assert (praxo.get_string(nested, 'ssn') or { '' }) == '[REDACTED:ssn]'
 	assert (praxo.get_string(original.data, 'email') or { '' }) == 'a@b.com'
+
+	mut deep := json2.Any({
+		'value': json2.Any('a@b.com')
+	})
+	for _ in 0 .. 33 {
+		deep = json2.Any({'nested': deep})
+	}
+	mut items := []json2.Any{cap: 4096}
+	for _ in 0 .. 4096 {
+		items << json2.Any('x')
+	}
+	large := []u8{len: (1 << 20) + 1, init: `x`}.bytestr()
+	cases := [
+		json2.Any({'value': json2.Any(large)}),
+		json2.Any({'items': json2.Any(items)}),
+		deep,
+	]
+	for data in cases {
+		pii_captured = []praxo.Event{}
+		bad_target := &praxo.Sink{handler: pii_capture_event}
+		mut bad := praxo.pii_redacted_sink(bad_target)
+		bad.emit(praxo.Event{
+			kind: 'tool.call'
+			session_id: 's1'
+			run_id: 'r1'
+			data: data
+		})
+		assert bad.last_error.starts_with('POLICY_ERROR')
+		assert pii_captured.len == 0
+	}
 }
 
 fn test_agent() {
@@ -963,7 +995,7 @@ fn test_otel_sink() {
 		assert endpoint == 'https://otel.test/v1/traces'
 		assert (headers['content-type'] or { '' }) == 'application/json'
 		envelope := praxo.parse_json(body) or { panic(err) }
-			resource_spans := praxo.get_array(envelope, 'resourceSpans')
+		resource_spans := praxo.get_array(envelope, 'resourceSpans')
 		assert resource_spans.len == 1
 		scope_spans := praxo.get_array(praxo.as_object(resource_spans[0]), 'scopeSpans')
 		assert scope_spans.len == 1
@@ -976,7 +1008,13 @@ fn test_otel_sink() {
 		assert trace_id.len == 32
 		assert span_id.len == 16
 		assert praxo.get_string(span, 'startTimeUnixNano') or { '' } == '1794294000000000000'
-		assert praxo.get_array(span, 'attributes').len > 0
+		attributes := praxo.get_array(span, 'attributes')
+		assert attributes.len > 0
+		for attribute in attributes {
+			key := praxo.get_string(praxo.as_object(attribute), 'key') or { '' }
+			assert key != 'praxo.session.id'
+			assert key != 'praxo.run.id'
+		}
 		return praxo.OtelResponse{status: 200}
 	}
 	sink := praxo.new_otel_sink('https://otel.test/v1/traces', praxo.OtelOptions{
@@ -992,6 +1030,35 @@ fn test_otel_sink() {
 	}
 	sink.emit(event) or { panic(err) }
 	sink.emit(event) or { panic(err) }
+
+	correlated_transport := fn (endpoint string, body string, headers map[string]string) !praxo.OtelResponse {
+		assert endpoint == 'https://otel.test/v1/traces'
+		envelope := praxo.parse_json(body) or { panic(err) }
+		resource_spans := praxo.get_array(envelope, 'resourceSpans')
+		scope_spans := praxo.get_array(praxo.as_object(resource_spans[0]), 'scopeSpans')
+		spans := praxo.get_array(praxo.as_object(scope_spans[0]), 'spans')
+		span := praxo.as_object(spans[0])
+		mut saw_session := false
+		mut saw_run := false
+		for attribute in praxo.get_array(span, 'attributes') {
+			key := praxo.get_string(praxo.as_object(attribute), 'key') or { '' }
+			if key == 'praxo.session.id' {
+				saw_session = true
+			}
+			if key == 'praxo.run.id' {
+				saw_run = true
+			}
+		}
+		assert saw_session
+		assert saw_run
+		return praxo.OtelResponse{status: 200}
+	}
+	correlated_sink := praxo.new_otel_sink('https://otel.test/v1/traces', praxo.OtelOptions{
+		include_correlation_ids: true
+		transport: correlated_transport
+		clock: fn () i64 { return 1794294000000000000 }
+	})
+	correlated_sink.emit(event) or { panic(err) }
 
 	missing := praxo.new_otel_sink('', praxo.OtelOptions{ transport: transport })
 	mut missing_code := ''
@@ -1034,6 +1101,125 @@ fn test_otel_sink() {
 	})
 	wrapped.emit(event)
 	assert wrapped.last_error == ''
+
+	otel_metric_body = ''
+	otel_metric_calls = 0
+	metric_transport := fn (endpoint string, body string, headers map[string]string) !praxo.OtelResponse {
+		assert endpoint == 'https://otel.test/v1/metrics'
+		assert (headers['content-type'] or { '' }) == 'application/json'
+		otel_metric_body = body
+		otel_metric_calls++
+		return praxo.OtelResponse{status: 200}
+	}
+	metrics := praxo.new_otel_metrics('https://otel.test/v1/metrics', praxo.OtelOptions{
+		service_name: 'praxo-test'
+		transport: metric_transport
+		clock: fn () i64 { return 1794294000000000000 }
+	})
+	metrics.record_failure({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or { panic(err) }
+	assert otel_metric_calls == 1
+	metric_payload := praxo.parse_json(otel_metric_body) or { panic(err) }
+	resource_metrics := praxo.get_array(metric_payload, 'resourceMetrics')
+	assert resource_metrics.len == 1
+	resource_metric := praxo.as_object(resource_metrics[0])
+	resource_value := praxo.as_object(resource_metric['resource'] or { json2.Any('') })
+	resource_attributes := praxo.get_array(resource_value, 'attributes')
+	assert resource_attributes.len == 1
+	service_attribute := praxo.as_object(resource_attributes[0])
+	assert praxo.get_string(service_attribute, 'key') or { '' } == 'service.name'
+	service_value := praxo.as_object(service_attribute['value'] or { json2.Any('') })
+	assert praxo.get_string(service_value, 'stringValue') or { '' } == 'praxo-test'
+	scope_metrics := praxo.get_array(resource_metric, 'scopeMetrics')
+	metric := praxo.as_object(praxo.get_array(praxo.as_object(scope_metrics[0]), 'metrics')[0])
+	assert praxo.get_string(metric, 'name') or { '' } == 'praxo.execution.failures'
+	assert praxo.get_string(metric, 'unit') or { '' } == '{failure}'
+	sum := praxo.as_object(metric['sum'] or { json2.Any('') })
+	assert praxo.get_int(sum, 'aggregationTemporality', 0) == 2
+	assert praxo.get_bool(sum, 'isMonotonic', false)
+	point := praxo.as_object(praxo.get_array(sum, 'dataPoints')[0])
+	assert praxo.get_string(point, 'asInt') or { '' } == '1'
+	assert praxo.get_string(point, 'startTimeUnixNano') or { '' } == '1794294000000000000'
+	assert praxo.get_string(point, 'timeUnixNano') or { '' } == '1794294000000000000'
+	metric_attributes := praxo.get_array(point, 'attributes')
+	assert metric_attributes.len == 3
+	mut seen_labels := map[string]string{}
+	for item in metric_attributes {
+		attribute := praxo.as_object(item)
+		key := praxo.get_string(attribute, 'key') or { '' }
+		value := praxo.as_object(attribute['value'] or { json2.Any('') })
+		seen_labels[key] = praxo.get_string(value, 'stringValue') or { '' }
+	}
+	assert seen_labels['code'] == 'AGENT_MAX_STEPS'
+	assert seen_labels['category'] == 'resource'
+	assert seen_labels['operation'] == 'run.execute'
+
+	otel_metric_calls = 0
+	reject_metrics := praxo.new_otel_metrics('https://otel.test/v1/metrics', praxo.OtelOptions{
+		transport: metric_transport
+	})
+	mut rejected_extra := false
+	reject_metrics.record_failure({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'run.execute'
+		'run_id': 'run-123'
+	}) or {
+		rejected_extra = praxo.error_code(err) == 'AGENT_INVALID_OPTIONS'
+	}
+	assert rejected_extra
+	mut rejected_raw := false
+	reject_metrics.record_failure({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'message': 'raw secret'
+	}) or {
+		rejected_raw = praxo.error_code(err) == 'AGENT_INVALID_OPTIONS'
+	}
+	assert rejected_raw
+	mut rejected_empty := false
+	reject_metrics.record_failure({
+		'code': ''
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or {
+		rejected_empty = praxo.error_code(err) == 'AGENT_INVALID_OPTIONS'
+	}
+	assert rejected_empty
+	assert otel_metric_calls == 0
+
+	failing_metrics := praxo.new_otel_metrics('https://otel.test/v1/metrics', praxo.OtelOptions{
+		transport: fn (_endpoint string, _body string, _headers map[string]string) !praxo.OtelResponse {
+			return praxo.OtelResponse{status: 503, body: otel_long_body()}
+		}
+	})
+	mut metric_http_code := ''
+	mut metric_http_message := ''
+	failing_metrics.record_failure({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or {
+		metric_http_code = praxo.error_code(err)
+		metric_http_message = err.msg()
+	}
+	assert metric_http_code == 'OTEL_HTTP'
+	assert metric_http_message.contains('503')
+	assert metric_http_message.len < 600
+
+	missing_metrics := praxo.new_otel_metrics('', praxo.OtelOptions{ transport: metric_transport })
+	mut metric_url_code := ''
+	missing_metrics.record_failure({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or {
+		metric_url_code = praxo.error_code(err)
+	}
+	assert metric_url_code == 'OTEL_URL'
 }
 
 fn test_retriever() {

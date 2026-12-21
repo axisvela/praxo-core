@@ -319,32 +319,32 @@ tests; no live Harmovela service is claimed.
 | TypeScript | native (transport seam) | `src/adapters/otel.ts` `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
 | Java | native (transport seam) | `adapters.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
 | Rust | native (transport seam) | `adapters::otel::Sink` and `Metrics`; caller supplies OTLP/HTTP transport |
-| R | native (transport seam) | `otel_sink`; caller supplies OTLP/HTTP transport |
+| R | native (transport seam) | `otel_sink` and `otel_metrics_record_failure`; caller supplies OTLP/HTTP transport |
 | C# | native (transport seam) | `Praxo.Core.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
 | Ruby | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
-| PHP | native (transport seam) | `OtelSink`; caller supplies OTLP/HTTP transport |
+| PHP | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
 | Perl | native (transport seam) | `Praxo::Adapters::Otel` and `Praxo::Adapters::OtelMetrics`; caller supplies transport |
 | Elixir | native (transport seam) | `Praxo.OtelSink` and `Praxo.OtelMetrics`; caller supplies OTLP/HTTP transport |
 | Dart | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport` |
 | Lua | native (transport seam) | `adapters.otel_sink`; caller supplies OTLP/HTTP transport |
-| C | native (transport seam) | `PxOtelSink`; caller supplies `PxOtelTransport` |
+| C | native (transport seam) | `PxOtelSink` and `PxOtelMetrics`; caller supplies `PxOtelTransport` |
 | C++ | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport` |
-| Fortran | native (transport seam) | `otel_sink`; caller supplies transport |
-| Haskell | native (transport seam) | `Praxo.Otel`; caller supplies `OtelTransport` |
+| Fortran | native (transport seam) | `otel_sink` and `otel_metrics`; caller supplies transport |
+| Haskell | native (transport seam) | `Praxo.Otel` (`OtelSink`, `OtelMetrics`); caller supplies `OtelTransport` |
 | OCaml | native (transport seam) | `otel_sink_new`/`otel_emit` and `otel_metrics_new`/`otel_metrics_record_failure`; caller supplies OTLP/HTTP transport |
 | Swift | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport` |
-| D | native (transport seam) | `OtelSink`; caller supplies OTLP/HTTP transport |
-| Delphi / Free Pascal | native (transport seam) | `TPraxoOtelSink`; caller supplies `TPraxoOtelTransport` |
-| Objective-C | native (transport seam) | `PXROtelSink`; caller supplies `PXROtelTransport` |
-| Nim | native (transport seam) | `newOtelSink`; caller supplies OTLP/HTTP transport |
-| V | native (transport seam) | `new_otel_sink`; caller supplies `OtelTransport` |
-| Zig | native (transport seam) | `otel.Sink`; caller supplies OTLP/HTTP transport |
-| Julia | native (transport seam) | `otel_sink`; caller supplies OTLP/HTTP transport |
-| MATLAB | native (transport seam) | `praxo.otel_sink`; caller supplies OTLP/HTTP transport |
-| GNU Octave | native (transport seam) | Shared `praxo.otel_sink`; caller supplies OTLP/HTTP transport |
-| Erlang | native (transport seam) | `praxo_otel`; caller supplies transport |
-| COBOL | native (transport seam) | `praxo-otel`; caller supplies an OTLP/HTTP transport program |
-| PowerShell | inherited | Uses the C# Core |
+| D | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
+| Delphi / Free Pascal | native (transport seam) | `TPraxoOtelSink` and `TPraxoOtelMetrics`; caller supplies `TPraxoOtelTransport` |
+| Objective-C | native (transport seam) | `PXROtelSink`, `PXROtelMetricsPayload`, `PXROtelMetricsSend`; caller supplies `PXROtelTransport` |
+| Nim | native (transport seam) | `newOtelSink` and `newOtelMetrics`; caller supplies OTLP/HTTP transport |
+| V | native (transport seam) | `new_otel_sink` and `new_otel_metrics`; caller supplies `OtelTransport` |
+| Zig | native (transport seam) | `otel.Sink` and `otel.Metrics`; caller supplies OTLP/HTTP transport |
+| Julia | native (transport seam) | `otel_sink` and `otel_metrics`; caller supplies OTLP/HTTP transport |
+| MATLAB | native (transport seam) | `praxo.otel_sink` and `praxo.otel_metrics_record_failure`; caller supplies OTLP/HTTP transport |
+| GNU Octave | native (transport seam) | Shared `praxo.otel_sink` and `praxo.otel_metrics_record_failure`; caller supplies OTLP/HTTP transport |
+| Erlang | native (transport seam) | `praxo_otel` and `praxo_otel_metrics`; caller supplies transport |
+| COBOL | native (transport seam) | `praxo-otel` and `praxo-otel-metrics`; caller supplies an OTLP/HTTP transport program |
+| PowerShell | inherited | Uses the C# Core plus `New-PraxoOtelMetricsOptions`, `New-PraxoOtelMetrics`, and `Send-PraxoOtelFailureMetric` |
 | Visual Basic / F# | inherited | Samples over the C# Core |
 | Kotlin / Scala / Groovy / Clojure | inherited | Samples over the Java Core |
 | JavaScript | inherited | Sample over the TypeScript Core |

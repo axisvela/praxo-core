@@ -64,7 +64,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Gemini model: native (`GeminiModel`; injectable transport; `generate_stream` reassembles Gemini SSE)
 - MCP client: native (transport seam) (`mcp_client`; caller supplies transport)
 - Harmovela sink: native (`HarmovelaSink`)
-- OpenTelemetry sink: native (transport seam) (`otel_sink`; caller supplies OTLP/HTTP transport)
+- OpenTelemetry sink: native (transport seam) (`otel_sink` and `otel_metrics`; caller supplies OTLP/HTTP transport)
 - Subagent delegation: native (synchronous seam) (`subagent_run`; no asynchronous manager)
 - Retriever: native (`Document`, `FuncRetriever`, `retrieve_documents`)
 

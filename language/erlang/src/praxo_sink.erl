@@ -22,7 +22,7 @@ emit(#{mode := filter, target := Target, predicate := Predicate} = Sink, Event) 
     end;
 emit(#{mode := pii_redacted, target := Target} = Sink, Event) ->
     Data = maps:get(data, Event, null),
-    Redacted = Event#{data => praxo_middleware:redact_value(Data)},
+    Redacted = Event#{data => praxo_middleware:redact_event_value(Data)},
     Sink#{target => emit(Target, Redacted)};
 emit(Sink, Event) ->
     case maps:get(handler, Sink, undefined) of

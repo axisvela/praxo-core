@@ -39,6 +39,10 @@ copy "schema.cpy".
 01 matches pic 9.
 01 validation-ok pic 9.
 01 advertised-count binary-long.
+01 json-node-index binary-long.
+01 json-parent-index binary-long.
+01 json-node-depth binary-long.
+01 json-visited-count binary-long.
 linkage section.
 copy "middleware.cpy".
 procedure division using px-middleware-request px-middleware-result.
@@ -77,9 +81,33 @@ redact-json.
         move px-json-error to px-mw-error
         exit paragraph
     end-if
+    move 0 to json-visited-count
     perform varying scan-index from 1 by 1
         until scan-index > px-json-count
+        add 1 to json-visited-count
+        if json-visited-count > 4096
+            move "POLICY_ERROR" to px-mw-error
+            exit paragraph
+        end-if
+        move 0 to json-node-depth
+        move px-json-parent(scan-index) to json-parent-index
+        perform until json-parent-index = 0
+            add 1 to json-node-depth
+            if json-parent-index < 1 or json-parent-index > px-json-count
+                exit perform
+            end-if
+            move px-json-parent(json-parent-index)
+                to json-parent-index
+        end-perform
+        if json-node-depth > 32
+            move "POLICY_ERROR" to px-mw-error
+            exit paragraph
+        end-if
         if px-json-kind(scan-index) = "S"
+            if px-json-value-length(scan-index) > 1048576
+                move "POLICY_ERROR" to px-mw-error
+                exit paragraph
+            end-if
             move px-json-value(scan-index) to redact-input
             move px-json-value-length(scan-index)
                 to redact-input-length

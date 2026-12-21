@@ -44,6 +44,8 @@ PxSink *px_sink_filter(PxArena *arena, PxSink *target,
     const char **predicate, size_t count);
 PxSink *px_sink_pii_redacted(PxArena *arena, PxSink *target);
 void px_sink_emit(PxSink *sink, const PxEvent *event);
+bool px_sink_emit_checked(PxSink *sink, const PxEvent *event,
+    const char **error);
 size_t px_sink_kinds(const PxSink *sink, const char ***out);
 size_t px_sink_child_count(const PxSink *sink);
 const PxSink *px_sink_child(const PxSink *sink, size_t index);
@@ -103,6 +105,8 @@ PxValue *px_message_wire(PxArena *arena, const PxContextMessage *message);
 
 char *px_pii_redact(PxArena *arena, const char *text);
 PxValue *px_redact_value(PxArena *arena, PxValue *value);
+PxValue *px_redact_event_value(PxArena *arena, PxValue *value,
+    const char **error);
 PxValue *px_extract_json(PxArena *arena, const char *text);
 
 typedef char *(*PxRepairer)(PxArena *arena, const char *text, void *ctx);

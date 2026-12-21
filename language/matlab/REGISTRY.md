@@ -61,7 +61,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | Gemini model | native | `praxo.gemini_compatible`; injectable transport; `onDelta` reassembles Gemini SSE |
 | MCP client | native (transport seam) | `praxo.mcp_client`; caller supplies a function handle |
 | Harmovela sink | native | `praxo.harmovela_sink` |
-| OpenTelemetry sink | native (transport seam) | `praxo.otel_sink`; caller supplies OTLP/HTTP transport |
+| OpenTelemetry sink | native (transport seam) | `praxo.otel_sink` and `praxo.otel_metrics_record_failure`; caller supplies OTLP/HTTP transport |
 | Subagent delegation | native (synchronous seam) | `praxo.subagent_run`; no asynchronous manager |
 | Retriever | native | `praxo.document` and `praxo.retrieve_documents` |
 

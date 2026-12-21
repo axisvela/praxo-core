@@ -25,6 +25,35 @@ void runMiddlewareIntegrationTests(void (*check)(BOOL, NSString *)) {
     check([piiEvent[@"data"][@"email"] isEqualToString:email],
           @"pii sink preserved original");
     PXRPIIRedactedSink(nil)(piiEvent);
+    NSMutableDictionary *deepData = [@{@"email": email} mutableCopy];
+    for (int index = 0; index < 34; index++) {
+        deepData = [@{@"nested": deepData} mutableCopy];
+    }
+    NSMutableArray *manyItems = [NSMutableArray array];
+    for (int index = 0; index < 4096; index++) {
+        [manyItems addObject:@"x"];
+    }
+    NSDictionary *manyData = @{@"items": manyItems};
+    NSString *largeText = [@"" stringByPaddingToLength:(1 << 20) + 1
+                                             withString:@"x"
+                                          startingAtIndex:0];
+    NSDictionary *largeData = @{@"value": largeText};
+    NSArray *boundedCases = @[deepData, manyData, largeData];
+    for (NSDictionary *boundedData in boundedCases) {
+        __block BOOL boundedDelivered = NO;
+        PXREventSink boundedTarget = ^(NSDictionary<NSString *, id> *event) {
+            (void)event;
+            boundedDelivered = YES;
+        };
+        NSDictionary *boundedEvent = PXREventCreate(
+            @"tool.call", @"s1", @"r1", boundedData);
+        PXRPIIRedactedSink(boundedTarget)(boundedEvent);
+        check(!boundedDelivered, @"pii sink drops over-bound event");
+        NSError *boundedError = nil;
+        check(PXRRedactEventValue(boundedData, &boundedError) == nil &&
+              [PXRCodeFromError(boundedError) isEqualToString:@"POLICY_ERROR"],
+              @"pii bounded redaction policy error");
+    }
     NSMutableDictionary<NSString *, id> *specTool = [PXRToolCreate(
         @"custom", @"Custom tool", ^id(NSDictionary *arguments, NSError **error) {
             return arguments;

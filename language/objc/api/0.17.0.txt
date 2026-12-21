@@ -47,4 +47,5 @@ PXRCandidateEffectAssessment * _Nullable PXRCandidateAssessEffects(BOOL effectVe
 PXRCandidateExecutionOutcome * _Nullable PXRCandidateOutcomeCreate(NSString *executionState, NSString *reasonCode, BOOL effectVerified, BOOL preEffectVerified, BOOL retrySafe, NSError **error)
 PXREventSink PXRPIIRedactedSink(PXREventSink _Nullable target)
 PXRModelGenerate PXROpenAIModelCreate(NSString *baseURL, NSString *model, NSString * _Nullable apiKey, PXROpenAITransport _Nullable transport)
+id _Nullable PXRRedactEventValue(id _Nullable value, NSError **error)
 void PXRExecutionDeadlineLeave(void)

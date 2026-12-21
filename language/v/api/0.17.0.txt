@@ -38,6 +38,7 @@ Message
 Model
 OpenAICompatible
 OpenAIOptions
+OtelMetrics
 OtelOptions
 OtelResponse
 OtelSink
@@ -164,6 +165,7 @@ message_tool
 message_wire
 multi_sink
 new_harmovela_sink
+new_otel_metrics
 new_otel_sink
 no_tools_marker
 normalize_path

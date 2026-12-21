@@ -59,6 +59,7 @@ Message
 ModelCall
 MultiSink
 OpenAICompatibleModel
+OtelMetrics
 OtelSink
 OutcomeLedger
 OutcomeRecord
@@ -142,11 +143,14 @@ mcp_close!
 mcp_list_tools
 message_dict
 openai_compatible
+otel_metrics
 otel_sink
 outcome_record
 put!
+record_failure
 record_outcome!
 redact
+redact_event_value
 redact_value
 register!
 remaining_time

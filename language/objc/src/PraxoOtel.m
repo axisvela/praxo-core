@@ -1,5 +1,6 @@
 #import "PraxoOtel.h"
 
+#import "PraxoCandidate.h"
 #import "PraxoHTTP.h"
 #import "PraxoJSON.h"
 
@@ -64,10 +65,19 @@ static NSDictionary<NSString *, id> *PXROtelAttribute(NSString *key, NSString *v
     return @{@"key": key, @"value": @{@"stringValue": value ?: @""}};
 }
 
-NSDictionary<NSString *, id> *PXROtelPayload(
+static long long PXROtelNow(PXROtelClock clock) {
+    long long nanos = clock != nil ? clock() : 0;
+    if (nanos <= 0) {
+        nanos = (long long)llround([[NSDate date] timeIntervalSince1970] * 1000000000.0);
+    }
+    return nanos;
+}
+
+static NSDictionary<NSString *, id> *PXROtelBuildPayload(
     NSDictionary<NSString *, id> *event,
     NSString *serviceName,
     NSArray<NSString *> *allowedDataKeys,
+    BOOL includeCorrelationIds,
     long long nanoseconds) {
     NSString *stamp = [NSString stringWithFormat:@"%lld", nanoseconds];
     NSString *type = PXROtelString(event[@"type"]);
@@ -83,11 +93,13 @@ NSDictionary<NSString *, id> *PXROtelPayload(
 
     NSMutableArray<NSDictionary<NSString *, id> *> *attributes = [NSMutableArray array];
     [attributes addObject:PXROtelAttribute(@"praxo.event.type", type)];
-    if (sessionId.length > 0) {
-        [attributes addObject:PXROtelAttribute(@"praxo.session.id", sessionId)];
-    }
-    if (runId.length > 0) {
-        [attributes addObject:PXROtelAttribute(@"praxo.run.id", runId)];
+    if (includeCorrelationIds) {
+        if (sessionId.length > 0) {
+            [attributes addObject:PXROtelAttribute(@"praxo.session.id", sessionId)];
+        }
+        if (runId.length > 0) {
+            [attributes addObject:PXROtelAttribute(@"praxo.run.id", runId)];
+        }
     }
     [attributes addObject:PXROtelAttribute(@"praxo.event.at", stamp)];
     if ([data isKindOfClass:[NSDictionary class]]) {
@@ -129,6 +141,24 @@ NSDictionary<NSString *, id> *PXROtelPayload(
     };
 }
 
+NSDictionary<NSString *, id> *PXROtelPayload(
+    NSDictionary<NSString *, id> *event,
+    NSString *serviceName,
+    NSArray<NSString *> *allowedDataKeys,
+    long long nanoseconds) {
+    return PXROtelBuildPayload(event, serviceName, allowedDataKeys, NO, nanoseconds);
+}
+
+NSDictionary<NSString *, id> *PXROtelPayloadWithCorrelation(
+    NSDictionary<NSString *, id> *event,
+    NSString *serviceName,
+    NSArray<NSString *> *allowedDataKeys,
+    BOOL includeCorrelationIds,
+    long long nanoseconds) {
+    return PXROtelBuildPayload(event, serviceName, allowedDataKeys,
+                               includeCorrelationIds, nanoseconds);
+}
+
 static NSDictionary<NSString *, id> *PXROtelDefaultTransport(
     NSString *method,
     NSString *url,
@@ -167,30 +197,11 @@ static NSDictionary<NSString *, id> *PXROtelDefaultTransport(
     return @{@"status": @(status), @"body": text};
 }
 
-BOOL PXROtelSend(
-    NSString *endpoint,
-    NSDictionary<NSString *, id> *event,
-    NSString *serviceName,
-    NSArray<NSString *> *allowedDataKeys,
+static BOOL PXROtelDeliver(
+    NSString *target,
+    NSDictionary<NSString *, id> *payload,
     PXROtelTransport transport,
-    PXROtelClock clock,
     NSError **error) {
-    NSString *target = [endpoint stringByTrimmingCharactersInSet:
-        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    if (target.length == 0) {
-        if (error != NULL) {
-            *error = PXRCoreError(@"OTEL_URL", @"otel: endpoint is required");
-        }
-        return NO;
-    }
-    long long nanos = 0;
-    if (clock != nil) {
-        nanos = clock();
-    }
-    if (nanos <= 0) {
-        nanos = (long long)llround([[NSDate date] timeIntervalSince1970] * 1000000000.0);
-    }
-    NSDictionary *payload = PXROtelPayload(event, serviceName, allowedDataKeys, nanos);
     NSString *raw = PXRJSONText(payload, nil);
     if (raw == nil) {
         if (error != NULL) {
@@ -225,13 +236,137 @@ BOOL PXROtelSend(
     return NO;
 }
 
+BOOL PXROtelSendWithCorrelation(
+    NSString *endpoint,
+    NSDictionary<NSString *, id> *event,
+    NSString *serviceName,
+    NSArray<NSString *> *allowedDataKeys,
+    BOOL includeCorrelationIds,
+    PXROtelTransport transport,
+    PXROtelClock clock,
+    NSError **error) {
+    NSString *target = [endpoint stringByTrimmingCharactersInSet:
+        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (target.length == 0) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"OTEL_URL", @"otel: endpoint is required");
+        }
+        return NO;
+    }
+    long long nanos = PXROtelNow(clock);
+    NSDictionary *payload = PXROtelPayloadWithCorrelation(
+        event, serviceName, allowedDataKeys, includeCorrelationIds, nanos);
+    return PXROtelDeliver(target, payload, transport, error);
+}
+
+BOOL PXROtelSend(
+    NSString *endpoint,
+    NSDictionary<NSString *, id> *event,
+    NSString *serviceName,
+    NSArray<NSString *> *allowedDataKeys,
+    PXROtelTransport transport,
+    PXROtelClock clock,
+    NSError **error) {
+    return PXROtelSendWithCorrelation(endpoint, event, serviceName,
+                                      allowedDataKeys, NO, transport, clock, error);
+}
+
+PXREventSink PXROtelSinkWithCorrelation(
+    NSString *endpoint,
+    NSString *serviceName,
+    NSArray<NSString *> *allowedDataKeys,
+    BOOL includeCorrelationIds,
+    PXROtelTransport transport,
+    PXROtelClock clock) {
+    return ^(NSDictionary<NSString *, id> *event) {
+        PXROtelSendWithCorrelation(endpoint, event, serviceName, allowedDataKeys,
+                                   includeCorrelationIds, transport, clock, NULL);
+    };
+}
+
 PXREventSink PXROtelSink(
     NSString *endpoint,
     NSString *serviceName,
     NSArray<NSString *> *allowedDataKeys,
     PXROtelTransport transport,
     PXROtelClock clock) {
-    return ^(NSDictionary<NSString *, id> *event) {
-        PXROtelSend(endpoint, event, serviceName, allowedDataKeys, transport, clock, NULL);
+    return PXROtelSinkWithCorrelation(endpoint, serviceName, allowedDataKeys,
+                                      NO, transport, clock);
+}
+
+NSDictionary<NSString *, id> * _Nullable PXROtelMetricsPayload(
+    NSDictionary<NSString *, NSString *> *labels,
+    NSString *serviceName,
+    long long nanoseconds,
+    NSError **error) {
+    NSDictionary<NSString *, NSString *> *bounded =
+        PXRCandidateMetricLabels(labels, error);
+    if (bounded == nil) {
+        return nil;
+    }
+    NSString *stamp = [NSString stringWithFormat:@"%lld", nanoseconds];
+    NSArray<NSDictionary<NSString *, id> *> *attributes = @[
+        PXROtelAttribute(@"code", bounded[@"code"]),
+        PXROtelAttribute(@"category", bounded[@"category"]),
+        PXROtelAttribute(@"operation", bounded[@"operation"]),
+    ];
+    NSDictionary<NSString *, id> *point = @{
+        @"attributes": attributes,
+        @"startTimeUnixNano": stamp,
+        @"timeUnixNano": stamp,
+        @"asInt": @"1",
     };
+    NSDictionary<NSString *, id> *metric = @{
+        @"name": @"praxo.execution.failures",
+        @"description": @"Execution failures with bounded classification labels",
+        @"unit": @"{failure}",
+        @"sum": @{
+            @"dataPoints": @[point],
+            @"aggregationTemporality": @2,
+            @"isMonotonic": @YES,
+        },
+    };
+    NSString *service = serviceName.length > 0 ? serviceName : @"praxo-core";
+    return @{
+        @"resourceMetrics": @[
+            @{
+                @"resource": @{
+                    @"attributes": @[PXROtelAttribute(@"service.name", service)],
+                },
+                @"scopeMetrics": @[
+                    @{
+                        @"scope": @{@"name": @"praxo-core"},
+                        @"metrics": @[metric],
+                    },
+                ],
+            },
+        ],
+    };
+}
+
+BOOL PXROtelMetricsSend(
+    NSString *endpoint,
+    NSDictionary<NSString *, NSString *> *labels,
+    NSString *serviceName,
+    PXROtelTransport transport,
+    PXROtelClock clock,
+    NSError **error) {
+    NSString *rawEndpoint = endpoint;
+    if (rawEndpoint == nil || rawEndpoint.length == 0) {
+        rawEndpoint = @"http://127.0.0.1:4318/v1/metrics";
+    }
+    NSString *target = [rawEndpoint stringByTrimmingCharactersInSet:
+        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (target.length == 0) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"OTEL_URL", @"otel: endpoint is required");
+        }
+        return NO;
+    }
+    long long nanos = PXROtelNow(clock);
+    NSDictionary *payload = PXROtelMetricsPayload(labels, serviceName, nanos, error);
+    if (payload == nil) {
+        return NO;
+    }
+    return PXROtelDeliver(target, payload, transport, error);
 }

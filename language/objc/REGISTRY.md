@@ -63,7 +63,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | Gemini model | native | `PXRGeminiGenerate` with injectable transport; `PXRGeminiGenerateStream` reassembles Gemini SSE |
 | MCP client | native | `PXRMcpClient`; stdio and `PXRHttpMcpTransport` for Streamable HTTP 2025-03-26 |
 | Harmovela sink | native | `PraxoHarmovela` |
-| OpenTelemetry sink | native (transport seam) | `PXROtelSink`; caller supplies `PXROtelTransport` |
+| OpenTelemetry sink | native (transport seam) | `PXROtelSink`, `PXROtelMetricsPayload`, `PXROtelMetricsSend`; caller supplies `PXROtelTransport` |
 | Subagent delegation | native (synchronous seam) | `PXRSubagentRun`; no asynchronous manager |
 | Retriever | native | `PXDocument`, `PXRetriever`, `PXRetrieveDocuments` |
 

@@ -107,15 +107,25 @@ void runOtelTests(void (*check)(BOOL, NSString *)) {
     NSDictionary *attributes = PXROtelTestAttributes(span);
     check([attributes[@"praxo.event.type"] isEqualToString:@"tool.call"],
           @"otel event type attribute");
-    check([attributes[@"praxo.session.id"] isEqualToString:@"s1"],
-          @"otel session attribute");
-    check([attributes[@"praxo.run.id"] isEqualToString:@"run-123"],
-          @"otel run attribute");
+    check(attributes[@"praxo.session.id"] == nil, @"otel session omitted by default");
+    check(attributes[@"praxo.run.id"] == nil, @"otel run omitted by default");
     check([attributes[@"praxo.event.at"] isEqualToString:@"1794294000000000000"],
           @"otel event time attribute");
     check([attributes[@"praxo.event.data.name"] isEqualToString:@"echo"],
           @"otel allowlisted data");
     check(attributes[@"praxo.event.data.secret"] == nil, @"otel excluded data");
+
+    calls = [NSMutableArray array];
+    error = nil;
+    ok = PXROtelSendWithCorrelation(@"https://otel.test/v1/traces", event, @"checkout",
+                                    @[@"name"], YES, capture, clock, &error);
+    check(ok && error == nil, @"otel correlation opt-in success");
+    NSDictionary *correlated = PXROtelTestAttributes(
+        PXROtelTestSpan(PXROtelTestDecode(calls.firstObject[@"body"])));
+    check([correlated[@"praxo.session.id"] isEqualToString:@"s1"],
+          @"otel explicit session correlation");
+    check([correlated[@"praxo.run.id"] isEqualToString:@"run-123"],
+          @"otel explicit run correlation");
 
     NSString *traceId = span[@"traceId"];
     NSString *spanId = span[@"spanId"];
@@ -182,4 +192,77 @@ void runOtelTests(void (*check)(BOOL, NSString *)) {
     check([message containsString:@"503"], @"otel error status");
     check([message containsString:@"collector down"], @"otel error body");
     check(message.length <= 600, @"otel bounded error body");
+
+    calls = [NSMutableArray array];
+    error = nil;
+    NSDictionary<NSString *, NSString *> *metricLabels = @{
+        @"code": @"AGENT_MAX_STEPS",
+        @"category": @"resource",
+        @"operation": @"run.execute",
+    };
+    ok = PXROtelMetricsSend(@"https://otel.test/v1/metrics", metricLabels,
+                            @"praxo-test", capture, clock, &error);
+    check(ok && error == nil, @"otel metrics success");
+    check(calls.count == 1, @"otel metrics single request");
+    NSDictionary *metricCall = calls.firstObject;
+    check([metricCall[@"method"] isEqualToString:@"POST"], @"otel metrics method");
+    check([metricCall[@"url"] isEqualToString:@"https://otel.test/v1/metrics"],
+          @"otel metrics url");
+    check([metricCall[@"headers"][@"content-type"] isEqualToString:@"application/json"],
+          @"otel metrics content type");
+    NSDictionary *metricPayload = PXROtelTestDecode(metricCall[@"body"]);
+    NSDictionary *resourceMetric = PXROtelTestArray(metricPayload[@"resourceMetrics"]).firstObject ?: @{};
+    NSDictionary *scopeMetric = PXROtelTestArray(resourceMetric[@"scopeMetrics"]).firstObject ?: @{};
+    NSDictionary *metric = PXROtelTestArray(scopeMetric[@"metrics"]).firstObject ?: @{};
+    check([metric[@"name"] isEqualToString:@"praxo.execution.failures"],
+          @"otel metrics name");
+    check([metric[@"unit"] isEqualToString:@"{failure}"], @"otel metrics unit");
+    NSDictionary *sum = PXROtelTestObject(metric[@"sum"]);
+    check([sum[@"aggregationTemporality"] integerValue] == 2,
+          @"otel metrics temporality");
+    check([sum[@"isMonotonic"] boolValue], @"otel metrics monotonic");
+    NSDictionary *point = PXROtelTestArray(sum[@"dataPoints"]).firstObject ?: @{};
+    check([point[@"asInt"] isEqualToString:@"1"], @"otel metrics asInt");
+    check([point[@"startTimeUnixNano"] isEqualToString:@"1794294000000000000"],
+          @"otel metrics start time");
+    check([point[@"timeUnixNano"] isEqualToString:@"1794294000000000000"],
+          @"otel metrics time");
+    NSDictionary *metricAttributes = PXROtelTestAttributes(point);
+    check(metricAttributes.count == 3, @"otel metrics bounded labels");
+    check([metricAttributes[@"code"] isEqualToString:@"AGENT_MAX_STEPS"],
+          @"otel metrics code label");
+    check([metricAttributes[@"category"] isEqualToString:@"resource"],
+          @"otel metrics category label");
+    check([metricAttributes[@"operation"] isEqualToString:@"run.execute"],
+          @"otel metrics operation label");
+
+    calls = [NSMutableArray array];
+    error = nil;
+    NSDictionary<NSString *, NSString *> *extraLabels = @{
+        @"code": @"AGENT_MAX_STEPS",
+        @"category": @"resource",
+        @"operation": @"run.execute",
+        @"run_id": @"run-123",
+    };
+    ok = PXROtelMetricsSend(@"https://otel.test/v1/metrics", extraLabels,
+                            @"praxo-test", capture, clock, &error);
+    check(!ok && [PXRCodeFromError(error) isEqualToString:@"AGENT_INVALID_OPTIONS"],
+          @"otel metrics rejects extra labels");
+    check(calls.count == 0, @"otel metrics rejected before transport");
+
+    calls = [NSMutableArray array];
+    error = nil;
+    ok = PXROtelMetricsSend(@"https://otel.test/v1/metrics", metricLabels,
+                            @"praxo-test", failing, clock, &error);
+    check(!ok, @"otel metrics non-2xx fails");
+    check([PXRCodeFromError(error) isEqualToString:@"OTEL_HTTP"],
+          @"otel metrics http error code");
+    check([(error.localizedDescription ?: @"") length] <= 600,
+          @"otel metrics bounded error");
+
+    calls = [NSMutableArray array];
+    error = nil;
+    ok = PXROtelMetricsSend(nil, metricLabels, @"praxo-test", capture, clock, &error);
+    check(ok && [calls.firstObject[@"url"] isEqualToString:@"http://127.0.0.1:4318/v1/metrics"],
+          @"otel metrics default endpoint");
 }

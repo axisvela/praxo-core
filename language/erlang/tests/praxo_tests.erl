@@ -48,6 +48,7 @@ run() ->
     test_mcp(),
     test_harmovela(),
     test_otel(),
+    test_otel_metrics(),
     test_retriever(),
     test_delegation(),
     io:format("erlang tests passed~n").
@@ -1249,10 +1250,140 @@ test_otel() ->
     Keys = [praxo_json:get_string(Attribute, <<"key">>) || Attribute <- Attributes],
     check(lists:member(<<"praxo.event.data.name">>, Keys), <<"otel allowed data">>),
     check(not lists:member(<<"praxo.event.data.secret">>, Keys), <<"otel hidden data">>),
+    check(not lists:member(<<"praxo.session.id">>, Keys), <<"otel correlation omitted">>),
+    check(not lists:member(<<"praxo.run.id">>, Keys), <<"otel run correlation omitted">>),
+    CorrelatedSink = praxo_otel:new(<<"http://otel.test/v1/traces">>, #{
+        include_correlation_ids => true,
+        clock => fun() -> 1700000000123456789 end,
+        transport => fun(CUrl, CBody, CHeaders) ->
+            put(otel_correlated_capture, {CUrl, CBody, CHeaders}),
+            {ok, 200, <<>>}
+        end
+    }),
+    ok = praxo_otel:emit(CorrelatedSink, Event),
+    {_, CorrelatedBody, _} = get(otel_correlated_capture),
+    {ok, CorrelatedDecoded} = praxo_json:parse(CorrelatedBody),
+    [CorrelatedResourceSpan | _] = praxo_json:get(CorrelatedDecoded, <<"resourceSpans">>),
+    [CorrelatedScopeSpan | _] = praxo_json:get(CorrelatedResourceSpan, <<"scopeSpans">>),
+    [CorrelatedSpan | _] = praxo_json:get(CorrelatedScopeSpan, <<"spans">>),
+    CorrelatedAttributes = praxo_json:get(CorrelatedSpan, <<"attributes">>),
+    CorrelatedKeys = [
+        praxo_json:get_string(Attribute, <<"key">>) || Attribute <- CorrelatedAttributes
+    ],
+    check(lists:member(<<"praxo.session.id">>, CorrelatedKeys),
+        <<"otel correlated session">>),
+    check(lists:member(<<"praxo.run.id">>, CorrelatedKeys),
+        <<"otel correlated run">>),
     Failed = praxo_otel:new(<<"http://otel.test">>, #{
         transport => fun(_, _, _) -> {ok, 503, <<"unavailable">>} end
     }),
     {error, {http_status, 503, _}} = praxo_otel:emit(Failed, Event).
+
+test_otel_metrics() ->
+    Default = praxo_otel_metrics:new(),
+    check(maps:get(endpoint, Default) == <<"http://127.0.0.1:4318/v1/metrics">>,
+        <<"otel metrics default endpoint">>),
+    Parent = self(),
+    Transport = fun(Url, Body, Headers) ->
+        Parent ! {otel_metrics_request, {Url, Body, Headers}},
+        {ok, 200, <<>>}
+    end,
+    Metrics = praxo_otel_metrics:new(<<"http://otel.test/v1/metrics">>, #{
+        service_name => <<"praxo-test">>,
+        transport => Transport,
+        clock => fun() -> 1794294000000000000 end
+    }),
+    ok = praxo_otel_metrics:record_failure(Metrics, #{
+        code => <<"AGENT_MAX_STEPS">>,
+        category => <<"resource">>,
+        operation => <<"run.execute">>
+    }),
+    {Url, Body, Headers} = receive
+        {otel_metrics_request, Value} -> Value
+    after 1000 -> erlang:error(<<"missing otel metrics request">>) end,
+    check(Url == <<"http://otel.test/v1/metrics">>, <<"otel metrics url">>),
+    check(proplists:get_value("content-type", Headers) == "application/json",
+        <<"otel metrics content type">>),
+    {ok, Decoded} = praxo_json:parse(Body),
+    [ResourceMetric | _] = praxo_json:get(Decoded, <<"resourceMetrics">>),
+    [ScopeMetric | _] = praxo_json:get(ResourceMetric, <<"scopeMetrics">>),
+    [Metric | _] = praxo_json:get(ScopeMetric, <<"metrics">>),
+    check(praxo_json:get_string(Metric, <<"name">>) ==
+        <<"praxo.execution.failures">>, <<"otel metric name">>),
+    check(praxo_json:get_string(Metric, <<"unit">>) == <<"{failure}">>,
+        <<"otel metric unit">>),
+    Sum = praxo_json:get(Metric, <<"sum">>),
+    check(praxo_json:get(Sum, <<"aggregationTemporality">>) == 2,
+        <<"otel metric temporality">>),
+    check(praxo_json:get(Sum, <<"isMonotonic">>) =:= true,
+        <<"otel metric monotonic">>),
+    [Point | _] = praxo_json:get(Sum, <<"dataPoints">>),
+    check(praxo_json:get_string(Point, <<"asInt">>) == <<"1">>,
+        <<"otel metric asInt">>),
+    check(praxo_json:get_string(Point, <<"startTimeUnixNano">>) ==
+        <<"1794294000000000000">>, <<"otel metric start time">>),
+    check(praxo_json:get_string(Point, <<"timeUnixNano">>) ==
+        <<"1794294000000000000">>, <<"otel metric time">>),
+    PointAttributes = praxo_json:get(Point, <<"attributes">>),
+    AttributeValues = maps:from_list([
+        {
+            praxo_json:get_string(Attribute, <<"key">>),
+            praxo_json:get_string(praxo_json:get(Attribute, <<"value">>), <<"stringValue">>)
+        }
+        || Attribute <- PointAttributes
+    ]),
+    check(AttributeValues == #{
+        <<"code">> => <<"AGENT_MAX_STEPS">>,
+        <<"category">> => <<"resource">>,
+        <<"operation">> => <<"run.execute">>
+    }, <<"otel bounded metric labels">>),
+    Rejecting = praxo_otel_metrics:new(<<"http://otel.test/v1/metrics">>, #{
+        transport => fun(_, _, _) -> erlang:error(<<"must not send">>) end
+    }),
+    Rejected = try
+        praxo_otel_metrics:record_failure(Rejecting, #{
+            code => <<"AGENT_MAX_STEPS">>,
+            category => <<"resource">>,
+            operation => <<"run.execute">>,
+            run_id => <<"run-123">>
+        }),
+        false
+    catch
+        error:{unbounded_metric_label, run_id} -> true;
+        _:_ -> false
+    end,
+    check(Rejected, <<"otel metrics rejects unbounded labels">>),
+    Missing = try
+        praxo_otel_metrics:record_failure(Rejecting, #{
+            code => <<"AGENT_MAX_STEPS">>,
+            category => <<"resource">>
+        }),
+        false
+    catch
+        error:{missing_metric_label, operation} -> true;
+        _:_ -> false
+    end,
+    check(Missing, <<"otel metrics rejects missing labels">>),
+    Failing = praxo_otel_metrics:new(<<"http://otel.test/v1/metrics">>, #{
+        transport => fun(_, _, _) -> {ok, 503, <<"down">>} end
+    }),
+    {error, <<"OTEL_HTTP">>, FailureDetail} = praxo_otel_metrics:record_failure(Failing, #{
+        code => <<"AGENT_MAX_STEPS">>,
+        category => <<"resource">>,
+        operation => <<"run.execute">>
+    }),
+    check(maps:get(status, FailureDetail) == 503, <<"otel metrics error status">>),
+    check(maps:get(body, FailureDetail) == <<"down">>, <<"otel metrics error body">>),
+    LongFailing = praxo_otel_metrics:new(<<"http://otel.test/v1/metrics">>, #{
+        transport => fun(_, _, _) -> {ok, 500, binary:copy(<<"x">>, 600)} end
+    }),
+    {error, <<"OTEL_HTTP">>, LongDetail} = praxo_otel_metrics:record_failure(LongFailing, #{
+        code => <<"AGENT_MAX_STEPS">>,
+        category => <<"resource">>,
+        operation => <<"run.execute">>
+    }),
+    check(byte_size(maps:get(body, LongDetail)) =< 512,
+        <<"otel metrics error body bounded">>).
 
 test_retriever() ->
     Retriever = praxo_retriever:func_retriever(fun(Query, Limit) ->
@@ -1685,7 +1816,44 @@ test_event() ->
             check(maps:get(<<"ssn">>, hd(tl(maps:get(<<"nested">>, DeliveredData)))) ==
                 <<"[REDACTED:ssn]">>, <<"redacted sink nested">>)
     after 1000 -> erlang:error(<<"missing redacted event">>) end,
-    check(maps:get(<<"email">>, Data) == <<"a@b.com">>, <<"redacted sink preserves original">>).
+    check(maps:get(<<"email">>, Data) == <<"a@b.com">>, <<"redacted sink preserves original">>),
+    Deep = lists:foldl(
+        fun(_, Acc) -> #{<<"nested">> => Acc} end,
+        #{<<"email">> => <<"a@b.com">>},
+        lists:seq(1, 34)
+    ),
+    BoundedCases = [
+        Deep,
+        #{<<"items">> => lists:duplicate(4096, <<"x">>)},
+        #{<<"value">> => binary:copy(<<"x">>, 1048577)}
+    ],
+    lists:foreach(
+        fun(BoundedData) ->
+            Self = self(),
+            BoundedRaw = (praxo_sink:new())#{
+                handler => fun(BoundedDelivered) ->
+                    Self ! {bounded_redacted, BoundedDelivered}
+                end
+            },
+            BoundedWrapped = praxo_sink:pii_redacted(BoundedRaw),
+            BoundedEvent = praxo_models:event(
+                <<"tool.call">>, <<"s1">>, <<"run-1">>, BoundedData
+            ),
+            BoundedError = try
+                praxo_sink:emit(BoundedWrapped, BoundedEvent),
+                false
+            catch
+                error:{policy_error, <<"POLICY_ERROR">>} -> true;
+                _:_ -> false
+            end,
+            check(BoundedError, <<"redacted sink bounded error">>),
+            check(
+                receive {bounded_redacted, _} -> false after 0 -> true end,
+                <<"redacted sink skipped after rejection">>
+            )
+        end,
+        BoundedCases
+    ).
 
 test_structured() ->
     Schema = #{

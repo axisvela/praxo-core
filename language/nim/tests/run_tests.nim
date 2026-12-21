@@ -166,6 +166,30 @@ proc testPii() =
   assert delivered.data["nested"]["ssn"].getStr() == "[REDACTED:ssn]"
   assert original.data["email"].getStr() == "a@b.com"
 
+  var deep = %*{"value": "a@b.com"}
+  for _ in 0 ..< 33:
+    var wrapper = newJObject()
+    wrapper["nested"] = deep
+    deep = wrapper
+  var manyItems = newJArray()
+  for _ in 0 ..< 4096:
+    manyItems.add(%"x")
+  let many = %*{"items": manyItems}
+  let large = %*{"value": "x".repeat((1 shl 20) + 1)}
+  for data in @[deep, many, large]:
+    let badTarget = newSink()
+    var badDelivered = false
+    badTarget.handler = proc(event: Event) =
+      badDelivered = true
+    let badSink = piiRedactedSink(badTarget)
+    var badCode = ""
+    try:
+      badSink.emit(newEvent("tool.call", "s1", "r1", data))
+    except PraxoError as error:
+      badCode = errorCode(error)
+    assert badCode == "POLICY_ERROR"
+    assert not badDelivered
+
 proc testAgent() =
   let model = scriptedModel(@[
     newResponse(newMessageAssistant("hello")),
@@ -943,9 +967,30 @@ proc testOtelSink() =
     keys.add(getString(item, "key"))
   assert "praxo.event.data.name" in keys
   assert "praxo.event.data.secret" notin keys
+  assert "praxo.session.id" notin keys
+  assert "praxo.run.id" notin keys
   let firstBody = capturedBody
   sink.emit(event)
   assert capturedBody == firstBody
+
+  var correlatedBody = ""
+  let correlatedSink = newOtelSink(
+    endpoint = "https://otel.test/v1/traces",
+    includeCorrelationIds = true,
+    clock = proc(): Time = initTime(1_794_294_000'i64, 0),
+    transport = proc(endpoint: string, body: string,
+                     headers: seq[(string, string)]): OtelResponse =
+      correlatedBody = body
+      return OtelResponse(status: 200, body: ""),
+  )
+  correlatedSink.emit(event)
+  let correlatedSpan = parseJsonText(correlatedBody)["resourceSpans"][0][
+    "scopeSpans"][0]["spans"][0]
+  var correlatedKeys: seq[string] = @[]
+  for item in correlatedSpan["attributes"]:
+    correlatedKeys.add(getString(item, "key"))
+  assert "praxo.session.id" in correlatedKeys
+  assert "praxo.run.id" in correlatedKeys
 
   let missing = newOtelSink(endpoint = "")
   var missingCode = ""
@@ -983,6 +1028,127 @@ proc testOtelSink() =
     longCaught = errorCode(error)
     assert error.msg.len < 600
   assert longCaught == "OTEL_HTTP"
+
+proc testOtelMetrics() =
+  var capturedEndpoint = ""
+  var capturedBody = ""
+  var capturedHeaders: seq[(string, string)] = @[]
+  let metrics = newOtelMetrics(
+    endpoint = "https://otel.test/v1/metrics",
+    serviceName = "praxo-test",
+    clock = proc(): Time = initTime(1_794_294_000'i64, 0),
+    transport = proc(endpoint: string, body: string,
+                     headers: seq[(string, string)]): OtelResponse =
+      capturedEndpoint = endpoint
+      capturedBody = body
+      capturedHeaders = headers
+      return OtelResponse(status: 200, body: ""),
+  )
+  metrics.recordFailure(@[
+    ("code", "AGENT_MAX_STEPS"),
+    ("category", "resource"),
+    ("operation", "run.execute"),
+  ])
+  assert capturedEndpoint == "https://otel.test/v1/metrics"
+  assert capturedHeaders.len == 1
+  assert capturedHeaders[0][0] == "content-type"
+  assert capturedHeaders[0][1] == "application/json"
+  let envelope = parseJsonText(capturedBody)
+  let resourceMetric = envelope["resourceMetrics"][0]
+  let serviceAttribute = resourceMetric["resource"]["attributes"][0]
+  assert getString(serviceAttribute, "key") == "service.name"
+  assert getString(serviceAttribute["value"], "stringValue") == "praxo-test"
+  let metric = resourceMetric["scopeMetrics"][0]["metrics"][0]
+  assert getString(metric, "name") == "praxo.execution.failures"
+  assert getString(metric, "unit") == "{failure}"
+  let sum = metric["sum"]
+  assert getInt(sum, "aggregationTemporality") == 2
+  assert getBool(sum, "isMonotonic")
+  let point = sum["dataPoints"][0]
+  assert getString(point, "asInt") == "1"
+  assert getString(point, "startTimeUnixNano") == "1794294000000000000"
+  assert getString(point, "timeUnixNano") == "1794294000000000000"
+  var labels = newJObject()
+  for item in point["attributes"]:
+    labels[getString(item, "key")] = item["value"]["stringValue"]
+  assert labels.len == 3
+  assert getString(labels, "code") == "AGENT_MAX_STEPS"
+  assert getString(labels, "category") == "resource"
+  assert getString(labels, "operation") == "run.execute"
+
+  var rejectedCalls = 0
+  let rejecting = newOtelMetrics(
+    endpoint = "https://otel.test/v1/metrics",
+    transport = proc(endpoint: string, body: string,
+                     headers: seq[(string, string)]): OtelResponse =
+      inc rejectedCalls
+      return OtelResponse(status: 200, body: ""),
+  )
+  var rejectedExtra = false
+  try:
+    rejecting.recordFailure(@[
+      ("code", "AGENT_MAX_STEPS"),
+      ("category", "resource"),
+      ("operation", "run.execute"),
+      ("run_id", "run-123"),
+    ])
+  except ValueError:
+    rejectedExtra = true
+  assert rejectedExtra and rejectedCalls == 0
+  var rejectedRaw = false
+  try:
+    rejecting.recordFailure(@[
+      ("code", "AGENT_MAX_STEPS"),
+      ("category", "resource"),
+      ("message", "raw secret"),
+    ])
+  except ValueError:
+    rejectedRaw = true
+  assert rejectedRaw and rejectedCalls == 0
+  var rejectedEmpty = false
+  try:
+    rejecting.recordFailure(@[
+      ("code", ""),
+      ("category", "resource"),
+      ("operation", "run.execute"),
+    ])
+  except ValueError:
+    rejectedEmpty = true
+  assert rejectedEmpty and rejectedCalls == 0
+
+  let failing = newOtelMetrics(
+    endpoint = "https://otel.test/v1/metrics",
+    transport = proc(endpoint: string, body: string,
+                     headers: seq[(string, string)]): OtelResponse =
+      return OtelResponse(status: 503, body: "x".repeat(600)),
+  )
+  var failingCode = ""
+  try:
+    failing.recordFailure(@[
+      ("code", "AGENT_MAX_STEPS"),
+      ("category", "resource"),
+      ("operation", "run.execute"),
+    ])
+  except PraxoError as error:
+    failingCode = errorCode(error)
+    assert error.msg.contains("503")
+    assert error.msg.len < 600
+  assert failingCode == "OTEL_HTTP"
+
+  var defaultEndpoint = ""
+  let defaultMetrics = newOtelMetrics(
+    clock = proc(): Time = initTime(1_794_294_000'i64, 0),
+    transport = proc(endpoint: string, body: string,
+                     headers: seq[(string, string)]): OtelResponse =
+      defaultEndpoint = endpoint
+      return OtelResponse(status: 200, body: ""),
+  )
+  defaultMetrics.recordFailure(@[
+    ("code", "AGENT_MAX_STEPS"),
+    ("category", "resource"),
+    ("operation", "run.execute"),
+  ])
+  assert defaultEndpoint == "http://127.0.0.1:4318/v1/metrics"
 
 proc testHttpBudget() =
   let exact = "x".repeat(1024)
@@ -1127,6 +1293,7 @@ testAnthropicCompatible()
 testGeminiCompatible()
 testHarmovelaSink()
 testOtelSink()
+testOtelMetrics()
 testRetriever()
 testDelegation()
 

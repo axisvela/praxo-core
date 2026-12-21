@@ -57,8 +57,11 @@ void close()
 OpenAICompatible(string $baseUrl, string $model, ?string $apiKey, $transport, int $timeout, $streamTransport)
 Praxo\Core\Response generate(Praxo\Core\Request $request)
 Praxo\Core\Response generateStream(Praxo\Core\Request $request, callable $onDelta)
+### Praxo\Core\Adapters\OtelMetrics
+OtelMetrics(string $endpoint, string $serviceName, $transport, int $timeout)
+void recordFailure(array $labels)
 ### Praxo\Core\Adapters\OtelSink
-OtelSink(string $endpoint, string $serviceName, $transport, array $allowedDataKeys, int $timeout)
+OtelSink(string $endpoint, string $serviceName, $transport, array $allowedDataKeys, int $timeout, bool $includeCorrelationIds)
 void emit(Praxo\Core\Event $event)
 ### Praxo\Core\Adapters\StdioMCPTransport
 StdioMCPTransport(string $command, array $args, array $env)
@@ -331,6 +334,7 @@ void emit(Praxo\Core\Event $event)
 ### Praxo\Core\PiiRedactor
 PiiRedactor(array $rules)
 Praxo\Core\PiiRedactor defaults()
+mixed redactEventValue(mixed $value)
 mixed redactValue(mixed $value)
 string redact(string $text)
 ### Praxo\Core\PiiRule

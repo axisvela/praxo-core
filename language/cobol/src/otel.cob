@@ -226,21 +226,23 @@ build-body.
         function trim(px-otel-event-type))
     perform append-attribute
     if px-status not = spaces exit paragraph end-if
-    if function trim(px-otel-event-session-id) not = spaces
-        move "praxo.session.id" to ws-attr-key
-        move function trim(px-otel-event-session-id) to ws-attr-value
-        compute ws-attr-value-length = function length(
-            function trim(px-otel-event-session-id))
-        perform append-attribute
-        if px-status not = spaces exit paragraph end-if
-    end-if
-    if function trim(px-otel-event-run-id) not = spaces
-        move "praxo.run.id" to ws-attr-key
-        move function trim(px-otel-event-run-id) to ws-attr-value
-        compute ws-attr-value-length = function length(
-            function trim(px-otel-event-run-id))
-        perform append-attribute
-        if px-status not = spaces exit paragraph end-if
+    if px-otel-include-correlation-ids = 1
+        if function trim(px-otel-event-session-id) not = spaces
+            move "praxo.session.id" to ws-attr-key
+            move function trim(px-otel-event-session-id) to ws-attr-value
+            compute ws-attr-value-length = function length(
+                function trim(px-otel-event-session-id))
+            perform append-attribute
+            if px-status not = spaces exit paragraph end-if
+        end-if
+        if function trim(px-otel-event-run-id) not = spaces
+            move "praxo.run.id" to ws-attr-key
+            move function trim(px-otel-event-run-id) to ws-attr-value
+            compute ws-attr-value-length = function length(
+                function trim(px-otel-event-run-id))
+            perform append-attribute
+            if px-status not = spaces exit paragraph end-if
+        end-if
     end-if
     move "praxo.event.at" to ws-attr-key
     move function trim(ws-nanos-text) to ws-attr-value

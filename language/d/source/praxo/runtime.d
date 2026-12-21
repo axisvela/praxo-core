@@ -51,7 +51,7 @@ class PiiRedactedSink : EventSink {
 
     void emit(Event event) {
         auto copy = event;
-        copy.data = redactor.redactValue(event.data);
+        copy.data = redactor.redactEventValue(event.data);
         sink.emit(copy);
     }
 }

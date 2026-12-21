@@ -488,6 +488,86 @@ try {
 }
 Assert-True $otelThrown 'otel non-2xx fails'
 
+$script:otelMetricCalls = [System.Collections.Generic.List[object]]::new()
+$otelMetricTransport = {
+    param($request)
+    $script:otelMetricCalls.Add($request)
+    $response = [Praxo.Core.OtelHttpResponse]::new()
+    $response.StatusCode = 200
+    $response.Body = ''
+    $response
+}
+$defaultOtelMetricsOptions = New-PraxoOtelMetricsOptions
+Assert-True ($defaultOtelMetricsOptions.Endpoint -eq 'http://127.0.0.1:4318/v1/metrics') 'otel metrics default endpoint'
+$otelMetricsOptions = New-PraxoOtelMetricsOptions -Endpoint 'http://otel.test/v1/metrics' `
+    -ServiceName 'praxo-test'
+$otelMetrics = New-PraxoOtelMetrics -Options $otelMetricsOptions -Transport $otelMetricTransport
+Send-PraxoOtelFailureMetric -Metrics $otelMetrics -Labels @{
+    code = 'AGENT_MAX_STEPS'
+    category = 'resource'
+    operation = 'run.execute'
+}
+Assert-True ($script:otelMetricCalls.Count -eq 1) 'otel metrics single request'
+$otelMetricRequest = $script:otelMetricCalls[0]
+Assert-True ($otelMetricRequest.Method -eq 'POST') 'otel metrics method'
+Assert-True ($otelMetricRequest.Url -eq 'http://otel.test/v1/metrics') 'otel metrics url'
+Assert-True ($otelMetricRequest.Headers['content-type'] -eq 'application/json') 'otel metrics content type'
+$otelMetricPayload = ConvertFrom-PraxoJson $otelMetricRequest.Body
+$otelMetric = $otelMetricPayload['resourceMetrics'][0]['scopeMetrics'][0]['metrics'][0]
+Assert-True ($otelMetric['name'].ToString() -eq 'praxo.execution.failures') 'otel metrics name'
+Assert-True ($otelMetric['unit'].ToString() -eq '{failure}') 'otel metrics unit'
+Assert-True ($otelMetric['sum']['aggregationTemporality'].ToString() -eq '2') 'otel metrics temporality'
+Assert-True ($otelMetric['sum']['isMonotonic'].ToJsonString() -eq 'true') 'otel metrics monotonic'
+$otelMetricPoint = $otelMetric['sum']['dataPoints'][0]
+Assert-True ($otelMetricPoint['asInt'].ToString() -eq '1') 'otel metrics asInt'
+Assert-True ($otelMetricPoint['startTimeUnixNano'].ToString().Length -eq 19) 'otel metrics start time'
+Assert-True ($otelMetricPoint['timeUnixNano'].ToString().Length -eq 19) 'otel metrics time'
+$otelMetricLabels = @{}
+foreach ($attribute in $otelMetricPoint['attributes']) {
+    $otelMetricLabels[$attribute['key'].ToString()] = $attribute['value']['stringValue'].ToString()
+}
+Assert-True ($otelMetricLabels.Count -eq 3) 'otel metrics bounded labels'
+Assert-True ($otelMetricLabels['code'] -eq 'AGENT_MAX_STEPS') 'otel metrics code label'
+Assert-True ($otelMetricLabels['category'] -eq 'resource') 'otel metrics category label'
+Assert-True ($otelMetricLabels['operation'] -eq 'run.execute') 'otel metrics operation label'
+$metricCallsBefore = $script:otelMetricCalls.Count
+$metricLabelsRejected = $false
+try {
+    Send-PraxoOtelFailureMetric -Metrics $otelMetrics -Labels @{
+        code = 'AGENT_MAX_STEPS'
+        category = 'resource'
+        operation = 'run.execute'
+        run_id = 'run-123'
+    }
+} catch {
+    $metricLabelsRejected = $true
+    $metricError = $_.Exception.GetBaseException()
+    Assert-True ($metricError.Code -eq 'AGENT_INVALID_OPTIONS') 'otel metrics rejects extra labels'
+}
+Assert-True $metricLabelsRejected 'otel metrics invalid labels fail'
+Assert-True ($script:otelMetricCalls.Count -eq $metricCallsBefore) 'otel metrics rejected before transport'
+$otelFailingMetrics = New-PraxoOtelMetrics -Options $otelMetricsOptions -Transport {
+    param($request)
+    $response = [Praxo.Core.OtelHttpResponse]::new()
+    $response.StatusCode = 503
+    $response.Body = 'down'
+    $response
+}
+$metricHttpRejected = $false
+try {
+    Send-PraxoOtelFailureMetric -Metrics $otelFailingMetrics -Labels @{
+        code = 'AGENT_MAX_STEPS'
+        category = 'resource'
+        operation = 'run.execute'
+    }
+} catch {
+    $metricHttpRejected = $true
+    $metricHttpError = $_.Exception.GetBaseException()
+    Assert-True ($metricHttpError.Code -eq 'OTEL_HTTP') 'otel metrics non-2xx fails'
+    Assert-True ($metricHttpError.Message -match '503') 'otel metrics error status'
+}
+Assert-True $metricHttpRejected 'otel metrics non-2xx throws'
+
 $document = New-PraxoDocument -Id 'doc-1' -Content 'hello:3' `
     -Metadata @{ source = 'test' } -Score 0.5
 Assert-True ($document.Id -eq 'doc-1') 'retriever document id'
@@ -960,6 +1040,36 @@ $piiSink.Emit($piiEvent)
 Assert-True ($piiTarget.Last.Type -eq 'tool.call' -and $piiTarget.Last.SessionId -eq 's1' -and $piiTarget.Last.RunId -eq 'r1') 'pii sink metadata'
 Assert-True ($piiTarget.Last.Data['email'].ToString() -eq '[REDACTED:email]' -and $piiTarget.Last.Data['nested']['ssn'].ToString() -eq '[REDACTED:ssn]') 'pii sink redaction'
 Assert-True ($piiData['email'].ToString() -eq 'a@b.com') 'pii sink preserves original'
+$deepPiiData = [System.Text.Json.Nodes.JsonObject]::new()
+$deepPiiData['email'] = 'a@b.com'
+for ($index = 0; $index -lt 34; $index++) {
+    $deepWrapper = [System.Text.Json.Nodes.JsonObject]::new()
+    $deepWrapper['nested'] = $deepPiiData
+    $deepPiiData = $deepWrapper
+}
+$manyPiiItems = [System.Text.Json.Nodes.JsonArray]::new()
+for ($index = 0; $index -lt 4096; $index++) {
+    $manyPiiItems.Add('x')
+}
+$manyPiiData = [System.Text.Json.Nodes.JsonObject]::new()
+$manyPiiData['items'] = $manyPiiItems
+$largePiiData = [System.Text.Json.Nodes.JsonObject]::new()
+$largePiiData['value'] = 'x' * 1048577
+foreach ($boundedPiiData in @($deepPiiData, $manyPiiData, $largePiiData)) {
+    $boundedPiiTarget = [PraxoPiiRecordingSink]::new()
+    $boundedPiiSink = New-PraxoPiiRedactedSink -Sink $boundedPiiTarget
+    $boundedPiiEvent = [Praxo.Core.Event]::new('tool.call', 's1').WithData($boundedPiiData)
+    $boundedPiiRejected = $false
+    try {
+        $boundedPiiSink.Emit($boundedPiiEvent)
+    } catch {
+        $boundedPiiRejected = $true
+        $boundedPiiError = $_.Exception.GetBaseException()
+        Assert-True ($boundedPiiError.Code -eq 'POLICY_ERROR') 'pii sink bounded policy error'
+    }
+    Assert-True $boundedPiiRejected 'pii sink bounded rejection'
+    Assert-True ($null -eq $boundedPiiTarget.Last) 'pii sink skipped after rejection'
+}
 
 function Get-BaseError {
     param($ErrorRecord)

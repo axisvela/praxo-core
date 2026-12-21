@@ -40,6 +40,48 @@ class PiiRedactor {
         }
         return value;
     }
+
+    JSONValue redactEventValue(JSONValue value) {
+        long nodes = 1;
+        return redactEventValueAt(value, 0, nodes);
+    }
+
+    private JSONValue redactEventValueAt(JSONValue value, long depth,
+            ref long nodes) {
+        if (depth > 32) {
+            throw new PraxoError("POLICY_ERROR",
+                "pii: event data exceeds redaction max depth");
+        }
+        if (depth > 0) {
+            nodes++;
+            if (nodes > 4096) {
+                throw new PraxoError("POLICY_ERROR",
+                    "pii: event data exceeds redaction max nodes");
+            }
+        }
+        if (value.type == JSONType.string) {
+            if (value.str.length > (1 << 20)) {
+                throw new PraxoError("POLICY_ERROR",
+                    "pii: event data exceeds redaction max string size");
+            }
+            return JSONValue(redact(value.str));
+        }
+        if (value.type == JSONType.array) {
+            JSONValue[] result;
+            foreach (item; value.array) {
+                result ~= redactEventValueAt(item, depth + 1, nodes);
+            }
+            return JSONValue(result);
+        }
+        if (value.type == JSONType.object) {
+            JSONValue[string] result;
+            foreach (key, item; value.object) {
+                result[key] = redactEventValueAt(item, depth + 1, nodes);
+            }
+            return JSONValue(result);
+        }
+        return value;
+    }
 }
 
 struct StructuredResult {

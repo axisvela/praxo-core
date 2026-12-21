@@ -16,7 +16,6 @@ include("Retriever.jl")
 include("Delegation.jl")
 include("Runtime.jl")
 include("adapters/Harmovela.jl")
-include("adapters/Otel.jl")
 include("Middleware.jl")
 include("Agent.jl")
 include("adapters/OpenAICompatible.jl")
@@ -24,6 +23,7 @@ include("adapters/Anthropic.jl")
 include("adapters/Gemini.jl")
 include("adapters/Mcp.jl")
 include("Candidate.jl")
+include("adapters/Otel.jl")
 
 using .Models
 using .Hitl
@@ -57,7 +57,7 @@ export StreamPart, STREAM_VALUES, STREAM_UPDATES, STREAM_MESSAGES, STREAM_TASKS
 export STREAM_DEBUG, STREAM_CHECKPOINT
 export AbstractSink, MultiSink, FilterSink, MemoryStore, CheckpointAllowlist, PathChecker
 export HarmovelaSink, harmovela_sink
-export OtelSink, otel_sink
+export OtelSink, otel_sink, OtelMetrics, otel_metrics, record_failure
 export Document, FuncRetriever, Retriever, func_retriever, retrieve_documents
 export SubagentRequest, SubagentResult, SubagentTask, SubagentRunner
 export subagent_request, subagent_result, subagent_run
@@ -75,7 +75,7 @@ export estimate_tokens, truncate_to_tokens, compact, emit, RunState
 export ToolSelector, StructuredOutput, CallLimitMiddleware, ToolSelectionMiddleware
 export PiiBlockPolicy, PiiMiddleware, PiiRedactedSink, ModelCall, ToolCallContext, ToolResult
 export PII_FIELD_KEEP, PII_FIELD_DROP, PII_FIELD_REJECT
-export redact, redact_value, apply!, before_run!, before_model!, after_model!
+export redact, redact_value, redact_event_value, apply!, before_run!, before_model!, after_model!
 export before_tool!, after_tool!, after_run!, fallback_model, generate, select
 
 end

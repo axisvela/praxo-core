@@ -20,6 +20,8 @@ copy "registry.cpy".
 01 assertion-label pic x(128).
 01 failures binary-long value 0.
 01 index-number binary-long.
+01 depth-pointer binary-long.
+01 depth-index binary-long.
 linkage section.
 procedure division.
     perform toolcall-cases
@@ -443,6 +445,34 @@ middleware-cases.
     move "middleware deep json pii" to assertion-label
     perform assert-ok
     initialize px-middleware-request px-middleware-result
+    move spaces to px-mw-text
+    move 1 to depth-pointer
+    perform varying depth-index from 1 by 1
+        until depth-index > 34
+        string '{"a":' delimited by size into px-mw-text
+            with pointer depth-pointer
+        end-string
+    end-perform
+    string '"x@example.com"' delimited by size into px-mw-text
+        with pointer depth-pointer
+    end-string
+    perform varying depth-index from 1 by 1
+        until depth-index > 34
+        string '}' delimited by size into px-mw-text
+            with pointer depth-pointer
+        end-string
+    end-perform
+    compute px-mw-text-length = depth-pointer - 1
+    move "pii-json" to px-mw-op
+    call "praxo-middleware" using px-middleware-request
+        px-middleware-result
+    move 1 to assertion-ok
+    if px-mw-error not = "POLICY_ERROR"
+        move 0 to assertion-ok
+    end-if
+    move "middleware json pii depth bound" to assertion-label
+    perform assert-ok
+    initialize px-middleware-request px-middleware-result
     move "call-limit" to px-mw-op
     move "iso-a" to px-mw-run
     move 1 to px-mw-model-limit
@@ -490,6 +520,7 @@ event-cases.
     move 1 to assertion-ok
     if px-evt-error not = spaces or px-evt-delivered-count not = 1
         or px-evt-delivered(1) not = "[REDACTED:email]"
+        or px-evt-events(1) not = "a@b.com"
         move 0 to assertion-ok
     end-if
     move "event pii redacted sink" to assertion-label

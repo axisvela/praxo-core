@@ -147,6 +147,39 @@ final class PiiRedactor
         }
         return $value;
     }
+
+    public function redactEventValue(mixed $value): mixed
+    {
+        $nodes = 1;
+        return $this->redactEventValueAt($value, 0, $nodes);
+    }
+
+    private function redactEventValueAt(mixed $value, int $depth, int &$nodes): mixed
+    {
+        if ($depth > 32) {
+            throw PraxoException::policy('pii: event data exceeds redaction max depth');
+        }
+        if ($depth > 0) {
+            $nodes++;
+            if ($nodes > 4096) {
+                throw PraxoException::policy('pii: event data exceeds redaction max nodes');
+            }
+        }
+        if (is_string($value)) {
+            if (strlen($value) > (1 << 20)) {
+                throw PraxoException::policy('pii: event data exceeds redaction max string size');
+            }
+            return $this->redact($value);
+        }
+        if (is_array($value)) {
+            $output = [];
+            foreach ($value as $key => $item) {
+                $output[$key] = $this->redactEventValueAt($item, $depth + 1, $nodes);
+            }
+            return $output;
+        }
+        return $value;
+    }
 }
 
 final class PiiMiddleware extends BaseMiddleware
@@ -240,31 +273,6 @@ final class PiiMiddleware extends BaseMiddleware
     public function afterTool(MiddlewareToolCall $call, ToolResult $result): void
     {
         $result->value = $this->redactor->redactValue($result->value);
-    }
-}
-
-final class PiiRedactedSink implements EventSink
-{
-    public function __construct(
-        private EventSink $sink,
-        private PiiRedactor $redactor,
-    ) {
-    }
-
-    public function emit(Event $event): void
-    {
-        $data = $event->data;
-        if ($data !== null) {
-            $redacted = $this->redactor->redactValue($data);
-            $data = is_array($redacted) ? $redacted : $data;
-        }
-        $this->sink->emit(new Event(
-            $event->type,
-            $event->sessionId,
-            $event->runId,
-            $data,
-            $event->at,
-        ));
     }
 }
 

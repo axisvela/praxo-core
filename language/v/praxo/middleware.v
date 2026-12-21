@@ -234,6 +234,50 @@ pub fn redact_value(value json2.Any) json2.Any {
 	return value
 }
 
+struct PiiRedactionState {
+mut:
+	nodes int
+}
+
+fn redact_value_bounded(value json2.Any, depth int, mut state PiiRedactionState) !json2.Any {
+	if depth > 32 {
+		return praxo_error('POLICY_ERROR', 'pii: event data exceeds redaction max depth')
+	}
+	if depth > 0 {
+		state.nodes++
+		if state.nodes > 4096 {
+			return praxo_error('POLICY_ERROR', 'pii: event data exceeds redaction max nodes')
+		}
+	}
+	if value is string {
+		text := value as string
+		if text.len > (1 << 20) {
+			return praxo_error('POLICY_ERROR', 'pii: event data exceeds redaction max string size')
+		}
+		return json2.Any(pii_redact(text))
+	}
+	if value is []json2.Any {
+		mut items := []json2.Any{cap: (value as []json2.Any).len}
+		for item in (value as []json2.Any) {
+			items << redact_value_bounded(item, depth + 1, mut state)!
+		}
+		return json2.Any(items)
+	}
+	if value is map[string]json2.Any {
+		mut output := map[string]json2.Any{}
+		for key, item in (value as map[string]json2.Any) {
+			output[key] = redact_value_bounded(item, depth + 1, mut state)!
+		}
+		return json2.Any(output)
+	}
+	return value
+}
+
+fn redact_event_value(value json2.Any) !json2.Any {
+	mut state := PiiRedactionState{nodes: 1}
+	return redact_value_bounded(value, 0, mut state)
+}
+
 pub fn extract_json(text string) ?json2.Any {
 	mut value := text.trim_space()
 	if value == '' {

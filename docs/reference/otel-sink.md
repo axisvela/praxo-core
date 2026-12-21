@@ -103,8 +103,10 @@ current implementations use deterministic fixtures or an in-memory exporter in
 tests; no live collector, sampling policy, or vendor backend is claimed.
 
 Metrics projection is available in Go and the Python, TypeScript, Java, Rust,
-C#, C++, Swift, Dart, Elixir, Ruby, OCaml, and Perl OTel sinks. Other OTel sinks
-currently map spans only and remain honest partial scopes for metrics emission.
+C#, C++, Swift, Dart, Elixir, Ruby, OCaml, Perl, C, Erlang, Julia, Fortran,
+Haskell, R, PHP, Delphi/Free Pascal, MATLAB/Octave, Objective-C, COBOL,
+PowerShell, Zig, V, D, and Nim OTel sinks. An OTel sink that maps spans only
+remains an honest partial scope for metrics emission.
 
 ## Testing
 

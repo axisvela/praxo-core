@@ -1,4 +1,5 @@
 const std = @import("std");
+const execution = @import("execution.zig");
 const http_budget = @import("http_budget.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
@@ -6,9 +7,12 @@ const runtime = @import("runtime.zig");
 
 const Allocator = std.mem.Allocator;
 
+pub const default_metrics_endpoint = "http://127.0.0.1:4318/v1/metrics";
+
 pub const OtelError = error{
     OtelEndpointRequired,
     OtelHttp,
+    InvalidMetricLabels,
 };
 
 pub const TransportResult = struct {
@@ -44,6 +48,7 @@ pub const Sink = struct {
     endpoint: []const u8,
     service_name: []const u8 = "praxo-core",
     allowed_data_keys: []const []const u8 = &.{},
+    include_correlation_ids: bool = false,
     transport: ?Transport = null,
     clock: ?Clock = null,
     last_error: ?[]const u8 = null,
@@ -113,12 +118,14 @@ pub const Sink = struct {
 
         var attributes = std.json.Array.init(self.allocator);
         try attributes.append(try attribute(self.allocator, "praxo.event.type", event.type));
-        if (event.session_id.len > 0) {
-            try attributes.append(try attribute(self.allocator, "praxo.session.id", event.session_id));
-        }
-        if (event.run_id) |run_id| {
-            if (run_id.len > 0) {
-                try attributes.append(try attribute(self.allocator, "praxo.run.id", run_id));
+        if (self.include_correlation_ids) {
+            if (event.session_id.len > 0) {
+                try attributes.append(try attribute(self.allocator, "praxo.session.id", event.session_id));
+            }
+            if (event.run_id) |run_id| {
+                if (run_id.len > 0) {
+                    try attributes.append(try attribute(self.allocator, "praxo.run.id", run_id));
+                }
             }
         }
         try attributes.append(try attribute(
@@ -214,10 +221,152 @@ pub const Sink = struct {
     }
 };
 
+pub const Metrics = struct {
+    allocator: Allocator,
+    endpoint: []const u8,
+    service_name: []const u8 = "praxo-core",
+    transport: ?Transport = null,
+    clock: ?Clock = null,
+    last_error: ?[]const u8 = null,
+
+    pub fn init(allocator: Allocator, endpoint: []const u8) Metrics {
+        return .{
+            .allocator = allocator,
+            .endpoint = std.mem.trim(u8, endpoint, " \t\r\n"),
+        };
+    }
+
+    pub fn initDefault(allocator: Allocator) Metrics {
+        return init(allocator, default_metrics_endpoint);
+    }
+
+    pub fn recordFailure(self: *Metrics, labels: json.Json) !void {
+        self.last_error = null;
+        const bounded = try validateMetricLabels(labels);
+        if (self.endpoint.len == 0) return OtelError.OtelEndpointRequired;
+        const parts = if (self.clock) |clock| clock() else nowParts();
+        const nanos = parts.seconds * 1_000_000_000 + @as(i64, parts.nanos);
+        const body = try json.stringify(self.allocator, try self.payload(bounded, nanos));
+        const request = HttpRequest{
+            .method = "POST",
+            .url = self.endpoint,
+            .content_type = "application/json",
+            .body = body,
+        };
+        const response = if (self.transport) |transport|
+            try transport.send(self.allocator, request)
+        else
+            try self.post(request);
+        if (response.status < 200 or response.status >= 300) {
+            const limited = response.body[0..@min(response.body.len, 512)];
+            self.last_error = try std.fmt.allocPrint(
+                self.allocator,
+                "otel: HTTP {d}: {s}",
+                .{ response.status, limited },
+            );
+            return OtelError.OtelHttp;
+        }
+    }
+
+    fn payload(self: *const Metrics, labels: execution.MetricLabels, nanos: i64) !json.Json {
+        const stamp = try std.fmt.allocPrint(self.allocator, "{d}", .{nanos});
+        var attributes = std.json.Array.init(self.allocator);
+        try attributes.append(try attribute(self.allocator, "code", labels.code));
+        try attributes.append(try attribute(self.allocator, "category", labels.category));
+        try attributes.append(try attribute(self.allocator, "operation", labels.operation));
+
+        var point = std.json.ObjectMap.empty;
+        try point.put(self.allocator, "attributes", .{ .array = attributes });
+        try point.put(self.allocator, "startTimeUnixNano", .{ .string = stamp });
+        try point.put(self.allocator, "timeUnixNano", .{ .string = stamp });
+        try point.put(self.allocator, "asInt", .{ .string = "1" });
+
+        var points = std.json.Array.init(self.allocator);
+        try points.append(.{ .object = point });
+
+        var sum = std.json.ObjectMap.empty;
+        try sum.put(self.allocator, "dataPoints", .{ .array = points });
+        try sum.put(self.allocator, "aggregationTemporality", .{ .integer = 2 });
+        try sum.put(self.allocator, "isMonotonic", .{ .bool = true });
+
+        var metric = std.json.ObjectMap.empty;
+        try metric.put(self.allocator, "name", .{ .string = "praxo.execution.failures" });
+        try metric.put(self.allocator, "description", .{ .string = "Execution failures with bounded classification labels" });
+        try metric.put(self.allocator, "unit", .{ .string = "{failure}" });
+        try metric.put(self.allocator, "sum", .{ .object = sum });
+
+        var metrics = std.json.Array.init(self.allocator);
+        try metrics.append(.{ .object = metric });
+
+        var scope = std.json.ObjectMap.empty;
+        try scope.put(self.allocator, "name", .{ .string = "praxo-core" });
+        try scope.put(self.allocator, "metrics", .{ .array = metrics });
+
+        var scope_metrics = std.json.Array.init(self.allocator);
+        try scope_metrics.append(.{ .object = scope });
+
+        var resource_attributes = std.json.Array.init(self.allocator);
+        try resource_attributes.append(try attribute(self.allocator, "service.name", self.serviceValue()));
+        var resource = std.json.ObjectMap.empty;
+        try resource.put(self.allocator, "attributes", .{ .array = resource_attributes });
+
+        var resource_metric = std.json.ObjectMap.empty;
+        try resource_metric.put(self.allocator, "resource", .{ .object = resource });
+        try resource_metric.put(self.allocator, "scopeMetrics", .{ .array = scope_metrics });
+
+        var resource_metrics = std.json.Array.init(self.allocator);
+        try resource_metrics.append(.{ .object = resource_metric });
+
+        var root = std.json.ObjectMap.empty;
+        try root.put(self.allocator, "resourceMetrics", .{ .array = resource_metrics });
+        return .{ .object = root };
+    }
+
+    fn serviceValue(self: *const Metrics) []const u8 {
+        if (self.service_name.len == 0) return "praxo-core";
+        return self.service_name;
+    }
+
+    fn post(self: *Metrics, request: HttpRequest) !TransportResult {
+        var client = std.http.Client{
+            .allocator = self.allocator,
+            .io = std.Io.Threaded.global_single_threaded.io(),
+        };
+        defer client.deinit();
+        const headers = [_]std.http.Header{
+            .{ .name = "content-type", .value = request.content_type },
+        };
+        const result = http_budget.fetch(self.allocator, &client, .{
+            .location = .{ .url = request.url },
+            .method = .POST,
+            .payload = request.body,
+            .extra_headers = &headers,
+        }, http_budget.response_limit) catch |err| switch (err) {
+            error.ResponseTooLarge => return OtelError.OtelHttp,
+            else => return err,
+        };
+        return .{ .status = result.status, .body = result.body };
+    }
+};
+
+fn validateMetricLabels(labels: json.Json) !execution.MetricLabels {
+    if (labels != .object) return OtelError.InvalidMetricLabels;
+    var iterator = labels.object.iterator();
+    while (iterator.next()) |entry| {
+        if (!execution.metricLabelAllowed(entry.key_ptr.*)) return OtelError.InvalidMetricLabels;
+    }
+    const code = json.string(labels, "code") orelse return OtelError.InvalidMetricLabels;
+    const category = json.string(labels, "category") orelse return OtelError.InvalidMetricLabels;
+    const operation = json.string(labels, "operation") orelse return OtelError.InvalidMetricLabels;
+    if (code.len == 0 or category.len == 0 or operation.len == 0) return OtelError.InvalidMetricLabels;
+    return .{ .code = code, .category = category, .operation = operation };
+}
+
 pub fn errorCode(error_value: anyerror) []const u8 {
     return switch (error_value) {
         OtelError.OtelEndpointRequired => "OTEL_URL",
         OtelError.OtelHttp => "OTEL_HTTP",
+        OtelError.InvalidMetricLabels => "AGENT_INVALID_OPTIONS",
         else => "",
     };
 }

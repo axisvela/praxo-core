@@ -56,6 +56,8 @@ New-PraxoMcpStdioTransport
 New-PraxoMemoryOutcomeLedger
 New-PraxoMemoryRecord
 New-PraxoMemoryStore
+New-PraxoOtelMetrics
+New-PraxoOtelMetricsOptions
 New-PraxoOtelSink
 New-PraxoOtelSinkOptions
 New-PraxoOutcomeRecord
@@ -77,6 +79,7 @@ Remove-PraxoKelivelaFile
 Remove-PraxoToolCallMarkup
 Send-PraxoHarmovelaEvent
 Send-PraxoOtelEvent
+Send-PraxoOtelFailureMetric
 Test-PraxoJsonSchema
 Test-PraxoPath
 Write-PraxoKelivelaFile

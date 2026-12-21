@@ -2,6 +2,7 @@
 -export([
     pii_redact/1,
     redact_value/1,
+    redact_event_value/1,
     extract_json/1,
     structured_output/2,
     structured_output/3,
@@ -28,6 +29,50 @@ redact_value(Value) when is_list(Value) -> [redact_value(Item) || Item <- Value]
 redact_value(Value) when is_map(Value) ->
     maps:from_list([{Key, redact_value(Item)} || {Key, Item} <- maps:to_list(Value)]);
 redact_value(Value) -> Value.
+
+redact_event_value(Value) ->
+    {Redacted, _Nodes} = redact_event(Value, 0, 1),
+    Redacted.
+
+redact_event(_Value, Depth, _Nodes) when Depth > 32 ->
+    erlang:error({policy_error, <<"POLICY_ERROR">>});
+redact_event(Value, Depth, Nodes0) ->
+    Nodes =
+        case Depth > 0 of
+            true ->
+                NextCount = Nodes0 + 1,
+                case NextCount > 4096 of
+                    true -> erlang:error({policy_error, <<"POLICY_ERROR">>});
+                    false -> NextCount
+                end;
+            false ->
+                Nodes0
+        end,
+    case Value of
+        Binary when is_binary(Binary) ->
+            case byte_size(Binary) > 1048576 of
+                true -> erlang:error({policy_error, <<"POLICY_ERROR">>});
+                false -> {pii_redact(Binary), Nodes}
+            end;
+        List when is_list(List) ->
+            lists:mapfoldl(
+                fun(Item, Acc) -> redact_event(Item, Depth + 1, Acc) end,
+                Nodes,
+                List
+            );
+        Map when is_map(Map) ->
+            {Entries, NextNodes} = lists:mapfoldl(
+                fun({Key, Item}, Acc) ->
+                    {Redacted, Following} = redact_event(Item, Depth + 1, Acc),
+                    {{Key, Redacted}, Following}
+                end,
+                Nodes,
+                maps:to_list(Map)
+            ),
+            {maps:from_list(Entries), NextNodes};
+        Other ->
+            {Other, Nodes}
+    end.
 
 extract_json(Text0) ->
     Value0 = string:trim(Text0),

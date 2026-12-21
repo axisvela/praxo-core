@@ -55,6 +55,7 @@ pub const FilterSink = struct {
 pub const PiiRedactedSink = struct {
     allocator: Allocator,
     sink_value: EventSink,
+    last_error: ?[]const u8 = null,
 
     pub fn init(allocator: Allocator, sink_value: EventSink) PiiRedactedSink {
         return .{ .allocator = allocator, .sink_value = sink_value };
@@ -64,13 +65,21 @@ pub const PiiRedactedSink = struct {
         return .{ .ptr = self, .emitFn = emitFn };
     }
 
-    fn emitFn(ptr: *anyopaque, event: models.Event) void {
-        const self: *PiiRedactedSink = @ptrCast(@alignCast(ptr));
+    pub fn emit(self: *PiiRedactedSink, event: models.Event) !void {
+        self.last_error = null;
         var copy = event;
         if (event.data) |data| {
-            copy.data = middleware.redactJson(self.allocator, data) catch return;
+            copy.data = middleware.redactJsonBounded(self.allocator, data) catch |err| {
+                self.last_error = if (err == error.PolicyError) "POLICY_ERROR" else @errorName(err);
+                return err;
+            };
         }
         self.sink_value.emit(copy);
+    }
+
+    fn emitFn(ptr: *anyopaque, event: models.Event) void {
+        const self: *PiiRedactedSink = @ptrCast(@alignCast(ptr));
+        self.emit(event) catch {};
     }
 };
 

@@ -3,7 +3,7 @@ unit praxo_core;
 
 interface
 
-uses SysUtils, Classes, RegExpr, fpjson, praxo;
+uses SysUtils, Classes, RegExpr, fpjson, praxo, praxo_execution;
 
 type
   TPraxoStringArray = array of UTF8String;
@@ -95,6 +95,7 @@ function PraxoMessageWire(const Message: TPraxoContextMessage): TJSONObject;
 
 function PraxoPiiRedact(const Text: UTF8String): UTF8String;
 function PraxoRedactValue(Value: TJSONData): TJSONData;
+function PraxoRedactEventValue(Value: TJSONData; out ErrorCode: UTF8String): TJSONData;
 function PraxoExtractJson(const Text: UTF8String): TJSONData;
 function PraxoStructuredOutput(Schema: TJSONData; MaxRepairs: Integer;
   Repairer: TPraxoRepairer): TPraxoStructuredOutput;
@@ -248,11 +249,33 @@ begin
   Kinds[Count] := Kind;
 end;
 
+function RedactEventValueAt(Value: TJSONData; Depth: Integer; var Nodes: Integer;
+  out ErrorMessage: UTF8String): TJSONData; forward;
+
+function PraxoRedactEventValue(Value: TJSONData; out ErrorCode: UTF8String): TJSONData;
+var
+  Nodes: Integer;
+  ErrorMessage: UTF8String;
+begin
+  Result := nil;
+  ErrorCode := '';
+  if Value = nil then Exit;
+  Nodes := 1;
+  Result := RedactEventValueAt(Value, 0, Nodes, ErrorMessage);
+  if ErrorMessage <> '' then
+  begin
+    Result.Free;
+    Result := nil;
+    ErrorCode := 'POLICY_ERROR';
+  end;
+end;
+
 procedure PraxoEventEmit(Sink: TPraxoEventSink; const Event: TPraxoEvent);
 var
-  I: Integer;
+  I, Nodes: Integer;
   Match: Boolean;
   Redacted: TPraxoEvent;
+  ErrorMessage: UTF8String;
 begin
   if Sink.Mode = 1 then
   begin
@@ -270,7 +293,11 @@ begin
     Redacted := Event;
     if Event.Data <> nil then
     begin
-      Redacted.Data := PraxoRedactValue(Event.Data);
+      Nodes := 1;
+      ErrorMessage := '';
+      Redacted.Data := RedactEventValueAt(Event.Data, 0, Nodes, ErrorMessage);
+      if ErrorMessage <> '' then
+        raise EPraxoExecutionError.CreateCode('POLICY_ERROR', ErrorMessage);
       try
         if Sink.Target <> nil then PraxoEventEmit(Sink.Target, Redacted);
       finally
@@ -694,6 +721,77 @@ begin
     Obj := TJSONObject.Create;
     for I := 0 to TJSONObject(Value).Count - 1 do
       Obj.Add(TJSONObject(Value).Names[I], PraxoRedactValue(TJSONObject(Value).Items[I]));
+    Exit(Obj);
+  end;
+  Result := Value.Clone;
+end;
+
+function RedactEventValueAt(Value: TJSONData; Depth: Integer; var Nodes: Integer;
+  out ErrorMessage: UTF8String): TJSONData;
+var
+  I: Integer;
+  Text: UTF8String;
+  Child: TJSONData;
+  Arr: TJSONArray;
+  Obj: TJSONObject;
+begin
+  Result := nil;
+  ErrorMessage := '';
+  if Depth > 32 then
+  begin
+    ErrorMessage := 'pii: event data exceeds redaction max depth';
+    Exit;
+  end;
+  if Depth > 0 then
+  begin
+    Inc(Nodes);
+    if Nodes > 4096 then
+    begin
+      ErrorMessage := 'pii: event data exceeds redaction max nodes';
+      Exit;
+    end;
+  end;
+  if Value = nil then Exit;
+  if Value.JSONType = jtString then
+  begin
+    Text := Value.AsString;
+    if Length(Text) > 1048576 then
+    begin
+      ErrorMessage := 'pii: event data exceeds redaction max string size';
+      Exit;
+    end;
+    Exit(TJSONString.Create(PraxoPiiRedact(Text)));
+  end;
+  if Value.JSONType = jtArray then
+  begin
+    Arr := TJSONArray.Create;
+    for I := 0 to TJSONArray(Value).Count - 1 do
+    begin
+      Child := RedactEventValueAt(TJSONArray(Value).Items[I], Depth + 1, Nodes,
+        ErrorMessage);
+      if ErrorMessage <> '' then
+      begin
+        Arr.Free;
+        Exit(nil);
+      end;
+      Arr.Add(Child);
+    end;
+    Exit(Arr);
+  end;
+  if Value.JSONType = jtObject then
+  begin
+    Obj := TJSONObject.Create;
+    for I := 0 to TJSONObject(Value).Count - 1 do
+    begin
+      Child := RedactEventValueAt(TJSONObject(Value).Items[I], Depth + 1, Nodes,
+        ErrorMessage);
+      if ErrorMessage <> '' then
+      begin
+        Obj.Free;
+        Exit(nil);
+      end;
+      Obj.Add(TJSONObject(Value).Names[I], Child);
+    end;
     Exit(Obj);
   end;
   Result := Value.Clone;

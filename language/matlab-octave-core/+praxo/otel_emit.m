@@ -25,11 +25,13 @@ trace_id = [stable_id('trace-a:' , key) stable_id('trace-b:', key) ...
 span_id = [stable_id('span-a:', key) stable_id('span-b:', key)];
 
 attributes = {attribute('praxo.event.type', event_type)};
-if ~isempty(session_id)
-    attributes{end + 1} = attribute('praxo.session.id', session_id);
-end
-if ~isempty(run_id)
-    attributes{end + 1} = attribute('praxo.run.id', run_id);
+if isfield(sink, 'includeCorrelationIds') && sink.includeCorrelationIds
+    if ~isempty(session_id)
+        attributes{end + 1} = attribute('praxo.session.id', session_id);
+    end
+    if ~isempty(run_id)
+        attributes{end + 1} = attribute('praxo.run.id', run_id);
+    end
 end
 attributes{end + 1} = attribute('praxo.event.at', stamp);
 if isstruct(data) && isscalar(data) && isfield(data, 'kind') && ...
