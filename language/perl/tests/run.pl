@@ -838,6 +838,27 @@ is(
     'http mcp https required'
 );
 
+{
+    package TestHTTPMCPEmptyError;
+    our @ISA = ('Praxo::Adapters::MCPHTTP');
+
+    sub _post {
+        return (500, {}, '');
+    }
+}
+
+my $http_empty_error;
+eval {
+    my $empty = TestHTTPMCPEmptyError->new(endpoint => 'http://127.0.0.1/mcp');
+    $empty->request('initialize', {});
+};
+$http_empty_error = $@;
+is(
+    Praxo::Errors::error_code($http_empty_error),
+    'MCP_TRANSPORT',
+    'http mcp empty non-2xx rejected'
+);
+
 my $otel_captured;
 my $otel = Praxo::Adapters::Otel->new(
     endpoint => 'https://otel.test/v1/traces',

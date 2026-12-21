@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject empty non-2xx MCP Streamable HTTP responses before returning success; add subclass regression.
+
 ## 0.18.0 - 2026-12-21
 
 Source tag `perl/v0.18.0`.

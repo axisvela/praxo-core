@@ -48,10 +48,11 @@ sub request {
         $self->_headers,
     );
     $self->_capture_session($headers);
-    return {} if $status == 202 || $status == 204 || $raw =~ /\A\s*\z/;
+    return {} if $status == 202 || $status == 204;
     if ($status < 200 || $status >= 300) {
         praxo_error('MCP_TRANSPORT', "mcp: HTTP $status: " . substr($raw, 0, 512));
     }
+    return {} if $raw =~ /\A\s*\z/;
     my $decoded = $self->_parse(
         $headers->{'content-type'} // '',
         $raw,
