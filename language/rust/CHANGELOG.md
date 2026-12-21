@@ -4,6 +4,7 @@
 
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success; add transport-seam regression.
 - Add loopback fixtures for the Harmovela default HTTP transport covering successful posting and redirect refusal.
+- Bound the Harmovela default transport connect phase with a 10-second timeout.
 
 ## 0.23.0 - 2026-12-21
 
