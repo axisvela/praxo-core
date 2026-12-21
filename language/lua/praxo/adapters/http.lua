@@ -157,7 +157,7 @@ function M.request(opts)
     write_file(config_path, table.concat(config_lines, "\n"))
 
     local args = {
-      "curl", "-sS",
+      "curl", "-q", "-sS",
       "--connect-timeout", connect_timeout,
       "--max-time", max_time,
       "--max-filesize", tostring(max_bytes),
