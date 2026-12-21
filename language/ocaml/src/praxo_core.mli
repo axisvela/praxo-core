@@ -244,8 +244,15 @@ type otel_sink = {
   otel_endpoint : string;
   otel_service_name : string;
   otel_allowed_data_keys : string list;
+  otel_include_correlation_ids : bool;
   otel_clock : unit -> int;
   otel_transport : otel_transport;
+}
+type otel_metrics = {
+  otel_metrics_endpoint : string;
+  otel_metrics_service_name : string;
+  otel_metrics_clock : unit -> int;
+  otel_metrics_transport : otel_transport;
 }
 type document = {
   document_id : string;
@@ -391,6 +398,7 @@ val truncate_to_tokens : string -> int -> string [@@ocaml.doc "Truncate to an ap
 val compact_context : context_budget -> core_message list -> core_message list * bool [@@ocaml.doc "Keep system and recent messages within a budget; returns messages and whether it fit."]
 val pii_redact : string -> string [@@ocaml.doc "Mask email, US SSN, and 16-digit card-like patterns; best effort, not compliance."]
 val redact_value : json -> json [@@ocaml.doc "Recursively redact strings inside a JSON value."]
+val redact_event_value : json -> json [@@ocaml.doc "Recursively redact event payload strings with bounded traversal; bounds raise [POLICY_ERROR]."]
 val pii_redacted_sink : sink -> sink [@@ocaml.doc "Wrap a sink so event payload strings are recursively redacted before delivery."]
 val extract_json : string -> json option [@@ocaml.doc "Extract the first JSON object or array, including fenced blocks."]
 val structured_output : json -> int -> (string -> string) option -> structured_output [@@ocaml.doc "Build a structured-output policy with a schema and repair budget."]
@@ -428,5 +436,7 @@ val mcp_close : mcp_client -> unit [@@ocaml.doc "Mark closed; later list/call op
 val otel_sink_new : string -> otel_transport -> (unit -> int) -> otel_sink [@@ocaml.doc "Build an OTLP/HTTP sink; endpoint, transport, and nanosecond clock are caller-owned."]
 val otel_payload : otel_sink -> core_event -> int -> json [@@ocaml.doc "Build an OTLP span payload; only allowlisted data keys become attributes."]
 val otel_emit : otel_sink -> core_event -> unit [@@ocaml.doc "Send a payload; non-2xx raises [OTEL_HTTP]."]
+val otel_metrics_new : string -> otel_transport -> (unit -> int) -> otel_metrics [@@ocaml.doc "Build an OTLP/HTTP metrics projector; endpoint, transport, and nanosecond clock are caller-owned."]
+val otel_metrics_record_failure : otel_metrics -> (string * string) list -> unit [@@ocaml.doc "Record one failure with bounded code/category/operation labels; invalid labels raise [Invalid_argument], non-2xx raises [OTEL_HTTP]."]
 val retrieve_documents : retriever -> string -> int -> document list [@@ocaml.doc "Call a retriever; negative limits raise [RETRIEVER_INVALID]."]
 val subagent_run : subagent_runner -> subagent_request -> subagent_task [@@ocaml.doc "Run a synchronous task; missing ids raise [SUBAGENT_INVALID]; failures become a failed task."]

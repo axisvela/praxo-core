@@ -99,6 +99,30 @@ let rec redact_value value =
   | Object fields -> Object (List.map (fun (key, item) -> (key, redact_value item)) fields)
   | other -> other
 
+let redact_event_value value =
+  let nodes = ref 1 in
+  let rec walk depth item =
+    if depth > 32 then
+      raise_core "POLICY_ERROR" "pii: event data exceeds redaction max depth";
+    if depth > 0 then begin
+      incr nodes;
+      if !nodes > 4096 then
+        raise_core "POLICY_ERROR" "pii: event data exceeds redaction max nodes"
+    end;
+    match item with
+    | String text ->
+        if String.length text > 1 lsl 20 then
+          raise_core "POLICY_ERROR"
+            "pii: event data exceeds redaction max string size";
+        String (pii_redact text)
+    | Array items -> Array (List.map (walk (depth + 1)) items)
+    | Object fields ->
+        Object (List.map (fun (key, value) ->
+          (key, walk (depth + 1) value)) fields)
+    | other -> other
+  in
+  walk 0 value
+
 let extract_json text =
   let value = String.trim text in
   let value =

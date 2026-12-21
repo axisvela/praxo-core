@@ -62,6 +62,7 @@ type mcp_transport = string -> json -> json
 type mcp_client = {
 type otel_transport = string -> string -> string -> string -> int * string
 type otel_sink = {
+type otel_metrics = {
 type document = {
 type retriever = string -> int -> document list
 type subagent_request = {
@@ -155,6 +156,7 @@ val truncate_to_tokens : string -> int -> string
 val compact_context : context_budget -> core_message list -> core_message list * bool
 val pii_redact : string -> string
 val redact_value : json -> json
+val redact_event_value : json -> json
 val pii_redacted_sink : sink -> sink
 val extract_json : string -> json option
 val structured_output : json -> int -> (string -> string) option -> structured_output
@@ -188,6 +190,8 @@ val mcp_close : mcp_client -> unit
 val otel_sink_new : string -> otel_transport -> (unit -> int) -> otel_sink
 val otel_payload : otel_sink -> core_event -> int -> json
 val otel_emit : otel_sink -> core_event -> unit
+val otel_metrics_new : string -> otel_transport -> (unit -> int) -> otel_metrics
+val otel_metrics_record_failure : otel_metrics -> (string * string) list -> unit
 val retrieve_documents : retriever -> string -> int -> document list
 val subagent_run : subagent_runner -> subagent_request -> subagent_task
 val candidate_version : string
