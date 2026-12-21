@@ -29,6 +29,12 @@ Status words:
 - `bridge`: the implementation runs the Go Core through the bridge.
 - `not implemented`: no adapter exists; do not claim support.
 
+These labels describe implementation form, not verification results. Record the
+default transport branch, platform, injected/loopback/remote test evidence, and
+artifact source separately. A caller-supplied seam is not inherently a defect,
+but its timeout, cancellation, response-budget and redirect responsibilities
+must be explicit. Do not infer live-provider acceptance from mapping tests.
+
 ## Model (OpenAI-Compatible)
 
 | Language | Status | Notes |
@@ -55,8 +61,8 @@ Status words:
 | OCaml | native (transport seam) | Caller supplies `transport`; no bundled HTTP client; SSE streaming reassembly |
 | Delphi / Free Pascal | native | `TPraxoOpenAIAdapter` with FPC HTTP transport; SSE streaming reassembly |
 | Objective-C | native | `PXROpenAIGenerate` with injectable transport; default NSURLConnection transport rejects redirects, bounds reads incrementally (16 MiB regular, 64 MiB streams), and delivers SSE deltas incrementally as lines arrive |
-| MATLAB | native | `praxo.openai_compatible`; default Java `HttpURLConnection` transport (when JVM is available) rejects redirects, applies timeouts, bounds reads incrementally (16 MiB normal, 64 MiB SSE), and delivers SSE deltas incrementally as lines arrive; the no-JVM `webwrite` fallback remains fully buffered without mid-download abort or redirect control |
-| GNU Octave | native | Shared `praxo.openai_compatible`; default Java `HttpURLConnection` transport requires a JVM, sends raw JSON, rejects redirects, incrementally bounds reads (16 MiB normal, 64 MiB SSE), and delivers SSE deltas incrementally as lines arrive |
+| MATLAB | native | `praxo.openai_compatible`; JVM `HttpURLConnection` rejects redirects and configures connect/read timeouts; SSE callbacks occur after each line. The 16 MiB normal / 64 MiB SSE checks occur after `readLine`, not during line allocation; whole-request/write deadlines are not established. The no-JVM `webwrite` fallback is fully buffered without the response budget or redirect control; native MATLAB runtime acceptance is not recorded |
+| GNU Octave | native | Shared `praxo.openai_compatible`; default Java `HttpURLConnection` requires a JVM, sends raw JSON and rejects redirects. The 16 MiB normal / 64 MiB SSE checks occur after `readLine`, not during line allocation; callbacks are line-based and whole-request/write deadlines are not established |
 | Zig | native | `openaicompat.Adapter` with `std.http`; SSE streaming reassembly |
 | C | native (transport seam) | `PxOpenAICompatible`; caller supplies HTTP transport; `px_openai_generate_stream` reassembles SSE content, tool calls, usage, and finish reason; `px_openai_generate_stream_chunks` adds an interruptible chunked transport with incremental `on_delta` callbacks |
 | C++ | native (transport seam) | `OpenAICompatible`; caller supplies HTTP and streaming transports; `OpenAICompatibleStreamTransport` reassembles SSE content, tool calls, usage, and finish reason; `OpenAICompatibleChunkTransport` adds interruptible chunked delivery with incremental `on_delta` callbacks |

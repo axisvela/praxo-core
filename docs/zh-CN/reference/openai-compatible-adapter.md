@@ -83,11 +83,13 @@ Core model request 映射为：
 
 - 非 2xx 返回 provider HTTP 错误，包含状态码和有界响应体。
 - 缺少 base URL 时在网络调用前拒绝。
-- 确定性测试必须注入 transport；生产路径使用该语言的 HTTP 客户端。
+- 映射使用注入 transport 的确定性测试，默认 HTTP 传输使用 loopback server 测试。
+  部分实现要求调用方提供 transport；映射测试不证明默认网络客户端已验证。
 
 ## 基线与状态
 
-除 COBOL 外，所有 Core 实现都已有原生适配器。C、C++、Fortran、Haskell 与 OCaml
-是 transport-seam 适配器：映射在树内，HTTP transport 由调用方提供。PowerShell 继承
-C# Core。COBOL 仍受阻于 HTTP transport 决策与 model callback 的工具/历史扩展。逐语言
-说明见[适配器状态](../languages/adapter-status.md)。
+所有已声明 Core 的 OpenAI-compatible 适配器都有流式覆盖，限制按实现分别记录。
+COBOL 已有基于调用方 transport program 的树内映射，包含 assistant tool-call 历史
+及可选 delta program。C、C++、Fortran、Haskell、OCaml 和 D 也提供 transport seam。
+PowerShell 继承 C# Core。协议映射、网络增量交付和真实 provider 验证是不同声明；
+传输与平台范围见[适配器状态](../languages/adapter-status.md)。

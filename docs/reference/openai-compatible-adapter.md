@@ -88,14 +88,17 @@ The adapter reads the first choice:
 - Non-2xx responses produce a provider HTTP error containing the status and a
   bounded response body.
 - A missing base URL is rejected before a network call.
-- Transport injection is required for deterministic tests; the production path
-  uses the language's HTTP client.
+- Use injected transports for deterministic mapping tests and loopback servers
+  for default HTTP transport tests. Some implementations require a caller-supplied
+  transport; a mapping test does not verify a default network client.
 
 ## Baseline Status
 
-Native adapters now cover every Core implementation except COBOL. C, C++,
-Fortran, Haskell, and OCaml are transport-seam adapters: the mapping is in-tree
-and the caller supplies the HTTP transport. PowerShell inherits the C# Core.
-COBOL is blocked on an HTTP transport decision and a model-callback extension for
-tool specs and history. See the [adapter status](../languages/adapter-status.md)
-page for per-language notes.
+All declared Core OpenAI-compatible adapters have streaming coverage, with
+per-implementation limits. COBOL provides an in-tree mapping over a caller-supplied
+transport program, including assistant tool-call history and an optional delta
+program. C, C++, Fortran, Haskell, OCaml, and D also expose transport seams.
+PowerShell inherits the C# Core. Mapping, incremental network delivery, and live
+provider verification are separate claims; see the
+[adapter status](../languages/adapter-status.md) page for exact transport and
+platform scope.

@@ -24,6 +24,10 @@
 - `bridge`：通过 bridge 运行 Go Core。
 - `not implemented`：没有适配器，不得声明支持。
 
+这些标签描述实现形式，不是验证结果。默认 transport 分支、平台、注入替身/
+loopback/远端测试证据和制品来源分别记录。调用方 transport seam 本身不是缺陷，
+但超时、取消、响应预算与重定向的责任必须明确；映射测试不等于 live provider 验收。
+
 ## 模型（OpenAI 兼容）
 
 | 语言 | 状态 | 说明 |
@@ -52,8 +56,8 @@
 | Delphi / Free Pascal | native | `TPraxoAnthropicAdapter`；FPC HTTP transport |
 | Delphi / Free Pascal | native | `TPraxoGeminiAdapter`；FPC HTTP transport |
 | Objective-C | native | `PXROpenAIGenerate`，可注入 transport；默认 NSURLConnection transport 拒绝重定向、增量限制读取（普通 16 MiB，流 64 MiB），并随 SSE 行到达增量触发 delta 回调 |
-| MATLAB | native | `praxo.openai_compatible`；JVM 可用时默认使用 Java `HttpURLConnection` transport（拒绝重定向、应用超时、增量限制读取：普通 16 MiB / SSE 64 MiB，并随 SSE 行到达增量触发 `onDelta`）；无 JVM 时的 `webwrite` 回退仍完整缓冲且无法中止下载或控制重定向 |
-| GNU Octave | native | 共享 `praxo.openai_compatible` 实现，默认 Java `HttpURLConnection` transport 需要 JVM，发送原始 JSON，拒绝重定向，增量限制读取（普通 16 MiB，SSE 64 MiB），并随 SSE 行到达增量触发 `onDelta` |
+| MATLAB | native | `praxo.openai_compatible`；JVM `HttpURLConnection` 拒绝重定向并配置连接/读取超时，回调在逐行读完后触发。普通 16 MiB / SSE 64 MiB 检查位于 `readLine` 之后，不能限制行分配过程；整体请求/写入期限未确立。无 JVM `webwrite` 回退完整缓冲，未应用响应预算或重定向控制；未记录 MATLAB 原生运行时验收 |
+| GNU Octave | native | 共享 `praxo.openai_compatible`；默认 Java `HttpURLConnection` 需要 JVM，发送原始 JSON 并拒绝重定向。普通 16 MiB / SSE 64 MiB 检查位于 `readLine` 之后，不能限制行分配过程；回调按行触发，整体请求/写入期限未确立 |
 | Zig | native | `openaicompat.Adapter`，使用 `std.http` |
 | C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport；`px_openai_generate_stream` 重组 SSE 内容、工具调用、usage 与 finish reason；`px_openai_generate_stream_chunks` 提供可中断的分块 transport 并增量触发 `on_delta` |
 | C++ | native (transport seam) | `OpenAICompatible`；调用方提供 HTTP 与流式 transport；`OpenAICompatibleStreamTransport` 重组 SSE；`OpenAICompatibleChunkTransport` 提供可中断分块投递并增量触发 `on_delta` |
