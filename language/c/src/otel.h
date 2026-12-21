@@ -23,6 +23,7 @@ typedef struct {
     size_t allowed_data_key_count;
     PxOtelTransport transport;
     void *ctx;
+    bool include_correlation_ids;
 } PxOtelSink;
 
 PxOtelSink px_otel_sink(const char *endpoint, const char *service_name,
@@ -33,5 +34,23 @@ char *px_otel_payload(PxArena *arena, const PxOtelSink *sink,
 
 bool px_otel_emit(PxArena *arena, const PxOtelSink *sink,
     const PxEvent *event, const char **error);
+
+typedef struct {
+    const char *endpoint;
+    const char *service_name;
+    PxOtelTransport transport;
+    void *ctx;
+    const char *last_error;
+    const char *last_body;
+} PxOtelMetrics;
+
+PxOtelMetrics px_otel_metrics(const char *endpoint, const char *service_name,
+    PxOtelTransport transport, void *ctx);
+
+char *px_otel_metrics_payload(PxArena *arena, const PxOtelMetrics *metrics,
+    const PxValue *labels, const char *stamp);
+
+bool px_otel_metrics_record_failure(PxArena *arena, PxOtelMetrics *metrics,
+    const PxValue *labels, const char **error);
 
 #endif

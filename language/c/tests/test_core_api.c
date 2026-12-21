@@ -370,6 +370,47 @@ int main(void) {
     assert(strcmp(px_get_str(pii_data, "email"), "a@b.com") == 0);
     px_sink_emit(px_sink_pii_redacted(&arena, NULL), &pii_event);
 
+    PxValue *deep_data = px_obj(&arena);
+    px_obj_set(&arena, deep_data, "email", px_str(&arena, "a@b.com"));
+    for (int depth = 0; depth < 34; depth++) {
+        PxValue *wrapper = px_obj(&arena);
+        px_obj_set(&arena, wrapper, "nested", deep_data);
+        deep_data = wrapper;
+    }
+    PxValue *many_items = px_arr(&arena);
+    for (size_t index = 0; index < 4096; index++) {
+        px_arr_push(&arena, many_items, px_str(&arena, "x"));
+    }
+    PxValue *many_data = px_obj(&arena);
+    px_obj_set(&arena, many_data, "items", many_items);
+    char *large_text = px_arena_alloc(&arena, (1u << 20) + 2);
+    assert(large_text != NULL);
+    memset(large_text, 'x', (1u << 20) + 1);
+    large_text[(1u << 20) + 1] = '\0';
+    PxValue *large_data = px_obj(&arena);
+    px_obj_set(&arena, large_data, "value", px_str(&arena, large_text));
+    PxValue *bounded_values[] = {deep_data, many_data, large_data};
+    for (size_t index = 0; index < 3; index++) {
+        PxSink *raw_target = px_sink_new(&arena);
+        PxSink *wrapped = px_sink_pii_redacted(&arena, raw_target);
+        PxEvent bounded_event = {"tool.call", "s1", "r1",
+            bounded_values[index]};
+        const char *bounded_error = NULL;
+        assert(!px_sink_emit_checked(wrapped, &bounded_event,
+            &bounded_error));
+        assert(bounded_error != NULL
+            && strcmp(bounded_error, "POLICY_ERROR") == 0);
+        const char **raw_kinds = NULL;
+        assert(px_sink_kinds(raw_target, &raw_kinds) == 0);
+        px_sink_emit(wrapped, &bounded_event);
+        assert(px_sink_kinds(raw_target, &raw_kinds) == 0);
+        const char *helper_error = NULL;
+        assert(px_redact_event_value(&arena, bounded_values[index],
+            &helper_error) == NULL);
+        assert(helper_error != NULL
+            && strcmp(helper_error, "POLICY_ERROR") == 0);
+    }
+
     PxAllowlist allow;
     px_checkpoint_init(&allow);
     assert(px_checkpoint_register(&arena, &allow, "spec.payload"));

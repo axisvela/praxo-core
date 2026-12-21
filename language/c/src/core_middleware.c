@@ -130,6 +130,80 @@ PxValue *px_redact_value(PxArena *arena, PxValue *value) {
     }
 }
 
+#define PX_PII_REDACTION_MAX_DEPTH 32
+#define PX_PII_REDACTION_MAX_NODES 4096
+#define PX_PII_REDACTION_MAX_STRING_BYTES (1u << 20)
+
+static PxValue *redact_event_walk(PxArena *arena, PxValue *value, int depth,
+        size_t *nodes, const char **error) {
+    if (depth > PX_PII_REDACTION_MAX_DEPTH) {
+        *error = "POLICY_ERROR";
+        return NULL;
+    }
+    if (depth > 0) {
+        (*nodes)++;
+        if (*nodes > PX_PII_REDACTION_MAX_NODES) {
+            *error = "POLICY_ERROR";
+            return NULL;
+        }
+    }
+    switch (value->type) {
+    case PX_STR:
+        if (strlen(value->as.string) > PX_PII_REDACTION_MAX_STRING_BYTES) {
+            *error = "POLICY_ERROR";
+            return NULL;
+        }
+        return px_str(arena, px_pii_redact(arena, value->as.string));
+    case PX_ARR: {
+        PxValue *array = px_arr(arena);
+        for (size_t index = 0; index < value->as.array.len; index++) {
+            PxValue *item = redact_event_walk(arena,
+                value->as.array.items[index], depth + 1, nodes, error);
+            if (item == NULL) {
+                return NULL;
+            }
+            px_arr_push(arena, array, item);
+        }
+        return array;
+    }
+    case PX_OBJ: {
+        PxValue *object = px_obj(arena);
+        for (size_t index = 0; index < value->as.object.len; index++) {
+            PxPair *pair = &value->as.object.pairs[index];
+            PxValue *item = redact_event_walk(arena, pair->value, depth + 1,
+                nodes, error);
+            if (item == NULL) {
+                return NULL;
+            }
+            px_obj_set(arena, object, pair->key, item);
+        }
+        return object;
+    }
+    default:
+        return value;
+    }
+}
+
+PxValue *px_redact_event_value(PxArena *arena, PxValue *value,
+        const char **error) {
+    if (error != NULL) {
+        *error = NULL;
+    }
+    if (value == NULL) {
+        return NULL;
+    }
+    size_t nodes = 1;
+    const char *failure = NULL;
+    PxValue *redacted = redact_event_walk(arena, value, 0, &nodes, &failure);
+    if (failure != NULL) {
+        if (error != NULL) {
+            *error = failure;
+        }
+        return NULL;
+    }
+    return redacted;
+}
+
 PxValue *px_extract_json(PxArena *arena, const char *text) {
     if (text == NULL) {
         return NULL;

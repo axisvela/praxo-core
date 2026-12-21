@@ -181,33 +181,63 @@ PxSink *px_sink_pii_redacted(PxArena *arena, PxSink *target) {
     return sink;
 }
 
-void px_sink_emit(PxSink *sink, const PxEvent *event) {
+bool px_sink_emit_checked(PxSink *sink, const PxEvent *event,
+        const char **error) {
+    if (error != NULL) {
+        *error = NULL;
+    }
+    if (sink == NULL || event == NULL) {
+        if (error != NULL) {
+            *error = "INVALID_REQUEST";
+        }
+        return false;
+    }
     if (sink->mode == 1) {
         for (size_t index = 0; index < sink->child_count; index++) {
-            px_sink_emit(sink->children[index], event);
+            if (!px_sink_emit_checked(sink->children[index], event, error)) {
+                return false;
+            }
         }
-    } else if (sink->mode == 2) {
+        return true;
+    }
+    if (sink->mode == 2) {
         if (sink->predicate == NULL
                 || in_list(sink->predicate, sink->predicate_count, event->kind)) {
-            px_sink_emit(sink->target, event);
+            return px_sink_emit_checked(sink->target, event, error);
         }
-    } else if (sink->mode == 3) {
-        if (sink->target != NULL) {
-            PxEvent redacted = *event;
-            if (event->data != NULL) {
-                redacted.data = px_redact_value(sink->arena, event->data);
-            }
-            px_sink_emit(sink->target, &redacted);
-        }
-    } else {
-        const char **next = px_arena_alloc(sink->arena, sizeof(char *) * (sink->kind_count + 1));
-        if (sink->kind_count > 0) {
-            memcpy(next, sink->kinds, sizeof(char *) * sink->kind_count);
-        }
-        next[sink->kind_count] = event->kind;
-        sink->kinds = next;
-        sink->kind_count++;
+        return true;
     }
+    if (sink->mode == 3) {
+        if (sink->target == NULL) {
+            return true;
+        }
+        PxEvent redacted = *event;
+        if (event->data != NULL) {
+            const char *redaction_error = NULL;
+            redacted.data = px_redact_event_value(sink->arena, event->data,
+                &redaction_error);
+            if (redaction_error != NULL || redacted.data == NULL) {
+                if (error != NULL) {
+                    *error = redaction_error == NULL
+                        ? "POLICY_ERROR" : redaction_error;
+                }
+                return false;
+            }
+        }
+        return px_sink_emit_checked(sink->target, &redacted, error);
+    }
+    const char **next = px_arena_alloc(sink->arena, sizeof(char *) * (sink->kind_count + 1));
+    if (sink->kind_count > 0) {
+        memcpy(next, sink->kinds, sizeof(char *) * sink->kind_count);
+    }
+    next[sink->kind_count] = event->kind;
+    sink->kinds = next;
+    sink->kind_count++;
+    return true;
+}
+
+void px_sink_emit(PxSink *sink, const PxEvent *event) {
+    px_sink_emit_checked(sink, event, NULL);
 }
 
 size_t px_sink_kinds(const PxSink *sink, const char ***out) {
