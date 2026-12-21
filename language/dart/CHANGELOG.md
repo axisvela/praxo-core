@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject non-2xx empty-body MCP Streamable HTTP responses before returning success; add loopback coverage for redirect refusal, 8 MiB response bound, header/body timeouts and cleanup.
+
 ## 0.18.0 - 2026-12-21
 
 Source tag `dart/v0.18.0`.

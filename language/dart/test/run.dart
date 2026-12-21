@@ -1091,6 +1091,130 @@ Future<void> main() async {
   check(httpSeen.any((item) => item['method'] == 'DELETE'), 'http mcp delete');
   await httpServer.close(force: true);
 
+  final redirectServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  var redirectTargetHit = false;
+  redirectServer.listen((request) async {
+    await request.drain<void>();
+    if (request.uri.path == '/target') {
+      redirectTargetHit = true;
+      request.response.statusCode = 200;
+      await request.response.close();
+      return;
+    }
+    request.response.statusCode = 302;
+    request.response.headers.set('location', '/target');
+    await request.response.close();
+  });
+  final redirectTransport = McpStreamableHttpTransport(
+    endpoint: 'http://127.0.0.1:${redirectServer.port}/mcp',
+  );
+  String? redirectError;
+  try {
+    await redirectTransport.request(
+        'initialize', <String, dynamic>{}, const Duration(seconds: 2));
+  } on PraxoError catch (error) {
+    redirectError = error.code;
+  }
+  check(redirectError == 'MCP_TRANSPORT', 'http mcp redirect refused');
+  check(!redirectTargetHit, 'http mcp redirect target not followed');
+  await redirectTransport.close();
+  await redirectServer.close(force: true);
+
+  final oversizeServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  const oversizeLength = (8 << 20) + 1;
+  oversizeServer.listen((request) async {
+    await request.drain<void>();
+    request.response.statusCode = 200;
+    request.response.headers.contentType = ContentType.json;
+    request.response.contentLength = oversizeLength;
+    final chunk = List<int>.filled(64 * 1024, 0x78);
+    var remaining = oversizeLength;
+    try {
+      while (remaining > 0) {
+        final take = remaining < chunk.length ? remaining : chunk.length;
+        request.response.add(
+            take == chunk.length ? chunk : chunk.sublist(0, take));
+        await request.response.flush();
+        remaining -= take;
+      }
+      await request.response.close();
+    } catch (_) {
+      // The client cancels after exceeding the response budget.
+    }
+  });
+  final oversizeTransport = McpStreamableHttpTransport(
+    endpoint: 'http://127.0.0.1:${oversizeServer.port}/mcp',
+  );
+  String? oversizeError;
+  try {
+    await oversizeTransport.request(
+        'initialize', <String, dynamic>{}, const Duration(seconds: 5));
+  } on PraxoError catch (error) {
+    if (error.code == 'MCP_TRANSPORT' &&
+        error.message.contains('too large')) {
+      oversizeError = error.code;
+    }
+  }
+  check(oversizeError == 'MCP_TRANSPORT', 'http mcp response bounded');
+  await oversizeTransport.close();
+  await oversizeServer.close(force: true);
+
+  final slowServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  slowServer.listen((request) async {
+    await request.drain<void>();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    try {
+      request.response.headers.contentType = ContentType.json;
+      request.response.write('{}');
+      await request.response.close();
+    } catch (_) {
+      // The client timed out and closed the connection.
+    }
+  });
+  final slowTransport = McpStreamableHttpTransport(
+    endpoint: 'http://127.0.0.1:${slowServer.port}/mcp',
+  );
+  String? httpHeaderTimeout;
+  try {
+    await slowTransport.request(
+        'initialize', <String, dynamic>{}, const Duration(milliseconds: 100));
+  } on PraxoError catch (error) {
+    httpHeaderTimeout = error.code;
+  }
+  check(httpHeaderTimeout == 'MCP_TIMEOUT', 'http mcp header timeout');
+  await slowTransport.close();
+  await slowServer.close(force: true);
+
+  final stallServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  stallServer.listen((request) async {
+    await request.drain<void>();
+    request.response.statusCode = 200;
+    request.response.headers.contentType = ContentType.json;
+    request.response.contentLength = 2;
+    try {
+      request.response.add([0x7b]);
+      await request.response.flush();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      request.response.add([0x7d]);
+      await request.response.close();
+    } catch (_) {
+      // The client timed out and closed the connection.
+    }
+  });
+  final stallTransport = McpStreamableHttpTransport(
+    endpoint: 'http://127.0.0.1:${stallServer.port}/mcp',
+  );
+  String? httpBodyTimeout;
+  try {
+    await stallTransport.request(
+        'initialize', <String, dynamic>{}, const Duration(milliseconds: 100));
+  } on PraxoError catch (error) {
+    httpBodyTimeout = error.code;
+  }
+  check(httpBodyTimeout == 'MCP_TIMEOUT', 'http mcp body timeout');
+  await stallTransport.close();
+  await stallServer.close(force: true);
+
   String? httpRejected;
   try {
     McpStreamableHttpTransport(endpoint: 'http://example.com/mcp');
