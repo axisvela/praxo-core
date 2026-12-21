@@ -449,10 +449,13 @@ pub const HttpTransport = struct {
         else
             64 * 1024;
         if (body.len > body_limit) return McpError.McpTransport;
-        if (status == 202 or status == 204 or std.mem.trim(u8, body, " \r\n").len == 0) {
+        if (status == 202 or status == 204) {
             return .{ .object = .empty };
         }
         if (status < 200 or status >= 300) return McpError.McpTransport;
+        if (std.mem.trim(u8, body, " \r\n").len == 0) {
+            return .{ .object = .empty };
+        }
         const decoded = if (std.ascii.findIgnoreCase(content_type, "text/event-stream") != null)
             try parseSse(allocator, body)
         else
