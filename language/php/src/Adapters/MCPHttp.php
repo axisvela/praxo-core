@@ -182,9 +182,7 @@ class HttpMCPTransport implements MCPTransport
             'MCP_TRANSPORT',
             'mcp: HTTP transport failed',
         );
-        $responseLines = function_exists('http_get_last_response_headers')
-            ? (http_get_last_response_headers() ?? [])
-            : ($http_response_header ?? []);
+        $responseLines = HttpResponseReader::lastHeaders();
         $statusLine = $responseLines[0] ?? '';
         preg_match('/\s(\d{3})\s/', $statusLine, $match);
         $status = (int) ($match[1] ?? 0);

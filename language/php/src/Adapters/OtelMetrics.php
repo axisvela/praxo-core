@@ -99,7 +99,7 @@ final class OtelMetrics
             'OTEL_HTTP',
             'otel: request failed',
         );
-        $statusLine = $http_response_header[0] ?? '';
+        $statusLine = HttpResponseReader::lastStatusLine();
         $status = preg_match('/\s(\d{3})\s/', $statusLine, $matches) === 1
             ? (int) $matches[1] : 0;
         return ['status' => $status, 'body' => $responseBody];

@@ -1276,6 +1276,52 @@ check($captured['messages'][0]['tool_calls'][0]['id'] === 'c1', 'adapter assista
 check($captured['messages'][0]['tool_calls'][0]['function']['arguments'] === '{"text":"hi"}', 'adapter tool args');
 check($captured['messages'][1]['tool_call_id'] === 'c1', 'adapter tool id');
 
+$providerRedirectTarget = startRedirectServer(null);
+$providerRedirectSource = null;
+$providerRedirectErrors = [];
+$providerRedirectHits = 'pending';
+try {
+    $providerRedirectSource = startRedirectServer($providerRedirectTarget[1]);
+    $providerBase = 'http://127.0.0.1:' . $providerRedirectSource[1];
+    $providerRequest = new Request([Message::text(Roles::USER, 'hi')]);
+    $providerFactories = [
+        'openai' => static fn () => new \Praxo\Core\Adapters\OpenAICompatible(
+            $providerBase . '/v1',
+            'test-model',
+            'key',
+        ),
+        'anthropic' => static fn () => new \Praxo\Core\Adapters\Anthropic(
+            'test-model',
+            'key',
+            $providerBase,
+        ),
+        'gemini' => static fn () => new \Praxo\Core\Adapters\Gemini(
+            'test-model',
+            'key',
+            $providerBase,
+        ),
+    ];
+    foreach ($providerFactories as $name => $factory) {
+        try {
+            $factory()->generate($providerRequest);
+            $providerRedirectErrors[$name] = null;
+        } catch (\Praxo\Core\PraxoException $error) {
+            $providerRedirectErrors[$name] = $error;
+        }
+    }
+    $providerRedirectHits = trim((string) @file_get_contents($providerRedirectTarget[2]));
+} finally {
+    if ($providerRedirectSource !== null) {
+        stopRedirectServer($providerRedirectSource);
+    }
+    stopRedirectServer($providerRedirectTarget);
+}
+foreach ($providerRedirectErrors as $name => $error) {
+    check($error?->praxoCode === 'PROVIDER_HTTP', "{$name} redirect refused");
+    check(str_contains($error?->getMessage() ?? '', '307'), "{$name} redirect status");
+}
+check($providerRedirectHits === '', 'provider redirect target received request');
+
 $harmovelaCaptured = null;
 $harmovela = new \Praxo\Core\Adapters\HarmovelaSink(
     'http://example.test/aep/api/',
@@ -1349,6 +1395,7 @@ try {
     stopRedirectServer($redirectTarget);
 }
 check($redirectError !== null, 'harmovela cross-origin redirect refused');
+check(str_contains($redirectError?->getMessage() ?? '', '307'), 'harmovela redirect status');
 check($redirectHits === '', 'harmovela redirect target received request');
 
 $otelTarget = startRedirectServer(null);
@@ -1373,7 +1420,29 @@ try {
     stopRedirectServer($otelTarget);
 }
 check($otelError !== null, 'otel cross-origin redirect refused');
+check(str_contains($otelError?->getMessage() ?? '', '307'), 'otel redirect status');
 check($otelHits === '', 'otel redirect target received request');
+
+$defaultEventTarget = startRedirectServer(null);
+try {
+    $defaultEventBase = 'http://127.0.0.1:' . $defaultEventTarget[1];
+    (new \Praxo\Core\Adapters\HarmovelaSink(
+        $defaultEventBase,
+        clock: static fn (): array => [1700000000, 0],
+    ))->emit($harmovelaEvent);
+    (new \Praxo\Core\Adapters\OtelSink(
+        endpoint: $defaultEventBase . '/v1/traces',
+    ))->emit($harmovelaEvent);
+    (new \Praxo\Core\Adapters\OtelMetrics(
+        endpoint: $defaultEventBase . '/v1/metrics',
+    ))->recordFailure([
+        'code' => 'AGENT_MAX_STEPS',
+        'category' => 'resource',
+        'operation' => 'run.execute',
+    ]);
+} finally {
+    stopRedirectServer($defaultEventTarget);
+}
 
 $anthropicPayload = null;
 $anthropic = new \Praxo\Core\Adapters\Anthropic(
@@ -1653,6 +1722,31 @@ try {
     $httpRejected = $error;
 }
 check($httpRejected?->praxoCode === 'MCP_TRANSPORT', 'http mcp https required');
+
+$mcpRedirectTarget = startRedirectServer(null);
+$mcpRedirectSource = null;
+$mcpRedirectError = null;
+$mcpRedirectHits = 'pending';
+try {
+    $mcpRedirectSource = startRedirectServer($mcpRedirectTarget[1]);
+    $mcpRedirectTransport = new \Praxo\Core\Adapters\HttpMCPTransport(
+        'http://127.0.0.1:' . $mcpRedirectSource[1] . '/mcp',
+    );
+    try {
+        $mcpRedirectTransport->request('initialize', [], 2.0);
+    } catch (\Praxo\Core\PraxoException $error) {
+        $mcpRedirectError = $error;
+    }
+    $mcpRedirectHits = trim((string) @file_get_contents($mcpRedirectTarget[2]));
+    $mcpRedirectTransport->close();
+} finally {
+    if ($mcpRedirectSource !== null) {
+        stopRedirectServer($mcpRedirectSource);
+    }
+    stopRedirectServer($mcpRedirectTarget);
+}
+check($mcpRedirectError?->praxoCode === 'MCP_TRANSPORT', 'http mcp redirect refused');
+check($mcpRedirectHits === '', 'http mcp redirect target received request');
 
 $httpEmptyError = new class extends \Praxo\Core\Adapters\HttpMCPTransport {
     public function __construct()
