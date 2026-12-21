@@ -110,6 +110,10 @@ public sealed class PiiRule
 
 public sealed class PiiRedactor
 {
+    private const int MaxDepth = 32;
+    private const int MaxNodes = 4096;
+    private const int MaxStringBytes = 1 << 20;
+
     private readonly List<PiiRule> _rules;
 
     public PiiRedactor(IEnumerable<PiiRule> rules)
@@ -147,6 +151,52 @@ public sealed class PiiRedactor
                 new KeyValuePair<string, JsonNode?>(pair.Key, RedactValue(pair.Value)))),
             _ => value.DeepClone(),
         };
+
+    internal JsonNode? RedactEventValue(JsonNode? value)
+        => RedactEventValue(value, 0, new NodeCounter { Value = 1 });
+
+    private JsonNode? RedactEventValue(JsonNode? value, int depth, NodeCounter nodes)
+    {
+        if (depth > MaxDepth)
+        {
+            throw PraxoException.Policy("pii: event data exceeds redaction max depth");
+        }
+        if (depth > 0)
+        {
+            nodes.Value += 1;
+            if (nodes.Value > MaxNodes)
+            {
+                throw PraxoException.Policy("pii: event data exceeds redaction max nodes");
+            }
+        }
+        switch (value)
+        {
+            case null:
+                return null;
+            case JsonValue scalar when scalar.TryGetValue<string>(out var text):
+                if (System.Text.Encoding.UTF8.GetByteCount(text) > MaxStringBytes)
+                {
+                    throw PraxoException.Policy(
+                        "pii: event data exceeds redaction max string size");
+                }
+                return JsonValue.Create(Redact(text));
+            case JsonArray array:
+                return new JsonArray(array.Select(item =>
+                    RedactEventValue(item, depth + 1, nodes)).ToArray());
+            case JsonObject obj:
+                return new JsonObject(obj.Select(pair =>
+                    new KeyValuePair<string, JsonNode?>(
+                        pair.Key,
+                        RedactEventValue(pair.Value, depth + 1, nodes))));
+            default:
+                return value.DeepClone();
+        }
+    }
+
+    private sealed class NodeCounter
+    {
+        public int Value { get; set; }
+    }
 }
 
 public enum PiiFieldPolicy

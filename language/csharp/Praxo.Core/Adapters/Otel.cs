@@ -235,3 +235,151 @@ public sealed class OtelSink : IEventSink
         return DateTimeOffset.UtcNow;
     }
 }
+
+public sealed class OtelMetricsOptions
+{
+    public string Endpoint { get; set; } = "http://127.0.0.1:4318/v1/metrics";
+
+    public string ServiceName { get; set; } = "praxo-core";
+
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
+}
+
+public sealed class OtelMetrics
+{
+    private readonly OtelMetricsOptions _options;
+    private readonly OtelTransport _transport;
+    private readonly HttpClient _client;
+
+    public OtelMetrics(OtelMetricsOptions options)
+        : this(options, null)
+    {
+    }
+
+    public OtelMetrics(OtelMetricsOptions options, OtelTransport? transport)
+    {
+        _options = options;
+        _client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
+        {
+            Timeout = options.Timeout,
+        };
+        _transport = transport ?? Send;
+    }
+
+    public void RecordFailure(IReadOnlyDictionary<string, string> labels)
+    {
+        var bounded = ExecutionMetricLabels.Project(labels);
+        var nanos = (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1_000_000L)
+            .ToString(CultureInfo.InvariantCulture);
+        var attributes = new JsonArray
+        {
+            Attribute("code", bounded["code"]),
+            Attribute("category", bounded["category"]),
+            Attribute("operation", bounded["operation"]),
+        };
+        var point = new JsonObject
+        {
+            ["attributes"] = attributes,
+            ["startTimeUnixNano"] = nanos,
+            ["timeUnixNano"] = nanos,
+            ["asInt"] = "1",
+        };
+        var metric = new JsonObject
+        {
+            ["name"] = "praxo.execution.failures",
+            ["description"] =
+                "Execution failures with bounded classification labels",
+            ["unit"] = "{failure}",
+            ["sum"] = new JsonObject
+            {
+                ["dataPoints"] = new JsonArray { point },
+                ["aggregationTemporality"] = 2,
+                ["isMonotonic"] = true,
+            },
+        };
+        var serviceName = string.IsNullOrEmpty(_options.ServiceName)
+            ? "praxo-core"
+            : _options.ServiceName;
+        var payload = new JsonObject
+        {
+            ["resourceMetrics"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["resource"] = new JsonObject
+                    {
+                        ["attributes"] = new JsonArray
+                        {
+                            Attribute("service.name", serviceName),
+                        },
+                    },
+                    ["scopeMetrics"] = new JsonArray
+                    {
+                        new JsonObject
+                        {
+                            ["scope"] = new JsonObject { ["name"] = "praxo-core" },
+                            ["metrics"] = new JsonArray { metric },
+                        },
+                    },
+                },
+            },
+        };
+        var endpoint = string.IsNullOrEmpty(_options.Endpoint)
+            ? "http://127.0.0.1:4318/v1/metrics"
+            : _options.Endpoint;
+        var request = new OtelHttpRequest
+        {
+            Method = "POST",
+            Url = endpoint,
+            Headers = new Dictionary<string, string>
+            {
+                ["content-type"] = "application/json",
+            },
+            Body = Json.Stringify(payload),
+        };
+        var response = _transport(request);
+        if (response.StatusCode < 200 || response.StatusCode >= 300)
+        {
+            var text = response.Body ?? "";
+            if (text.Length > 512)
+            {
+                text = text[..512];
+            }
+            throw new PraxoException(
+                "OTEL_HTTP",
+                $"otel: HTTP {response.StatusCode}: {text.Trim()}");
+        }
+    }
+
+    private OtelHttpResponse Send(OtelHttpRequest request)
+    {
+        using var message = new HttpRequestMessage(
+            new HttpMethod(request.Method),
+            request.Url);
+        message.Content = new StringContent(request.Body, Encoding.UTF8);
+        message.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        using var timeout = new CancellationTokenSource(_options.Timeout);
+        using var response = _client.Send(
+            message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        var body = HttpResponseLimits.ReadBody(
+            response.Content,
+            response.IsSuccessStatusCode
+                ? HttpResponseLimits.DefaultBytes
+                : HttpResponseLimits.ErrorBytes,
+            timeout.Token,
+            "otel",
+            "OTEL_HTTP");
+        return new OtelHttpResponse
+        {
+            StatusCode = (int)response.StatusCode,
+            Body = body,
+        };
+    }
+
+    private static JsonObject Attribute(string key, string value)
+        => new()
+        {
+            ["key"] = key,
+            ["value"] = new JsonObject { ["stringValue"] = value },
+        };
+}
