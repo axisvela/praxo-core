@@ -49,6 +49,7 @@ run() ->
     test_harmovela(),
     test_otel(),
     test_otel_metrics(),
+    test_event_redirect_refusal(),
     test_retriever(),
     test_delegation(),
     io:format("erlang tests passed~n").
@@ -1384,6 +1385,90 @@ test_otel_metrics() ->
     }),
     check(byte_size(maps:get(body, LongDetail)) =< 512,
         <<"otel metrics error body bounded">>).
+
+test_event_redirect_refusal() ->
+    Event = praxo_models:event(
+        <<"tool.call">>, <<"s1">>, <<"run-1">>, #{}
+    ),
+    Redirect = <<
+        "HTTP/1.1 302 Found\r\n"
+        "Location: /target\r\n"
+        "Content-Length: 0\r\n"
+        "Connection: close\r\n\r\n"
+    >>,
+    {HarmovelaPort, HarmovelaListener} = start_once_server(Redirect),
+    try
+        Base = list_to_binary(
+            "http://127.0.0.1:" ++ integer_to_list(HarmovelaPort)
+        ),
+        Harmovela = praxo_harmovela:emit(
+            praxo_harmovela:new(Base, #{}), Event
+        ),
+        case Harmovela of
+            {error, {http_status, 302, _}} ->
+                check(true, <<"harmovela redirect refused">>);
+            Other ->
+                check(false, io_lib:format("harmovela redirect: ~p", [Other]))
+        end
+    after
+        gen_tcp:close(HarmovelaListener)
+    end,
+    {OtelPort, OtelListener} = start_once_server(Redirect),
+    try
+        OtelEndpoint = list_to_binary(
+            "http://127.0.0.1:" ++ integer_to_list(OtelPort) ++ "/v1/traces"
+        ),
+        Otel = praxo_otel:emit(
+            praxo_otel:new(OtelEndpoint, #{}), Event
+        ),
+        case Otel of
+            {error, {http_status, 302, _}} ->
+                check(true, <<"otel redirect refused">>);
+            OtherOtel ->
+                check(false, io_lib:format("otel redirect: ~p", [OtherOtel]))
+        end
+    after
+        gen_tcp:close(OtelListener)
+    end,
+    {MetricsPort, MetricsListener} = start_once_server(Redirect),
+    try
+        MetricsEndpoint = list_to_binary(
+            "http://127.0.0.1:" ++ integer_to_list(MetricsPort) ++ "/v1/metrics"
+        ),
+        Metrics = praxo_otel_metrics:record_failure(
+            praxo_otel_metrics:new(MetricsEndpoint, #{}),
+            #{code => <<"AGENT_MAX_STEPS">>, category => <<"resource">>,
+              operation => <<"run.execute">>}
+        ),
+        case Metrics of
+            {error, <<"OTEL_HTTP">>, #{status := 302}} ->
+                check(true, <<"otel metrics redirect refused">>);
+            OtherMetrics ->
+                check(false, io_lib:format("otel metrics redirect: ~p", [OtherMetrics]))
+        end
+    after
+        gen_tcp:close(MetricsListener)
+    end.
+
+start_once_server(Response) ->
+    {ok, Listener} = gen_tcp:listen(0, [
+        binary,
+        {active, false},
+        {ip, {127, 0, 0, 1}},
+        {reuseaddr, true}
+    ]),
+    {ok, Port} = inet:port(Listener),
+    spawn_link(fun() ->
+        case gen_tcp:accept(Listener) of
+            {ok, Socket} ->
+                _ = gen_tcp:recv(Socket, 0, 5000),
+                _ = gen_tcp:send(Socket, Response),
+                gen_tcp:close(Socket);
+            _ ->
+                ok
+        end
+    end),
+    {Port, Listener}.
 
 test_retriever() ->
     Retriever = praxo_retriever:func_retriever(fun(Query, Limit) ->

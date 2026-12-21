@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add loopback redirect-refusal fixtures for Harmovela and OpenTelemetry default `httpc` transports.
+
 ## 0.21.0 - 2026-12-21
 
 Source tag `erlang/v0.21.0`.
