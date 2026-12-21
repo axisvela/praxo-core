@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C++, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on xmake. Current version `0.21.0`, source
-tag `cpp/v0.21.0`. Registry pages are release snapshots; verify
+**Status:** published on xmake. Current version `0.22.0`, source
+tag `cpp/v0.22.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core-cpp` |
 | Registry | [xmake](https://packages.xmake.io/packages/praxo-core-cpp) |
-| Version | `0.21.0` |
+| Version | `0.22.0` |
 | Install | `xrepo install praxo-core-cpp` |
 | Install (source/release prepared) | `CMake source build (see README)` |
-| Source tag | `cpp/v0.21.0` |
+| Source tag | `cpp/v0.22.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/cpp/ |

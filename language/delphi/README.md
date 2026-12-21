@@ -11,7 +11,7 @@ crawler, hosted agent service, or model provider. It includes native
 OpenAI-compatible, Anthropic, and Gemini model adapters, including Anthropic and Gemini
 SSE streaming, and a JSON-Lines process plugin host.
 
-Current source version is `0.18.0` (source tag `delphi/v0.18.0`). It passes all eleven
+Current source version is `0.19.0` (source tag `delphi/v0.19.0`). It passes all eleven
 vector groups.
 
 Local validation uses Free Pascal 3.2.2 on Windows i386; Linux CI exercises

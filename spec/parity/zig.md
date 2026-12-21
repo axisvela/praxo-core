@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `zig/v0.18.0` ships the core loop bound to execution contract
+Released source tag `zig/v0.19.0` ships the core loop bound to execution contract
 `SPEC_VERSION` 0.3.0. The formerly opt-in `candidate` module is now part of the
 released API: governed entry validation, explicit tool scope, assembly-time scope
 snapshotting, model and tool middleware seams, batch tool-result observation,

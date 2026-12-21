@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Source version `0.22.0` (`delphi/v0.18.0`) binds `SPEC_VERSION` 0.3.0 and ships
+Source version `0.23.0` (`delphi/v0.19.0`) binds `SPEC_VERSION` 0.3.0 and ships
 the governed execution surface described below. It is verified with Free Pascal
 3.2.2 on Windows i386: it passes all eleven vector groups, native candidate and
 execution-contract tests, and the default `api/0.13.0.txt` public API snapshot.
@@ -56,7 +56,7 @@ apply every opt-in helper.
 
 ## Execution Contract 0.3.0
 
-Source version `0.22.0` releases the governed execution entry point and
+Source version `0.23.0` releases the governed execution entry point and
 execution-contract helpers in `praxo_candidate*.pas` and `praxo_execution.pas`,
 bound to `SPEC_VERSION` 0.3.0. The legacy permissive `PraxoRunAgent` and
 `PraxoRunAgentSession` compatibility path remains unchanged for callers that have

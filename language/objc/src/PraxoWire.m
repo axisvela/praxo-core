@@ -2,7 +2,7 @@
 #import "PraxoJSON.h"
 
 NSString *const PXRSpecVersion = @"0.3.0";
-NSString *const PXRSDKVersion = @"0.17.0";
+NSString *const PXRSDKVersion = @"0.18.0";
 
 static NSArray<NSArray<NSString *> *> *PXRMatches(NSString *pattern, NSString *text) {
     NSError *error = nil;

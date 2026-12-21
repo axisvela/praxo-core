@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core`
 - registry: [Octave Packages](https://gnu-octave.github.io/packages/praxo-core/)
-- version: `0.18.0`
+- version: `0.19.0`
 - install: `pkg install -forge praxo-core`
 - install_source: `Source checkout: language/octave and language/matlab-octave-core (see README)`
-- source_tag: `octave/v0.18.0`
+- source_tag: `octave/v0.19.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/octave/

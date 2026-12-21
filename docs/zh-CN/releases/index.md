@@ -4,7 +4,7 @@
 [兼容政策](../project/status/compatibility-policy.md)。Core 和适配器独立版本化，分别见
 [Core 支持政策](../languages/support.md)和[适配器目录](../integrations/index.md)。
 
-源码 `2.21.1` 是下一次公共部分与 Go 参考实现发布准备版本，尚未打标签或发布。已准备的 `2.20.0` 源码发布已打源码标签。可选 KELIVELA 模块的独立发布缺口和已移除
+源码 `2.22.0` 是下一次公共部分与 Go 参考实现发布准备版本，尚未打标签或发布。已准备的 `2.20.0` 源码发布已打源码标签。可选 KELIVELA 模块的独立发布缺口和已移除
 provider 的迁移与根发布分开处理。
 
 GitHub **Latest Release** 仅代表根 praxo-core 公共部分发布（`vX.Y.Z`）。Go 源码发布在单仓库中使用 `go/vX.Y.Z`；Go 模块发布位于 `axisvela/praxo-core-go`。语言与适配器发布不得替换根 Latest 入口。
@@ -13,7 +13,8 @@ GitHub **Latest Release** 仅代表根 praxo-core 公共部分发布（`vX.Y.Z`�
 
 | 核心版本 | 发布说明 |
 | --- | --- |
-| 2.21.1 | **prepared** [发布制品路径修复与 Go 源码补丁](2.21.1.md) |
+| 2.22.0 | **prepared** [有界事件脱敏与 OpenTelemetry 指标投影](2.22.0.md) |
+| 2.21.1 | **source tagged** [发布制品路径修复与 Go 源码补丁](2.21.1.md) |
 | 2.21.0 | **source tagged** [可移植 pattern、取消与执行契约收敛](2.21.0.md) |
 | 2.20.0 | **released** [Go 模块迁移与镜像发布](2.20.0.md) |
 | 2.19.1 | **source tagged** [发布对齐与运行时修复](2.19.1.md) |
