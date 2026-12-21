@@ -26,12 +26,12 @@
         <UnitName Value="praxo"/>
       </Item2>
       <Item3>
-        <Filename Value="src/praxo_core.pas"/>
-        <UnitName Value="praxo_core"/>
-      </Item3>
-      <Item4>
         <Filename Value="src/praxo_execution.pas"/>
         <UnitName Value="praxo_execution"/>
+      </Item3>
+      <Item4>
+        <Filename Value="src/praxo_core.pas"/>
+        <UnitName Value="praxo_core"/>
       </Item4>
       <Item5>
         <Filename Value="src/praxo_agent.pas"/>
