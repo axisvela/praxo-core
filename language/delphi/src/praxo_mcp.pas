@@ -638,7 +638,7 @@ begin
     Session := HeaderValue(Client, 'mcp-session-id');
     if Session <> '' then FSessionId := Session;
     ContentType := HeaderValue(Client, 'content-type');
-    if (Status = 202) or (Status = 204) or (Trim(Body) = '') then
+    if (Status = 202) or (Status = 204) then
       Exit(TJSONObject.Create);
     if (Status < 200) or (Status >= 300) then
     begin
@@ -648,6 +648,8 @@ begin
       raise EPraxoMcp.CreateCode('MCP_TRANSPORT',
         'mcp: HTTP ' + IntToStr(Status));
     end;
+    if Trim(Body) = '' then
+      Exit(TJSONObject.Create);
     if Pos('text/event-stream', LowerCase(ContentType)) > 0 then
     begin
       if Length(Body) > 64 * 1024 * 1024 then

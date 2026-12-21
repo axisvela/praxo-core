@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject empty non-2xx MCP Streamable HTTP responses before returning success.
+
 ## 0.19.0 - 2026-12-21
 
 Source tag `delphi/v0.19.0`.
