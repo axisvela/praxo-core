@@ -6,9 +6,10 @@ using ..Errors
 using ..Models
 using ..Runtime
 using ..PraxoHttp
+using ..Candidate: metric_labels
 import ..Runtime: emit
 
-export OtelSink, otel_sink
+export OtelSink, otel_sink, OtelMetrics, otel_metrics, record_failure
 
 const MAX_BODY = 512
 
@@ -16,6 +17,7 @@ struct OtelSink <: AbstractSink
     endpoint::String
     service_name::String
     allowed_data_keys::Vector{String}
+    include_correlation_ids::Bool
     transport::Union{Nothing,Function}
     clock::Function
 end
@@ -23,6 +25,7 @@ end
 function otel_sink(endpoint::AbstractString;
                    service_name::AbstractString="praxo-core",
                    allowed_data_keys=String[],
+                   include_correlation_ids::Bool=false,
                    transport=nothing,
                    clock=nothing)
     name = isempty(strip(String(service_name))) ? "praxo-core" : String(service_name)
@@ -31,6 +34,7 @@ function otel_sink(endpoint::AbstractString;
         String(endpoint),
         name,
         keys,
+        include_correlation_ids,
         transport,
         clock === nothing ? default_clock : clock,
     )
@@ -104,11 +108,13 @@ function payload(sink::OtelSink, event::Event, stamp::String)
     trace_id = stable_id("trace-a:" * key) * stable_id("trace-b:" * key)
     span_id = stable_id("span:" * key)
     attributes = Any[attribute("praxo.event.type", event.type)]
-    if !isempty(event.session_id)
-        push!(attributes, attribute("praxo.session.id", event.session_id))
-    end
-    if event.run_id !== nothing && !isempty(event.run_id)
-        push!(attributes, attribute("praxo.run.id", event.run_id))
+    if sink.include_correlation_ids
+        if !isempty(event.session_id)
+            push!(attributes, attribute("praxo.session.id", event.session_id))
+        end
+        if event.run_id !== nothing && !isempty(event.run_id)
+            push!(attributes, attribute("praxo.run.id", event.run_id))
+        end
     end
     push!(attributes, attribute("praxo.event.at", stamp))
     if event.data isa AbstractDict
@@ -179,6 +185,105 @@ function emit(sink::OtelSink, event::Event)
     response = sink.transport === nothing ?
         post(String(endpoint), body, headers) :
         sink.transport(String(endpoint), body, headers)
+    status, response_body = response_parts(response)
+    if 200 <= status < 300
+        return nothing
+    end
+    throw(PraxoError("OTEL_HTTP",
+        "otel: HTTP $(status): $(bounded(response_body))"))
+end
+
+struct OtelMetrics
+    endpoint::String
+    service_name::String
+    transport::Union{Nothing,Function}
+    clock::Function
+end
+
+function otel_metrics(endpoint::AbstractString="http://127.0.0.1:4318/v1/metrics";
+                      service_name::AbstractString="praxo-core",
+                      transport=nothing,
+                      clock=nothing)
+    name = isempty(strip(String(service_name))) ? "praxo-core" : String(service_name)
+    effective = isempty(strip(String(endpoint))) ?
+        "http://127.0.0.1:4318/v1/metrics" : String(endpoint)
+    return OtelMetrics(
+        effective,
+        name,
+        transport,
+        clock === nothing ? default_clock : clock,
+    )
+end
+
+function bounded_metric_labels(labels::AbstractDict)
+    for key in keys(labels)
+        name = String(key)
+        name in ("code", "category", "operation") ||
+            throw(ArgumentError("execution: unbounded metric label: $(name)"))
+    end
+    normalized = Dict{String,Any}()
+    for field in ("code", "category", "operation")
+        symbol = Symbol(field)
+        haskey(labels, field) || haskey(labels, symbol) ||
+            throw(ArgumentError("execution: missing metric label: $(field)"))
+        value = haskey(labels, field) ? labels[field] : labels[symbol]
+        value isa AbstractString && !isempty(String(value)) ||
+            throw(ArgumentError("execution: missing metric label: $(field)"))
+        normalized[field] = String(value)
+    end
+    return metric_labels(normalized)
+end
+
+function record_failure(metrics::OtelMetrics, labels::AbstractDict)
+    safe = bounded_metric_labels(labels)
+    endpoint = strip(metrics.endpoint)
+    isempty(endpoint) &&
+        throw(PraxoError("OTEL_URL", "otel: endpoint is required"))
+    seconds, nanos = clock_parts(metrics.clock)
+    stamp = string(Int(seconds) * 1_000_000_000 + Int(nanos))
+    attributes = Any[
+        attribute("code", safe.code),
+        attribute("category", safe.category),
+        attribute("operation", safe.operation),
+    ]
+    point = Dict{String,Any}(
+        "attributes" => attributes,
+        "startTimeUnixNano" => stamp,
+        "timeUnixNano" => stamp,
+        "asInt" => "1",
+    )
+    metric = Dict{String,Any}(
+        "name" => "praxo.execution.failures",
+        "description" => "Execution failures with bounded classification labels",
+        "unit" => "{failure}",
+        "sum" => Dict{String,Any}(
+            "dataPoints" => Any[point],
+            "aggregationTemporality" => 2,
+            "isMonotonic" => true,
+        ),
+    )
+    payload = Dict{String,Any}(
+        "resourceMetrics" => Any[
+            Dict{String,Any}(
+                "resource" => Dict{String,Any}(
+                    "attributes" => Any[
+                        attribute("service.name", metrics.service_name),
+                    ],
+                ),
+                "scopeMetrics" => Any[
+                    Dict{String,Any}(
+                        "scope" => Dict{String,Any}("name" => "praxo-core"),
+                        "metrics" => Any[metric],
+                    ),
+                ],
+            ),
+        ],
+    )
+    body = Json.stringify(payload)
+    headers = Dict{String,String}("content-type" => "application/json")
+    response = metrics.transport === nothing ?
+        post(String(endpoint), body, headers) :
+        metrics.transport(String(endpoint), body, headers)
     status, response_body = response_parts(response)
     if 200 <= status < 300
         return nothing

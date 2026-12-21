@@ -17,8 +17,12 @@ export PII_FIELD_KEEP, PII_FIELD_DROP, PII_FIELD_REJECT
 export PiiBlockPolicy, PiiRule, PiiRedactor, PiiMiddleware, PiiRedactedSink
 export StructuredOutput, CallLimitMiddleware
 export ToolSelector, ToolSelectionMiddleware, fallback_model, select
-export redact, redact_value, apply!, before_run!, before_model!, after_model!
+export redact, redact_value, redact_event_value, apply!, before_run!, before_model!, after_model!
 export before_tool!, after_tool!, after_run!
+
+const PII_REDACTION_MAX_DEPTH = 32
+const PII_REDACTION_MAX_NODES = 4096
+const PII_REDACTION_MAX_STRING_BYTES = 1 << 20
 
 mutable struct ModelCall
     run_id::String
@@ -96,6 +100,34 @@ function redact_value(redactor::PiiRedactor, value)
     value
 end
 
+function redact_event_value(redactor::PiiRedactor, value)
+    return _redact_event_value(redactor, value, 0, Ref(1))
+end
+
+function _redact_event_value(redactor::PiiRedactor, value, depth::Int, nodes::Ref{Int})
+    depth > PII_REDACTION_MAX_DEPTH &&
+        throw(PraxoError("POLICY_ERROR", "pii: event data exceeds redaction max depth"))
+    if depth > 0
+        nodes[] += 1
+        nodes[] > PII_REDACTION_MAX_NODES &&
+            throw(PraxoError("POLICY_ERROR", "pii: event data exceeds redaction max nodes"))
+    end
+    if value isa AbstractString
+        text = String(value)
+        sizeof(text) > PII_REDACTION_MAX_STRING_BYTES &&
+            throw(PraxoError("POLICY_ERROR", "pii: event data exceeds redaction max string size"))
+        return redact(redactor, text)
+    elseif value isa AbstractDict
+        return Dict{String,Any}(
+            String(key) => _redact_event_value(redactor, item, depth + 1, nodes)
+            for (key, item) in value
+        )
+    elseif value isa AbstractVector
+        return [_redact_event_value(redactor, item, depth + 1, nodes) for item in value]
+    end
+    return value
+end
+
 struct PiiBlockPolicy
     image_url::String
     data::String
@@ -162,7 +194,7 @@ end
 function emit(wrapper::PiiRedactedSink, event::Event)
     data = event.data === nothing ? nothing :
         Dict{String,Any}(String(key) => value
-                         for (key, value) in redact_value(wrapper.redactor, event.data))
+                         for (key, value) in redact_event_value(wrapper.redactor, event.data))
     emit(wrapper.sink, Event(event.type, event.session_id, event.run_id, data, event.at))
 end
 
