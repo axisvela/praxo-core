@@ -66,7 +66,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | OpenAI-compatible model | native | `Praxo::Adapters::OpenAICompatible`; `generate_stream` reassembles SSE content, tool calls, usage, and finish reason |
 | Anthropic model | native | `Praxo::Adapters::Anthropic`; injectable transport; `generate_stream` reassembles Anthropic SSE |
 | Gemini model | native | `Praxo::Adapters::Gemini`; injectable transport; `generate_stream` reassembles Gemini SSE |
-| MCP client | native | `Praxo::Adapters::MCPClient`; stdio, plus `HttpMCPTransport` for Streamable HTTP 2025-03-26 |
+| MCP client | native | `Praxo::Adapters::MCPClient`; stdio, plus `HttpMCPTransport` for Streamable HTTP 2025-03-26; loopback coverage includes session/protocol headers, SSE, DELETE, redirect refusal, empty non-2xx rejection and timeout mapping |
 | Harmovela sink | native | `Praxo::Adapters::HarmovelaSink` |
 | OpenTelemetry sink | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
 | Subagent delegation | native | `Delegation::SubagentManager` |

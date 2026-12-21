@@ -13,6 +13,43 @@ def check(condition, message)
   raise message unless condition
 end
 
+def with_http_stub(handler)
+  server = TCPServer.new('127.0.0.1', 0)
+  port = server.addr[1]
+  running = true
+  thread = Thread.new do
+    while running
+      begin
+        client = server.accept
+      rescue IOError, Errno::EBADF
+        break
+      end
+      begin
+        request_line = client.gets
+        next if request_line.nil?
+
+        headers = {}
+        while (line = client.gets) && line != "\r\n"
+          key, value = line.split(':', 2)
+          headers[key.downcase] = value.strip if value
+        end
+        length = headers['content-length'].to_i
+        body = length.positive? ? client.read(length) : ''
+        handler.call(client, request_line, headers, body)
+      rescue StandardError
+        nil
+      ensure
+        client.close unless client.nil? || client.closed?
+      end
+    end
+  end
+  yield port
+ensure
+  running = false
+  server&.close
+  thread&.join(2)
+end
+
 call = Praxo::Toolcall.parse_toolcall('{"name":"echo","input":{"text":"hi"}}')
 check(!call.nil? && call.name == 'echo' && call.input['text'] == 'hi', 'toolcall')
 check(Praxo::Toolcall.strip_markup(
@@ -1285,6 +1322,54 @@ check(http_requests.any? { |item| item[:method] == 'DELETE' }, 'http mcp delete'
 http_running = false
 http_server.close
 http_thread.join(2)
+
+redirect_requests = 0
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  redirect_requests += 1
+  client.write "HTTP/1.1 302 Found\r\nLocation: /target\r\nContent-Length: 0\r\n\r\n"
+end) do |port|
+  transport = Praxo::Adapters::HttpMCPTransport.new("http://127.0.0.1:#{port}/mcp")
+  redirect_error = nil
+  begin
+    transport.request('initialize', {})
+  rescue Praxo::Error => error
+    redirect_error = error
+  end
+  check(redirect_error&.code == 'MCP_TRANSPORT', 'http mcp redirect refused')
+  check(redirect_requests == 1, 'http mcp redirect target not followed')
+  transport.close
+end
+
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  client.write "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n"
+end) do |port|
+  transport = Praxo::Adapters::HttpMCPTransport.new("http://127.0.0.1:#{port}/mcp")
+  empty_error = nil
+  begin
+    transport.request('initialize', {})
+  rescue Praxo::Error => error
+    empty_error = error
+  end
+  check(empty_error&.code == 'MCP_TRANSPORT', 'http mcp empty non-2xx rejected')
+  transport.close
+end
+
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  sleep 0.4
+  client.write "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}"
+end) do |port|
+  transport = Praxo::Adapters::HttpMCPTransport.new(
+    "http://127.0.0.1:#{port}/mcp", timeout: 0.1
+  )
+  timeout_error = nil
+  begin
+    transport.request('initialize', {})
+  rescue Praxo::Error => error
+    timeout_error = error
+  end
+  check(timeout_error&.code == 'MCP_TIMEOUT', 'http mcp timeout')
+  transport.close
+end
 
 http_rejected = nil
 begin
