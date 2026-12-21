@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bound `McpStreamableHttpTransport` response reads with an async limited body subscriber and a total request/body timeout; cover redirect refusal, response budget, pagination limit, header/body timeouts, SSE and cleanup in `McpHttpSelfTest`, wired into Linux and Windows CI self-test jobs.
+
 ## 0.23.0 - 2026-12-21
 
 Source tag `java/v0.23.0`.

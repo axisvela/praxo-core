@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public final class McpHttpSelfTest {
     private McpHttpSelfTest() {
@@ -27,8 +28,218 @@ public final class McpHttpSelfTest {
         testSseResponse();
         System.out.println("sse test passed");
         testRejectsRemotePlainHttp();
+        System.out.println("remote plain HTTP rejection test passed");
+        testRedirectRefused();
+        System.out.println("redirect refusal test passed");
+        testOversizeResponseBounded();
+        System.out.println("response budget test passed");
+        testPaginationLimit();
+        System.out.println("pagination limit test passed");
+        testRequestTimeout();
+        System.out.println("request timeout test passed");
+        testBodyStallTimeout();
+        System.out.println("body stall timeout test passed");
         System.out.println("MCP Streamable HTTP self-test passed");
         System.exit(0);
+    }
+
+    private static void testRedirectRefused() throws Exception {
+        AtomicBoolean targetHit = new AtomicBoolean();
+        HttpServer server = HttpServer.create(
+                new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/mcp", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            exchange.getResponseHeaders().add("Location", "/target");
+            respond(exchange, 302, "application/json", "");
+        });
+        server.createContext("/target", exchange -> {
+            targetHit.set(true);
+            respond(exchange, 200, "application/json", "{}");
+        });
+        server.start();
+        try {
+            String endpoint = "http://127.0.0.1:"
+                    + server.getAddress().getPort() + "/mcp";
+            McpStreamableHttpTransport transport =
+                    new McpStreamableHttpTransport(endpoint);
+            boolean rejected = false;
+            try {
+                McpClient.connect(transport);
+            } catch (PraxoException error) {
+                rejected = "MCP_TRANSPORT".equals(error.code);
+            }
+            require(rejected, "redirect response was not rejected");
+            require(!targetHit.get(), "redirect target was followed");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private static void testOversizeResponseBounded() throws Exception {
+        int limit = 16 << 20;
+        HttpServer server = HttpServer.create(
+                new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/mcp", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, limit + 1L);
+            byte[] chunk = "x".repeat(8192).getBytes(StandardCharsets.UTF_8);
+            int remaining = limit + 1;
+            try (OutputStream output = exchange.getResponseBody()) {
+                while (remaining > 0) {
+                    int count = Math.min(chunk.length, remaining);
+                    output.write(chunk, 0, count);
+                    remaining -= count;
+                }
+            } catch (IOException ignored) {
+            }
+        });
+        server.start();
+        try {
+            String endpoint = "http://127.0.0.1:"
+                    + server.getAddress().getPort() + "/mcp";
+            McpStreamableHttpTransport transport =
+                    new McpStreamableHttpTransport(endpoint);
+            boolean rejected = false;
+            try {
+                McpClient.connect(transport);
+            } catch (PraxoException error) {
+                rejected = "MCP_TRANSPORT".equals(error.code)
+                        && error.getMessage().contains("response exceeds");
+            }
+            require(rejected, "oversize response was not bounded");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private static void testPaginationLimit() throws Exception {
+        AtomicInteger pages = new AtomicInteger();
+        HttpServer server = HttpServer.create(
+                new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/mcp", exchange -> {
+            Map<String, Object> message = Json.object(new String(
+                    exchange.getRequestBody().readAllBytes(),
+                    StandardCharsets.UTF_8));
+            String method = (String) message.get("method");
+            if ("initialize".equals(method)) {
+                exchange.getResponseHeaders().add("Mcp-Session-Id", "sess-page");
+                respond(exchange, 200, "application/json", Json.stringify(
+                        response(message, Map.of(
+                                "protocolVersion", "2025-03-26",
+                                "capabilities", Map.of(),
+                                "serverInfo", Map.of(
+                                        "name", "fake-page",
+                                        "version", "1")))));
+                return;
+            }
+            if (method == null) {
+                respond(exchange, 400, "application/json", "{}");
+                return;
+            }
+            if (method.startsWith("notifications/")) {
+                respond(exchange, 202, "application/json", "");
+                return;
+            }
+            if ("tools/list".equals(method)) {
+                int page = pages.incrementAndGet();
+                Map<String, Object> result = new LinkedHashMap<>();
+                result.put("tools", List.of());
+                result.put("nextCursor", "cursor-" + page);
+                respond(exchange, 200, "application/json", Json.stringify(
+                        response(message, result)));
+                return;
+            }
+            respond(exchange, 200, "application/json", Json.stringify(
+                    response(message, Map.of())));
+        });
+        server.start();
+        try {
+            String endpoint = "http://127.0.0.1:"
+                    + server.getAddress().getPort() + "/mcp";
+            McpStreamableHttpTransport transport =
+                    new McpStreamableHttpTransport(endpoint);
+            boolean limited = false;
+            try (McpClient client = McpClient.connect(transport)) {
+                try {
+                    client.listTools();
+                } catch (PraxoException error) {
+                    limited = "MCP_PAGINATION".equals(error.code);
+                }
+            }
+            require(limited, "pagination page limit was not enforced");
+            require(pages.get() == 256, "unexpected pagination page count: "
+                    + pages.get());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private static void testRequestTimeout() throws Exception {
+        HttpServer server = HttpServer.create(
+                new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/mcp", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            try {
+                Thread.sleep(700);
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+            }
+            respond(exchange, 200, "application/json", "{}");
+        });
+        server.start();
+        try {
+            String endpoint = "http://127.0.0.1:"
+                    + server.getAddress().getPort() + "/mcp";
+            McpStreamableHttpTransport transport = new McpStreamableHttpTransport(
+                    endpoint, Map.of(), "2025-03-26",
+                    Duration.ofMillis(100), null);
+            boolean timedOut = false;
+            try {
+                McpClient.connect(transport);
+            } catch (PraxoException error) {
+                timedOut = "MCP_TRANSPORT".equals(error.code);
+            }
+            require(timedOut, "request timeout was not enforced");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private static void testBodyStallTimeout() throws Exception {
+        HttpServer server = HttpServer.create(
+                new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/mcp", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, 2);
+            try {
+                Thread.sleep(700);
+                try (OutputStream output = exchange.getResponseBody()) {
+                    output.write("{}".getBytes(StandardCharsets.UTF_8));
+                }
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+            } catch (IOException ignored) {
+            }
+        });
+        server.start();
+        try {
+            String endpoint = "http://127.0.0.1:"
+                    + server.getAddress().getPort() + "/mcp";
+            McpStreamableHttpTransport transport = new McpStreamableHttpTransport(
+                    endpoint, Map.of(), "2025-03-26",
+                    Duration.ofMillis(100), null);
+            boolean timedOut = false;
+            try {
+                McpClient.connect(transport);
+            } catch (PraxoException error) {
+                timedOut = "MCP_TRANSPORT".equals(error.code);
+            }
+            require(timedOut, "stalled response body was not timed out");
+        } finally {
+            server.stop(0);
+        }
     }
 
     private static void testHandshakeListCallAndDelete() throws Exception {

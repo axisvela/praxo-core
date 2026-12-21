@@ -81,7 +81,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | OpenAI-compatible model | native | `adapters.OpenAICompatibleModel` |
 | Anthropic model | native | `adapters.AnthropicModel`; SSE streaming reassembly |
 | Gemini model | native | `adapters.GeminiModel`; SSE streaming |
-| MCP client | native | `adapters.McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26 (local runtime verification pending) |
+| MCP client | native | `adapters.McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26; loopback self-test covers handshake/list/call/DELETE, SSE, redirect refusal, response budget, pagination limit, header/body timeouts and cleanup |
 | Harmovela sink | native | `adapters.HarmovelaSink` |
 | OpenTelemetry sink | native (transport seam) | `adapters.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
 | Subagent delegation | native | `agent.delegation.SubagentManager` |
