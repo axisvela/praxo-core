@@ -331,7 +331,8 @@ class HttpMcpTransport : McpTransport {
             string[] command = ["curl", "-sS", "-X", "DELETE"];
             command ~= headerArgs();
             command ~= ["-H", "mcp-session-id: " ~ sessionId];
-            command ~= ["--max-filesize", (64 * 1024).to!string, endpoint];
+            command ~= ["--connect-timeout", "5", "--max-time", "5",
+                "--max-filesize", (64 * 1024).to!string, endpoint];
             execute(command, null, Config.none, 64 * 1024 + 64);
         } catch (Exception) {}
     }
@@ -350,10 +351,18 @@ class HttpMcpTransport : McpTransport {
         if (sessionId.length > 0) {
             command ~= ["-H", "mcp-session-id: " ~ sessionId];
         }
-        command ~= ["--max-filesize", (64 * 1024 * 1024).to!string,
+        auto effective = timeout > Duration.zero ? timeout : 30.seconds;
+        auto timeoutSeconds = effective.total!"msecs" / 1000.0;
+        auto connectSeconds = timeoutSeconds < 10.0 ? timeoutSeconds : 10.0;
+        command ~= ["--connect-timeout", format("%.3f", connectSeconds),
+            "--max-time", format("%.3f", timeoutSeconds),
+            "--max-filesize", (64 * 1024 * 1024).to!string,
             "--data-binary", "@" ~ bodyFile,
             "-w", "\n%{http_code}", endpoint];
         auto result = execute(command, null, Config.none, 64 * 1024 * 1024 + 64);
+        if (result.status == 28) {
+            throw new PraxoError("MCP_TIMEOUT", "mcp: request timed out");
+        }
         auto text = result.output;
         auto index = text.lastIndexOf('\n');
         int status = 0;

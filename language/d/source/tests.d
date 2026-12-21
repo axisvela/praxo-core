@@ -3,6 +3,7 @@ module tests;
 import core.thread : Thread;
 import core.time : Duration, msecs;
 import std.conv : to;
+import std.socket : InternetAddress, TcpSocket;
 import std.stdio : writeln;
 import std.string : indexOf;
 import praxo.agent;
@@ -1372,6 +1373,34 @@ void main() {
         mcpRejected = error.code;
     }
     check(mcpRejected == "MCP_TRANSPORT", "mcp http https required");
+
+    auto stallListener = new TcpSocket();
+    stallListener.bind(new InternetAddress("127.0.0.1", InternetAddress.PORT_ANY));
+    stallListener.listen(1);
+    auto stallPort = (cast(InternetAddress) stallListener.localAddress).port;
+    auto stallThread = new Thread(delegate void() {
+        try {
+            auto accepted = stallListener.accept();
+            if (accepted !is null) {
+                Thread.sleep(500.msecs);
+                accepted.close();
+            }
+        } catch (Exception) {}
+        try stallListener.close(); catch (Exception) {}
+    });
+    stallThread.start();
+    string mcpTimeoutCode = "";
+    try {
+        auto timeoutClient = new McpClient(
+            new HttpMcpTransport(
+                "http://127.0.0.1:" ~ stallPort.to!string ~ "/mcp"),
+            "2025-03-26", "0.5.0", 100.msecs);
+        timeoutClient.start();
+    } catch (PraxoError error) {
+        mcpTimeoutCode = error.code;
+    }
+    stallThread.join();
+    check(mcpTimeoutCode == "MCP_TIMEOUT", "mcp http curl timeout");
 
     string otelEndpoint = "";
     JSONValue otelBody = JSONValue.init;
