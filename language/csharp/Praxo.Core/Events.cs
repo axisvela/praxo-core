@@ -98,7 +98,7 @@ public sealed class PiiRedactedSink : IEventSink
             RunId = @event.RunId,
             Data = @event.Data == null
                 ? null
-                : (JsonObject?)_redactor.RedactValue(@event.Data),
+                : (JsonObject?)_redactor.RedactEventValue(@event.Data),
             At = @event.At,
         };
         _sink.Emit(copy);

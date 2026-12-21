@@ -8,6 +8,10 @@ use crate::event::{Event, Sink};
 use crate::middleware::{Middleware, MiddlewareToolCall, ModelCall, ToolResult};
 use crate::model::{ContentBlock, Message, Request, ToolCall};
 
+const PII_REDACTION_MAX_DEPTH: usize = 32;
+const PII_REDACTION_MAX_NODES: usize = 4096;
+const PII_REDACTION_MAX_STRING_BYTES: usize = 1 << 20;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PiiFieldPolicy {
     Keep,
@@ -135,6 +139,55 @@ impl PiiRedactor {
             other => other.clone(),
         }
     }
+
+    fn redact_event_value(
+        &self,
+        value: &Value,
+        depth: usize,
+        nodes: &mut usize,
+    ) -> Result<Value> {
+        if depth > PII_REDACTION_MAX_DEPTH {
+            return Err(PraxoError::policy(
+                "pii: event data exceeds redaction max depth",
+            ));
+        }
+        if depth > 0 {
+            *nodes += 1;
+            if *nodes > PII_REDACTION_MAX_NODES {
+                return Err(PraxoError::policy(
+                    "pii: event data exceeds redaction max nodes",
+                ));
+            }
+        }
+        match value {
+            Value::String(text) => {
+                if text.len() > PII_REDACTION_MAX_STRING_BYTES {
+                    return Err(PraxoError::policy(
+                        "pii: event data exceeds redaction max string size",
+                    ));
+                }
+                Ok(Value::String(self.redact(text)))
+            }
+            Value::Array(items) => {
+                let mut out = Vec::with_capacity(items.len());
+                for item in items {
+                    out.push(self.redact_event_value(item, depth + 1, nodes)?);
+                }
+                Ok(Value::Array(out))
+            }
+            Value::Object(map) => {
+                let mut out = Map::new();
+                for (key, item) in map {
+                    out.insert(
+                        key.clone(),
+                        self.redact_event_value(item, depth + 1, nodes)?,
+                    );
+                }
+                Ok(Value::Object(out))
+            }
+            other => Ok(other.clone()),
+        }
+    }
 }
 
 pub struct PiiMiddleware {
@@ -236,8 +289,12 @@ impl Sink for PiiRedactedSink {
         let mut copy = event.clone();
         if let Some(data) = &event.data {
             let mut redacted = Map::new();
+            let mut nodes = 1usize;
             for (key, value) in data {
-                redacted.insert(key.clone(), self.redactor.redact_value(value));
+                redacted.insert(
+                    key.clone(),
+                    self.redactor.redact_event_value(value, 1, &mut nodes)?,
+                );
             }
             copy.data = Some(redacted);
         }

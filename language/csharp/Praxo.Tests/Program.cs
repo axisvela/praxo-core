@@ -349,6 +349,43 @@ internal static class Program
             "pii sink nested redacted");
         Check(delivered?.Type == "tool" && delivered?.SessionId == "s1"
             && delivered?.RunId == "r1", "pii sink metadata preserved");
+
+        JsonNode deep = new JsonObject { ["email"] = "a@b.com" };
+        for (var i = 0; i < 34; i += 1)
+        {
+            deep = new JsonObject { ["nested"] = deep };
+        }
+        var many = new JsonObject();
+        var items = new JsonArray();
+        for (var i = 0; i < 4096; i += 1)
+        {
+            items.Add(JsonValue.Create("x"));
+        }
+        many["items"] = items;
+        var large = new JsonObject { ["value"] = new string('x', (1 << 20) + 1) };
+        foreach (var data in new[] { deep, many, large })
+        {
+            var boundedCalled = false;
+            var boundedSink = new PiiRedactedSink(
+                new DelegateSink(_ => boundedCalled = true),
+                PiiRedactor.Defaults());
+            var boundedEvent = new Event("tool", "s1")
+            {
+                RunId = "r1",
+                Data = (JsonObject)data,
+            };
+            var boundedRejected = false;
+            try
+            {
+                boundedSink.Emit(boundedEvent);
+            }
+            catch (PraxoException ex) when (ex.Code == "POLICY_ERROR")
+            {
+                boundedRejected = true;
+            }
+            Check(boundedRejected, "pii sink bounded data rejected");
+            Check(!boundedCalled, "pii sink not called after rejection");
+        }
     }
 
     private static void TestCallLimit()

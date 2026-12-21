@@ -1,4 +1,5 @@
 import { Event, Sink } from "../event";
+import { metricLabels } from "../execution";
 import {
   HTTP_ERROR_LIMIT,
   HTTP_RESPONSE_LIMIT,
@@ -112,6 +113,106 @@ export class OtelSink implements Sink {
                   startTimeUnixNano: nanos,
                   endTimeUnixNano: nanos,
                   attributes,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+  }
+
+  private async post(request: OtelHttpRequest): Promise<OtelHttpResponse> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      const response = await fetch(request.url, {
+        method: request.method,
+        headers: request.headers,
+        body: request.body,
+        signal: controller.signal,
+      });
+      const body = await readBoundedBody(
+        response,
+        "otel",
+        response.ok ? HTTP_RESPONSE_LIMIT : HTTP_ERROR_LIMIT
+      );
+      return { status: response.status, body: body.slice(0, 512) };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
+export interface OtelMetricsOptions {
+  endpoint?: string;
+  serviceName?: string;
+  transport?: OtelTransport;
+  timeoutMs?: number;
+}
+
+export class OtelMetrics {
+  private readonly endpoint: string;
+  private readonly serviceName: string;
+  private readonly transport: OtelTransport;
+  private readonly timeoutMs: number;
+
+  constructor(options: OtelMetricsOptions = {}) {
+    this.endpoint = options.endpoint || "http://127.0.0.1:4318/v1/metrics";
+    this.serviceName = options.serviceName || "praxo-core";
+    this.transport = options.transport ?? this.post;
+    this.timeoutMs = options.timeoutMs ?? 30000;
+  }
+
+  async recordFailure(labels: Record<string, unknown>): Promise<void> {
+    const bounded = metricLabels(labels);
+    const response = await this.transport({
+      method: "POST",
+      url: this.endpoint,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(this.payload(bounded)),
+    });
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(
+        `otel: HTTP ${response.status}: ${response.body.slice(0, 512).trim()}`
+      );
+    }
+  }
+
+  private payload(labels: Record<string, string>): Record<string, unknown> {
+    const nanos = String(BigInt(Date.now()) * 1000000n);
+    const attributes = [
+      attribute("code", labels.code),
+      attribute("category", labels.category),
+      attribute("operation", labels.operation),
+    ];
+    return {
+      resourceMetrics: [
+        {
+          resource: {
+            attributes: [attribute("service.name", this.serviceName)],
+          },
+          scopeMetrics: [
+            {
+              scope: { name: "praxo-core" },
+              metrics: [
+                {
+                  name: "praxo.execution.failures",
+                  description:
+                    "Execution failures with bounded classification labels",
+                  unit: "{failure}",
+                  sum: {
+                    dataPoints: [
+                      {
+                        attributes,
+                        startTimeUnixNano: nanos,
+                        timeUnixNano: nanos,
+                        asInt: "1",
+                      },
+                    ],
+                    aggregationTemporality: 2,
+                    isMonotonic: true,
+                  },
                 },
               ],
             },

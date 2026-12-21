@@ -472,6 +472,15 @@ System.String Url { get; set; }
 OtelHttpResponse()
 System.Int32 StatusCode { get; set; }
 System.String Body { get; set; }
+### Praxo.Core.OtelMetrics
+OtelMetrics(Praxo.Core.OtelMetricsOptions options)
+OtelMetrics(Praxo.Core.OtelMetricsOptions options, Praxo.Core.OtelTransport transport)
+System.Void RecordFailure(System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.String] labels)
+### Praxo.Core.OtelMetricsOptions
+OtelMetricsOptions()
+System.String Endpoint { get; set; }
+System.String ServiceName { get; set; }
+System.TimeSpan Timeout { get; set; }
 ### Praxo.Core.OtelSink
 OtelSink(Praxo.Core.OtelSinkOptions options)
 OtelSink(Praxo.Core.OtelSinkOptions options, Praxo.Core.OtelTransport transport)

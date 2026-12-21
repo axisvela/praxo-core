@@ -178,7 +178,7 @@ public final class OtelSink implements Sink {
         return String.format(Locale.ROOT, "%016x", value);
     }
 
-    private static HttpResponse post(HttpRequest request) throws Exception {
+    static HttpResponse post(HttpRequest request) throws Exception {
         java.net.http.HttpRequest.Builder builder =
                 java.net.http.HttpRequest.newBuilder(URI.create(request.url()))
                         .timeout(Duration.ofSeconds(30))

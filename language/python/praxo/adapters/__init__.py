@@ -15,7 +15,7 @@ from .openaicompat import (
     OpenAIConfig,
     OpenAICompatibleModel,
 )
-from .otel import OtelSink
+from .otel import OtelMetrics, OtelSink
 
 __all__ = [
     "AnthropicConfig",
@@ -30,6 +30,7 @@ __all__ = [
     "MCPTransport",
     "OpenAIConfig",
     "OpenAICompatibleModel",
+    "OtelMetrics",
     "OtelSink",
     "PROVIDER_BASE_URLS",
     "StdioTransport",

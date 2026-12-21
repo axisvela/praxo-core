@@ -113,6 +113,23 @@ class PIIOptionalTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(delivered.run_id, "r")
         self.assertIsNot(delivered, event)
 
+    async def test_redacted_sink_rejects_bounded_event_data(self) -> None:
+        deep: object = {"email": "a@b.com"}
+        for _ in range(34):
+            deep = {"nested": deep}
+        cases = [
+            deep,
+            {"items": ["x"] * 4096},
+            {"value": "x" * ((1 << 20) + 1)},
+        ]
+        for data in cases:
+            raw = RecordingSink()
+            sink = PIIRedactedSink(raw, PIIRedactor(default_pii_rules()))
+            event = Event(type="tool", session_id="s", run_id="r", data=data)
+            with self.assertRaises(PolicyError):
+                await sink.emit(event)
+            self.assertEqual(raw.events, [])
+
 
 if __name__ == "__main__":
     unittest.main()

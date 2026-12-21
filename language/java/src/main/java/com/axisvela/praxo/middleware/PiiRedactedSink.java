@@ -23,7 +23,7 @@ public final class PiiRedactedSink implements Sink {
         if (event.data() != null) {
             @SuppressWarnings("unchecked")
             Map<String, Object> redacted =
-                    (Map<String, Object>) redactor.redactValue(event.data());
+                    (Map<String, Object>) redactor.redactEventValue(event.data());
             data = redacted;
         }
         sink.emit(new Event(

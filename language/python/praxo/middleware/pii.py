@@ -12,6 +12,9 @@ from .base import Middleware, ModelCall, ToolCall, ToolResult
 PII_FIELD_KEEP = "keep"
 PII_FIELD_DROP = "drop"
 PII_FIELD_REJECT = "reject"
+_PII_REDACTION_MAX_DEPTH = 32
+_PII_REDACTION_MAX_NODES = 4096
+_PII_REDACTION_MAX_STRING_BYTES = 1 << 20
 
 
 @dataclass
@@ -131,6 +134,39 @@ def pii_middleware(
     )
 
 
+def _redact_event_value(
+    redactor: PIIRedactor,
+    value: Any,
+    depth: int,
+    state: list[int],
+) -> Any:
+    if depth > _PII_REDACTION_MAX_DEPTH:
+        raise PolicyError("pii: event data exceeds redaction max depth")
+    if depth > 0:
+        state[0] += 1
+        if state[0] > _PII_REDACTION_MAX_NODES:
+            raise PolicyError("pii: event data exceeds redaction max nodes")
+    if isinstance(value, str):
+        if len(value.encode("utf-8")) > _PII_REDACTION_MAX_STRING_BYTES:
+            raise PolicyError("pii: event data exceeds redaction max string size")
+        return redactor.redact(value)
+    if isinstance(value, (bytes, bytearray)):
+        if len(value) > _PII_REDACTION_MAX_STRING_BYTES:
+            raise PolicyError("pii: event data exceeds redaction max string size")
+        return redactor.redact(bytes(value).decode("utf-8", errors="replace"))
+    if isinstance(value, dict):
+        return {
+            key: _redact_event_value(redactor, item, depth + 1, state)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [
+            _redact_event_value(redactor, item, depth + 1, state)
+            for item in value
+        ]
+    return value
+
+
 class PIIRedactedSink:
     def __init__(self, sink: Sink, redactor: PIIRedactor) -> None:
         self.sink = sink
@@ -141,7 +177,9 @@ class PIIRedactedSink:
             return
         data = event.data
         if data is not None:
-            data = redact_value(self.redactor, data)
+            data = _redact_event_value(
+                self.redactor, data, 0, [1]
+            )
         copy_event = Event(
             type=event.type,
             session_id=event.session_id,

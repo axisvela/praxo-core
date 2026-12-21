@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -120,6 +121,81 @@ impl Sink {
 impl crate::event::Sink for Sink {
     fn emit(&self, event: &Event) -> Result<()> {
         Sink::emit(self, event)
+    }
+}
+
+pub struct Metrics {
+    pub endpoint: String,
+    pub service_name: String,
+    transport: Arc<dyn Transport>,
+}
+
+impl Metrics {
+    pub fn new(endpoint: impl Into<String>) -> Self {
+        Self::with_transport(endpoint, Arc::new(StdTransport))
+    }
+
+    pub fn with_transport(endpoint: impl Into<String>, transport: Arc<dyn Transport>) -> Self {
+        Self {
+            endpoint: endpoint.into(),
+            service_name: "praxo-core".to_string(),
+            transport,
+        }
+    }
+
+    pub fn record_failure(&self, labels: &BTreeMap<String, String>) -> Result<()> {
+        let bounded = crate::execution::metric_labels(labels)?;
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|value| value.as_nanos())
+            .unwrap_or(0);
+        let stamp = nanos.to_string();
+        let payload = json!({
+            "resourceMetrics": [{
+                "resource": {
+                    "attributes": [attribute("service.name", &self.service_name)]
+                },
+                "scopeMetrics": [{
+                    "scope": {"name": "praxo-core"},
+                    "metrics": [{
+                        "name": "praxo.execution.failures",
+                        "description": "Execution failures with bounded classification labels",
+                        "unit": "{failure}",
+                        "sum": {
+                            "dataPoints": [{
+                                "attributes": [
+                                    attribute("code", &bounded["code"]),
+                                    attribute("category", &bounded["category"]),
+                                    attribute("operation", &bounded["operation"])
+                                ],
+                                "startTimeUnixNano": stamp,
+                                "timeUnixNano": stamp,
+                                "asInt": "1"
+                            }],
+                            "aggregationTemporality": 2,
+                            "isMonotonic": true
+                        }
+                    }]
+                }]
+            }]
+        });
+        let body = serde_json::to_string(&payload)
+            .map_err(|error| PraxoError::new("OTEL_JSON", error.to_string()))?;
+        let request = HttpRequest {
+            method: "POST".to_string(),
+            url: self.endpoint.clone(),
+            headers: vec![("content-type".to_string(), "application/json".to_string())],
+            body,
+        };
+        let response = self.transport.send(&request)?;
+        if !(200..300).contains(&response.status) {
+            let bounded: String = response.body.chars().take(512).collect();
+            return Err(PraxoError::new(
+                "OTEL_HTTP",
+                format!("otel: HTTP {}: {}", response.status, bounded.trim()),
+            ));
+        }
+        Ok(())
     }
 }
 

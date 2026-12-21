@@ -126,6 +126,105 @@ internal static class OtelSinkTests
         Check(redirectRejected, "otel rejects redirect");
         Check(server.RedirectHits == 1, "otel redirect hit");
         Check(server.TargetHits == 0, "otel redirect target not called");
+
+        var metricCalls = new List<OtelHttpRequest>();
+        var metrics = new OtelMetrics(
+            new OtelMetricsOptions
+            {
+                Endpoint = "http://otel.test/v1/metrics",
+                ServiceName = "praxo-test",
+            },
+            request =>
+            {
+                metricCalls.Add(request);
+                return new OtelHttpResponse { StatusCode = 200 };
+            });
+        metrics.RecordFailure(new Dictionary<string, string>
+        {
+            ["code"] = "AGENT_MAX_STEPS",
+            ["category"] = "resource",
+            ["operation"] = "run.execute",
+        });
+        Check(metricCalls.Count == 1, "metrics single request");
+        Check(
+            metricCalls[0].Url == "http://otel.test/v1/metrics",
+            "metrics url");
+        var metricPayload = Json.Parse(metricCalls[0].Body)!;
+        var resourceMetric = Json.Array(
+            Json.Get(metricPayload, "resourceMetrics"))[0]!;
+        var metricResource = Json.Get(resourceMetric, "resource")!;
+        Check(
+            Json.GetString(
+                Json.Array(Json.Get(metricResource, "attributes"))[0]!,
+                "key") == "service.name",
+            "metrics service key");
+        var metricScope = Json.Array(
+            Json.Get(resourceMetric, "scopeMetrics"))[0]!;
+        var metric = Json.Array(Json.Get(metricScope, "metrics"))[0]!;
+        Check(
+            Json.GetString(metric, "name") == "praxo.execution.failures",
+            "metrics name");
+        var sum = Json.Get(metric, "sum")!;
+        var point = Json.Array(Json.Get(sum, "dataPoints"))[0]!;
+        var metricAttributes = new Dictionary<string, string>();
+        foreach (var item in Json.Array(Json.Get(point, "attributes")))
+        {
+            metricAttributes[Json.GetString(item, "key")!] =
+                Json.Get(Json.Get(item, "value")!, "stringValue")!
+                    .GetValue<string>();
+        }
+        Check(
+            metricAttributes.Count == 3
+            && metricAttributes["code"] == "AGENT_MAX_STEPS"
+            && metricAttributes["category"] == "resource"
+            && metricAttributes["operation"] == "run.execute",
+            "metrics bounded labels");
+        Check(Json.GetString(point, "asInt") == "1", "metrics increment");
+        Check(Json.GetBool(sum, "isMonotonic"), "metrics monotonic");
+
+        var rejectedCalls = new List<OtelHttpRequest>();
+        var rejectingMetrics = new OtelMetrics(
+            new OtelMetricsOptions { Endpoint = "http://otel.test/v1/metrics" },
+            request =>
+            {
+                rejectedCalls.Add(request);
+                return new OtelHttpResponse { StatusCode = 200 };
+            });
+        var unboundedRejected = false;
+        try
+        {
+            rejectingMetrics.RecordFailure(new Dictionary<string, string>
+            {
+                ["code"] = "AGENT_MAX_STEPS",
+                ["category"] = "resource",
+                ["operation"] = "run.execute",
+                ["run_id"] = "run-123",
+            });
+        }
+        catch (PraxoException ex) when (ex.Code == "AGENT_INVALID_OPTIONS")
+        {
+            unboundedRejected = true;
+        }
+        Check(unboundedRejected, "metrics unbounded labels rejected");
+        Check(rejectedCalls.Count == 0, "metrics no request after rejection");
+
+        var failingMetrics = new OtelMetrics(
+            new OtelMetricsOptions { Endpoint = "http://otel.test/v1/metrics" },
+            _ => new OtelHttpResponse { StatusCode = 503, Body = "down" });
+        try
+        {
+            failingMetrics.RecordFailure(new Dictionary<string, string>
+            {
+                ["code"] = "AGENT_MAX_STEPS",
+                ["category"] = "resource",
+                ["operation"] = "run.execute",
+            });
+            throw new InvalidOperationException("expected metrics non-2xx error");
+        }
+        catch (PraxoException error)
+        {
+            Check(error.Message.Contains("503"), "metrics error status");
+        }
         return 2;
     }
 

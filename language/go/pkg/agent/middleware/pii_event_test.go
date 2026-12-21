@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/axisvela/praxo-core-go/v2/pkg/event"
@@ -38,5 +39,41 @@ func TestPIIRedactedSink(t *testing.T) {
 	}
 	if got.Type != original.Type || got.SessionID != original.SessionID || got.RunID != original.RunID {
 		t.Fatalf("event metadata changed: %+v", got)
+	}
+}
+
+func TestPIIRedactedSinkRejectsBoundedEventData(t *testing.T) {
+	redactor := NewPIIRedactor(DefaultPIIRules()...)
+	cases := map[string]map[string]any{
+		"depth": func() map[string]any {
+			root := map[string]any{"value": "a@b.com"}
+			for i := 0; i < piiRedactionMaxDepth+1; i++ {
+				root = map[string]any{"nested": root}
+			}
+			return root
+		}(),
+		"nodes": func() map[string]any {
+			items := make([]any, piiRedactionMaxNodes)
+			for i := range items {
+				items[i] = "x"
+			}
+			return map[string]any{"items": items}
+		}(),
+		"string": map[string]any{"value": strings.Repeat("x", piiRedactionMaxStringBytes+1)},
+	}
+	for name, data := range cases {
+		t.Run(name, func(t *testing.T) {
+			called := false
+			sink := PIIRedactedSink(event.FuncSink(func(context.Context, event.Event) error {
+				called = true
+				return nil
+			}), redactor)
+			if err := sink.Emit(context.Background(), event.Event{Type: "tool", Data: data}); err == nil {
+				t.Fatal("expected bounded redaction error")
+			}
+			if called {
+				t.Fatal("wrapped sink was called after redaction bounds exceeded")
+			}
+		})
 	}
 }

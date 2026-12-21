@@ -61,7 +61,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Gemini model: native (`src/adapters/gemini.ts`; SSE streaming)
 - MCP client: native (`src/adapters/mcp.ts`; stdio, plus `src/adapters/mcp-http.ts` for Streamable HTTP 2025-03-26)
 - Harmovela sink: native (`src/adapters/harmovela.ts`)
-- OpenTelemetry sink: native (transport seam) (`src/adapters/otel.ts`; caller supplies OTLP/HTTP transport)
+- OpenTelemetry sink: native (transport seam) (`src/adapters/otel.ts` `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport)
 - Subagent delegation: native (`src/delegation.ts` `SubagentManager`)
 - Retriever: native (`src/retriever.ts` `Document` and `Retriever`)
 

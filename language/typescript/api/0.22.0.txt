@@ -119,6 +119,8 @@ OpenAICompatibleModel
 OpenAIConfig
 OtelHttpRequest
 OtelHttpResponse
+OtelMetrics
+OtelMetricsOptions
 OtelSink
 OtelSinkOptions
 OtelTransport

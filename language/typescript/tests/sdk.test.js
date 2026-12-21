@@ -221,6 +221,31 @@ test("PII redacted sink copies and redacts event data", async () => {
   assert.notEqual(delivered[0], event);
 });
 
+test("PII redacted sink rejects bounded event data", async () => {
+  const redactor = new praxo.PIIRedactor(praxo.defaultPiiRules());
+  let deep = { email: "a@b.com" };
+  for (let i = 0; i < 34; i += 1) {
+    deep = { nested: deep };
+  }
+  const cases = [
+    deep,
+    { items: Array.from({ length: 4096 }, () => "x") },
+    { value: "x".repeat((1 << 20) + 1) },
+  ];
+  for (const data of cases) {
+    const delivered = [];
+    const sink = new praxo.PIIRedactedSink(
+      { async emit(event) { delivered.push(event); } },
+      redactor
+    );
+    await assert.rejects(
+      () => sink.emit({ type: "tool", sessionId: "s1", runId: "r1", data }),
+      (error) => error.code === "POLICY_ERROR"
+    );
+    assert.equal(delivered.length, 0);
+  }
+});
+
 test("plugin manifest rejects unknown fields", () => {
   const valid = {
     schemaVersion: 1,

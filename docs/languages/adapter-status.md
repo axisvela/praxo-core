@@ -314,13 +314,13 @@ tests; no live Harmovela service is claimed.
 
 | Language | Status | Notes |
 | --- | --- | --- |
-| Go | native | `adapters/otel` maps events to spans through a `trace.Tracer` |
-| Python | native (transport seam) | `praxo.adapters.otel.OtelSink`; caller supplies OTLP/HTTP transport |
-| TypeScript | native (transport seam) | `src/adapters/otel.ts`; caller supplies OTLP/HTTP transport |
-| Java | native (transport seam) | `adapters.OtelSink`; caller supplies OTLP/HTTP transport |
-| Rust | native (transport seam) | `adapters::otel::Sink`; caller supplies OTLP/HTTP transport |
+| Go | native | `adapters/otel` maps events to spans through a `trace.Tracer`; `Metrics` projects bounded failure labels through a `metric.MeterProvider` |
+| Python | native (transport seam) | `praxo.adapters.otel.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
+| TypeScript | native (transport seam) | `src/adapters/otel.ts` `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
+| Java | native (transport seam) | `adapters.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
+| Rust | native (transport seam) | `adapters::otel::Sink` and `Metrics`; caller supplies OTLP/HTTP transport |
 | R | native (transport seam) | `otel_sink`; caller supplies OTLP/HTTP transport |
-| C# | native (transport seam) | `Praxo.Core.OtelSink`; caller supplies OTLP/HTTP transport |
+| C# | native (transport seam) | `Praxo.Core.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
 | Ruby | native (transport seam) | `OtelSink`; caller supplies OTLP/HTTP transport |
 | PHP | native (transport seam) | `OtelSink`; caller supplies OTLP/HTTP transport |
 | Perl | native (transport seam) | `Praxo::Adapters::Otel`; caller supplies transport |

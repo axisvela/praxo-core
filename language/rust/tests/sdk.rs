@@ -404,6 +404,46 @@ fn pii_block_policy_and_redacted_sink() {
 }
 
 #[test]
+fn pii_redacted_sink_rejects_bounded_event_data() {
+    struct CountingSink {
+        calls: Mutex<usize>,
+    }
+    impl Sink for CountingSink {
+        fn emit(&self, _event: &Event) -> praxo_core::errors::Result<()> {
+            *self.calls.lock().expect("calls") += 1;
+            Ok(())
+        }
+    }
+    let mut deep = json!({"email": "a@b.com"});
+    for _ in 0..34 {
+        let mut wrapper = Map::new();
+        wrapper.insert("nested".into(), deep);
+        deep = Value::Object(wrapper);
+    }
+    let mut many_data = Map::new();
+    many_data.insert(
+        "items".into(),
+        Value::Array((0..4096).map(|_| json!("x")).collect()),
+    );
+    let many = Value::Object(many_data);
+    let mut large_data = Map::new();
+    large_data.insert("value".into(), json!("x".repeat((1 << 20) + 1)));
+    let large = Value::Object(large_data);
+    for data in [deep, many, large] {
+        let sink = Arc::new(CountingSink {
+            calls: Mutex::new(0),
+        });
+        let wrapped = PiiRedactedSink::new(sink.clone(), PiiRedactor::defaults());
+        let event = Event::new("tool", "s1").run("r1").data(
+            data.as_object().expect("data").clone(),
+        );
+        let error = wrapped.emit(&event).expect_err("expected bounded error");
+        assert_eq!(error.code, "POLICY_ERROR");
+        assert_eq!(*sink.calls.lock().expect("calls"), 0);
+    }
+}
+
+#[test]
 fn structured_output_validates_and_repairs() {
     let output = StructuredOutput::new(
         json!({

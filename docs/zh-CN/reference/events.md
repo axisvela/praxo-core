@@ -78,6 +78,16 @@ Stream 投影按加法演进。使用方必须忽略未知 kind 和未知 data �
 - `event.MultiSink` 是 fail-fast，不是 best-effort 扇出。
 - 事件负载不是持久审计记录。需要持久化的产品应在确认运行前写入存储。
 
+## 应用 Sink 脱敏
+
+`PIIRedactedSink` / `PiiRedactedSink` 包装任意事件 Sink，用配置的 PII 规则脱敏
+`Event.Data` 中字符串值的副本，不修改原事件、元数据或嵌套数据，也不改变授权、
+审批或执行参数。PII 规则是对已知标识的有界辅助，不等同于完整 DLP 或内容块策略。
+
+事件 Sink 脱敏采用有界遍历并失败关闭：最大嵌套深度 32，每个事件最多访问 4096
+个值，每个字符串最多 1 MiB UTF-8。超过边界时返回策略错误，不调用被包装的 Sink。
+不支持的值类型按原样复制；使用自定义 Sink 时仍应审慎选择导出字段。
+
 ## OpenTelemetry 映射
 
 `adapters/otel` 将一个事件映射为一个 span：

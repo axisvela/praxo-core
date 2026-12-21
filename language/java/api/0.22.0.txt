@@ -243,6 +243,8 @@ adapters.OpenAIConfig.model
 adapters.OpenAIConfig.of
 adapters.OpenAIConfig.timeoutSeconds
 adapters.OpenAIConfig.toString
+adapters.OtelMetrics
+adapters.OtelMetrics.recordFailure
 adapters.OtelSink
 adapters.OtelSink.HttpRequest
 adapters.OtelSink.HttpRequest.body

@@ -9,6 +9,7 @@ from urllib.request import Request as HTTPRequest
 
 from ..errors import PraxoError
 from ..event import Event
+from ..execution import metric_labels
 from ._http import origin_bound_opener
 
 Transport = Callable[[str, dict[str, str], bytes], tuple[int, bytes]]
@@ -111,6 +112,94 @@ class OtelSink:
                                     "startTimeUnixNano": str(nanos),
                                     "endTimeUnixNano": str(nanos),
                                     "attributes": attributes,
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ]
+        }
+
+
+class OtelMetrics:
+    def __init__(
+        self,
+        endpoint: str = "http://127.0.0.1:4318/v1/metrics",
+        service_name: str = "praxo-core",
+        transport: Transport | None = None,
+        timeout: float = 30.0,
+    ) -> None:
+        self.endpoint = endpoint
+        self.service_name = service_name or "praxo-core"
+        self.transport = transport
+        self.timeout = timeout
+
+    async def record_failure(self, labels: dict[str, object]) -> None:
+        bounded = metric_labels(labels)
+        body = json.dumps(
+            self._payload(bounded), separators=(",", ":")
+        ).encode("utf-8")
+        status, response_body = await asyncio.to_thread(self._post, body)
+        if status < 200 or status >= 300:
+            text = response_body[:512].decode("utf-8", errors="replace").strip()
+            raise PraxoError(f"otel: HTTP {status}: {text}")
+
+    def _post(self, body: bytes) -> tuple[int, bytes]:
+        headers = {"content-type": "application/json"}
+        if self.transport is not None:
+            return self.transport(self.endpoint, headers, body)
+        request = HTTPRequest(
+            self.endpoint, data=body, headers=headers, method="POST"
+        )
+        try:
+            with origin_bound_opener(self.endpoint).open(
+                request, timeout=self.timeout
+            ) as response:
+                return response.status, response.read(512)
+        except HTTPError as exc:
+            return exc.code, exc.read(512)
+        except URLError as exc:
+            raise PraxoError(f"otel: {exc.reason}") from exc
+
+    def _payload(self, labels: dict[str, str]) -> dict[str, object]:
+        now = datetime.now(timezone.utc)
+        nanos = str(_unix_nanos(now))
+        attributes = [
+            _attribute("code", labels["code"]),
+            _attribute("category", labels["category"]),
+            _attribute("operation", labels["operation"]),
+        ]
+        return {
+            "resourceMetrics": [
+                {
+                    "resource": {
+                        "attributes": [
+                            _attribute("service.name", self.service_name)
+                        ]
+                    },
+                    "scopeMetrics": [
+                        {
+                            "scope": {"name": "praxo-core"},
+                            "metrics": [
+                                {
+                                    "name": "praxo.execution.failures",
+                                    "description": (
+                                        "Execution failures with bounded "
+                                        "classification labels"
+                                    ),
+                                    "unit": "{failure}",
+                                    "sum": {
+                                        "dataPoints": [
+                                            {
+                                                "attributes": attributes,
+                                                "startTimeUnixNano": nanos,
+                                                "timeUnixNano": nanos,
+                                                "asInt": "1",
+                                            }
+                                        ],
+                                        "aggregationTemporality": 2,
+                                        "isMonotonic": True,
+                                    },
                                 }
                             ],
                         }

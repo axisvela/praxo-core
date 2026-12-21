@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from praxo.adapters.otel import OtelSink
+from praxo.adapters.otel import OtelMetrics, OtelSink
 from praxo.errors import PraxoError
 from praxo.event import Event
 
@@ -99,3 +99,71 @@ class OtelSinkTest(unittest.IsolatedAsyncioTestCase):
         sink = OtelSink(transport=Capture(status=503, body=b"down"))
         with self.assertRaises(PraxoError):
             await sink.emit(self.event())
+
+    async def test_metrics_records_only_bounded_failure_labels(self) -> None:
+        capture = Capture()
+        metrics = OtelMetrics(
+            "http://otel.test/v1/metrics",
+            service_name="praxo-test",
+            transport=capture,
+        )
+        await metrics.record_failure(
+            {
+                "code": "AGENT_MAX_STEPS",
+                "category": "resource",
+                "operation": "run.execute",
+            }
+        )
+        url, headers, body = capture.calls[0]
+        self.assertEqual(url, "http://otel.test/v1/metrics")
+        self.assertEqual(headers["content-type"], "application/json")
+        payload = json.loads(body)
+        resource = payload["resourceMetrics"][0]["resource"]
+        self.assertEqual(
+            resource["attributes"][0]["value"]["stringValue"], "praxo-test"
+        )
+        metric = payload["resourceMetrics"][0]["scopeMetrics"][0][
+            "metrics"
+        ][0]
+        self.assertEqual(metric["name"], "praxo.execution.failures")
+        point = metric["sum"]["dataPoints"][0]
+        attributes = {
+            item["key"]: item["value"]["stringValue"]
+            for item in point["attributes"]
+        }
+        self.assertEqual(
+            attributes,
+            {
+                "code": "AGENT_MAX_STEPS",
+                "category": "resource",
+                "operation": "run.execute",
+            },
+        )
+        self.assertEqual(point["asInt"], "1")
+        self.assertEqual(metric["sum"]["aggregationTemporality"], 2)
+        self.assertTrue(metric["sum"]["isMonotonic"])
+
+    async def test_metrics_rejects_unbounded_labels_before_transport(self) -> None:
+        capture = Capture()
+        metrics = OtelMetrics(transport=capture)
+        with self.assertRaises(ValueError):
+            await metrics.record_failure(
+                {
+                    "code": "AGENT_MAX_STEPS",
+                    "category": "resource",
+                    "operation": "run.execute",
+                    "run_id": "run-123",
+                }
+            )
+        self.assertEqual(capture.calls, [])
+
+    async def test_metrics_non_2xx_raises(self) -> None:
+        metrics = OtelMetrics(transport=Capture(status=503, body=b"down"))
+        with self.assertRaises(PraxoError):
+            await metrics.record_failure(
+                {
+                    "code": "AGENT_MAX_STEPS",
+                    "category": "resource",
+                    "operation": "run.execute",
+                }
+            )

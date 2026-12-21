@@ -854,6 +854,18 @@ interface OtelHttpResponse
 status: number
 body: string
 
+## OtelMetrics
+class OtelMetrics
+constructor(options?: OtelMetricsOptions): OtelMetrics
+recordFailure(labels: Record<string, unknown>): Promise<void>
+
+## OtelMetricsOptions
+interface OtelMetricsOptions
+endpoint?: string | undefined
+serviceName?: string | undefined
+transport?: OtelTransport | undefined
+timeoutMs?: number | undefined
+
 ## OtelSink
 class OtelSink
 constructor(options?: OtelSinkOptions): OtelSink

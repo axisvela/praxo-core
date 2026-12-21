@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { OtelSink } = require("../dist");
+const { OtelMetrics, OtelSink } = require("../dist");
 
 function event(overrides = {}) {
   return {
@@ -85,4 +85,67 @@ test("OTel sink identifiers are deterministic", async () => {
 test("OTel sink rejects non-2xx responses", async () => {
   const sink = new OtelSink({ transport: capture(503, "down").transport });
   await assert.rejects(() => sink.emit(event()));
+});
+
+test("OTel metrics records only bounded failure labels", async () => {
+  const { calls, transport } = capture();
+  const metrics = new OtelMetrics({
+    endpoint: "http://otel.test/v1/metrics",
+    serviceName: "praxo-test",
+    transport,
+  });
+  await metrics.recordFailure({
+    code: "AGENT_MAX_STEPS",
+    category: "resource",
+    operation: "run.execute",
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "http://otel.test/v1/metrics");
+  const payload = JSON.parse(calls[0].body);
+  const resource = payload.resourceMetrics[0].resource;
+  assert.equal(
+    resource.attributes[0].value.stringValue,
+    "praxo-test"
+  );
+  const metric = payload.resourceMetrics[0].scopeMetrics[0].metrics[0];
+  assert.equal(metric.name, "praxo.execution.failures");
+  const point = metric.sum.dataPoints[0];
+  const attributes = Object.fromEntries(
+    point.attributes.map((item) => [item.key, item.value.stringValue])
+  );
+  assert.deepEqual(attributes, {
+    code: "AGENT_MAX_STEPS",
+    category: "resource",
+    operation: "run.execute",
+  });
+  assert.equal(point.asInt, "1");
+  assert.equal(metric.sum.aggregationTemporality, 2);
+  assert.equal(metric.sum.isMonotonic, true);
+});
+
+test("OTel metrics rejects unbounded labels before transport", async () => {
+  const { calls, transport } = capture();
+  const metrics = new OtelMetrics({ transport });
+  await assert.rejects(() =>
+    metrics.recordFailure({
+      code: "AGENT_MAX_STEPS",
+      category: "resource",
+      operation: "run.execute",
+      run_id: "run-123",
+    })
+  );
+  assert.equal(calls.length, 0);
+});
+
+test("OTel metrics rejects non-2xx responses", async () => {
+  const metrics = new OtelMetrics({
+    transport: capture(503, "down").transport,
+  });
+  await assert.rejects(() =>
+    metrics.recordFailure({
+      code: "AGENT_MAX_STEPS",
+      category: "resource",
+      operation: "run.execute",
+    })
+  );
 });
