@@ -306,6 +306,10 @@ pub const StdioTransport = struct {
     }
 };
 
+fn appendCurlStart(argv: *std.array_list.Managed([]const u8)) !void {
+    try argv.appendSlice(&.{ "curl", "-q", "-sS" });
+}
+
 pub const HttpTransport = struct {
     allocator: Allocator,
     endpoint: []const u8,
@@ -386,8 +390,9 @@ pub const HttpTransport = struct {
         defer {
             if (session_header) |header| allocator.free(header);
         }
+        try appendCurlStart(&argv);
         try argv.appendSlice(&.{
-            "curl", "-sS", "-X", "POST",
+            "-X", "POST",
             "-H", "content-type: application/json",
             "-H", "accept: application/json, text/event-stream",
         });
@@ -475,7 +480,8 @@ pub const HttpTransport = struct {
         if (self.session_id.len == 0) return;
         var argv = std.array_list.Managed([]const u8).init(self.allocator);
         defer argv.deinit();
-        argv.appendSlice(&.{ "curl", "-sS", "-X", "DELETE" }) catch return;
+        appendCurlStart(&argv) catch return;
+        argv.appendSlice(&.{ "-X", "DELETE" }) catch return;
         const session_header = std.fmt.allocPrint(
             self.allocator, "mcp-session-id: {s}", .{self.session_id}) catch return;
         defer self.allocator.free(session_header);
@@ -525,6 +531,14 @@ fn parseSse(allocator: Allocator, body: []const u8) !json.Json {
         if (fallback == null) fallback = decoded;
     }
     return fallback orelse McpError.McpProtocol;
+}
+
+test "http curl command ignores startup config" {
+    var argv = std.array_list.Managed([]const u8).init(std.testing.allocator);
+    defer argv.deinit();
+    try appendCurlStart(&argv);
+    try std.testing.expectEqualStrings("curl", argv.items[0]);
+    try std.testing.expectEqualStrings("-q", argv.items[1]);
 }
 
 test "http mcp validates response body budgets" {

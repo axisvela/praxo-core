@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success.
+- Ignore user curl startup configuration in the MCP Streamable HTTP curl transport.
 
 ## 0.19.0 - 2026-12-21
 
