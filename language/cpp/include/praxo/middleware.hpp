@@ -22,6 +22,7 @@ public:
     PiiRedactor();
     std::string redact(const std::string& text) const;
     Json redact_value(const Json& value) const;
+    Json redact_event_value(const Json& value) const;
 
 private:
     std::vector<std::pair<std::regex, std::string>> rules_;

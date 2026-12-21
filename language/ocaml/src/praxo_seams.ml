@@ -126,6 +126,7 @@ let otel_sink_new endpoint transport clock = {
   otel_endpoint = endpoint;
   otel_service_name = "praxo-core";
   otel_allowed_data_keys = [];
+  otel_include_correlation_ids = false;
   otel_clock = clock;
   otel_transport = transport;
 }
@@ -154,13 +155,15 @@ let otel_payload sink event nanos =
   let trace_id = hex "a" ^ hex "b" in
   let span_id = hex "s" in
   let attributes = ref [otel_attribute "praxo.event.type" event.event_type] in
-  if event.event_session_id <> "" then
-    attributes := !attributes @
-      [otel_attribute "praxo.session.id" event.event_session_id];
-  (match event.event_run_id with
-   | Some run_id when run_id <> "" ->
-       attributes := !attributes @ [otel_attribute "praxo.run.id" run_id]
-   | _ -> ());
+  if sink.otel_include_correlation_ids then begin
+    if event.event_session_id <> "" then
+      attributes := !attributes @
+        [otel_attribute "praxo.session.id" event.event_session_id];
+    match event.event_run_id with
+    | Some run_id when run_id <> "" ->
+        attributes := !attributes @ [otel_attribute "praxo.run.id" run_id]
+    | _ -> ()
+  end;
   attributes := !attributes @ [otel_attribute "praxo.event.at" stamp];
   List.iter (fun name ->
     match field name event.event_data with
@@ -208,6 +211,79 @@ let otel_emit sink event =
     in
     raise_core "OTEL_HTTP"
       ("otel: HTTP " ^ string_of_int status ^ ": " ^ bounded)
+  end
+
+let otel_metrics_new endpoint transport clock = {
+  otel_metrics_endpoint = endpoint;
+  otel_metrics_service_name = "praxo-core";
+  otel_metrics_clock = clock;
+  otel_metrics_transport = transport;
+}
+
+let otel_metric_labels labels =
+  let fields = ["code"; "category"; "operation"] in
+  List.iter (fun (key, value) ->
+    if not (List.mem key fields) then
+      invalid_arg ("unbounded metric label: " ^ key);
+    if value = "" then
+      invalid_arg ("missing metric label: " ^ key)) labels;
+  let keys = List.sort compare (List.map fst labels) in
+  if keys <> ["category"; "code"; "operation"] then
+    invalid_arg "metric labels must be exactly code/category/operation";
+  labels
+
+let otel_metrics_record_failure metrics labels =
+  let bounded = otel_metric_labels labels in
+  let nanos = metrics.otel_metrics_clock () in
+  let stamp = string_of_int nanos in
+  let attributes = List.map (fun (key, value) ->
+    otel_attribute key value) bounded in
+  let point = Object [
+    ("attributes", Array attributes);
+    ("startTimeUnixNano", String stamp);
+    ("timeUnixNano", String stamp);
+    ("asInt", String "1");
+  ] in
+  let sum = Object [
+    ("dataPoints", Array [point]);
+    ("aggregationTemporality", Number 2.);
+    ("isMonotonic", Bool true);
+  ] in
+  let metric = Object [
+    ("name", String "praxo.execution.failures");
+    ("description", String "Execution failures with bounded classification labels");
+    ("unit", String "{failure}");
+    ("sum", sum);
+  ] in
+  let payload = Object [
+    ("resourceMetrics", Array [
+      Object [
+        ("resource", Object [
+          ("attributes", Array [
+            otel_attribute "service.name" metrics.otel_metrics_service_name;
+          ]);
+        ]);
+        ("scopeMetrics", Array [
+          Object [
+            ("scope", Object [("name", String "praxo-core")]);
+            ("metrics", Array [metric]);
+          ];
+        ]);
+      ];
+    ]);
+  ] in
+  let body = encode_json payload in
+  let status, response_body =
+    metrics.otel_metrics_transport "POST" metrics.otel_metrics_endpoint
+      "application/json" body
+  in
+  if status < 200 || status >= 300 then begin
+    let bounded_body =
+      if String.length response_body > 512 then String.sub response_body 0 512
+      else response_body
+    in
+    raise_core "OTEL_HTTP"
+      ("otel: HTTP " ^ string_of_int status ^ ": " ^ bounded_body)
   end
 
 let retrieve_documents retriever query limit =

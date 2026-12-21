@@ -51,12 +51,14 @@ public final class OtelSink {
     public var endpoint: String
     public var serviceName: String
     public var allowedDataKeys: [String]
+    public var includeCorrelationIds: Bool
     public var transport: OtelTransport
     public var clock: () -> Int64
 
     public init(endpoint: String,
                 serviceName: String = "praxo-core",
                 allowedDataKeys: [String] = [],
+                includeCorrelationIds: Bool = false,
                 transport: OtelTransport = URLSessionOtelTransport(),
                 clock: @escaping () -> Int64 = {
                     Int64(Date().timeIntervalSince1970 * 1_000_000_000)
@@ -64,6 +66,7 @@ public final class OtelSink {
         self.endpoint = endpoint
         self.serviceName = serviceName
         self.allowedDataKeys = allowedDataKeys
+        self.includeCorrelationIds = includeCorrelationIds
         self.transport = transport
         self.clock = clock
     }
@@ -115,13 +118,15 @@ public final class OtelSink {
         var attributes: [[String: Any]] = [
             ["key": "praxo.event.type", "value": ["stringValue": event.type]],
         ]
-        if !event.sessionID.isEmpty {
-            attributes.append(["key": "praxo.session.id",
-                               "value": ["stringValue": event.sessionID]])
-        }
-        if let runID = event.runID, !runID.isEmpty {
-            attributes.append(["key": "praxo.run.id",
-                               "value": ["stringValue": runID]])
+        if includeCorrelationIds {
+            if !event.sessionID.isEmpty {
+                attributes.append(["key": "praxo.session.id",
+                                   "value": ["stringValue": event.sessionID]])
+            }
+            if let runID = event.runID, !runID.isEmpty {
+                attributes.append(["key": "praxo.run.id",
+                                   "value": ["stringValue": runID]])
+            }
         }
         attributes.append(["key": "praxo.event.at", "value": ["stringValue": stamp]])
         for name in allowedDataKeys {
@@ -175,5 +180,94 @@ public final class OtelSink {
             hash = hash &* 0x100000001b3
         }
         return String(format: "%016llx", hash)
+    }
+}
+
+public final class OtelMetrics {
+    public var endpoint: String
+    public var serviceName: String
+    public var transport: OtelTransport
+    public var clock: () -> Int64
+
+    public init(
+        endpoint: String = "http://127.0.0.1:4318/v1/metrics",
+        serviceName: String = "praxo-core",
+        transport: OtelTransport = URLSessionOtelTransport(),
+        clock: @escaping () -> Int64 = {
+            Int64(Date().timeIntervalSince1970 * 1_000_000_000)
+        }
+    ) {
+        self.endpoint = endpoint
+        self.serviceName = serviceName
+        self.transport = transport
+        self.clock = clock
+    }
+
+    public func buildRequest(_ labels: [String: Any]) throws -> OtelHTTPRequest {
+        let bounded = try ExecutionMetricLabels.project(labels)
+        let target = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !target.isEmpty else {
+            throw PraxoError("OTEL_URL", "otel: endpoint is required")
+        }
+        let stamp = String(clock())
+        let service = serviceName.isEmpty ? "praxo-core" : serviceName
+        let attributes: [[String: Any]] = [
+            ["key": "code", "value": ["stringValue": bounded["code"]!]],
+            ["key": "category", "value": ["stringValue": bounded["category"]!]],
+            ["key": "operation", "value": ["stringValue": bounded["operation"]!]],
+        ]
+        let point: [String: Any] = [
+            "attributes": attributes,
+            "startTimeUnixNano": stamp,
+            "timeUnixNano": stamp,
+            "asInt": "1",
+        ]
+        let metric: [String: Any] = [
+            "name": "praxo.execution.failures",
+            "description": "Execution failures with bounded classification labels",
+            "unit": "{failure}",
+            "sum": [
+                "dataPoints": [point],
+                "aggregationTemporality": 2,
+                "isMonotonic": true,
+            ],
+        ]
+        let payload: [String: Any] = [
+            "resourceMetrics": [
+                [
+                    "resource": [
+                        "attributes": [
+                            ["key": "service.name",
+                             "value": ["stringValue": service]],
+                        ],
+                    ],
+                    "scopeMetrics": [
+                        [
+                            "scope": ["name": "praxo-core"],
+                            "metrics": [metric],
+                        ],
+                    ],
+                ],
+            ],
+        ]
+        return OtelHTTPRequest(
+            method: "POST",
+            url: target,
+            headers: ["content-type": "application/json"],
+            body: try Json.stringify(payload)
+        )
+    }
+
+    public func recordFailure(_ labels: [String: Any]) throws {
+        let response = try transport.send(buildRequest(labels))
+        guard (200..<300).contains(response.statusCode) else {
+            let bounded = response.body.count > 512
+                ? String(response.body.prefix(512))
+                : response.body
+            throw PraxoError(
+                "OTEL_HTTP",
+                "otel: HTTP \(response.statusCode): \(bounded.trimmingCharacters(in: .whitespacesAndNewlines))"
+            )
+        }
     }
 }

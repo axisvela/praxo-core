@@ -321,18 +321,18 @@ tests; no live Harmovela service is claimed.
 | Rust | native (transport seam) | `adapters::otel::Sink` and `Metrics`; caller supplies OTLP/HTTP transport |
 | R | native (transport seam) | `otel_sink`; caller supplies OTLP/HTTP transport |
 | C# | native (transport seam) | `Praxo.Core.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
-| Ruby | native (transport seam) | `OtelSink`; caller supplies OTLP/HTTP transport |
+| Ruby | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
 | PHP | native (transport seam) | `OtelSink`; caller supplies OTLP/HTTP transport |
-| Perl | native (transport seam) | `Praxo::Adapters::Otel`; caller supplies transport |
-| Elixir | native (transport seam) | `Praxo.OtelSink`; caller supplies OTLP/HTTP transport |
-| Dart | native (transport seam) | `OtelSink`; caller supplies `OtelTransport` |
+| Perl | native (transport seam) | `Praxo::Adapters::Otel` and `Praxo::Adapters::OtelMetrics`; caller supplies transport |
+| Elixir | native (transport seam) | `Praxo.OtelSink` and `Praxo.OtelMetrics`; caller supplies OTLP/HTTP transport |
+| Dart | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport` |
 | Lua | native (transport seam) | `adapters.otel_sink`; caller supplies OTLP/HTTP transport |
 | C | native (transport seam) | `PxOtelSink`; caller supplies `PxOtelTransport` |
-| C++ | native (transport seam) | `OtelSink`; caller supplies `OtelTransport` |
+| C++ | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport` |
 | Fortran | native (transport seam) | `otel_sink`; caller supplies transport |
 | Haskell | native (transport seam) | `Praxo.Otel`; caller supplies `OtelTransport` |
-| OCaml | native (transport seam) | `otel_sink_new` and `otel_emit`; caller supplies OTLP/HTTP transport |
-| Swift | native (transport seam) | `OtelSink`; caller supplies `OtelTransport` |
+| OCaml | native (transport seam) | `otel_sink_new`/`otel_emit` and `otel_metrics_new`/`otel_metrics_record_failure`; caller supplies OTLP/HTTP transport |
+| Swift | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport` |
 | D | native (transport seam) | `OtelSink`; caller supplies OTLP/HTTP transport |
 | Delphi / Free Pascal | native (transport seam) | `TPraxoOtelSink`; caller supplies `TPraxoOtelTransport` |
 | Objective-C | native (transport seam) | `PXROtelSink`; caller supplies `PXROtelTransport` |
@@ -354,7 +354,8 @@ tests; no live Harmovela service is claimed.
 OpenTelemetry support means mapping Core events to OTLP spans over a
 caller-supplied transport. It does not imply a collector, sampler, SDK,
 production exporter, or vendor backend. Event data is excluded by default;
-selected keys must be allowlisted explicitly.
+selected keys must be allowlisted explicitly. Session/run correlation
+identifiers are omitted unless explicitly enabled.
 
 ## Delegation
 

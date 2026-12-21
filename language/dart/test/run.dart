@@ -249,6 +249,34 @@ Future<void> main() async {
   check(deliveredPiiEvent.type == 'tool' &&
       deliveredPiiEvent.sessionId == 's1' &&
       deliveredPiiEvent.runId == 'r1', 'pii sink metadata');
+  dynamic deepData = {'email': 'a@b.com'};
+  for (var i = 0; i < 34; i += 1) {
+    deepData = {'nested': deepData};
+  }
+  final boundedCases = <dynamic>[
+    deepData,
+    {
+      'items': List.generate(4096, (_) => 'x')
+    },
+    {'value': 'x' * ((1 << 20) + 1)},
+  ];
+  for (final boundedData in boundedCases) {
+    final boundedSink = RecordingSink();
+    final boundedWrapped = PiiRedactedSink(boundedSink, PiiRedactor());
+    Object? boundedError;
+    try {
+      boundedWrapped.emit(Event(
+          type: 'tool',
+          sessionId: 's1',
+          runId: 'r1',
+          data: boundedData));
+    } on PraxoError catch (error) {
+      boundedError = error;
+    }
+    check((boundedError as PraxoError?)?.code == 'POLICY_ERROR',
+        'pii sink bounded rejection');
+    check(boundedSink.events.isEmpty, 'pii sink skipped after rejection');
+  }
   final structured = StructuredOutput(
     schema: Json.parse(
         '{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}'),
@@ -1173,6 +1201,90 @@ Future<void> main() async {
       .toSet();
   check(attributeKeys.contains('praxo.event.data.name'), 'otel allowed data');
   check(!attributeKeys.contains('praxo.event.data.secret'), 'otel hidden data');
+  check(!attributeKeys.contains('praxo.session.id'), 'otel correlation omitted');
+  check(!attributeKeys.contains('praxo.run.id'), 'otel run correlation omitted');
+
+  String? correlatedOtelBody;
+  final correlatedOtelSink = OtelSink(
+    endpoint: 'https://otel.test/v1/traces',
+    includeCorrelationIds: true,
+    transport: (String method, String url, String body,
+        Map<String, String> headers) {
+      correlatedOtelBody = body;
+      return const OtelResponse(200, '');
+    },
+    clock: () => 1794294000000000000,
+  );
+  correlatedOtelSink.emit(const Event(
+      type: 'tool.call', sessionId: 's1', runId: 'run-123'));
+  final correlatedPayload =
+      Json.parse(correlatedOtelBody!) as Map<String, dynamic>;
+  final correlatedSpan = ((correlatedPayload['resourceSpans'] as List)
+      .first['scopeSpans'] as List)
+      .first['spans']
+      .first as Map<String, dynamic>;
+  final correlatedKeys = (correlatedSpan['attributes'] as List)
+      .map((item) => (item as Map<String, dynamic>)['key'])
+      .toSet();
+  check(correlatedKeys.contains('praxo.session.id'), 'otel correlated session');
+  check(correlatedKeys.contains('praxo.run.id'), 'otel correlated run');
+
+  String? otelMetricsBody;
+  final otelMetricsTransport = (String method, String url, String body,
+      Map<String, String> headers) {
+    check(method == 'POST', 'otel metrics method');
+    check(url == 'https://otel.test/v1/metrics', 'otel metrics url');
+    otelMetricsBody = body;
+    return const OtelResponse(200, '');
+  };
+  final otelMetrics = OtelMetrics(
+    endpoint: 'https://otel.test/v1/metrics',
+    serviceName: 'praxo-test',
+    transport: otelMetricsTransport,
+    clock: () => 1794294000000000000,
+  );
+  otelMetrics.recordFailure({
+    'code': 'AGENT_MAX_STEPS',
+    'category': 'resource',
+    'operation': 'run.execute',
+  });
+  final metricsPayload =
+      Json.parse(otelMetricsBody!) as Map<String, dynamic>;
+  final metricResource = (metricsPayload['resourceMetrics'] as List).first
+      as Map<String, dynamic>;
+  final metric = ((metricResource['scopeMetrics'] as List).first['metrics']
+      as List)
+      .first as Map<String, dynamic>;
+  check(metric['name'] == 'praxo.execution.failures', 'otel metric name');
+  final metricPoint = (metric['sum']['dataPoints'] as List).first
+      as Map<String, dynamic>;
+  final metricAttributes = (metricPoint['attributes'] as List)
+      .map((item) => (item as Map<String, dynamic>)['key'])
+      .toSet();
+  check(
+      metricAttributes.length == 3 &&
+          metricAttributes.containsAll(['code', 'category', 'operation']),
+      'otel bounded metric labels');
+
+  var metricsRejected = false;
+  final rejectingMetrics = OtelMetrics(
+    endpoint: 'https://otel.test/v1/metrics',
+    transport: (String method, String url, String body,
+        Map<String, String> headers) =>
+        throw StateError('must not be called'),
+  );
+  try {
+    rejectingMetrics.recordFailure({
+      'code': 'AGENT_MAX_STEPS',
+      'category': 'resource',
+      'operation': 'run.execute',
+      'run_id': 'run-123',
+    });
+  } on StateError {
+    metricsRejected = true;
+  }
+  check(metricsRejected, 'otel metrics rejects unbounded labels');
+
   final otelFailure = OtelSink(
     endpoint: 'https://otel.test/v1/traces',
     transport: (String method, String url, String body,

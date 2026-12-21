@@ -18,7 +18,7 @@ defmodule Praxo.PiiRedactedSink do
             &Praxo.Middleware.redact_value/1
           end
 
-        %{event | data: redact.(data)}
+        %{event | data: Praxo.Middleware.redact_event_value(data, redact)}
     end
   end
 end

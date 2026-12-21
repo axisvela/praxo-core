@@ -87,6 +87,7 @@ Praxo::Middleware::CallLimit::before_tool
 Praxo::Middleware::CallLimit::new
 Praxo::Middleware::PiiRedactor::new
 Praxo::Middleware::PiiRedactor::redact
+Praxo::Middleware::PiiRedactor::redact_event_value
 Praxo::Middleware::PiiRedactor::redact_value
 Praxo::Middleware::StructuredOutput::apply
 Praxo::Middleware::StructuredOutput::new

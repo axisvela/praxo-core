@@ -40,6 +40,48 @@ Json extract_json(const std::string& text) {
     return Json::parse(value.substr(start));
 }
 
+constexpr int kPiiRedactionMaxDepth = 32;
+constexpr int kPiiRedactionMaxNodes = 4096;
+constexpr std::size_t kPiiRedactionMaxStringBytes = 1 << 20;
+
+Json redact_event_value_impl(const PiiRedactor& redactor, const Json& value,
+                             int depth, int& nodes) {
+    if (depth > kPiiRedactionMaxDepth) {
+        throw PraxoError("POLICY_ERROR",
+                         "pii: event data exceeds redaction max depth");
+    }
+    if (depth > 0) {
+        ++nodes;
+        if (nodes > kPiiRedactionMaxNodes) {
+            throw PraxoError("POLICY_ERROR",
+                             "pii: event data exceeds redaction max nodes");
+        }
+    }
+    if (value.is_string()) {
+        if (value.size() > kPiiRedactionMaxStringBytes) {
+            throw PraxoError(
+                "POLICY_ERROR",
+                "pii: event data exceeds redaction max string size");
+        }
+        return Json(redactor.redact(value.as_string()));
+    }
+    if (value.is_array()) {
+        Json out = Json::array();
+        for (const auto& item : value.as_array()) {
+            out.push_back(redact_event_value_impl(redactor, item, depth + 1, nodes));
+        }
+        return out;
+    }
+    if (value.is_object()) {
+        Json out = Json::object();
+        for (const auto& [key, item] : value.as_object()) {
+            out[key] = redact_event_value_impl(redactor, item, depth + 1, nodes);
+        }
+        return out;
+    }
+    return value;
+}
+
 }  // namespace
 
 PiiRedactor::PiiRedactor() {
@@ -75,10 +117,15 @@ Json PiiRedactor::redact_value(const Json& value) const {
     return value;
 }
 
+Json PiiRedactor::redact_event_value(const Json& value) const {
+    int nodes = 1;
+    return redact_event_value_impl(*this, value, 0, nodes);
+}
+
 void PiiRedactedSink::emit(const Event& event) {
     if (!sink_ || !redactor_) return;
     Event copy = event;
-    copy.data = redactor_->redact_value(event.data);
+    copy.data = redactor_->redact_event_value(event.data);
     sink_->emit(copy);
 }
 

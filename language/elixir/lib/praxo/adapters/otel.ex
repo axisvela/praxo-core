@@ -5,6 +5,7 @@ defmodule Praxo.OtelSink do
             service_name: "praxo-core",
             transport: nil,
             allowed_data_keys: [],
+            include_correlation_ids: false,
             __otel_sink__: true
 
   def new(opts) do
@@ -12,7 +13,8 @@ defmodule Praxo.OtelSink do
       endpoint: Keyword.get(opts, :endpoint, "http://127.0.0.1:4318/v1/traces"),
       service_name: Keyword.get(opts, :service_name, "praxo-core"),
       transport: Keyword.get(opts, :transport),
-      allowed_data_keys: Keyword.get(opts, :allowed_data_keys, [])
+      allowed_data_keys: Keyword.get(opts, :allowed_data_keys, []),
+      include_correlation_ids: Keyword.get(opts, :include_correlation_ids, false) == true
     }
   end
 
@@ -28,12 +30,16 @@ defmodule Praxo.OtelSink do
     attributes = [attribute("praxo.event.type", event.kind)]
 
     attributes =
-      if event.session_id != "",
-        do: attributes ++ [attribute("praxo.session.id", event.session_id)],
-        else: attributes
+      if sink.include_correlation_ids do
+        if event.session_id != "",
+          do: attributes ++ [attribute("praxo.session.id", event.session_id)],
+          else: attributes
+      else
+        attributes
+      end
 
     attributes =
-      if event.run_id && event.run_id != "",
+      if sink.include_correlation_ids && event.run_id && event.run_id != "",
         do: attributes ++ [attribute("praxo.run.id", event.run_id)],
         else: attributes
 

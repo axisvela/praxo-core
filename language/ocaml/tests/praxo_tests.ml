@@ -478,6 +478,32 @@ let test_pii_redacted_sink () =
    | None -> check false "pii redacted sink delivered");
   check (Praxo_core.json_equal event.Praxo_core.event_data data)
     "pii redacted sink preserves original";
+
+  let deep =
+    List.fold_left (fun acc _ ->
+      Praxo_core.Object [("nested", acc)])
+      (Praxo_core.Object [("email", Praxo_core.String "a@b.com")])
+      (List.init 34 (fun index -> index))
+  in
+  let many = Praxo_core.Object [
+    ("items", Praxo_core.Array
+      (List.init 4096 (fun _ -> Praxo_core.String "x")));
+  ] in
+  let large = Praxo_core.Object [
+    ("value", Praxo_core.String (String.make ((1 lsl 20) + 1) 'x'));
+  ] in
+  List.iter (fun bounded_data ->
+    let called = ref false in
+    let bounded_sink event = called := true; ignore event in
+    let wrapped_bounded = Praxo_core.pii_redacted_sink bounded_sink in
+    let bounded_event = Praxo_core.event_make "tool.call" "s1" (Some "run-1")
+        bounded_data in
+    let bounded_code =
+      try wrapped_bounded bounded_event; ""
+      with Praxo_core.Core_error (code, _) -> code
+    in
+    check (bounded_code = "POLICY_ERROR") "pii redacted sink bounded error";
+    check (not !called) "pii redacted sink skips after rejection") [deep; many; large];
   print_endline "test_pii_redacted_sink passed"
 
 let test_pii_tool_args () =
@@ -1043,6 +1069,24 @@ let test_seams () =
   in
   check (has_key "praxo.event.data.name") "otel allowed data";
   check (not (has_key "praxo.event.data.secret")) "otel excluded data";
+  check (not (has_key "praxo.session.id")) "otel correlation omitted";
+  check (not (has_key "praxo.run.id")) "otel run correlation omitted";
+
+  let correlated_sink = { sink with Praxo_core.otel_include_correlation_ids = true } in
+  Praxo_core.otel_emit correlated_sink event;
+  let correlated_payload = Praxo_core.parse_json !captured in
+  let correlated_resource = List.hd (array_field "resourceSpans" correlated_payload) in
+  let correlated_scope = List.hd (array_field "scopeSpans" correlated_resource) in
+  let correlated_span = List.hd (array_field "spans" correlated_scope) in
+  let correlated_attributes = array_field "attributes" correlated_span in
+  let has_correlated_key key =
+    List.exists (fun attribute ->
+      match field "key" attribute with
+      | Some (Praxo_core.String name) -> name = key
+      | _ -> false) correlated_attributes
+  in
+  check (has_correlated_key "praxo.session.id") "otel correlated session";
+  check (has_correlated_key "praxo.run.id") "otel correlated run";
 
   let failing_sink = Praxo_core.otel_sink_new "https://otel.example"
       (fun _ _ _ _ -> (500, "boom")) (fun () -> 1) in
@@ -1051,6 +1095,69 @@ let test_seams () =
     with Praxo_core.Core_error (code, _) -> code
   in
   check (otel_error = "OTEL_HTTP") "otel failure code";
+
+  let metric_captured = ref "" in
+  let metric_transport method_name _url _content_type body =
+    if method_name <> "POST" then fail "otel metrics method";
+    metric_captured := body;
+    (200, "")
+  in
+  let metrics = Praxo_core.otel_metrics_new "https://otel.example/v1/metrics"
+      metric_transport (fun () -> 1794294000000000000) in
+  Praxo_core.otel_metrics_record_failure metrics
+    [("code", "AGENT_MAX_STEPS"); ("category", "resource");
+     ("operation", "run.execute")];
+  let metric_payload = Praxo_core.parse_json !metric_captured in
+  let resource_metric = List.hd (array_field "resourceMetrics" metric_payload) in
+  let scope_metric = List.hd (array_field "scopeMetrics" resource_metric) in
+  let metric = List.hd (array_field "metrics" scope_metric) in
+  check (string_field "name" metric = "praxo.execution.failures")
+    "otel metric name";
+  let sum = match field "sum" metric with
+    | Some value -> value
+    | None -> fail "missing metric sum" in
+  let point = List.hd (array_field "dataPoints" sum) in
+  let metric_attributes = array_field "attributes" point in
+  let find_attribute key =
+    List.find_map (fun attribute ->
+      match field "key" attribute with
+      | Some (Praxo_core.String name) when name = key ->
+          (match field "value" attribute with
+           | Some value -> field "stringValue" value
+           | None -> None)
+      | _ -> None) metric_attributes
+  in
+  check (find_attribute "code" = Some (Praxo_core.String "AGENT_MAX_STEPS"))
+    "otel metric code";
+  check (find_attribute "category" = Some (Praxo_core.String "resource"))
+    "otel metric category";
+  check (find_attribute "operation" = Some (Praxo_core.String "run.execute"))
+    "otel metric operation";
+
+  let rejecting_transport _ _ _ _ = fail "metric transport must not be called" in
+  let rejecting_metrics = Praxo_core.otel_metrics_new
+      "https://otel.example/v1/metrics" rejecting_transport (fun () -> 1) in
+  let rejected_metric = try
+      Praxo_core.otel_metrics_record_failure rejecting_metrics
+        [("code", "AGENT_MAX_STEPS"); ("category", "resource");
+         ("operation", "run.execute"); ("run_id", "run-123")];
+      false
+    with Invalid_argument _ -> true
+  in
+  check rejected_metric "otel metric rejects unbounded labels";
+
+  let failing_metrics = Praxo_core.otel_metrics_new
+      "https://otel.example/v1/metrics"
+      (fun _ _ _ _ -> (503, "down")) (fun () -> 1) in
+  let failing_metric_code =
+    try
+      Praxo_core.otel_metrics_record_failure failing_metrics
+        [("code", "AGENT_MAX_STEPS"); ("category", "resource");
+         ("operation", "run.execute")];
+      ""
+    with Praxo_core.Core_error (code, _) -> code
+  in
+  check (failing_metric_code = "OTEL_HTTP") "otel metric error code";
 
   let documents = Praxo_core.retrieve_documents
       (fun query limit -> [{

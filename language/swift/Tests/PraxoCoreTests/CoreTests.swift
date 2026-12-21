@@ -276,6 +276,28 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(delivered.type, "tool")
         XCTAssertEqual(delivered.sessionID, "s1")
         XCTAssertEqual(delivered.runID, "r1")
+
+        var deep: Any = ["email": "a@b.com"]
+        for _ in 0..<34 {
+            deep = ["nested": deep]
+        }
+        let many: [String: Any] = [
+            "items": Array(repeating: "x", count: 4096)
+        ]
+        let large: [String: Any] = [
+            "value": String(repeating: "x", count: (1 << 20) + 1)
+        ]
+        for boundedData in [deep as? [String: Any], many, large].compactMap({ $0 }) {
+            let boundedSink = TestSink()
+            let wrapped = PiiRedactedSink(boundedSink, PiiRedactor())
+            wrapped.emit(Event(
+                type: "tool",
+                sessionID: "s1",
+                runID: "r1",
+                data: boundedData
+            ))
+            XCTAssertTrue(boundedSink.events.isEmpty)
+        }
     }
 
     func testPathCheckerDeniesRelativeTraversal() throws {

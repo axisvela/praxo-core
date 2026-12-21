@@ -36,6 +36,8 @@ void otel_test() {
     assert(span.at("spanId").as_string().size() == 16);
     bool found_name = false;
     bool found_secret = false;
+    bool found_session = false;
+    bool found_run = false;
     for (const Json& item : span.at("attributes").as_array()) {
         const std::string key = item.at("key").as_string();
         const std::string value = item.at("value").at("stringValue").as_string();
@@ -45,8 +47,35 @@ void otel_test() {
         if (key == "praxo.event.data.secret") {
             found_secret = true;
         }
+        if (key == "praxo.session.id") {
+            found_session = true;
+        }
+        if (key == "praxo.run.id") {
+            found_run = true;
+        }
     }
     assert(found_name && !found_secret);
+    assert(!found_session && !found_run);
+
+    sink.include_correlation_ids = true;
+    sink.emit(event);
+    assert(calls.size() == 2);
+    Json correlated = Json::parse(calls[1].body);
+    Json correlated_span = correlated.at("resourceSpans").as_array()[0]
+        .at("scopeSpans").as_array()[0]
+        .at("spans").as_array()[0];
+    bool correlated_session = false;
+    bool correlated_run = false;
+    for (const Json& item : correlated_span.at("attributes").as_array()) {
+        const std::string key = item.at("key").as_string();
+        if (key == "praxo.session.id") {
+            correlated_session = true;
+        }
+        if (key == "praxo.run.id") {
+            correlated_run = true;
+        }
+    }
+    assert(correlated_session && correlated_run);
 
     OtelSink failing("http://otel.test/v1/traces", "praxo-test",
         [](const OtelHttpRequest&) {
@@ -58,6 +87,67 @@ void otel_test() {
     } catch (const PraxoError& error) {
         assert(error.code() == "OTEL_HTTP");
     }
+
+    std::vector<OtelHttpRequest> metric_calls;
+    OtelMetrics metrics("http://otel.test/v1/metrics", "praxo-test",
+        [&metric_calls](const OtelHttpRequest& request) {
+            metric_calls.push_back(request);
+            return OtelHttpResponse{200, ""};
+        });
+    metrics.record_failure({
+        {"code", "AGENT_MAX_STEPS"},
+        {"category", "resource"},
+        {"operation", "run.execute"},
+    });
+    assert(metric_calls.size() == 1);
+    assert(metric_calls[0].url == "http://otel.test/v1/metrics");
+    Json metric_payload = Json::parse(metric_calls[0].body);
+    Json resource_metric = metric_payload.at("resourceMetrics").as_array()[0];
+    Json metric = resource_metric.at("scopeMetrics").as_array()[0]
+        .at("metrics").as_array()[0];
+    assert(metric.at("name").as_string() == "praxo.execution.failures");
+    Json point = metric.at("sum").at("dataPoints").as_array()[0];
+    assert(point.at("asInt").as_string() == "1");
+    std::map<std::string, std::string> metric_attributes;
+    for (const Json& item : point.at("attributes").as_array()) {
+        metric_attributes[item.at("key").as_string()] =
+            item.at("value").at("stringValue").as_string();
+    }
+    assert(metric_attributes.size() == 3);
+    assert(metric_attributes["code"] == "AGENT_MAX_STEPS");
+    assert(metric_attributes["category"] == "resource");
+    assert(metric_attributes["operation"] == "run.execute");
+
+    size_t calls_before_rejection = metric_calls.size();
+    bool rejected_labels = false;
+    try {
+        metrics.record_failure({
+            {"code", "AGENT_MAX_STEPS"},
+            {"category", "resource"},
+            {"operation", "run.execute"},
+            {"run_id", "run-123"},
+        });
+    } catch (const PraxoError& error) {
+        rejected_labels = error.code() == "AGENT_INVALID_OPTIONS";
+    }
+    assert(rejected_labels);
+    assert(metric_calls.size() == calls_before_rejection);
+
+    OtelMetrics failing_metrics("http://otel.test/v1/metrics",
+        [](const OtelHttpRequest&) {
+            return OtelHttpResponse{503, "down"};
+        });
+    bool rejected_http = false;
+    try {
+        failing_metrics.record_failure({
+            {"code", "AGENT_MAX_STEPS"},
+            {"category", "resource"},
+            {"operation", "run.execute"},
+        });
+    } catch (const PraxoError& error) {
+        rejected_http = error.code() == "OTEL_HTTP";
+    }
+    assert(rejected_http);
 }
 
 void retriever_test() {

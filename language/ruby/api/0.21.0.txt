@@ -33,6 +33,7 @@ class SubagentManager
 class ToolRegistry
 class ToolSelection
 class Translator
+def _redact_event_value
 def action
 def active?
 def add_range
@@ -147,6 +148,7 @@ def put
 def record_failure_outcome
 def record_outcome
 def redact
+def redact_event_value
 def redact_value
 def register
 def reject

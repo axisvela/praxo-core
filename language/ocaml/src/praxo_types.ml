@@ -230,8 +230,15 @@ type otel_sink = {
   otel_endpoint : string;
   otel_service_name : string;
   otel_allowed_data_keys : string list;
+  otel_include_correlation_ids : bool;
   otel_clock : unit -> int;
   otel_transport : otel_transport;
+}
+type otel_metrics = {
+  otel_metrics_endpoint : string;
+  otel_metrics_service_name : string;
+  otel_metrics_clock : unit -> int;
+  otel_metrics_transport : otel_transport;
 }
 type document = {
   document_id : string;

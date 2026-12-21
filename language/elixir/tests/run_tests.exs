@@ -76,6 +76,7 @@ defmodule Praxo.Tests do
     test_mcp_cancellation()
     test_mcp_http()
     test_otel()
+    test_otel_metrics()
     test_retriever()
     test_delegation()
     Code.require_file("candidate_test.exs", __DIR__)
@@ -402,6 +403,34 @@ defmodule Praxo.Tests do
     returned = Sink.emit(wrapped, event)
     check(returned.target.kinds == ["tool.call"], "redacted sink delegates kinds")
     check(Praxo.PiiRedactedSink.new(nil) |> Sink.emit(event) |> Map.get(:target) == nil, "redacted sink nil target")
+
+    deep =
+      Enum.reduce(1..34, %{"email" => "a@b.com"}, fn _, acc ->
+        %{"nested" => acc}
+      end)
+
+    bounded_cases = [
+      deep,
+      %{"items" => List.duplicate("x", 4096)},
+      %{"value" => String.duplicate("x", 1_048_577)}
+    ]
+
+    Enum.each(bounded_cases, fn data ->
+      bounded_event = Models.event("tool.call", "s1", "run-1", data)
+      bounded_raw = Sink.new()
+
+      bounded_error =
+        try do
+          Praxo.PiiRedactedSink.new(bounded_raw) |> Sink.emit(bounded_event)
+          nil
+        rescue
+          value -> value
+        end
+
+      check(match?(%Praxo.Error{code: "POLICY_ERROR"}, bounded_error),
+        "redacted sink bounded error")
+      check(bounded_raw.kinds == [], "redacted sink skipped after rejection")
+    end)
   end
 
   defp test_paths do
@@ -1904,6 +1933,40 @@ defmodule Praxo.Tests do
 
     check(attributes["praxo.event.data.name"] == "echo", "otel allowed data")
     check(!Map.has_key?(attributes, "praxo.event.data.secret"), "otel data excluded")
+    check(!Map.has_key?(attributes, "praxo.session.id"), "otel correlation omitted")
+    check(!Map.has_key?(attributes, "praxo.run.id"), "otel run correlation omitted")
+
+    correlated_sink =
+      Praxo.OtelSink.new(
+        endpoint: "http://otel.test/v1/traces",
+        transport: transport,
+        include_correlation_ids: true
+      )
+
+    Praxo.OtelSink.emit(correlated_sink, event)
+
+    correlated_request =
+      receive do
+        {:otel, value} -> value
+      after
+        1_000 -> raise "otel correlated request"
+      end
+
+    correlated_span =
+      Praxo.Json.parse!(correlated_request.body)["resourceSpans"]
+      |> hd()
+      |> Map.fetch!("scopeSpans")
+      |> hd()
+      |> Map.fetch!("spans")
+      |> hd()
+
+    correlated_attributes =
+      Map.new(correlated_span["attributes"], fn item ->
+        {item["key"], item["value"]["stringValue"]}
+      end)
+
+    check(correlated_attributes["praxo.session.id"] == "s1", "otel correlated session")
+    check(correlated_attributes["praxo.run.id"] == "run-123", "otel correlated run")
 
     failing =
       Praxo.OtelSink.new(
@@ -1920,6 +1983,92 @@ defmodule Praxo.Tests do
       end
 
     check(match?(%Praxo.Error{code: "OTEL_HTTP"}, error), "otel error")
+  end
+
+  defp test_otel_metrics do
+    parent = self()
+
+    transport = fn request ->
+      send(parent, {:otel_metrics, request})
+      {:ok, 200, ""}
+    end
+
+    metrics =
+      Praxo.OtelMetrics.new(
+        endpoint: "http://otel.test/v1/metrics",
+        service_name: "praxo-test",
+        transport: transport
+      )
+
+    Praxo.OtelMetrics.record_failure(metrics, %{
+      "code" => "AGENT_MAX_STEPS",
+      "category" => "resource",
+      "operation" => "run.execute"
+    })
+
+    request =
+      receive do
+        {:otel_metrics, value} -> value
+      after
+        1_000 -> raise "otel metrics request"
+      end
+
+    check(request.url == "http://otel.test/v1/metrics", "otel metrics url")
+    payload = Praxo.Json.parse!(request.body)
+    metric = payload["resourceMetrics"] |> hd() |> Map.fetch!("scopeMetrics") |> hd() |> Map.fetch!("metrics") |> hd()
+    check(metric["name"] == "praxo.execution.failures", "otel metric name")
+    point = metric["sum"]["dataPoints"] |> hd()
+    metric_attributes = Map.new(point["attributes"], fn item -> {item["key"], item["value"]["stringValue"]} end)
+
+    check(
+      metric_attributes == %{
+        "code" => "AGENT_MAX_STEPS",
+        "category" => "resource",
+        "operation" => "run.execute"
+      },
+      "otel bounded metric labels"
+    )
+
+    rejecting =
+      Praxo.OtelMetrics.new(
+        endpoint: "http://otel.test/v1/metrics",
+        transport: fn _request -> raise "must not send" end
+      )
+
+    reject_error =
+      try do
+        Praxo.OtelMetrics.record_failure(rejecting, %{
+          "code" => "AGENT_MAX_STEPS",
+          "category" => "resource",
+          "operation" => "run.execute",
+          "run_id" => "run-123"
+        })
+        nil
+      rescue
+        value -> value
+      end
+
+    check(match?(%ArgumentError{}, reject_error), "otel metrics rejects unbounded labels")
+
+    failing =
+      Praxo.OtelMetrics.new(
+        endpoint: "http://otel.test/v1/metrics",
+        transport: fn _request -> {:ok, 503, "down"} end
+      )
+
+    failing_error =
+      try do
+        Praxo.OtelMetrics.record_failure(failing, %{
+          "code" => "AGENT_MAX_STEPS",
+          "category" => "resource",
+          "operation" => "run.execute"
+        })
+        nil
+      rescue
+        value -> value
+      end
+
+    check(match?(%Praxo.Error{code: "OTEL_HTTP"}, failing_error), "otel metrics error")
   end
 
   defp test_retriever do

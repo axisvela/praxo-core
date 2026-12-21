@@ -116,6 +116,27 @@ check(raw_sink.event.data.dig('nested', 'note') == 'ssn [REDACTED:ssn]',
       'pii sink nested redacted')
 check(raw_sink.event.type == 'tool' && raw_sink.event.session_id == 's1' &&
       raw_sink.event.run_id == 'r1', 'pii sink metadata preserved')
+deep_pii = { 'email' => 'a@b.com' }
+34.times { deep_pii = { 'nested' => deep_pii } }
+[deep_pii, { 'items' => Array.new(4096, 'x') },
+ { 'value' => 'x' * ((1 << 20) + 1) }].each do |bounded_data|
+  bounded_called = false
+  bounded_raw = Class.new do
+    define_method(:emit) { |_event| bounded_called = true }
+  end.new
+  bounded_sink = Praxo::Runtime::PiiRedactedSink.new(
+    bounded_raw, Praxo::Middleware::PiiRedactor.new
+  )
+  bounded_error = nil
+  begin
+    bounded_sink.emit(M.event(type: 'tool', session_id: 's1', run_id: 'r1',
+                              data: bounded_data))
+  rescue Praxo::Error => error
+    bounded_error = error
+  end
+  check(bounded_error&.code == 'POLICY_ERROR', 'pii sink bounded error')
+  check(!bounded_called, 'pii sink skipped after rejection')
+end
 structured_schema = J.parse(
   '{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]}'
 )
@@ -1302,6 +1323,25 @@ otel_attributes = otel_span['attributes'].to_h do |item|
 end
 check(otel_attributes['praxo.event.data.name'] == 'echo', 'otel allowed data')
 check(!otel_attributes.key?('praxo.event.data.secret'), 'otel data excluded')
+check(!otel_attributes.key?('praxo.session.id'), 'otel correlation omitted')
+check(!otel_attributes.key?('praxo.run.id'), 'otel run correlation omitted')
+correlated_calls = []
+correlated_otel = Praxo::Adapters::OtelSink.new(
+  endpoint: 'http://otel.test/v1/traces',
+  include_correlation_ids: true,
+  transport: lambda do |url, body, headers|
+    correlated_calls << { url: url, body: body, headers: headers }
+    [200, '']
+  end
+)
+correlated_otel.emit(otel_event)
+correlated_payload = JSON.parse(correlated_calls[0][:body])
+correlated_span = correlated_payload['resourceSpans'][0]['scopeSpans'][0]['spans'][0]
+correlated_attributes = correlated_span['attributes'].to_h do |item|
+  [item['key'], item['value']['stringValue']]
+end
+check(correlated_attributes['praxo.session.id'] == 's1', 'otel correlated session')
+check(correlated_attributes['praxo.run.id'] == 'run-123', 'otel correlated run')
 otel.emit(otel_event)
 otel_second = JSON.parse(otel_calls[1][:body])
 otel_second_span = otel_second['resourceSpans'][0]['scopeSpans'][0]['spans'][0]
@@ -1317,6 +1357,65 @@ rescue Praxo::Error => error
   otel_error = error
 end
 check(otel_error&.code == 'OTEL_HTTP', 'otel error')
+
+metric_calls = []
+metric_transport = lambda do |url, body, headers|
+  metric_calls << { url: url, body: body, headers: headers }
+  [200, '']
+end
+otel_metrics = Praxo::Adapters::OtelMetrics.new(
+  endpoint: 'http://otel.test/v1/metrics',
+  service_name: 'praxo-test',
+  transport: metric_transport
+)
+otel_metrics.record_failure(
+  'code' => 'AGENT_MAX_STEPS',
+  'category' => 'resource',
+  'operation' => 'run.execute'
+)
+check(metric_calls.length == 1, 'otel metrics request')
+check(metric_calls[0][:url] == 'http://otel.test/v1/metrics', 'otel metrics url')
+metric_payload = JSON.parse(metric_calls[0][:body])
+metric = metric_payload['resourceMetrics'][0]['scopeMetrics'][0]['metrics'][0]
+check(metric['name'] == 'praxo.execution.failures', 'otel metric name')
+metric_point = metric['sum']['dataPoints'][0]
+metric_attributes = metric_point['attributes'].to_h do |item|
+  [item['key'], item['value']['stringValue']]
+end
+check(metric_attributes == {
+  'code' => 'AGENT_MAX_STEPS',
+  'category' => 'resource',
+  'operation' => 'run.execute'
+}, 'otel bounded metric labels')
+metric_rejected = nil
+begin
+  Praxo::Adapters::OtelMetrics.new(
+    endpoint: 'http://otel.test/v1/metrics',
+    transport: ->(_url, _body, _headers) { raise 'must not send' }
+  ).record_failure(
+    'code' => 'AGENT_MAX_STEPS',
+    'category' => 'resource',
+    'operation' => 'run.execute',
+    'run_id' => 'run-123'
+  )
+rescue ArgumentError => error
+  metric_rejected = error
+end
+check(!metric_rejected.nil?, 'otel metrics rejects unbounded labels')
+metric_failed = nil
+begin
+  Praxo::Adapters::OtelMetrics.new(
+    endpoint: 'http://otel.test/v1/metrics',
+    transport: ->(_url, _body, _headers) { [503, 'down'] }
+  ).record_failure(
+    'code' => 'AGENT_MAX_STEPS',
+    'category' => 'resource',
+    'operation' => 'run.execute'
+  )
+rescue Praxo::Error => error
+  metric_failed = error
+end
+check(metric_failed&.code == 'OTEL_HTTP', 'otel metrics error')
 
 document_value = Praxo::Document.new(
   id: 'doc-1', content: 'hello:3',

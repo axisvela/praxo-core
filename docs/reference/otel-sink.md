@@ -102,9 +102,9 @@ implementations do not have an in-tree OTel sink yet. All
 current implementations use deterministic fixtures or an in-memory exporter in
 tests; no live collector, sampling policy, or vendor backend is claimed.
 
-Metrics projection is available in Go and the Python, TypeScript, Java, Rust, and
-C# transport-seam sinks. Other OTel sinks currently map spans only and remain
-honest partial scopes for metrics emission.
+Metrics projection is available in Go and the Python, TypeScript, Java, Rust,
+C#, C++, Swift, Dart, Elixir, Ruby, OCaml, and Perl OTel sinks. Other OTel sinks
+currently map spans only and remain honest partial scopes for metrics emission.
 
 ## Testing
 
