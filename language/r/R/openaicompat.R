@@ -117,6 +117,15 @@ openai_compatible_parse_response <- function(data) {
     "--connect-timeout", as.character(min(adapter$timeout, 10)))
 }
 
+.curl_quote_arg <- function(value) {
+  if (.Platform$OS.type == "windows") shQuote(value, type = "cmd")
+  else shQuote(value, type = "sh")
+}
+
+.curl_system2_args <- function(args) {
+  vapply(args, .curl_quote_arg, character(1), USE.NAMES = FALSE)
+}
+
 openai_compatible_post <- function(adapter, path, payload) {
   if (!nzchar(adapter$baseUrl)) {
     praxo_error("PROVIDER_HTTP", "provider base URL is required")
@@ -125,7 +134,7 @@ openai_compatible_post <- function(adapter, path, payload) {
   output <- tempfile()
   on.exit(unlink(c(input, output)), add = TRUE)
   writeLines(json_encode(payload), input, useBytes = TRUE)
-  args <- c("-sS", "-X", "POST", "-H", "Content-Type: application/json")
+  args <- c("-q", "-sS", "-X", "POST", "-H", "Content-Type: application/json")
   if (!is.null(adapter$apiKey) && nzchar(adapter$apiKey)) {
     args <- c(args, "-H", paste0("Authorization: Bearer ", gsub("[\r\n]", "", adapter$apiKey)))
   }
@@ -133,7 +142,8 @@ openai_compatible_post <- function(adapter, path, payload) {
             "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", paste0(adapter$baseUrl, path))
   status_text <- tryCatch(
-    suppressWarnings(system2("curl", args, stdout = TRUE, stderr = FALSE)),
+    suppressWarnings(system2("curl", .curl_system2_args(args),
+                             stdout = TRUE, stderr = FALSE)),
     error = function(error) character()
   )
   status <- suppressWarnings(as.integer(tail(status_text, 1L)))
@@ -157,7 +167,7 @@ openai_compatible_post_stream <- function(adapter, path, payload, on_line = NULL
   headers <- tempfile()
   on.exit(unlink(c(input, headers)), add = TRUE)
   writeLines(json_encode(payload), input, useBytes = TRUE)
-  args <- c("-sS", "-N", "-X", "POST", "-H", "Content-Type: application/json",
+  args <- c("-q", "-sS", "-N", "-X", "POST", "-H", "Content-Type: application/json",
             "-H", "Accept: text/event-stream")
   if (!is.null(adapter$apiKey) && nzchar(adapter$apiKey)) {
     args <- c(args, "-H", paste0("Authorization: Bearer ", gsub("[\r\n]", "", adapter$apiKey)))
@@ -165,11 +175,8 @@ openai_compatible_post_stream <- function(adapter, path, payload, on_line = NULL
   args <- c(args, .curl_timeout_args(adapter), "--max-filesize", as.character(64 * 1024 * 1024),
             "--data-binary", paste0("@", input), "-D", headers,
             paste0(adapter$baseUrl, path))
-  quote_arg <- function(value) {
-    if (.Platform$OS.type == "windows") shQuote(value, type = "cmd")
-    else shQuote(value, type = "sh")
-  }
-  command <- paste(c("curl", vapply(args, quote_arg, character(1))), collapse = " ")
+  command <- paste(c("curl", vapply(args, .curl_quote_arg, character(1))),
+                   collapse = " ")
   connection <- NULL
   lines <- list()
   total <- 0
