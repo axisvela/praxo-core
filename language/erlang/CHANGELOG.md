@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add loopback redirect-refusal fixtures for Harmovela and OpenTelemetry default `httpc` transports.
+- Bound `httpc` connect timeouts for default model, MCP, Harmovela and OpenTelemetry transports.
 
 ## 0.21.0 - 2026-12-21
 

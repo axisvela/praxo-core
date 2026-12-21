@@ -150,7 +150,11 @@ post(Sink, Body, Headers) ->
     _ = application:ensure_all_started(inets),
     Url = binary_to_list(maps:get(endpoint, Sink)),
     Request = {Url, Headers, "application/json", binary_to_list(Body)},
-    HttpOptions = [{timeout, maps:get(timeout, Sink)}, {autoredirect, false}],
+    HttpOptions = [
+        {timeout, maps:get(timeout, Sink)},
+        {connect_timeout, maps:get(timeout, Sink)},
+        {autoredirect, false}
+    ],
     Options = [{body_format, binary}, {max_body_size, 16 * 1024 * 1024}],
     case httpc:request(post, Request, HttpOptions, Options) of
         {ok, {{_, Status, _}, _, ResponseBody}} ->
