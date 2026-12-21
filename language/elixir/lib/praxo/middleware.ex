@@ -38,6 +38,59 @@ defmodule Praxo.Middleware do
 
   def redact_value(value), do: value
 
+  def redact_event_value(value, redactor \\ &redact_value/1) do
+    {output, _nodes} = redact_event_value(value, redactor, 0, 1)
+    output
+  end
+
+  defp redact_event_value(_value, _redactor, depth, _nodes) when depth > 32 do
+    raise Praxo.Error,
+      code: "POLICY_ERROR",
+      message: "pii: event data exceeds redaction max depth"
+  end
+
+  defp redact_event_value(value, redactor, depth, nodes) do
+    nodes =
+      if depth > 0 do
+        next = nodes + 1
+
+        if next > 4096 do
+          raise Praxo.Error,
+            code: "POLICY_ERROR",
+            message: "pii: event data exceeds redaction max nodes"
+        end
+
+        next
+      else
+        nodes
+      end
+
+    cond do
+      is_binary(value) ->
+        if byte_size(value) > 1_048_576 do
+          raise Praxo.Error,
+            code: "POLICY_ERROR",
+            message: "pii: event data exceeds redaction max string size"
+        end
+
+        {redactor.(value), nodes}
+
+      is_list(value) ->
+        Enum.map_reduce(value, nodes, fn item, acc ->
+          redact_event_value(item, redactor, depth + 1, acc)
+        end)
+
+      is_map(value) ->
+        Enum.reduce(value, {%{}, nodes}, fn {key, item}, {out, acc} ->
+          {redacted, next} = redact_event_value(item, redactor, depth + 1, acc)
+          {Map.put(out, key, redacted), next}
+        end)
+
+      true ->
+        {value, nodes}
+    end
+  end
+
   def extract_json(text) do
     value = String.trim(text)
 

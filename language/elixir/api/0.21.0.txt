@@ -171,6 +171,7 @@ Praxo.Middleware.check_tool_selected
 Praxo.Middleware.extract_json
 Praxo.Middleware.model_call
 Praxo.Middleware.pii_redact
+Praxo.Middleware.redact_event_value
 Praxo.Middleware.redact_value
 Praxo.Middleware.select_tools
 Praxo.Middleware.structured_output
@@ -205,6 +206,9 @@ Praxo.OpenAICompatible.generate
 Praxo.OpenAICompatible.generate_stream
 Praxo.OpenAICompatible.new
 Praxo.OpenAICompatible.streaming_model
+Praxo.OtelMetrics
+Praxo.OtelMetrics.new
+Praxo.OtelMetrics.record_failure
 Praxo.OtelSink
 Praxo.OtelSink.emit
 Praxo.OtelSink.new
