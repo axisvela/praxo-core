@@ -152,8 +152,9 @@ final response = await model.generateAsync(const Request(messages: [
 unbounded synchronous socket. `generateAsync` uses `dart:io`'s HTTP client,
 enforces `timeout`, and supports `https`. Pass `transport` or `asyncTransport`
 in tests to avoid network calls. Async provider responses are limited to 16 MiB
-and error bodies to 64 KiB; synchronous event-sink reads are limited to 16 MiB;
-HTTP MCP responses are limited to 8 MiB.
+and error bodies to 64 KiB; synchronous event-sink default transports fail
+closed and require an injected transport; HTTP MCP responses are limited to
+8 MiB.
 
 ## Anthropic and Gemini Adapters
 
@@ -225,6 +226,7 @@ final sink = HarmovelaSink(
   baseUrl: 'http://127.0.0.1:8790/aep/api',
   source: 'praxo-core',
   specVersion: '0.2',
+  transport: boundedHarmovelaTransport,
 );
 final options = AgentOptions(StaticModel('hello'))..events = sink;
 final result = Agent(options).run(const Session(id: 'demo'), 'hello');
@@ -232,9 +234,11 @@ final result = Agent(options).run(const Session(id: 'demo'), 'hello');
 
 A 2xx status is success. Any other status throws `PraxoError` with code
 `HARMOVELA_HTTP`; a missing base URL throws `HARMOVELA_URL`. The synchronous
-default transport supports `http` only; inject a transport for `https`. The sink
-adds no authentication, retries, buffering, ordering, or exactly-once delivery.
-Use HTTPS and caller-side filtering for sensitive event data.
+default transport fails closed with `HARMOVELA_HTTP` because
+`RawSynchronousSocket` cannot enforce timeouts; inject a bounded transport.
+`OtelSink` and `OtelMetrics` fail closed with `OTEL_HTTP` for the same reason.
+The sink adds no authentication, retries, buffering, ordering, or exactly-once
+delivery. Use HTTPS and caller-side filtering for sensitive event data.
 
 ## Process plugin host
 

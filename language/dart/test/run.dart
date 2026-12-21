@@ -1423,6 +1423,54 @@ Future<void> main() async {
   }
   check((otelError as PraxoError?)?.code == 'OTEL_HTTP', 'otel failure code');
 
+  final failClosedServer =
+      await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  var failClosedHits = 0;
+  final failClosedSubscription = failClosedServer.listen((socket) {
+    failClosedHits++;
+    socket.destroy();
+  });
+  final failClosedBase = 'http://127.0.0.1:${failClosedServer.port}';
+  final failClosedCalls = <({String name, String code, void Function() call})>[
+    (
+      name: 'harmovela',
+      code: 'HARMOVELA_HTTP',
+      call: () => HarmovelaSink(baseUrl: failClosedBase)
+          .emit(const Event(type: 'tool.call', sessionId: 's1')),
+    ),
+    (
+      name: 'otel',
+      code: 'OTEL_HTTP',
+      call: () => OtelSink(endpoint: '$failClosedBase/v1/traces')
+          .emit(const Event(type: 'tool.call', sessionId: 's1')),
+    ),
+    (
+      name: 'otel-metrics',
+      code: 'OTEL_HTTP',
+      call: () => OtelMetrics(endpoint: '$failClosedBase/v1/metrics')
+          .recordFailure({
+        'code': 'AGENT_MAX_STEPS',
+        'category': 'resource',
+        'operation': 'run.execute',
+      }),
+    ),
+  ];
+  for (final entry in failClosedCalls) {
+    PraxoError? error;
+    try {
+      entry.call();
+    } on PraxoError catch (caught) {
+      error = caught;
+    }
+    check(error?.code == entry.code, '${entry.name} default transport fails closed');
+    check(
+        error?.message.contains('inject a bounded transport') == true,
+        '${entry.name} fail-closed guidance');
+  }
+  await failClosedSubscription.cancel();
+  await failClosedServer.close();
+  check(failClosedHits == 0, 'synchronous event sink default does not connect');
+
   final retriever = FuncRetriever((String query, int limit) async => [
         Document(id: 'doc-1', content: '$query:$limit'),
       ]);

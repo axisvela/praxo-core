@@ -291,7 +291,7 @@ through the provider options record.
 | Julia | native | `HarmovelaSink` |
 | V | native | `harmovela_sink`; verified with V 0.5.2 and `x.json2` |
 | D | native | `HarmovelaSink` |
-| Dart | native | `HarmovelaSink` |
+| Dart | native | `HarmovelaSink`; synchronous default transport fails closed with `HARMOVELA_HTTP`; inject a bounded transport |
 | Haskell | native (transport seam) | `Praxo.Harmovela`; caller supplies transport |
 | Swift | native | `HarmovelaSink` with URLSession transport |
 | OCaml | native (transport seam) | `harmovela_sink`; caller supplies transport |
@@ -331,7 +331,7 @@ tests; no live Harmovela service is claimed.
 | PHP | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
 | Perl | native (transport seam) | `Praxo::Adapters::Otel` and `Praxo::Adapters::OtelMetrics`; caller supplies transport |
 | Elixir | native (transport seam) | `Praxo.OtelSink` and `Praxo.OtelMetrics`; caller supplies OTLP/HTTP transport |
-| Dart | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport` |
+| Dart | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport`; synchronous default transport fails closed with `OTEL_HTTP` |
 | Lua | native (transport seam) | `adapters.otel_sink`; caller supplies OTLP/HTTP transport |
 | C | native (transport seam) | `PxOtelSink` and `PxOtelMetrics`; caller supplies `PxOtelTransport` |
 | C++ | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport` |

@@ -182,7 +182,7 @@ MCP 服务或远端 transport。
 | Julia | native | `HarmovelaSink` |
 | V | native | `harmovela_sink`；已用 V 0.5.2 与 `x.json2` 验证 |
 | D | native | `HarmovelaSink` |
-| Dart | native | `HarmovelaSink` |
+| Dart | native | `HarmovelaSink`；同步默认 transport 以 `HARMOVELA_HTTP` 失败关闭；需注入有界 transport |
 | Haskell | native (transport seam) | `Praxo.Harmovela`；调用方提供 transport |
 | Swift | native | `HarmovelaSink`，使用 URLSession transport |
 | OCaml | native (transport seam) | `harmovela_sink`；调用方提供 transport |

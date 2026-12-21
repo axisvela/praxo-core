@@ -129,8 +129,6 @@ function _buildMessages
 function _clean
 function _createdAt
 function _decode
-function _decodeChunked
-function _decodeHttp
 function _endpoint
 function _ensureConnected
 function _enumEquals
@@ -161,7 +159,6 @@ function _parseSse
 function _parseTag
 function _parseXml
 function _payload
-function _post
 function _postAsync
 function _postStreamSync
 function _postSync
