@@ -133,7 +133,7 @@ defmodule Praxo.OtelSink do
     case :httpc.request(
            :post,
            {String.to_charlist(request.url), headers, ~c"application/json", request.body},
-           [timeout: 30_000, autoredirect: false],
+           [timeout: 30_000, connect_timeout: 30_000, autoredirect: false],
            [body_format: :binary, max_body_size: 16 * 1024 * 1024]
          ) do
       {:ok, {{_, status, _}, _, body}} -> {:ok, status, body}
