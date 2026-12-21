@@ -172,16 +172,13 @@ returning raw SSE text.
 
 With a Java runtime (`usejava('jvm')`, the default in MATLAB), the shared
 default transport sends the raw JSON request body with `Content-Type:
-application/json` through Java `HttpURLConnection`, rejects redirects, applies
-the request timeout, bounds reads incrementally (16 MiB normal / 64 MiB SSE,
-64 KiB error diagnostics, 1 MiB single-line cap), and delivers SSE deltas
-incrementally as lines arrive. Without a JVM, MATLAB falls back to `webwrite`
-with raw JSON request bodies and raw text responses parsed once by the
-framework JSON codec; that fallback buffers the full response, cannot abort
-mid-download, control redirects, bound receive size, or deliver SSE
-incrementally, so callers needing those controls must supply a caller-owned
-bounded transport via `options.transport` or `options.stream_transport` (and the
-sink transport). Native MATLAB runtime verification is not claimed; the Java
+application/json` through Java `HttpURLConnection`, rejects redirects, configures
+connect/read timeouts, reads bytes with a 16 MiB normal / 64 MiB SSE budget,
+64 KiB error diagnostics, and a 1 MiB single-line cap, and delivers SSE deltas
+incrementally as lines arrive. Whole-request/write deadlines are not established.
+Without a JVM, the default transport fails before sending and requires a
+caller-owned transport via `options.transport` or `options.stream_transport` (and
+the sink transport). Native MATLAB runtime verification is not claimed; the Java
 default is exercised through the shared Octave runtime.
 
 ```matlab
@@ -264,10 +261,8 @@ The sink adds no authentication, retries, buffering, ordering, or
 exactly-once-delivery guarantee. Apply caller-side filtering because event data
 may contain sensitive content, and use HTTPS for remote endpoints. The default
 transport sends the raw JSON envelope with `Content-Type: application/json`.
-MATLAB's `webwrite` path cannot report the exact status of a thrown non-2xx
-response and cannot abort mid-download or control redirects; supply a
-caller-owned transport for those controls. Octave's Java default rejects
-redirects and bounds error-body diagnostics without reading a success body.
+The shared Java default rejects redirects and bounds error-body diagnostics;
+without a JVM it fails before sending and requires a caller-owned transport.
 
 ## OpenTelemetry Event Sink
 
@@ -290,10 +285,10 @@ code and a body bounded to 512 characters. No OpenTelemetry SDK is required.
 
 The sink adds no sampling, collector, authentication, retries, buffering,
 ordering, or delivery guarantee. Use HTTPS for remote endpoints and allowlist
-only the event data keys that may leave the process. The default transport uses
-the same MATLAB `webwrite` limitations or Octave Java redirect and error-body
-bounds as the Harmovela sink; inject a transport for caller-owned bounds or
-redirect control.
+only the event data keys that may leave the process. The default transport
+shares the Harmovela transport boundary: Java rejects redirects and bounds
+error-body diagnostics; without a JVM it fails before sending and requires an
+injected transport.
 
 ## Retriever
 

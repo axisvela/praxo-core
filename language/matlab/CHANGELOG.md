@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bound the shared default HTTP transport during byte reads with enforced normal/SSE budgets, a 1 MiB single-line cap, connect/read timeouts, redirect refusal, and incremental SSE line callbacks; without a JVM the default fails before sending and requires an injected transport. Native MATLAB runtime verification remains pending.
+
 ## 0.19.0 - 2026-12-21
 
 Source tag `matlab/v0.19.0`.

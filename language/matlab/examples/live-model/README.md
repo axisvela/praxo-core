@@ -27,11 +27,9 @@ On POSIX use the equivalent `export` commands.
 This example supplies a caller-owned transport for portability and explicit
 control. It posts the JSON payload with `curl` and returns a
 `struct('status', ..., 'body', ...)` to `praxo.openai_compatible`. `curl` must
-be on `PATH`. The transport works in both MATLAB and Octave. Octave's built-in
-`webwrite` does not send a raw JSON body, so the shared Octave default uses a
-Java `HttpURLConnection` transport when a JVM is available; MATLAB keeps the
-`webwrite` raw-text path and requires a caller-owned bounded transport for
-mid-download size bounds or redirect rejection.
+be on `PATH`. The transport works in both MATLAB and Octave. The shared default
+uses Java `HttpURLConnection` when a JVM is available; without a JVM it fails
+before sending and requires a caller-owned transport such as this example.
 
 The shared agent loop restricts the advertised and permitted tool names with
 `toolSelection`. The example authorizes only `get_time`; every other tool call
