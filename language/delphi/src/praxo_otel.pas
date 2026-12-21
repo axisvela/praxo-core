@@ -299,6 +299,8 @@ begin
   try
     Client.OnDataReceived := @Guard.Check;
     Client.AllowRedirect := False;
+    Client.ConnectTimeout := 30000;
+    Client.IOTimeout := 30000;
     Client.RequestBody := RequestStream;
     Client.AddHeader('Content-Type', Request.ContentType);
     try

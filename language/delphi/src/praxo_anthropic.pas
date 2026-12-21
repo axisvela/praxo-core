@@ -335,6 +335,8 @@ begin
   try
     Client.OnDataReceived := @Guard.Check;
     Client.AllowRedirect := False;
+    Client.ConnectTimeout := 30000;
+    Client.IOTimeout := 30000;
     Client.RequestBody := Request;
     Client.AddHeader('Content-Type', 'application/json');
     if Stream then Client.AddHeader('Accept', 'text/event-stream')

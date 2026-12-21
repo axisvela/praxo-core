@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success.
+- Bound default `fphttpclient` transports for model providers, MCP, KELIVELA, Harmovela and OpenTelemetry with 30-second connect/I/O timeouts.
 
 ## 0.19.0 - 2026-12-21
 
