@@ -317,6 +317,12 @@ com.axisvela.praxo.adapters.OpenAIConfig :: public java.lang.String com.axisvela
 com.axisvela.praxo.adapters.OpenAIConfig :: public java.util.Map<java.lang.String, java.lang.String> com.axisvela.praxo.adapters.OpenAIConfig.headers()
 com.axisvela.praxo.adapters.OpenAIConfig :: public long com.axisvela.praxo.adapters.OpenAIConfig.timeoutSeconds()
 com.axisvela.praxo.adapters.OpenAIConfig :: public static com.axisvela.praxo.adapters.OpenAIConfig com.axisvela.praxo.adapters.OpenAIConfig.of(java.lang.String,java.lang.String)
+com.axisvela.praxo.adapters.OtelMetrics :: extends java.lang.Object
+com.axisvela.praxo.adapters.OtelMetrics :: public com.axisvela.praxo.adapters.OtelMetrics()
+com.axisvela.praxo.adapters.OtelMetrics :: public com.axisvela.praxo.adapters.OtelMetrics(java.lang.String,com.axisvela.praxo.adapters.OtelSink$Transport)
+com.axisvela.praxo.adapters.OtelMetrics :: public com.axisvela.praxo.adapters.OtelMetrics(java.lang.String,java.lang.String,com.axisvela.praxo.adapters.OtelSink$Transport)
+com.axisvela.praxo.adapters.OtelMetrics :: public final class com.axisvela.praxo.adapters.OtelMetrics
+com.axisvela.praxo.adapters.OtelMetrics :: public void com.axisvela.praxo.adapters.OtelMetrics.recordFailure(java.util.Map<java.lang.String, java.lang.String>) throws java.lang.Exception
 com.axisvela.praxo.adapters.OtelSink :: extends java.lang.Object
 com.axisvela.praxo.adapters.OtelSink :: implements com.axisvela.praxo.event.Sink
 com.axisvela.praxo.adapters.OtelSink :: public com.axisvela.praxo.adapters.OtelSink()

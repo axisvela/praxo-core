@@ -8,6 +8,7 @@ import com.axisvela.praxo.model.Message;
 import com.axisvela.praxo.model.Request;
 import com.axisvela.praxo.model.ToolCall;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,6 +87,37 @@ public final class PiiMiddlewareSelfTest {
                 "original event was mutated");
         require("[REDACTED:email]".equals(delivered[0].data().get("email")),
                 "event data was not redacted");
+
+        Map<String, Object> deep = new LinkedHashMap<>();
+        deep.put("email", "a@b.com");
+        for (int i = 0; i < 34; i += 1) {
+            Map<String, Object> wrapper = new LinkedHashMap<>();
+            wrapper.put("nested", deep);
+            deep = wrapper;
+        }
+        List<Object> many = new ArrayList<>();
+        for (int i = 0; i < 4096; i += 1) {
+            many.add("x");
+        }
+        Map<String, Object> manyData = new LinkedHashMap<>();
+        manyData.put("items", many);
+        Map<String, Object> largeData = new LinkedHashMap<>();
+        largeData.put("value", "x".repeat((1 << 20) + 1));
+        for (Map<String, Object> data : List.of(deep, manyData, largeData)) {
+            boolean[] called = {false};
+            Sink counter = value -> called[0] = true;
+            Event boundedEvent = new Event(
+                    "tool", "s1", "r1", data, "2026-01-01T00:00:00Z");
+            try {
+                new PiiRedactedSink(counter, PiiRedactor.defaults())
+                        .emit(boundedEvent);
+                throw new AssertionError("bounded event data was accepted");
+            } catch (PraxoException error) {
+                require("POLICY_ERROR".equals(error.code),
+                        "unexpected bound error " + error.code);
+            }
+            require(!called[0], "sink called after bound rejection");
+        }
         System.out.println("pii middleware self-test passed");
     }
 

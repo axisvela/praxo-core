@@ -120,6 +120,88 @@ public final class OtelSinkSelfTest {
         } catch (IllegalStateException error) {
             check(error.getMessage().contains("503"), "error status");
         }
+
+        List<OtelSink.HttpRequest> metricCalls = new ArrayList<>();
+        OtelMetrics metrics = new OtelMetrics(
+                "http://otel.test/v1/metrics",
+                "praxo-test",
+                value -> {
+                    metricCalls.add(value);
+                    return new OtelSink.HttpResponse(200, "");
+                });
+        metrics.recordFailure(Map.of(
+                "code", "AGENT_MAX_STEPS",
+                "category", "resource",
+                "operation", "run.execute"));
+        check(metricCalls.size() == 1, "metrics single request");
+        OtelSink.HttpRequest metricRequest = metricCalls.get(0);
+        check(metricRequest.url().equals("http://otel.test/v1/metrics"),
+                "metrics url");
+        Map<String, Object> metricPayload = Json.object(metricRequest.body());
+        Map<String, Object> resourceMetric = Json.asObject(
+                Json.asArray(metricPayload.get("resourceMetrics")).get(0));
+        Map<String, Object> metricResource = Json.asObject(
+                resourceMetric.get("resource"));
+        check(Json.asObject(Json.asArray(
+                metricResource.get("attributes")).get(0))
+                .get("key").equals("service.name"), "metrics service key");
+        Map<String, Object> metricScope = Json.asObject(
+                Json.asArray(resourceMetric.get("scopeMetrics")).get(0));
+        Map<String, Object> metric = Json.asObject(
+                Json.asArray(metricScope.get("metrics")).get(0));
+        check(metric.get("name").equals("praxo.execution.failures"),
+                "metric name");
+        Map<String, Object> sum = Json.asObject(metric.get("sum"));
+        Map<String, Object> point = Json.asObject(
+                Json.asArray(sum.get("dataPoints")).get(0));
+        Map<String, String> metricAttributes = new LinkedHashMap<>();
+        for (Object item : Json.asArray(point.get("attributes"))) {
+            Map<String, Object> entry = Json.asObject(item);
+            metricAttributes.put((String) entry.get("key"),
+                    (String) Json.asObject(entry.get("value"))
+                            .get("stringValue"));
+        }
+        check(metricAttributes.equals(Map.of(
+                "code", "AGENT_MAX_STEPS",
+                "category", "resource",
+                "operation", "run.execute")), "bounded metric labels");
+        check("1".equals(point.get("asInt")), "metric increment");
+        check(Boolean.TRUE.equals(sum.get("isMonotonic")), "metric monotonic");
+
+        List<OtelSink.HttpRequest> rejectedCalls = new ArrayList<>();
+        OtelMetrics rejectingMetrics = new OtelMetrics(
+                "http://otel.test/v1/metrics",
+                "praxo-test",
+                value -> {
+                    rejectedCalls.add(value);
+                    return new OtelSink.HttpResponse(200, "");
+                });
+        try {
+            rejectingMetrics.recordFailure(Map.of(
+                    "code", "AGENT_MAX_STEPS",
+                    "category", "resource",
+                    "operation", "run.execute",
+                    "run_id", "run-123"));
+            throw new AssertionError("expected unbounded metric label rejection");
+        } catch (com.axisvela.praxo.PraxoException error) {
+            check("AGENT_INVALID_OPTIONS".equals(error.code),
+                    "unbounded metric rejection code");
+        }
+        check(rejectedCalls.isEmpty(), "no metric request after rejection");
+
+        OtelMetrics failingMetrics = new OtelMetrics(
+                "http://otel.test/v1/metrics",
+                "praxo-test",
+                value -> new OtelSink.HttpResponse(503, "down"));
+        try {
+            failingMetrics.recordFailure(Map.of(
+                    "code", "AGENT_MAX_STEPS",
+                    "category", "resource",
+                    "operation", "run.execute"));
+            throw new AssertionError("expected metrics non-2xx error");
+        } catch (IllegalStateException error) {
+            check(error.getMessage().contains("503"), "metrics error status");
+        }
         System.out.println("otel sink ok");
     }
 
