@@ -374,7 +374,7 @@ class HttpMcpTransport : McpTransport {
                 if (key == "content-type") contentType = value;
             }
         }
-        if (status == 202 || status == 204 || strip(body).length == 0) {
+        if (status == 202 || status == 204) {
             return emptyObject();
         }
         if (status < 200 || status >= 300) {
@@ -384,6 +384,9 @@ class HttpMcpTransport : McpTransport {
             }
             throw new PraxoError("MCP_TRANSPORT",
                 "mcp: HTTP " ~ status.to!string ~ ": " ~ bounded(body));
+        }
+        if (strip(body).length == 0) {
+            return emptyObject();
         }
         if (contentType.toLower.indexOf("text/event-stream") >= 0) {
             if (body.length > 64 * 1024 * 1024) {
