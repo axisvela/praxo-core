@@ -32,7 +32,7 @@ module Praxo
       end
 
       def emit(event)
-        data = event.data.nil? ? nil : @redactor.redact_value(event.data)
+        data = event.data.nil? ? nil : @redactor.redact_event_value(event.data)
         @sink.emit(Praxo::Models.event(
                      type: event.type,
                      session_id: event.session_id,

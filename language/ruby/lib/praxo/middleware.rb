@@ -6,6 +6,10 @@ require_relative 'models'
 module Praxo
   module Middleware
     class PiiRedactor
+      MAX_DEPTH = 32
+      MAX_NODES = 4096
+      MAX_STRING_BYTES = 1 << 20
+
       RULES = [
         [/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/, '[REDACTED:email]'],
         [/\b\d{3}-\d{2}-\d{4}\b/, '[REDACTED:ssn]'],
@@ -24,6 +28,38 @@ module Praxo
         when String then redact(value)
         when Array then value.map { |item| redact_value(item) }
         when Hash then value.transform_values { |item| redact_value(item) }
+        else value
+        end
+      end
+
+      def redact_event_value(value)
+        _redact_event_value(value, 0, [1])
+      end
+
+      private
+
+      def _redact_event_value(value, depth, nodes)
+        if depth > MAX_DEPTH
+          Praxo.error('POLICY_ERROR', 'pii: event data exceeds redaction max depth')
+        end
+        if depth > 0
+          nodes[0] += 1
+          if nodes[0] > MAX_NODES
+            Praxo.error('POLICY_ERROR', 'pii: event data exceeds redaction max nodes')
+          end
+        end
+        case value
+        when String
+          if value.bytesize > MAX_STRING_BYTES
+            Praxo.error('POLICY_ERROR', 'pii: event data exceeds redaction max string size')
+          end
+          redact(value)
+        when Array
+          value.map { |item| _redact_event_value(item, depth + 1, nodes) }
+        when Hash
+          value.each_with_object({}) do |(key, item), out|
+            out[key] = _redact_event_value(item, depth + 1, nodes)
+          end
         else value
         end
       end
