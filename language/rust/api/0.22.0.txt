@@ -436,6 +436,13 @@ impl Tool for McpToolAdapter
 method pub fn spec(&self) -> ToolSpec
 method pub fn tool(&self) -> &McpTool
 
+## struct praxo_core::adapters::otel::Metrics
+pub struct Metrics { pub endpoint: String, pub service_name: String, /* private fields */ }
+impl Metrics
+method pub fn new(endpoint: impl Into<String>) -> Self
+method pub fn record_failure(&self, labels: &BTreeMap<String, String>) -> Result<()>
+method pub fn with_transport( endpoint: impl Into<String>, transport: Arc<dyn Transport>, ) -> Self
+
 ## struct praxo_core::adapters::otel::Sink
 pub struct Sink { pub endpoint: String, pub service_name: String, pub allowed_data_keys: Vec<String>, pub include_correlation_ids: bool, /* private fields */ }
 impl Sink

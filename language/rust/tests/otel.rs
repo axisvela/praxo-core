@@ -1,9 +1,10 @@
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use praxo_core::errors::Result;
 use praxo_core::event::Event;
 use praxo_core::harmovela::{HttpRequest, HttpResponse, Transport};
-use praxo_core::otel::Sink;
+use praxo_core::otel::{Metrics, Sink};
 use serde_json::{json, Map, Value};
 
 struct Capture {
@@ -124,5 +125,68 @@ fn rejects_non_2xx_response() {
     let capture = Arc::new(Capture::new(503, "down"));
     let sink = Sink::with_transport("http://otel.test/v1/traces", capture);
     let error = sink.emit(&event()).expect_err("expected error");
+    assert!(error.to_string().contains("503"));
+}
+
+fn failure_labels() -> BTreeMap<String, String> {
+    BTreeMap::from([
+        ("code".to_string(), "AGENT_MAX_STEPS".to_string()),
+        ("category".to_string(), "resource".to_string()),
+        ("operation".to_string(), "run.execute".to_string()),
+    ])
+}
+
+#[test]
+fn metrics_records_only_bounded_failure_labels() {
+    let capture = Arc::new(Capture::new(200, ""));
+    let mut metrics = Metrics::with_transport("http://otel.test/v1/metrics", capture.clone());
+    metrics.service_name = "praxo-test".to_string();
+    metrics.record_failure(&failure_labels()).expect("record");
+
+    let requests = capture.requests.lock().expect("requests");
+    assert_eq!(requests.len(), 1);
+    let request = &requests[0];
+    assert_eq!(request.method, "POST");
+    assert_eq!(request.url, "http://otel.test/v1/metrics");
+    let payload: Value = serde_json::from_str(&request.body).expect("payload");
+    assert_eq!(
+        payload["resourceMetrics"][0]["resource"]["attributes"][0]["value"]["stringValue"],
+        json!("praxo-test")
+    );
+    let metric = &payload["resourceMetrics"][0]["scopeMetrics"][0]["metrics"][0];
+    assert_eq!(metric["name"], json!("praxo.execution.failures"));
+    let point = &metric["sum"]["dataPoints"][0];
+    let attributes = point["attributes"].as_array().expect("attributes");
+    assert_eq!(attributes.len(), 3);
+    let find = |key: &str| {
+        attributes
+            .iter()
+            .find(|item| item["key"] == json!(key))
+            .map(|item| item["value"]["stringValue"].clone())
+    };
+    assert_eq!(find("code"), Some(json!("AGENT_MAX_STEPS")));
+    assert_eq!(find("category"), Some(json!("resource")));
+    assert_eq!(find("operation"), Some(json!("run.execute")));
+    assert_eq!(point["asInt"], json!("1"));
+    assert_eq!(metric["sum"]["aggregationTemporality"], json!(2));
+    assert_eq!(metric["sum"]["isMonotonic"], json!(true));
+}
+
+#[test]
+fn metrics_rejects_unbounded_labels_before_transport() {
+    let capture = Arc::new(Capture::new(200, ""));
+    let metrics = Metrics::with_transport("http://otel.test/v1/metrics", capture.clone());
+    let mut labels = failure_labels();
+    labels.insert("run_id".to_string(), "run-123".to_string());
+    let error = metrics.record_failure(&labels).expect_err("expected rejection");
+    assert_eq!(error.code, "AGENT_INVALID_OPTIONS");
+    assert!(capture.requests.lock().expect("requests").is_empty());
+}
+
+#[test]
+fn metrics_rejects_non_2xx_response() {
+    let capture = Arc::new(Capture::new(503, "down"));
+    let metrics = Metrics::with_transport("http://otel.test/v1/metrics", capture);
+    let error = metrics.record_failure(&failure_labels()).expect_err("expected error");
     assert!(error.to_string().contains("503"));
 }
