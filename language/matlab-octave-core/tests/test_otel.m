@@ -28,13 +28,22 @@ assert(strcmp(span_text(payload, 'startTimeUnixNano'), '1794294000000000000'));
 assert(strcmp(span_text(payload, 'endTimeUnixNano'), '1794294000000000000'));
 span = first_span(payload);
 assert(strcmp(attribute_value(span, 'praxo.event.type'), 'tool.call'));
-assert(strcmp(attribute_value(span, 'praxo.session.id'), 's1'));
-assert(strcmp(attribute_value(span, 'praxo.run.id'), 'run-123'));
+assert(isempty(attribute_value(span, 'praxo.session.id')));
+assert(isempty(attribute_value(span, 'praxo.run.id')));
 assert(strcmp(attribute_value(span, 'praxo.event.at'), '1794294000000000000'));
 assert(strcmp(attribute_value(span, 'praxo.event.data.name'), 'echo'));
 assert(~strcmp(attribute_value(span, 'praxo.event.data.secret'), 'hidden'));
 assert(strcmp(resource_service(payload), 'checkout'));
 assert(strcmp(scope_name(payload), 'praxo-core'));
+
+calls = {};
+correlated_sink = praxo.otel_sink('https://otel.test/v1/traces', 'checkout', ...
+    {'name'}, @capture, clock, true);
+correlated_sink = praxo.otel_emit(correlated_sink, event);
+assert(numel(calls) == 1);
+correlated_span = first_span(praxo.parse_json(calls{1}.body));
+assert(strcmp(attribute_value(correlated_span, 'praxo.session.id'), 's1'));
+assert(strcmp(attribute_value(correlated_span, 'praxo.run.id'), 'run-123'));
 
 calls = {};
 sink = praxo.otel_emit(sink, event);
@@ -78,7 +87,102 @@ catch err
     assert(numel(err.message) <= 600);
 end
 assert(caught);
+
+metric_calls = {};
+    function response = capture_metric(method, url, headers, body)
+        metric_calls{end + 1} = struct('method', method, 'url', url, ...
+            'headers', headers, 'body', body);
+        response = struct('status', 200, 'body', '');
+    end
+metrics = praxo.otel_metrics('https://otel.test/v1/metrics', 'praxo-test', ...
+    @capture_metric, clock);
+metrics = praxo.otel_metrics_record_failure(metrics, struct( ...
+    'code', 'AGENT_MAX_STEPS', ...
+    'category', 'resource', ...
+    'operation', 'run.execute'));
+assert(numel(metric_calls) == 1);
+metric_call = metric_calls{1};
+assert(strcmp(metric_call.method, 'POST'));
+assert(strcmp(metric_call.url, 'https://otel.test/v1/metrics'));
+assert(strcmp(metric_call.headers.content_type, 'application/json'));
+metric_payload = praxo.parse_json(metric_call.body);
+metric = first_metric(metric_payload);
+assert(strcmp(field_text(metric, 'name'), 'praxo.execution.failures'));
+assert(strcmp(field_text(metric, 'unit'), '{failure}'));
+sum_node = field_value(metric, 'sum');
+assert(field_value(sum_node, 'aggregationTemporality').value == 2);
+assert(field_value(sum_node, 'isMonotonic').value == true);
+points = field_value(sum_node, 'dataPoints');
+assert(numel(points.value) == 1);
+point = points.value{1};
+assert(strcmp(field_text(point, 'asInt'), '1'));
+assert(strcmp(field_text(point, 'startTimeUnixNano'), '1794294000000000000'));
+assert(strcmp(field_text(point, 'timeUnixNano'), '1794294000000000000'));
+metric_attributes = attribute_map(point);
+assert(numel(fieldnames(metric_attributes)) == 3);
+assert(strcmp(metric_attributes.code, 'AGENT_MAX_STEPS'));
+assert(strcmp(metric_attributes.category, 'resource'));
+assert(strcmp(metric_attributes.operation, 'run.execute'));
+
+default_metrics = praxo.otel_metrics();
+assert(strcmp(default_metrics.endpoint, 'http://127.0.0.1:4318/v1/metrics'));
+
+metric_calls = {};
+rejected_labels = false;
+try
+    metrics = praxo.otel_metrics_record_failure(metrics, struct( ...
+        'code', 'AGENT_MAX_STEPS', 'category', 'resource', ...
+        'operation', 'run.execute', 'run_id', 'run-123'));
+catch err
+    rejected_labels = strcmp(err.identifier, 'praxo:AGENT_INVALID_OPTIONS') && ...
+        ~isempty(strfind(err.message, 'AGENT_INVALID_OPTIONS'));
+end
+assert(rejected_labels);
+assert(numel(metric_calls) == 0);
+
+rejected_missing = false;
+try
+    metrics = praxo.otel_metrics_record_failure(metrics, struct( ...
+        'code', 'AGENT_MAX_STEPS', 'category', 'resource'));
+catch err
+    rejected_missing = strcmp(err.identifier, 'praxo:AGENT_INVALID_OPTIONS');
+end
+assert(rejected_missing);
+
+metric_failed = false;
+try
+    failing_metrics = praxo.otel_metrics('https://otel.test/v1/metrics', ...
+        'praxo-test', @(m, u, h, b) struct('status', 503, 'body', body), clock);
+    praxo.otel_metrics_record_failure(failing_metrics, struct( ...
+        'code', 'AGENT_MAX_STEPS', 'category', 'resource', ...
+        'operation', 'run.execute'));
+catch err
+    metric_failed = strcmp(err.identifier, 'praxo:otel') && ...
+        ~isempty(strfind(err.message, 'OTEL_HTTP')) && ...
+        ~isempty(strfind(err.message, '503'));
+end
+assert(metric_failed);
 disp('test_otel passed');
+end
+
+function metric = first_metric(payload)
+resource_metrics = field_value(payload, 'resourceMetrics');
+resource_metric = resource_metrics.value{1};
+scope_metrics = field_value(resource_metric, 'scopeMetrics');
+scope_metric = scope_metrics.value{1};
+metrics = field_value(scope_metric, 'metrics');
+metric = metrics.value{1};
+end
+
+function result = attribute_map(node)
+result = struct();
+attributes = field_value(node, 'attributes');
+for i = 1:numel(attributes.value)
+    item = attributes.value{i};
+    key = field_text(item, 'key');
+    value = field_value(item, 'value');
+    result.(key) = field_text(value, 'stringValue');
+end
 end
 
 function span = first_span(payload)

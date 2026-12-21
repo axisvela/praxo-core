@@ -53,6 +53,34 @@ kinds = praxo.event_kinds(wrapped);
 assert(numel(kinds) == 1 && strcmp(kinds{1}, 'tool.call'));
 assert(isempty(praxo.event_kinds(target)));
 assert(strcmp(item.data.value{1, 2}.value, 'a@b.com'));
+
+deep = praxo.json_make_object({'email', praxo.json_make_string('a@b.com')});
+for i = 1:34
+    deep = praxo.json_make_object({'nested', deep});
+end
+many_items = cell(1, 4096);
+for i = 1:4096
+    many_items{i} = praxo.json_make_string('x');
+end
+many = praxo.json_make_object({'items', praxo.json_make_array(many_items)});
+large = praxo.json_make_object({'value', ...
+    praxo.json_make_string(repmat('x', 1, 1048577))});
+bounded_cases = {deep, many, large};
+for i = 1:numel(bounded_cases)
+    bounded_target = praxo.event_new();
+    bounded_sink = praxo.pii_redacted_sink(bounded_target);
+    bounded_item = struct('kind', 'tool.call', 'sessionId', 's1', ...
+        'runId', 'r1', 'data', bounded_cases{i});
+    rejected = false;
+    try
+        bounded_sink = praxo.event_emit(bounded_sink, bounded_item);
+    catch err
+        rejected = strcmp(err.identifier, 'praxo:policy') && ...
+            ~isempty(strfind(err.message, 'POLICY_ERROR'));
+    end
+    assert(rejected);
+    assert(isempty(praxo.event_kinds(bounded_target)));
+end
 disp('test_event passed');
 end
 

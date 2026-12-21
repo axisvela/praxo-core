@@ -11,7 +11,7 @@ switch sink.mode
     case 'pii_redacted'
         redacted = event;
         if isfield(event, 'data')
-            redacted.data = praxo.redact_value(event.data);
+            redacted.data = praxo.redact_event_value(event.data);
         end
         sink.target = praxo.event_emit(sink.target, redacted);
     otherwise
