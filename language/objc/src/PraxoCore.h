@@ -127,6 +127,7 @@ NSArray<NSDictionary<NSString *, id> *> *PXRCompactContext(
 
 NSString *PXRPIIRedact(NSString *text);
 id PXRRedactValue(id value);
+FOUNDATION_EXPORT id _Nullable PXRRedactEventValue(id _Nullable value, NSError **error);
 NSDictionary<NSString *, id> *PXRStructuredOutputCreate(NSDictionary<NSString *, id> *schema,
                                                         NSInteger maxRepairs,
                                                         PXRRepairer _Nullable repairer);
