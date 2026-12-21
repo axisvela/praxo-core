@@ -1502,6 +1502,79 @@ rescue Praxo::Error => error
 end
 check(metric_failed&.code == 'OTEL_HTTP', 'otel metrics error')
 
+redirect_target_requests = 0
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  redirect_target_requests += 1
+  client.write "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"
+end) do |target_port|
+  source_handler = lambda do |client, _request_line, _headers, _body|
+    client.write "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:#{target_port}/capture\r\n" \
+                 "Content-Length: 0\r\n\r\n"
+  end
+  with_http_stub(source_handler) do |source_port|
+    base = "http://127.0.0.1:#{source_port}"
+    calls = [
+      ['harmovela', 'HARMOVELA_HTTP',
+       -> { Praxo::Adapters::HarmovelaSink.new(base_url: base, timeout: 0.2).emit(harmovela_event) }],
+      ['otel', 'OTEL_HTTP',
+       -> { Praxo::Adapters::OtelSink.new(endpoint: "#{base}/v1/traces", timeout: 0.2).emit(otel_event) }],
+      ['otel-metrics', 'OTEL_HTTP',
+       lambda do
+         Praxo::Adapters::OtelMetrics.new(
+           endpoint: "#{base}/v1/metrics", timeout: 0.2
+         ).record_failure(
+           'code' => 'AGENT_MAX_STEPS',
+           'category' => 'resource',
+           'operation' => 'run.execute'
+         )
+       end]
+    ]
+    calls.each do |name, code, call|
+      error = nil
+      begin
+        call.call
+      rescue Praxo::Error => caught
+        error = caught
+      end
+      check(error&.code == code, "#{name} redirect refused")
+    end
+  end
+end
+check(redirect_target_requests.zero?, 'event redirect target not followed')
+
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  sleep 0.4
+  client.write "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nx"
+end) do |port|
+  base = "http://127.0.0.1:#{port}"
+  calls = [
+    ['harmovela', 'HARMOVELA_HTTP',
+     -> { Praxo::Adapters::HarmovelaSink.new(base_url: base, timeout: 0.05).emit(harmovela_event) }],
+    ['otel', 'OTEL_HTTP',
+     -> { Praxo::Adapters::OtelSink.new(endpoint: "#{base}/v1/traces", timeout: 0.05).emit(otel_event) }],
+    ['otel-metrics', 'OTEL_HTTP',
+     lambda do
+       Praxo::Adapters::OtelMetrics.new(
+         endpoint: "#{base}/v1/metrics", timeout: 0.05
+       ).record_failure(
+         'code' => 'AGENT_MAX_STEPS',
+         'category' => 'resource',
+         'operation' => 'run.execute'
+       )
+     end]
+  ]
+  calls.each do |name, code, call|
+    error = nil
+    begin
+      call.call
+    rescue Praxo::Error => caught
+      error = caught
+    end
+    check(error&.code == code && error.message.include?('timed out'),
+          "#{name} timeout classified")
+  end
+end
+
 document_value = Praxo::Document.new(
   id: 'doc-1', content: 'hello:3',
   metadata: { 'source' => 'test' }, score: 0.5

@@ -75,6 +75,12 @@ module Praxo
           )
         end
         [response.code.to_i, response_body.to_s]
+      rescue Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout
+        Praxo.error('HARMOVELA_HTTP', 'harmovela: request timed out')
+      rescue Praxo::Error
+        raise
+      rescue StandardError => error
+        Praxo.error('HARMOVELA_HTTP', "harmovela: request failed: #{error.message}")
       end
     end
   end

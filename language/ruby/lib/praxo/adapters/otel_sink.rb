@@ -127,6 +127,12 @@ module Praxo
           )
         end
         [response.code.to_i, response_body.to_s]
+      rescue Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout
+        Praxo.error('OTEL_HTTP', 'otel: request timed out')
+      rescue Praxo::Error
+        raise
+      rescue StandardError => error
+        Praxo.error('OTEL_HTTP', "otel: request failed: #{error.message}")
       end
     end
 
@@ -231,6 +237,12 @@ module Praxo
           )
         end
         [response.code.to_i, response_body.to_s]
+      rescue Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout
+        Praxo.error('OTEL_HTTP', 'otel: request timed out')
+      rescue Praxo::Error
+        raise
+      rescue StandardError => error
+        Praxo.error('OTEL_HTTP', "otel: request failed: #{error.message}")
       end
     end
   end
