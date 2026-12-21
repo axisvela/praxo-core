@@ -61,8 +61,8 @@ must be explicit. Do not infer live-provider acceptance from mapping tests.
 | OCaml | native (transport seam) | Caller supplies `transport`; no bundled HTTP client; SSE streaming reassembly |
 | Delphi / Free Pascal | native | `TPraxoOpenAIAdapter` with FPC HTTP transport; SSE streaming reassembly |
 | Objective-C | native | `PXROpenAIGenerate` with injectable transport; default NSURLConnection transport rejects redirects, bounds reads incrementally (16 MiB regular, 64 MiB streams), and delivers SSE deltas incrementally as lines arrive |
-| MATLAB | native | `praxo.openai_compatible`; JVM `HttpURLConnection` rejects redirects and configures connect/read timeouts; SSE callbacks occur after each line. The 16 MiB normal / 64 MiB SSE checks occur after `readLine`, not during line allocation; whole-request/write deadlines are not established. The no-JVM `webwrite` fallback is fully buffered without the response budget or redirect control; native MATLAB runtime acceptance is not recorded |
-| GNU Octave | native | Shared `praxo.openai_compatible`; default Java `HttpURLConnection` requires a JVM, sends raw JSON and rejects redirects. The 16 MiB normal / 64 MiB SSE checks occur after `readLine`, not during line allocation; callbacks are line-based and whole-request/write deadlines are not established |
+| MATLAB | native | `praxo.openai_compatible`; JVM `HttpURLConnection` rejects redirects, configures connect/read timeouts, applies the 16 MiB normal / 64 MiB SSE budget during byte reads with a 1 MiB single-line cap and 64 KiB bounded error diagnostics, and calls SSE handlers as lines arrive. Without a JVM, the default transport fails before sending and requires an injected transport. Whole-request/write deadlines are not established; native MATLAB runtime acceptance is not recorded |
+| GNU Octave | native | Shared `praxo.openai_compatible`; default Java `HttpURLConnection` requires a JVM, sends raw JSON, rejects redirects, applies the 16 MiB normal / 64 MiB SSE budget during byte reads with a 1 MiB single-line cap and 64 KiB bounded error diagnostics, and calls SSE handlers as lines arrive. Whole-request/write deadlines are not established |
 | Zig | native | `openaicompat.Adapter` with `std.http`; SSE streaming reassembly |
 | C | native (transport seam) | `PxOpenAICompatible`; caller supplies HTTP transport; `px_openai_generate_stream` reassembles SSE content, tool calls, usage, and finish reason; `px_openai_generate_stream_chunks` adds an interruptible chunked transport with incremental `on_delta` callbacks |
 | C++ | native (transport seam) | `OpenAICompatible`; caller supplies HTTP and streaming transports; `OpenAICompatibleStreamTransport` reassembles SSE content, tool calls, usage, and finish reason; `OpenAICompatibleChunkTransport` adds interruptible chunked delivery with incremental `on_delta` callbacks |
@@ -77,7 +77,7 @@ must be explicit. Do not infer live-provider acceptance from mapping tests.
 
 Streaming-capable OpenAI-compatible adapters reassemble SSE content, fragmented
 tool calls, usage, and `finish_reason`: Go, Python, TypeScript, Java, Rust, C#,
-R, C, C++, Fortran, Erlang, COBOL, Ruby, PHP, Elixir, Lua, Dart, Perl, Julia, MATLAB, GNU Octave, Nim, V, Zig, Delphi, Swift, OCaml, Objective-C, Haskell, and D. C provides `px_openai_generate_stream_chunks`, C++ provides `OpenAICompatibleChunkTransport`, and Fortran provides `openai_chunk_transport` for chunked delivery, while COBOL uses its caller-supplied delta program; the MATLAB `webwrite` fallback without a JVM likewise buffers SSE. All declared Core OpenAI-compatible adapters now have streaming coverage.
+R, C, C++, Fortran, Erlang, COBOL, Ruby, PHP, Elixir, Lua, Dart, Perl, Julia, MATLAB, GNU Octave, Nim, V, Zig, Delphi, Swift, OCaml, Objective-C, Haskell, and D. C provides `px_openai_generate_stream_chunks`, C++ provides `OpenAICompatibleChunkTransport`, and Fortran provides `openai_chunk_transport` for chunked delivery, while COBOL uses its caller-supplied delta program; MATLAB without a JVM fails before sending and requires an injected transport. All declared Core OpenAI-compatible adapters now have streaming coverage.
 
 The baseline mapping is documented in the
 [OpenAI-compatible model adapter](../reference/openai-compatible-adapter.md).
@@ -219,14 +219,14 @@ cancel-before-kill are not implemented.
 | Go | native | `adapters/mcp`; stdio and Streamable HTTP 2025-03-26 |
 | Python | native | `praxo.adapters.mcp.MCPClient`; stdio, plus `mcp_http.StreamableHTTPTransport` for Streamable HTTP 2025-03-26 |
 | TypeScript | native | `src/adapters/mcp.ts`; stdio, plus `src/adapters/mcp-http.ts` for Streamable HTTP 2025-03-26 |
-| Java | native | `adapters.McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26 (local runtime verification pending) |
+| Java | native | `adapters.McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26; loopback self-test covers handshake/list/call/DELETE, SSE, redirect refusal, response budget, pagination limit, header/body timeouts and cleanup |
 | Rust | native | `mcp::McpClient`; stdio, plus `McpClient::connect_http` over a caller-supplied `McpHttpTransport` seam for Streamable HTTP 2025-03-26 |
 | C# | native | `Praxo.Core.Adapters.McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26 |
 | R | native (transport seam) | `mcp_client`; base R needs caller-supplied transport for stdio |
-| Elixir | native | `Praxo.Mcp`; stdio, plus `Praxo.McpHttp.transport` for Streamable HTTP 2025-03-26 |
-| Ruby | native | `Praxo::Adapters::MCPClient`; stdio, plus `HttpMCPTransport` for Streamable HTTP 2025-03-26 |
+| Elixir | native | `Praxo.Mcp`; stdio, plus `Praxo.McpHttp.transport` for Streamable HTTP 2025-03-26; loopback coverage includes redirect refusal, empty non-2xx rejection and timeout mapping |
+| Ruby | native | `Praxo::Adapters::MCPClient`; stdio, plus `HttpMCPTransport` for Streamable HTTP 2025-03-26; loopback coverage includes session/protocol headers, SSE, DELETE, redirect refusal, empty non-2xx rejection and timeout mapping |
 | PHP | native | `Praxo\Core\Adapters\MCPClient`; stdio, plus `HttpMCPTransport` for Streamable HTTP 2025-03-26 |
-| Dart | native | `McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26 |
+| Dart | native | `McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26; loopback coverage includes session/protocol headers, SSE, DELETE, redirect refusal, 8 MiB response bound and header/body timeouts |
 | Erlang | native | `praxo_mcp`; stdio, plus `praxo_mcp_http:transport/2` for Streamable HTTP 2025-03-26 |
 | Perl | native | `Praxo::Adapters::MCP`; stdio, plus `Praxo::Adapters::MCPHTTP` for Streamable HTTP 2025-03-26 |
 | D | native | `praxo.mcp.McpClient`; stdio, plus `HttpMcpTransport` for Streamable HTTP 2025-03-26 |
