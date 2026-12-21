@@ -228,9 +228,15 @@ OtelHTTPRequest.url var
 OtelHTTPResponse.body var
 OtelHTTPResponse.init
 OtelHTTPResponse.statusCode var
+OtelMetrics.clock var
+OtelMetrics.endpoint var
+OtelMetrics.init
+OtelMetrics.serviceName var
+OtelMetrics.transport var
 OtelSink.allowedDataKeys var
 OtelSink.clock var
 OtelSink.endpoint var
+OtelSink.includeCorrelationIds var
 OtelSink.init
 OtelSink.serviceName var
 OtelSink.transport var
@@ -429,6 +435,7 @@ class MemoryRecord
 class MemoryStore
 class MultiSink
 class OpenAICompatibleModel
+class OtelMetrics
 class OtelSink
 class PiiRedactedSink
 class PiiRedactor
@@ -516,6 +523,7 @@ protocol StreamingModel
 protocol Tool
 protocol ToolSelector
 read func
+recordFailure func
 redact func
 redactValue func
 reject func

@@ -1,6 +1,10 @@
 import Foundation
 
 public final class PiiRedactor {
+    private static let maxDepth = 32
+    private static let maxNodes = 4096
+    private static let maxStringBytes = 1 << 20
+
     private let rules: [(NSRegularExpression, String)]
 
     public init() {
@@ -33,6 +37,50 @@ public final class PiiRedactor {
         if let array = value as? [Any] { return array.map { redactValue($0) } }
         return value
     }
+
+    func redactEventValue(_ value: Any?) throws -> Any? {
+        var nodes = 1
+        return try redactEventValue(value, depth: 0, nodes: &nodes)
+    }
+
+    private func redactEventValue(
+        _ value: Any?,
+        depth: Int,
+        nodes: inout Int
+    ) throws -> Any? {
+        if depth > Self.maxDepth {
+            throw PraxoError("POLICY_ERROR", "pii: event data exceeds redaction max depth")
+        }
+        if depth > 0 {
+            nodes += 1
+            if nodes > Self.maxNodes {
+                throw PraxoError("POLICY_ERROR", "pii: event data exceeds redaction max nodes")
+            }
+        }
+        if let text = value as? String {
+            if text.utf8.count > Self.maxStringBytes {
+                throw PraxoError("POLICY_ERROR", "pii: event data exceeds redaction max string size")
+            }
+            return redact(text)
+        }
+        if let dictionary = value as? [String: Any] {
+            var output: [String: Any] = [:]
+            for (key, item) in dictionary {
+                if let redacted = try redactEventValue(item, depth: depth + 1, nodes: &nodes) {
+                    output[key] = redacted
+                } else {
+                    output[key] = NSNull()
+                }
+            }
+            return output
+        }
+        if let array = value as? [Any] {
+            return try array.map {
+                try redactEventValue($0, depth: depth + 1, nodes: &nodes) ?? NSNull()
+            }
+        }
+        return value
+    }
 }
 
 public final class PiiRedactedSink: EventSink {
@@ -45,7 +93,16 @@ public final class PiiRedactedSink: EventSink {
     }
 
     public func emit(_ event: Event) {
-        let data = event.data == nil ? nil : redactor.redactValue(event.data) as? [String: Any]
+        let data: [String: Any]?
+        if event.data == nil {
+            data = nil
+        } else {
+            do {
+                data = try redactor.redactEventValue(event.data) as? [String: Any]
+            } catch {
+                return
+            }
+        }
         sink.emit(Event(
             type: event.type,
             sessionID: event.sessionID,
