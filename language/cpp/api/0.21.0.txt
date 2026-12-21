@@ -52,6 +52,7 @@ OpenAICompatible
 OpenAICompatibleOptions
 OtelHttpRequest
 OtelHttpResponse
+OtelMetrics
 OtelSink
 OutcomeLedger
 OutcomeLedgerOption
@@ -167,8 +168,10 @@ push_back
 put
 px_plugin_process_stop_simple
 read
+record_failure
 record_outcome
 redact
+redact_event_value
 redact_value
 register_tool
 register_type

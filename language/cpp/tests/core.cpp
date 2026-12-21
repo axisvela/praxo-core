@@ -327,6 +327,36 @@ int main() {
         check(delivered.type == "tool" && delivered.session_id == "s1"
               && delivered.run_id.value_or("") == "r1",
               "pii sink metadata preserved");
+
+        Json deep = Json::object();
+        deep["email"] = "a@b.com";
+        for (int i = 0; i < 34; ++i) {
+            Json wrapper = Json::object();
+            wrapper["nested"] = deep;
+            deep = wrapper;
+        }
+        Json many = Json::object();
+        Json items = Json::array();
+        for (int i = 0; i < 4096; ++i) items.push_back(Json("x"));
+        many["items"] = items;
+        Json large = Json::object();
+        large["value"] = std::string((1 << 20) + 1, 'x');
+        for (const Json& bounded_data : {deep, many, large}) {
+            RecordingSink bounded_recording;
+            PiiRedactedSink bounded_sink(&bounded_recording, &redactor);
+            Event bounded_event;
+            bounded_event.type = "tool";
+            bounded_event.session_id = "s1";
+            bounded_event.data = bounded_data;
+            bool bounded_rejected = false;
+            try {
+                bounded_sink.emit(bounded_event);
+            } catch (const PraxoError& error) {
+                bounded_rejected = error.code() == "POLICY_ERROR";
+            }
+            check(bounded_rejected, "pii sink bounded rejection");
+            check(bounded_recording.events.empty(), "pii sink skipped after rejection");
+        }
         Json structured_schema = Json::parse(
             R"({"type":"object","properties":{"value":{"type":"integer"}},"required":["value"]})");
         StructuredOutput structured(structured_schema, 0);
