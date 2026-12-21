@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject empty non-2xx MCP Streamable HTTP responses before returning success; add transport-seam regression.
+
 ## 0.23.0 - 2026-12-21
 
 Source tag `rust/v0.23.0`.

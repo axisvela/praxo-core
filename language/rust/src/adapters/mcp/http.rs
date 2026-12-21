@@ -90,7 +90,7 @@ impl HttpInner {
         validate_response_body(response)?;
         let status = response.status;
         let body = response.body.trim();
-        if status == 202 || status == 204 || body.is_empty() {
+        if status == 202 || status == 204 {
             return Ok(json!({}));
         }
         if !(200..300).contains(&status) {
@@ -98,6 +98,9 @@ impl HttpInner {
             return Err(PraxoError::mcp_transport(format!(
                 "mcp: HTTP {status}: {detail}"
             )));
+        }
+        if body.is_empty() {
+            return Ok(json!({}));
         }
         let message = if response
             .content_type
