@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Bound `McpStreamableHttpTransport` response reads with an async limited body subscriber and a total request/body timeout; cover redirect refusal, response budget, pagination limit, header/body timeouts, SSE and cleanup in `McpHttpSelfTest`, wired into Linux and Windows CI self-test jobs.
+- Make Harmovela/OpenTelemetry default clients explicitly refuse redirects; add loopback redirect fixtures and wire both self-tests into Linux and Windows CI.
 
 ## 0.23.0 - 2026-12-21
 

@@ -3,10 +3,18 @@ package com.axisvela.praxo.adapters;
 import com.axisvela.praxo.event.Event;
 import com.axisvela.praxo.util.Json;
 
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class OtelSinkSelfTest {
     private OtelSinkSelfTest() {
@@ -202,7 +210,61 @@ public final class OtelSinkSelfTest {
         } catch (IllegalStateException error) {
             check(error.getMessage().contains("503"), "metrics error status");
         }
+        testDefaultTransportsRefuseRedirects();
         System.out.println("otel sink ok");
+    }
+
+    private static void testDefaultTransportsRefuseRedirects() throws Exception {
+        AtomicBoolean targetHit = new AtomicBoolean();
+        HttpServer server = HttpServer.create(
+                new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/traces", exchange -> redirect(exchange));
+        server.createContext("/v1/metrics", exchange -> redirect(exchange));
+        server.createContext("/target", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            targetHit.set(true);
+            respond(exchange, 200, "");
+        });
+        server.start();
+        try {
+            String base = "http://127.0.0.1:" + server.getAddress().getPort();
+            OtelSink sink = new OtelSink(base + "/v1/traces", null);
+            try {
+                sink.emit(event());
+                throw new AssertionError("expected redirect refusal");
+            } catch (IllegalStateException error) {
+                check(error.getMessage().contains("302"), "otel redirect status");
+            }
+            OtelMetrics metrics = new OtelMetrics(base + "/v1/metrics", null);
+            try {
+                metrics.recordFailure(Map.of(
+                        "code", "AGENT_MAX_STEPS",
+                        "category", "resource",
+                        "operation", "run.execute"));
+                throw new AssertionError("expected metrics redirect refusal");
+            } catch (IllegalStateException error) {
+                check(error.getMessage().contains("302"),
+                        "otel metrics redirect status");
+            }
+            check(!targetHit.get(), "otel redirect target not followed");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private static void redirect(HttpExchange exchange) throws IOException {
+        exchange.getRequestBody().readAllBytes();
+        exchange.getResponseHeaders().add("Location", "/target");
+        respond(exchange, 302, "");
+    }
+
+    private static void respond(
+            HttpExchange exchange, int status, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(status, bytes.length);
+        try (OutputStream output = exchange.getResponseBody()) {
+            output.write(bytes);
+        }
     }
 
     private static Event event() {
