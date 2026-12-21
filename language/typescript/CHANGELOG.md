@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refuse redirects in default OpenTelemetry sink and metrics HTTP transports.
+
 ## 0.23.0 - 2026-12-21
 
 Source tag `typescript/v0.23.0`.
