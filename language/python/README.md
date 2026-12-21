@@ -14,7 +14,7 @@ orchestration platform:
   adapters.
 - No runtime dependencies; Python 3.11 or newer.
 
-Current source is `0.22.0`, bound to `SPEC_VERSION` `0.3.0` with governed
+Current source is `0.23.0`, bound to `SPEC_VERSION` `0.3.0` with governed
 defaults. Local candidate checks do not establish PyPI publication or `1.0`
 acceptance; see [governance migration](../../docs/project/release/migration-governance.md)
 and [SDK stability evidence](../../docs/project/evaluation/sdk-stability-evidence.md).
@@ -286,7 +286,7 @@ itself validate arguments or authorize execution.
 ## Contract and status
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
-reference implementation. Current `0.22.0` source binds to `SPEC_VERSION`
+reference implementation. Current `0.23.0` source binds to `SPEC_VERSION`
 `0.3.0` with governed defaults. Run the version-matched conformance and parity
 checks below for the checkout being evaluated. Local source checks do not establish publication,
 external-production acceptance, or SDK `1.0` acceptance. See

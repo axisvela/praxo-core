@@ -650,7 +650,7 @@ defmodule Praxo.CandidateTests do
     )
 
     check(Praxo.Candidate.target_spec_version() == "0.3.0", "candidate target contract")
-    check(Praxo.Candidate.version() == "0.21.0", "candidate version")
+    check(Praxo.Candidate.version() == "0.22.0", "candidate version")
 
     case metadata_read("language/elixir/CANDIDATE_VERSION") do
       nil -> :ok

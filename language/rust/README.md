@@ -18,7 +18,7 @@ cancellation, bounded parallel tools, human-in-the-loop interrupt decisions,
 and the synchronous agent loop are included. An HTTP OpenAI-compatible client
 is available behind the optional `http-ureq` feature.
 
-Current source version is `0.22.0`; the crate package is `praxo-core`. The crate is
+Current source version is `0.23.0`; the crate package is `praxo-core`. The crate is
 bound to `SPEC_VERSION` `0.3.0` with governed defaults. See [CHANGELOG.md](CHANGELOG.md) and
 [migration governance](../../docs/project/release/migration-governance.md) for
 upgrade notes.
@@ -166,7 +166,7 @@ Enable the optional feature and use `OpenAICompatible::with_ureq` in the
 published crate:
 
 ```toml
-praxo-core = { version = "0.22.0", features = ["http-ureq"] }
+praxo-core = { version = "0.23.0", features = ["http-ureq"] }
 ```
 
 ```rust

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-21
+
+Source tag `octave/v0.19.0`.
+
+- Bound redacted event sinks to fail closed on excessive nesting, visited values, or UTF-8 string size while preserving the original event.
+- Omit OpenTelemetry session and run correlation identifiers by default and add explicit opt-in.
+- Project OpenTelemetry execution failures with bounded `code`, `category`, and `operation` labels, validated before transport.
+
 ## 0.18.0 - 2026-12-21
 
 Source tag `octave/v0.18.0`.
