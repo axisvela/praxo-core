@@ -63,7 +63,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Gemini model: native (`Praxo.Core.GeminiModel`; SSE streaming)
 - MCP client: native (`Praxo.Core.Adapters.McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26)
 - Harmovela sink: native (`Praxo.Core.HarmovelaSink`)
-- OpenTelemetry sink: native (transport seam) (`Praxo.Core.OtelSink`; caller supplies OTLP/HTTP transport)
+- OpenTelemetry sink: native (transport seam) (`Praxo.Core.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport)
 - Subagent delegation: native (`Praxo.Core.Delegation.SubagentManager`)
 - Retriever: native (`Praxo.Core.Retriever.Document` and `Retriever`)
 

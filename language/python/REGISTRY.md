@@ -85,7 +85,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | Gemini model | native | `praxo.adapters.gemini.GeminiModel`; SSE streaming |
 | MCP client | native | `praxo.adapters.mcp.MCPClient`; stdio, plus `mcp_http.StreamableHTTPTransport` for Streamable HTTP 2025-03-26 |
 | Harmovela sink | native | `praxo.adapters.harmovela.HarmovelaSink` |
-| OpenTelemetry sink | native (transport seam) | `praxo.adapters.otel.OtelSink`; caller supplies OTLP/HTTP transport |
+| OpenTelemetry sink | native (transport seam) | `praxo.adapters.otel.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
 | Subagent delegation | native | `praxo.delegation.SubagentManager` |
 | Retriever | native | `praxo.retriever.Document` and `Retriever` |
 
