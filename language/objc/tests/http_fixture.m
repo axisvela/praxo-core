@@ -43,11 +43,15 @@ static void PXRTestCloseSocket(PXRTestSocket socket) {
     PXRTestSocket _listener;
     NSUInteger _port;
     PXRTestHttpHandler _handler;
+    NSString *_extraHeaders;
+    NSTimeInterval _responseDelay;
     volatile BOOL _stopped;
     volatile BOOL _finished;
 }
 
 @synthesize port = _port;
+@synthesize extraHeaders = _extraHeaders;
+@synthesize responseDelay = _responseDelay;
 
 - (instancetype)initWithHandler:(PXRTestHttpHandler)handler {
     self = [super init];
@@ -218,10 +222,17 @@ static void PXRTestCloseSocket(PXRTestSocket socket) {
     NSData *responseBody = _handler(method, path, body, &status, &contentType);
     if (responseBody == nil) responseBody = [NSData data];
     if (contentType == nil) contentType = @"application/json";
-    NSString *header = [NSString stringWithFormat:
-        @"HTTP/1.1 %ld %@\r\nContent-Type: %@\r\nContent-Length: %lu\r\nConnection: close\r\n\r\n",
-        (long)status, status == 200 ? @"OK" : @"Error",
-        contentType, (unsigned long)responseBody.length];
+    if (_responseDelay > 0) {
+        [NSThread sleepForTimeInterval:_responseDelay];
+    }
+    NSMutableString *header = [NSMutableString stringWithFormat:
+        @"HTTP/1.1 %ld %@\r\nContent-Type: %@\r\n",
+        (long)status, status == 200 ? @"OK" : @"Error", contentType];
+    if (_extraHeaders.length > 0) {
+        [header appendString:_extraHeaders];
+    }
+    [header appendFormat:@"Content-Length: %lu\r\nConnection: close\r\n\r\n",
+        (unsigned long)responseBody.length];
     NSMutableData *response = [NSMutableData data];
     [response appendData:[header dataUsingEncoding:NSUTF8StringEncoding]];
     [response appendData:responseBody];

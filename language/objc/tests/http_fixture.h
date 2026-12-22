@@ -11,6 +11,8 @@ typedef NSData * _Nullable (^PXRTestHttpHandler)(
 
 @interface PXRTestHttpServer : NSObject
 @property (nonatomic, readonly) NSUInteger port;
+@property (nonatomic, copy, nullable) NSString *extraHeaders;
+@property (nonatomic, assign) NSTimeInterval responseDelay;
 - (instancetype)initWithHandler:(PXRTestHttpHandler)handler;
 - (BOOL)start:(NSError **)error;
 - (void)stop;
