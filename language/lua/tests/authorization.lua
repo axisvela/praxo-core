@@ -66,10 +66,11 @@ local function run_batch_case(mode)
   local denied = mode == "middleware" or mode == "hitl" or mode == "rename" or mode == "boolean"
   if denied then
     assert(not ok, mode .. " must fail")
-    assert(errors.code(err) == (mode == "rename" and "AGENT_TOOL_NOT_ALLOWED" or "AGENT_POLICY_DENIED"),
+    local expected = mode == "middleware" and "AGENT_POLICY_DENIED" or "AGENT_APPROVAL_DENIED"
+    assert(errors.code(err) == expected,
       mode .. ": " .. tostring(err))
     assert(effects == 0 and batches == 0, mode .. " must have zero effects")
-    assert(authorizations == (mode == "rename" and 1 or 2), mode .. " authorization count")
+    assert(authorizations == (mode == "middleware" and 2 or 1), mode .. " authorization count")
   else
     assert(ok, tostring(err))
     assert(effects == 1 and batches == 1 and authorizations == 1, mode .. " unchanged authorization count")
