@@ -4,6 +4,7 @@
 
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success.
 - Ignore user curl startup configuration in the MCP Streamable HTTP curl transport.
+- Fix MCP curl timeout construction and run curl through an allocator-backed I/O instance.
 
 ## 0.19.0 - 2026-12-21
 
