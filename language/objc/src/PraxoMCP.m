@@ -860,9 +860,14 @@ static DWORD WINAPI PXRMcpWriteThread(LPVOID argument) {
         64UL * 1024UL, @"MCP_TRANSPORT", @"mcp", &response, &sendError);
     if (sendError != nil) {
         if (error) {
-            *error = PXRCoreError(@"MCP_TRANSPORT",
-                [NSString stringWithFormat:@"mcp: HTTP transport failed: %@",
-                    sendError.localizedDescription]);
+            NSString *detail = sendError.localizedDescription ?: @"";
+            BOOL timedOut = [PXRCodeFromError(sendError) isEqualToString:@"MCP_TIMEOUT"]
+                || ([sendError.domain isEqualToString:NSURLErrorDomain]
+                    && sendError.code == NSURLErrorTimedOut)
+                || [detail.lowercaseString rangeOfString:@"timed out"].location != NSNotFound
+                || [detail.lowercaseString rangeOfString:@"timeout"].location != NSNotFound;
+            *error = PXRCoreError(timedOut ? @"MCP_TIMEOUT" : @"MCP_TRANSPORT",
+                [NSString stringWithFormat:@"mcp: HTTP transport failed: %@", detail]);
         }
         return nil;
     }

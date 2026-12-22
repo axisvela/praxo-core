@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Classify default `NSURLConnection` transport failures with adapter error codes, enforce the request timeout deadline, and map MCP HTTP timeouts to `MCP_TIMEOUT`.
+- Add default transport loopback fixtures for providers, MCP, Harmovela and OTel covering success, redirect refusal, response/error body limits and timeout classification.
+
 ## 0.18.0 - 2026-12-21
 
 Source tag `objc/v0.18.0`.
