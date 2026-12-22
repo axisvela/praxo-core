@@ -858,6 +858,51 @@ hitl_options.on_interrupt_decision = lambda { |_interrupt|
 Praxo::Agent.run_agent(hitl_options, M.session(id: 's1'), 'go')
 check(hitl_sink.types.count('tool.interrupt') == 1, 'ruby hitl event')
 
+hitl_invocations = 0
+hitl_mutation_options = Praxo::Agent::AgentOptions.new(TestModel.new([
+  { 'content' => '', 'toolCalls' => [{ 'id' => 'c1', 'name' => 'echo',
+                                       'arguments' => { 'value' => 'original' } }] },
+  { 'content' => 'done' }
+]))
+hitl_mutation_options.tools = hitl_registry
+hitl_mutation_options.interrupt_on = ['echo']
+hitl_mutation_options.policy = lambda { |_action|
+  M::Decision.new(allowed: true, reason: '')
+}
+hitl_mutation_options.on_interrupt_decision = lambda { |interrupt|
+  interrupt.call.arguments['value'] = 'blocked'
+  M.interrupt_decision(action: Praxo::Agent::INTERRUPT_APPROVE)
+}
+hitl_mutation_error = nil
+begin
+  Praxo::Agent.run_agent(hitl_mutation_options, M.session(id: 's1'), 'go')
+rescue Praxo::Error => caught
+  hitl_mutation_error = caught
+end
+check(hitl_mutation_error&.code == 'AGENT_APPROVAL_DENIED' &&
+      hitl_mutation_error.message.include?('changed after approval') &&
+      hitl_invocations.zero?, 'ruby hitl approval cannot mutate call')
+
+hitl_boolean_options = Praxo::Agent::AgentOptions.new(TestModel.new([
+  { 'content' => '', 'toolCalls' => [{ 'id' => 'c1', 'name' => 'echo',
+                                       'arguments' => { 'value' => 'original' } }] },
+  { 'content' => 'done' }
+]))
+hitl_boolean_options.tools = hitl_registry
+hitl_boolean_options.interrupt_on = ['echo']
+hitl_boolean_options.on_interrupt = lambda { |interrupt|
+  interrupt.call.arguments['value'] = 'blocked'
+  true
+}
+hitl_boolean_error = nil
+begin
+  Praxo::Agent.run_agent(hitl_boolean_options, M.session(id: 's1'), 'go')
+rescue Praxo::Error => caught
+  hitl_boolean_error = caught
+end
+check(hitl_boolean_error&.code == 'AGENT_APPROVAL_DENIED' &&
+      hitl_invocations.zero?, 'ruby hitl boolean approval cannot mutate call')
+
 
 budget = Praxo::Adapters::HttpBudget
 budget_body = +''

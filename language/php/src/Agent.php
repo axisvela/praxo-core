@@ -588,9 +588,12 @@ final class Agent
             'name' => $call->name,
             'arguments' => $call->arguments,
         ]);
-        $interrupt = new Interrupt($runId, $sessionId, $call);
+        $snapshot = new ToolCall($call->id, $call->name, self::copyArguments($call->arguments));
+        $interruptCall = new ToolCall($call->id, $call->name, self::copyArguments($call->arguments));
+        $interrupt = new Interrupt($runId, $sessionId, $interruptCall);
         if ($this->options->onInterruptDecision !== null) {
             $decision = ($this->options->onInterruptDecision)($interrupt);
+            self::ensureApprovalCallUnchanged($call, $snapshot, $interrupt, $snapshot);
             if (!$decision instanceof InterruptDecision) {
                 throw PraxoException::interruptDecisionInvalid('agent: invalid interrupt decision');
             }
@@ -602,14 +605,14 @@ final class Agent
                         throw PraxoException::interruptDecisionInvalid('agent: edit requires arguments');
                     }
                     $middlewareCall->call = new ToolCall(
-                        $call->id,
-                        $call->name,
-                        $decision->arguments,
+                        $snapshot->id,
+                        $snapshot->name,
+                        self::copyArguments($decision->arguments),
                     );
                     return ['skip' => false];
                 case InterruptAction::REJECT:
                     throw PraxoException::approvalDenied(
-                        "agent: tool call denied by approval: {$call->name}: {$decision->reason}",
+                        "agent: tool call denied by approval: {$snapshot->name}: {$decision->reason}",
                     );
                 case InterruptAction::RESPOND:
                     return ['skip' => true, 'value' => $decision->response];
@@ -619,12 +622,33 @@ final class Agent
                     );
             }
         }
-        if (!($this->options->onInterrupt)($interrupt)) {
+        $approved = ($this->options->onInterrupt)($interrupt);
+        self::ensureApprovalCallUnchanged($call, $snapshot, $interrupt, $snapshot);
+        if (!$approved) {
             throw PraxoException::approvalDenied(
-                "agent: tool call denied by approval: {$call->name}",
+                "agent: tool call denied by approval: {$snapshot->name}",
             );
         }
         return ['skip' => false];
+    }
+
+    private static function ensureApprovalCallUnchanged(
+        ToolCall $call,
+        ToolCall $snapshot,
+        Interrupt $interrupt,
+        ToolCall $interruptSnapshot,
+    ): void {
+        $same = $call->id === $snapshot->id
+            && $call->name === $snapshot->name
+            && Json::encode($call->arguments) === Json::encode($snapshot->arguments)
+            && $interrupt->call->id === $interruptSnapshot->id
+            && $interrupt->call->name === $interruptSnapshot->name
+            && Json::encode($interrupt->call->arguments) === Json::encode($interruptSnapshot->arguments);
+        if (!$same) {
+            throw PraxoException::approvalDenied(
+                "agent: tool call denied by approval: {$snapshot->name}: arguments changed after approval",
+            );
+        }
     }
 
     private function runPreparedTools(array $prepared): array

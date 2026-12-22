@@ -3,7 +3,7 @@ import '../lib/praxo_core.dart';
 void main() => authorizationTests();
 
 void authorizationTests() {
-  for (final mode in ['unchanged', 'equal', 'top', 'nested', 'list', 'boolean', 'legacy']) {
+  for (final mode in ['unchanged', 'clean-edit', 'top', 'nested', 'list', 'boolean', 'legacy']) {
     var effects = 0;
     var authorizations = 0;
     final registry = Registry()
@@ -38,14 +38,14 @@ void authorizationTests() {
         return Decision(allowed: allowed);
       },
       onInterruptDecision: mode == 'legacy' ? null : (interrupt) {
-        mutate(interrupt);
-        if (mode == 'equal') {
+        if (mode == 'clean-edit') {
           return InterruptDecision(
             action: interruptEdit,
-            arguments:
-                Json.parse(Json.stringify(interrupt.call.arguments)) as Map<String, dynamic>,
+            arguments: Json.parse(
+                '{"visibility":"public","nested":{"value":"public"},"items":[{"enabled":true}],"note":"edited"}') as Map<String, dynamic>,
           );
         }
+        mutate(interrupt);
         return const InterruptDecision(action: interruptApprove);
       },
       onInterrupt: mode == 'legacy' ? (interrupt) {
@@ -59,12 +59,12 @@ void authorizationTests() {
     } on PraxoError catch (error) {
       code = error.code;
     }
-    final denied = !['unchanged', 'equal'].contains(mode);
+    final denied = !['unchanged', 'clean-edit'].contains(mode);
     if (denied) {
-      if (code != 'AGENT_POLICY_DENIED' || effects != 0 || authorizations != 2) {
+      if (code != 'AGENT_APPROVAL_DENIED' || effects != 0 || authorizations != 1) {
         throw StateError('$mode: code=$code effects=$effects auth=$authorizations');
       }
-    } else if (code != null || effects != 1 || authorizations != 1) {
+    } else if (code != null || effects != 1 || authorizations != (mode == 'clean-edit' ? 2 : 1)) {
       throw StateError('$mode: code=$code effects=$effects auth=$authorizations');
     }
   }

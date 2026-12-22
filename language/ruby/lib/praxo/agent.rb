@@ -349,11 +349,18 @@ module Praxo
         end
         emit(options, 'tool.interrupt', session_id, run_id,
              { 'name' => call.name, 'arguments' => call.arguments || {} })
+        snapshot = Models.tool_call(
+          id: call.id, name: call.name, arguments: deep_copy(call.arguments || {})
+        )
+        interrupt_call = Models.tool_call(
+          id: call.id, name: call.name, arguments: deep_copy(call.arguments || {})
+        )
         interrupt = Models.interrupt(
-          run_id: run_id, session_id: session_id, call: call
+          run_id: run_id, session_id: session_id, call: interrupt_call
         )
         if options.on_interrupt_decision
           decision = options.on_interrupt_decision.call(interrupt)
+          ensure_approval_call_unchanged(call, snapshot, interrupt, snapshot)
           case decision.action
           when INTERRUPT_APPROVE
             return { call: call, skip: false }
@@ -362,11 +369,11 @@ module Praxo
               Praxo.error('AGENT_INTERRUPT_DECISION_INVALID',
                           'agent: edit requires arguments')
             end
-            call.arguments = decision.arguments
+            call.arguments = deep_copy(decision.arguments)
             return { call: call, skip: false }
           when INTERRUPT_REJECT
             Praxo.error('AGENT_APPROVAL_DENIED',
-                        "agent: tool call denied by approval: #{call.name}: " \
+                        "agent: tool call denied by approval: #{snapshot.name}: " \
                         "#{decision.reason}")
           when INTERRUPT_RESPOND
             return { call: call, skip: true,
@@ -376,11 +383,26 @@ module Praxo
                         "agent: invalid interrupt decision: #{decision.action}")
           end
         end
-        unless options.on_interrupt.call(interrupt)
+        approved = options.on_interrupt.call(interrupt)
+        ensure_approval_call_unchanged(call, snapshot, interrupt, snapshot)
+        unless approved
           Praxo.error('AGENT_APPROVAL_DENIED',
-                      "agent: tool call denied by approval: #{call.name}")
+                      "agent: tool call denied by approval: #{snapshot.name}")
         end
         { call: call, skip: false }
+      end
+
+      def ensure_approval_call_unchanged(call, snapshot, interrupt, interrupt_snapshot)
+        return if call.id == snapshot.id &&
+                  call.name == snapshot.name &&
+                  call.arguments == snapshot.arguments &&
+                  interrupt.call.id == interrupt_snapshot.id &&
+                  interrupt.call.name == interrupt_snapshot.name &&
+                  interrupt.call.arguments == interrupt_snapshot.arguments
+
+        Praxo.error('AGENT_APPROVAL_DENIED',
+                    "agent: tool call denied by approval: #{snapshot.name}: " \
+                    'arguments changed after approval')
       end
 
       def execute_tool(tool, call)

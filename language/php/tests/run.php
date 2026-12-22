@@ -1157,6 +1157,39 @@ $hitlOptions->onInterruptDecision = fn (Interrupt $interrupt) => new InterruptDe
 $hitlInterrupts = array_filter($hitlEvents->events, fn (Event $event) => $event->type === 'tool.interrupt');
 check(count($hitlInterrupts) === 1, 'hitl event');
 
+$hitlCalls = 0;
+$hitlMutationOptions = new AgentOptions(new ToolModel());
+$hitlMutationOptions->tools = $hitlRegistry;
+$hitlMutationOptions->policy = new RecordingPolicy();
+$hitlMutationOptions->interruptOn = ['echo'];
+$hitlMutationOptions->onInterruptDecision = function (Interrupt $interrupt): InterruptDecision {
+    $interrupt->call->arguments['value'] = 'blocked';
+    return new InterruptDecision(InterruptAction::APPROVE);
+};
+$hitlMutationDenied = false;
+try {
+    (new Agent($hitlMutationOptions))->run(new Session('s1'), 'go');
+} catch (PraxoException $error) {
+    $hitlMutationDenied = $error->praxoCode === 'AGENT_APPROVAL_DENIED'
+        && str_contains($error->getMessage(), 'changed after approval');
+}
+check($hitlMutationDenied && $hitlCalls === 0, 'hitl approval cannot mutate call');
+
+$hitlBooleanOptions = new AgentOptions(new ToolModel());
+$hitlBooleanOptions->tools = $hitlRegistry;
+$hitlBooleanOptions->interruptOn = ['echo'];
+$hitlBooleanOptions->onInterrupt = function (Interrupt $interrupt): bool {
+    $interrupt->call->arguments['value'] = 'blocked';
+    return true;
+};
+$hitlBooleanDenied = false;
+try {
+    (new Agent($hitlBooleanOptions))->run(new Session('s1'), 'go');
+} catch (PraxoException $error) {
+    $hitlBooleanDenied = $error->praxoCode === 'AGENT_APPROVAL_DENIED';
+}
+check($hitlBooleanDenied && $hitlCalls === 0, 'hitl boolean approval cannot mutate call');
+
 
 $adapterPayload = null;
 $adapter = new \Praxo\Core\Adapters\OpenAICompatible(
