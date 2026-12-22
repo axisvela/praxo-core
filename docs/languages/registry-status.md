@@ -69,7 +69,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.10.0` | https://metacpan.org/dist/Praxo-Core | published baseline 0.10.0; source tag `perl/v0.19.0`; portable configuration; 0.12.3 publication pending |
 | Haskell | Hackage | `0.15.2` | https://hackage.haskell.org/package/praxo-core | published 0.15.2; source tag `haskell/v0.20.0`; portable configuration library |
-| R | r-universe | `0.18.0` | https://axisvela.r-universe.dev/praxocore | published 0.18.0; source tag `r/v0.24.0`; portable configuration; CRAN not published |
+| R | r-universe | `0.18.0` | https://axisvela.r-universe.dev/praxocore | published 0.18.0; source tag `r/v0.24.1`; portable configuration; CRAN not published |
 | Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.9.0` tagged; nimpkgs recrawl pending; source tag `nim/v0.19.0` |
 
 ### PHP 0.10.1 Defect and 0.10.2 Correction (2026-11-28)

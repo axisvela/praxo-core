@@ -1,6 +1,6 @@
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 1L || !nzchar(args[[1L]])) {
-  stop("usage: default_http_driver.R <base-url>")
+  quit(save = "no", status = 0L)
 }
 base_url <- sub("/+$", "", args[[1L]])
 
