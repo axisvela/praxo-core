@@ -28,6 +28,7 @@ def snapshot(candidate: bool) -> tuple[str, str]:
         "portable_shared_validation.zig",
         "portable_shared_test.zig",
         "http_budget.zig",
+        "http_integration_driver.zig",
     }
     entries: set[str] = set()
     for path in sorted((ROOT / "src").glob("*.zig")):

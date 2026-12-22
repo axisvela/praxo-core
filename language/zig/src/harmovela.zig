@@ -44,6 +44,7 @@ pub const Sink = struct {
     base_url: []const u8,
     source: []const u8 = "praxo-core",
     spec_version: []const u8 = "0.2",
+    timeout_ms: u64 = http_budget.request_timeout_ms,
     transport: ?Transport = null,
     clock: ?Clock = null,
     last_error: ?[]const u8 = null,
@@ -137,21 +138,16 @@ pub const Sink = struct {
     }
 
     fn post(self: *Sink, request: HttpRequest) !TransportResult {
-        var client = std.http.Client{
-            .allocator = self.allocator,
-            .io = std.Io.Threaded.global_single_threaded.io(),
-        };
-        defer client.deinit();
         const headers = [_]std.http.Header{
             .{ .name = "content-type", .value = request.content_type },
         };
-        const result = http_budget.fetch(self.allocator, &client, .{
+        const result = http_budget.fetchWithTimeout(self.allocator, .{
             .location = .{ .url = request.url },
             .method = .POST,
             .payload = request.body,
             .extra_headers = &headers,
-        }, http_budget.response_limit) catch |err| switch (err) {
-            error.ResponseTooLarge => return SinkError.HarmovelaHttp,
+        }, http_budget.response_limit, self.timeout_ms) catch |err| switch (err) {
+            error.ResponseTooLarge, error.Timeout => return SinkError.HarmovelaHttp,
             else => return err,
         };
         return .{ .status = result.status, .body = result.body };

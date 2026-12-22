@@ -80,7 +80,8 @@ status and response body.
 The sink adds no authentication, retries, buffering, ordering, or
 exactly-once-delivery guarantee. Apply caller-side filtering because event data
 may contain sensitive content, and use HTTPS for remote endpoints. The default
-transport uses `std.http`.
+transport uses a bounded `std.http` request (30-second whole-request timeout,
+no automatic redirects, 16 MiB response budget; `timeout_ms` is configurable).
 
 ## OpenTelemetry Sink
 
@@ -98,7 +99,10 @@ try sink.emit(.{ .type = "tool.call", .session_id = "s1" });
 unless a key is listed in `allowed_data_keys`. A 2xx status is success; any
 other status returns `OtelError.OtelHttp` and stores a bounded message in
 `last_error`. An empty endpoint returns `OtelError.OtelEndpointRequired`
-(`OTEL_URL`). The sink does not import or depend on an OpenTelemetry SDK.
+(`OTEL_URL`). The sink does not import or depend on an OpenTelemetry SDK. The
+default `std.http` transport is bounded with the same 30-second whole-request
+timeout, redirect refusal, 16 MiB response budget, and configurable
+`timeout_ms`; timeout and oversize failures map to `OTEL_HTTP`.
 
 ## Retriever
 
@@ -213,10 +217,15 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 
 `openaicompat.Adapter` posts to `{baseURL}/chat/completions`, maps assistant
 content, tool calls, usage, and finish reason, and parses tool arguments into
-JSON objects. It uses `std.http` and accepts an injected `Transport` for
-deterministic tests. Missing base URLs and non-2xx responses return
-`ProviderError.ProviderHttp`; invalid tool arguments return
-`ProviderError.ProviderJson`. `providerCode` maps errors to `PROVIDER_HTTP`,\n`PROVIDER_JSON`, and `MODEL_STREAM`. `generateStream` sets `stream: true`,\nparses SSE, reassembles content, fragmented tool calls, and usage, and invokes\n`agent.DeltaHandler`. Set `AgentOptions.onDelta` to use it through the agent.
+JSON objects. It uses a bounded `std.http` default transport (30-second
+whole-request timeout, no automatic redirects, 16 MiB normal / 64 MiB stream
+budgets; `timeout_ms` is configurable) and accepts an injected `Transport` for
+deterministic tests. Missing base URLs and non-2xx, timeout, or oversize failures
+return `ProviderError.ProviderHttp`; invalid tool arguments return
+`ProviderError.ProviderJson`. `providerCode` maps errors to `PROVIDER_HTTP`,
+`PROVIDER_JSON`, and `MODEL_STREAM`. `generateStream` sets `stream: true`,
+parses SSE, reassembles content, fragmented tool calls, and usage, and invokes
+`agent.DeltaHandler`. Set `AgentOptions.onDelta` to use it through the agent.
 
 ```zig
 var adapter = openaicompat.Adapter.init(allocator, "https://api.openai.com/v1", "gpt-4o-mini");
@@ -228,9 +237,10 @@ const result = try agent.runAgent(allocator, .{ .model = model }, .{ .id = "s1" 
 ## Anthropic and Gemini Adapters
 
 `anthropic.Adapter` and `gemini.Adapter` provide native Messages and
-generateContent mappings over the same injectable `Transport` seam. They map
-tool calls, tools schemas, usage, finish reasons, and provider errors.
-`generateStream` reassembles Anthropic and Gemini SSE.
+generateContent mappings over the same bounded `std.http` default transport and
+injectable `Transport` seam. They map tool calls, tools schemas, usage, finish
+reasons, and provider errors. `generateStream` reassembles Anthropic and Gemini
+SSE. Their `timeout_ms` fields configure the default transport timeout.
 
 ```zig
 var claude = anthropic.Adapter.init(allocator, "https://api.anthropic.com", "claude-sonnet-4-5");

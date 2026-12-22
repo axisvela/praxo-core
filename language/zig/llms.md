@@ -43,12 +43,12 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Capabilities and Status
 
-- OpenAI-compatible model: native (`openaicompat.Adapter` with `std.http`; SSE streaming reassembly)
-- Anthropic model: native (`anthropic.Adapter`; injectable transport; `generateStream` reassembles Anthropic SSE)
-- Gemini model: native (`gemini.Adapter`; injectable transport; `generateStream` reassembles Gemini SSE)
+- OpenAI-compatible model: native (`openaicompat.Adapter` with bounded `std.http` default transport (30-second whole-request timeout, redirect refusal, 16 MiB normal / 64 MiB stream budgets, `timeout_ms` option); SSE streaming reassembly; default loopback fixtures cover success, redirect, and timeout)
+- Anthropic model: native (`anthropic.Adapter`; bounded `std.http` default transport with `timeout_ms`, injectable transport, and `generateStream` SSE reassembly)
+- Gemini model: native (`gemini.Adapter`; bounded `std.http` default transport with `timeout_ms`, injectable transport, and `generateStream` Gemini SSE reassembly)
 - MCP client: native (`mcp.Client`; stdio and curl-backed `HttpTransport` for Streamable HTTP 2025-03-26)
-- Harmovela sink: native (`harmovela`)
-- OpenTelemetry sink: native (transport seam) (`otel.Sink` and `otel.Metrics`; caller supplies OTLP/HTTP transport)
+- Harmovela sink: native (`harmovela`; bounded `std.http` default transport with 30-second whole-request timeout, redirect refusal, response budget, `timeout_ms` option, and loopback fixtures)
+- OpenTelemetry sink: native (`otel.Sink` and `otel.Metrics`; bounded `std.http` default OTLP/HTTP transport with 30-second whole-request timeout, redirect refusal, response budget, `timeout_ms` option, loopback fixtures, and caller-supplied transport)
 - Subagent delegation: native (synchronous seam) (`delegation.subagentRun`; no asynchronous manager)
 - Retriever: native (`retriever.Document`, `retriever.Retriever`, `retriever.retrieveDocuments`)
 

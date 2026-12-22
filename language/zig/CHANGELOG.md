@@ -5,6 +5,7 @@
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success.
 - Ignore user curl startup configuration in the MCP Streamable HTTP curl transport.
 - Fix MCP curl timeout construction and run curl through an allocator-backed I/O instance.
+- Bound default `std.http` provider and event transports with a 30-second whole-request timeout, map timeout/oversize failures to provider and sink HTTP errors, fix buffered response collection, add `timeout_ms` options on provider/event adapters, and add default HTTP loopback fixtures for providers, Harmovela, and OpenTelemetry.
 
 ## 0.19.0 - 2026-12-21
 

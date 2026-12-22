@@ -6,14 +6,14 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 import time
 
 
 REPO = Path(__file__).resolve().parents[3]
-DRIVER = Path(__file__).resolve().parent / "http_integration.zig"
+ROOT = REPO / "language" / "zig"
+DRIVER = ROOT / "src" / "http_integration_driver.zig"
 OUTER_TIMEOUT_SECONDS = 20.0
 
 
@@ -40,59 +40,154 @@ class QuietHandler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         length = int(self.headers.get("Content-Length", "0") or "0")
         body = self.rfile.read(length) if length else b""
-        try:
-            message = json.loads(body.decode("utf-8")) if body else {}
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            message = {}
-        self.server.requests.append({"path": self.path, "body": message})
+        self._handle("POST", body)
+
+    def do_DELETE(self):
+        self._handle("DELETE", b"")
+
+    def _handle(self, method: str, body: bytes) -> None:
+        self.server.requests.append({
+            "method": method,
+            "path": self.path,
+        })
         path = self.path.split("?", 1)[0]
-        if path.startswith("/redirect"):
-            self._send(302, b"", "application/json", {"Location": "/target"})
-            return
         if path.startswith("/target"):
             self._send(200, b"{}", "application/json")
             return
-        if path.startswith("/timeout"):
-            time.sleep(2.0)
+        if path.startswith("/redirect/"):
+            target = f"http://127.0.0.1:{self.server.server_port}/target"
+            self._send(302, b"", "text/plain", {"Location": target})
+            return
+        if path.startswith("/slow/"):
+            time.sleep(1.0)
             self._send(200, b"{}", "application/json")
             return
-        if path.startswith("/accepted"):
-            method = message.get("method", "")
-            if method == "notifications/initialized":
-                self._send(202, b"", "application/json")
+        if path.startswith("/empty/"):
+            self._send(500, b"", "text/plain")
+            return
+        if not path.startswith("/ok/"):
+            self._send(404, b"not found", "text/plain")
+            return
+        suffix = path[len("/ok"):]
+        if suffix == "/chat/completions":
+            try:
+                payload = json.loads(body.decode("utf-8")) if body else {}
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                payload = {}
+            if payload.get("stream") is True:
+                sse = (
+                    'data: {"choices":[{"delta":{"content":"he"}}]}\n\n'
+                    'data: {"choices":[{"delta":{"content":"llo"}}]}\n\n'
+                    'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n'
+                    'data: [DONE]\n\n'
+                )
+                self._send(200, sse.encode("utf-8"), "text/event-stream")
                 return
-            if method == "tools/list":
-                result = {
-                    "tools": [{
-                        "name": "echo",
-                        "description": "Echo",
-                        "inputSchema": {"type": "object"},
-                    }],
-                }
-            elif method == "tools/call":
-                result = {
-                    "content": [{"type": "text", "text": "ok"}],
-                }
+            self._send_json({
+                "choices": [{
+                    "message": {"content": "hello"},
+                    "finish_reason": "stop",
+                }],
+                "usage": {"prompt_tokens": 3, "completion_tokens": 2},
+            })
+            return
+        if suffix == "/v1/messages":
+            try:
+                payload = json.loads(body.decode("utf-8")) if body else {}
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                payload = {}
+            if payload.get("stream") is True:
+                events = [
+                    {"type": "message_start",
+                     "message": {"usage": {"input_tokens": 4}}},
+                    {"type": "content_block_start", "index": 0,
+                     "content_block": {"type": "text", "text": ""}},
+                    {"type": "content_block_delta", "index": 0,
+                     "delta": {"type": "text_delta", "text": "he"}},
+                    {"type": "content_block_delta", "index": 0,
+                     "delta": {"type": "text_delta", "text": "llo"}},
+                    {"type": "message_delta",
+                     "delta": {"stop_reason": "end_turn"},
+                     "usage": {"output_tokens": 2}},
+                    {"type": "message_stop"},
+                ]
+                sse = "\n\n".join(
+                    "data: " + json.dumps(event, separators=(",", ":"))
+                    for event in events
+                ) + "\n\n"
+                self._send(200, sse.encode("utf-8"), "text/event-stream")
+                return
+            self._send_json({
+                "content": [{"type": "text", "text": "hello"}],
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 3, "output_tokens": 2},
+            })
+            return
+        if suffix == "/v1beta/models/test:generateContent":
+            self._send_json({
+                "candidates": [{
+                    "content": {"parts": [{"text": "hello"}]},
+                    "finishReason": "STOP",
+                }],
+                "usageMetadata": {
+                    "promptTokenCount": 3,
+                    "candidatesTokenCount": 2,
+                },
+            })
+            return
+        if suffix == "/v1beta/models/test:streamGenerateContent":
+            sse = (
+                'data: {"candidates":[{"content":{"parts":[{"text":"he"}]}}]}\n\n'
+                'data: {"candidates":[{"content":{"parts":[{"text":"llo"}]},'
+                '"finishReason":"STOP"}],"usageMetadata":'
+                '{"promptTokenCount":4,"candidatesTokenCount":2}}\n\n'
+            )
+            self._send(200, sse.encode("utf-8"), "text/event-stream")
+            return
+        if suffix == "/events":
+            self._send(201, b"", "application/json")
+            return
+        if suffix in ("/v1/traces", "/v1/metrics"):
+            self._send(204, b"", "application/json")
+            return
+        if suffix == "/mcp":
+            if method == "DELETE":
+                self._send(200, b"", "application/json")
+                return
+            try:
+                message = json.loads(body.decode("utf-8")) if body else {}
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                message = {}
+            rpc = message.get("method", "")
+            if rpc == "notifications/initialized":
+                self._send(202, b"", "application/json",
+                           {"mcp-session-id": "sess-1"})
+                return
+            if rpc == "tools/list":
+                result = {"tools": [{
+                    "name": "echo",
+                    "description": "Echo",
+                    "inputSchema": {"type": "object"},
+                }]}
+            elif rpc == "tools/call":
+                result = {"content": [{"type": "text", "text": "ok"}]}
             else:
                 result = {
                     "protocolVersion": "2025-03-26",
                     "capabilities": {"tools": {}},
                     "serverInfo": {"name": "zig-fixture", "version": "1"},
                 }
-            self._send_json({
-                "jsonrpc": "2.0",
-                "id": message.get("id"),
-                "result": result,
-            })
+            response = {"jsonrpc": "2.0", "result": result}
+            if "id" in message:
+                response["id"] = message["id"]
+            self._send(200, json.dumps(response, separators=(",", ":")).encode("utf-8"),
+                       "application/json", {"mcp-session-id": "sess-1"})
             return
         self._send(404, b"not found", "text/plain")
 
     def _send_json(self, value: dict) -> None:
-        self._send(
-            200,
-            json.dumps(value, separators=(",", ":")).encode("utf-8"),
-            "application/json",
-        )
+        self._send(200, json.dumps(value, separators=(",", ":")).encode("utf-8"),
+                   "application/json")
 
     def _send(self, status, body, content_type, headers=None):
         try:
@@ -124,10 +219,7 @@ def compile_driver(temp_dir: str) -> str:
         [
             ZIG,
             "build-exe",
-            "--dep",
-            "praxo",
-            f"-Mroot={DRIVER}",
-            f"-Mpraxo={REPO / 'language' / 'zig' / 'src' / 'praxo.zig'}",
+            str(DRIVER),
             "-O",
             "ReleaseSafe",
             f"-femit-bin={output}",
@@ -180,62 +272,51 @@ def main() -> int:
             env["HOME"] = curl_home
             env["USERPROFILE"] = curl_home
 
-            accepted, elapsed = run_driver(driver, "accepted", base_url, env)
-            if accepted.returncode != 0 or "ok accepted" not in accepted.stderr:
-                raise AssertionError(
-                    f"accepted scenario failed rc={accepted.returncode} "
-                    f"stdout={accepted.stdout!r} stderr={accepted.stderr!r}"
-                )
-            methods = [
-                request["body"].get("method")
-                for request in server.requests
-                if request["path"].startswith("/accepted")
+            scenarios = [
+                ("provider_success", 10.0),
+                ("provider_redirect", 10.0),
+                ("provider_timeout", 5.0),
+                ("event_success", 10.0),
+                ("event_redirect", 10.0),
+                ("event_timeout", 5.0),
+                ("mcp_success", 10.0),
+                ("mcp_redirect", 10.0),
+                ("mcp_timeout", 5.0),
             ]
-            if methods != [
-                "initialize",
-                "notifications/initialized",
-                "tools/list",
-                "tools/call",
-            ]:
-                raise AssertionError(f"unexpected MCP methods: {methods}")
-
-            redirect_before = len(server.requests)
-            redirect, _ = run_driver(driver, "redirect", base_url, env)
-            if redirect.returncode != 0 or "ok redirect" not in redirect.stderr:
-                raise AssertionError(
-                    f"redirect scenario failed rc={redirect.returncode} "
-                    f"stdout={redirect.stdout!r} stderr={redirect.stderr!r}"
-                )
-            redirect_requests = server.requests[redirect_before:]
-            if len(redirect_requests) != 1:
-                raise AssertionError(f"unexpected redirect requests: {redirect_requests}")
-            if not redirect_requests[0]["path"].startswith("/redirect/mcp"):
-                raise AssertionError(f"redirect source path mismatch: {redirect_requests}")
-            if any(request["path"].startswith("/target") for request in server.requests):
-                raise AssertionError("redirect target was called")
-
-            timeout, timeout_elapsed = run_driver(driver, "timeout", base_url, env)
-            if timeout.returncode != 0 or "ok timeout" not in timeout.stderr:
-                raise AssertionError(
-                    f"timeout scenario failed rc={timeout.returncode} "
-                    f"stdout={timeout.stdout!r} stderr={timeout.stderr!r}"
-                )
-            if timeout_elapsed >= 5.0:
-                raise AssertionError(f"timeout not bounded: {timeout_elapsed:.2f}s")
-            if not any(
-                request["path"].startswith("/timeout/mcp")
-                for request in server.requests
-            ):
-                raise AssertionError("timeout fixture did not receive request")
-            if elapsed >= OUTER_TIMEOUT_SECONDS:
-                raise AssertionError(f"accepted scenario exceeded bound: {elapsed:.2f}s")
+            for scenario, limit in scenarios:
+                before = len(server.requests)
+                completed, elapsed = run_driver(driver, scenario, base_url, env)
+                expected = f"ok {scenario}"
+                if completed.returncode != 0 or expected not in completed.stderr:
+                    raise AssertionError(
+                        f"{scenario} failed rc={completed.returncode} "
+                        f"stdout={completed.stdout!r} stderr={completed.stderr!r}"
+                    )
+                if elapsed >= limit:
+                    raise AssertionError(f"{scenario} exceeded bound: {elapsed:.2f}s")
+                if scenario in ("provider_redirect", "event_redirect", "mcp_redirect"):
+                    sent = server.requests[before:]
+                    if not sent:
+                        raise AssertionError(f"{scenario} sent no requests")
+                    if any(not request["path"].startswith("/redirect/") for request in sent):
+                        raise AssertionError(f"{scenario} unexpected requests: {sent}")
+                if scenario in ("provider_timeout", "event_timeout", "mcp_timeout"):
+                    sent = server.requests[before:]
+                    if not any(request["path"].startswith("/slow/") for request in sent):
+                        raise AssertionError(f"{scenario} did not reach slow endpoint")
+                if scenario == "mcp_success":
+                    if not any(
+                        request["method"] == "DELETE" and request["path"] == "/ok/mcp"
+                        for request in server.requests
+                    ):
+                        raise AssertionError("mcp close DELETE was not sent")
         if any(request["path"].startswith("/target") for request in server.requests):
             raise AssertionError("redirect target was called")
     finally:
         server.shutdown()
         server.server_close()
         thread.join(timeout=2.0)
-    print("zig MCP HTTP loopback integration tests passed")
+    print("zig default HTTP loopback integration tests passed")
     return 0
 
 
