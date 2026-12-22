@@ -90,6 +90,29 @@ import { Registry, Tool } from "./tool";
 
 let runSequence = 0;
 
+function assertApprovalCallUnchanged(
+  call: ToolCall,
+  snapshot: ToolCall,
+  interrupt: Interrupt,
+  interruptSnapshot: ToolCall
+): void {
+  if (
+    !isDeepStrictEqual(
+      [call.id, call.name, call.arguments],
+      [snapshot.id, snapshot.name, snapshot.arguments]
+    ) ||
+    !isDeepStrictEqual(
+      [interrupt.call.id, interrupt.call.name, interrupt.call.arguments],
+      [interruptSnapshot.id, interruptSnapshot.name, interruptSnapshot.arguments]
+    )
+  ) {
+    throw new ApprovalDeniedError(
+      `agent: tool call denied by approval: ${snapshot.name}: ` +
+        "arguments changed after approval"
+    );
+  }
+}
+
 function nextRunId(): string {
   runSequence = (runSequence + 1) % Number.MAX_SAFE_INTEGER;
   return `run-${Date.now()}-${process.pid}-${runSequence}`;
@@ -888,11 +911,14 @@ export class Agent {
         arguments: structuredClone(call.arguments),
       },
     });
-    const interrupt: Interrupt = { runId, sessionId, call };
+    const callSnapshot = structuredClone(call);
+    const interruptCall = structuredClone(call);
+    const interrupt: Interrupt = { runId, sessionId, call: interruptCall };
     if (this.executionOptions.onInterruptDecision) {
       const decision = await maybeAwait(
         this.executionOptions.onInterruptDecision(interrupt)
       );
+      assertApprovalCallUnchanged(call, callSnapshot, interrupt, callSnapshot);
       const action = decision?.action;
       if (action === INTERRUPT_APPROVE) return undefined;
       if (action === INTERRUPT_EDIT) {
@@ -906,7 +932,7 @@ export class Agent {
       }
       if (action === INTERRUPT_REJECT) {
         throw new ApprovalDeniedError(
-          `agent: tool call denied by approval: ${call.name}: ` +
+          `agent: tool call denied by approval: ${callSnapshot.name}: ` +
             `${decision.reason ?? ""}`
         );
       }
@@ -919,9 +945,10 @@ export class Agent {
     }
     const approval = this.executionOptions.onInterrupt!;
     const approved = await maybeAwait(approval(interrupt));
+    assertApprovalCallUnchanged(call, callSnapshot, interrupt, callSnapshot);
     if (!approved) {
       throw new ApprovalDeniedError(
-        `agent: tool call denied by approval: ${call.name}`
+        `agent: tool call denied by approval: ${callSnapshot.name}`
       );
     }
     return undefined;

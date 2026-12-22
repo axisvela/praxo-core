@@ -451,6 +451,26 @@ public final class Agent {
         return Json.asObject(Json.parse(Json.stringify(arguments)));
     }
 
+    private static ToolCall copyCall(ToolCall call) {
+        return new ToolCall(call.id(), call.name(), copyArguments(call.arguments()));
+    }
+
+    private static void checkApprovalCallUnchanged(
+            ToolCall call, ToolCall snapshot, Interrupt interrupt,
+            ToolCall interruptSnapshot) {
+        if (!sameCall(call, snapshot) || !sameCall(interrupt.call, interruptSnapshot)) {
+            throw PraxoException.approvalDenied(
+                    "agent: tool call denied by approval: " + snapshot.name()
+                    + ": arguments changed after approval");
+        }
+    }
+
+    private static boolean sameCall(ToolCall left, ToolCall right) {
+        return left.id().equals(right.id())
+                && left.name().equals(right.name())
+                && copyArguments(left.arguments()).equals(copyArguments(right.arguments()));
+    }
+
     private record ToolBatch(List<Message> messages, List<ToolCall> calls) {
     }
 
@@ -600,9 +620,12 @@ public final class Agent {
         data.put("name", call.name());
         data.put("arguments", copyArguments(call.arguments()));
         emit(new Event("tool.interrupt", sessionId, runId, data, null));
-        Interrupt interrupt = new Interrupt(runId, sessionId, call);
+        ToolCall snapshot = copyCall(call);
+        ToolCall interruptCall = copyCall(call);
+        Interrupt interrupt = new Interrupt(runId, sessionId, interruptCall);
         if (options.onInterruptDecision != null) {
             InterruptDecision decision = options.onInterruptDecision.decide(interrupt);
+            checkApprovalCallUnchanged(toolCall.call, snapshot, interrupt, snapshot);
             if (decision == null) {
                 throw PraxoException.interruptDecisionInvalid(
                         "agent: invalid interrupt decision");
@@ -616,13 +639,13 @@ public final class Agent {
                                 "agent: edit requires arguments");
                     }
                     toolCall.call = new ToolCall(
-                            call.id(), call.name(),
+                            snapshot.id(), snapshot.name(),
                             copyArguments(decision.arguments));
                     return new InterruptOutcome(false, null);
                 case InterruptAction.REJECT:
                     throw PraxoException.approvalDenied(
                             "agent: tool call denied by approval: "
-                                    + call.name() + ": " + decision.reason);
+                                    + snapshot.name() + ": " + decision.reason);
                 case InterruptAction.RESPOND:
                     return new InterruptOutcome(true, decision.response);
                 default:
@@ -633,8 +656,9 @@ public final class Agent {
         }
         if (!options.onInterrupt.approve(interrupt)) {
             throw PraxoException.approvalDenied(
-                    "agent: tool call denied by approval: " + call.name());
+                    "agent: tool call denied by approval: " + snapshot.name());
         }
+        checkApprovalCallUnchanged(toolCall.call, snapshot, interrupt, snapshot);
         return new InterruptOutcome(false, null);
     }
 

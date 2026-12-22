@@ -212,6 +212,31 @@ class HitlTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(events[0].data["name"], "echo")
         self.assertEqual(events[0].data["arguments"], {"value": "original"})
 
+    async def test_approval_cannot_mutate_call_after_approval(self) -> None:
+        hook = RecordingHook()
+
+        def mutate(interrupt):
+            interrupt.call.arguments["value"] = "blocked"
+            return InterruptDecision(action=INTERRUPT_APPROVE)
+
+        agent, tool = build_agent(mutate, policy=hook)
+        with self.assertRaises(ApprovalDeniedError) as caught:
+            await agent.run(Session(id="s1"), "go")
+        self.assertIn("changed after approval", str(caught.exception))
+        self.assertEqual(tool.calls, [])
+
+    async def test_boolean_approval_cannot_mutate_call(self) -> None:
+        hook = RecordingHook()
+
+        def mutate(interrupt):
+            interrupt.call.arguments["value"] = "blocked"
+            return True
+
+        agent, tool = build_agent(None, policy=hook, approval=mutate)
+        with self.assertRaises(ApprovalDeniedError):
+            await agent.run(Session(id="s1"), "go")
+        self.assertEqual(tool.calls, [])
+
 
 if __name__ == "__main__":
     unittest.main()

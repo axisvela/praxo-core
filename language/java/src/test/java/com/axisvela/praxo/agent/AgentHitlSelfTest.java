@@ -30,6 +30,7 @@ public final class AgentHitlSelfTest {
         respondSkipsTool();
         invalidDecisionFails();
         unhandledFails();
+        approvalCannotMutateCall();
         emitsInterruptEvent();
         System.out.println("agent hitl ok");
     }
@@ -120,6 +121,41 @@ public final class AgentHitlSelfTest {
         check(tool.calls.isEmpty(), "tool executed without handler");
     }
 
+    private static void approvalCannotMutateCall() throws Exception {
+        RecordingTool tool = new RecordingTool();
+        AgentOptions options = options(tool,
+                interrupt -> {
+                    interrupt.call.arguments().put("value", "blocked");
+                    return new InterruptDecision(
+                            InterruptAction.APPROVE, null, "", "");
+                });
+        options.policy = action -> com.axisvela.praxo.policy.Decision.allow("");
+        try {
+            new Agent(options).run(new Session("s1"), "go");
+            throw new AssertionError("expected approval binding denial");
+        } catch (PraxoException error) {
+            check(error.code.equals("AGENT_APPROVAL_DENIED"),
+                    "error: " + error.code);
+            check(error.getMessage().contains("changed after approval"),
+                    "error: " + error.getMessage());
+        }
+        check(tool.calls.isEmpty(), "tool executed after approval mutation");
+        RecordingTool booleanTool = new RecordingTool();
+        AgentOptions booleanOptions = options(booleanTool, null);
+        booleanOptions.onInterrupt = interrupt -> {
+            interrupt.call.arguments().put("value", "blocked");
+            return true;
+        };
+        try {
+            new Agent(booleanOptions).run(new Session("s1"), "go");
+            throw new AssertionError("expected boolean approval mutation denial");
+        } catch (PraxoException error) {
+            check(error.code.equals("AGENT_APPROVAL_DENIED"),
+                    "error: " + error.code);
+        }
+        check(booleanTool.calls.isEmpty(), "tool executed after boolean mutation");
+    }
+
     private static void emitsInterruptEvent() throws Exception {
         RecordingTool tool = new RecordingTool();
         List<Event> events = new ArrayList<>();
@@ -160,7 +196,8 @@ public final class AgentHitlSelfTest {
             calls += 1;
             if (calls == 1) {
                 return Response.of(Message.assistant("", List.of(
-                        new ToolCall("call-1", "echo", Map.of("value", "original")))));
+                        new ToolCall("call-1", "echo",
+                                new LinkedHashMap<>(Map.of("value", "original"))))));
             }
             return Response.of(Message.assistant("final", List.of()));
         }
@@ -174,7 +211,8 @@ public final class AgentHitlSelfTest {
             calls += 1;
             if (calls == 1) {
                 return Response.of(Message.assistant("", List.of(
-                        new ToolCall("call-1", "echo", Map.of("value", "original")))));
+                        new ToolCall("call-1", "echo",
+                                new LinkedHashMap<>(Map.of("value", "original"))))));
             }
             for (int index = request.messages().size() - 1; index >= 0; index -= 1) {
                 Message message = request.messages().get(index);
