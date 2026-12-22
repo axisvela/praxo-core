@@ -183,7 +183,7 @@ transient transport conditions, but an application must also establish effect
 idempotency or verify the prior effect. Logical calls and physical retry
 attempts need separate counters.
 
-## Deadline, Outcome Ledger, and Durable Execution Boundary
+## Deadline, Outcome Ledger, and Durable Execution Boundary {#deadline-outcome-ledger-and-durable-execution-boundary}
 
 Core owns the run-scoped execution deadline and cancellation checks, and an
 application may attach an `OutcomeLedger` observer to record a bounded terminal

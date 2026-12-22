@@ -45,7 +45,7 @@ boolean）、`properties`、`required`、`items`、`enum`、`minLength`、`maxLe
 
 Python、TypeScript、Java、Rust、C#、C++、Swift、Dart、Elixir、Ruby、OCaml、Perl、C、Erlang、Haskell、Julia、PHP、R、Objective-C、MATLAB、Octave、Delphi、Fortran、PowerShell 和 COBOL 执行更严格的已版本化 `praxo-re2-portable-v1` 模式子集并显式拒绝不支持的语法；参见 [`spec/wire/jsonschema.json`](https://github.com/axisvela/praxo-core/blob/main/spec/wire/jsonschema.json)。Go/RE2 与 Rust 的 `regex` crate 在线性时间内执行；其他实现在调用匹配器前，额外拒绝嵌套重叠变量量词、可空或含歧义分支的量词组、序列段中无强制不相交分隔符时超过 3 个重叠变量量词，以及超过 32 层的组嵌套。回溯引擎上的模式和输入长度限制仍由调用方负责。`enum` 在无 `type` 时仍检查成员，并对 JSON null、数组、对象和数字使用 JSON 语义相等比较。
 
-### JSON Schema 子集边界
+## JSON Schema 子集边界
 
 共享校验器只覆盖工具输入/输出校验，不是完整 JSON Schema。共享向量
 （`spec/vectors/jsonschema.json`）与描述清单（`spec/wire/jsonschema.json`）构成契约边界：

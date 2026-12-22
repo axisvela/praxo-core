@@ -141,7 +141,7 @@ Rust 当前 `PraxoError` 仅保存 code/message，不保存原生原因链。补
 不提供通用 `retryable=true` 保证；应用还必须建立幂等性或核验上次效果。
 逻辑调用与实际 attempt 分开计数。
 
-## 期限、结果账本与持久执行边界
+## 期限、结果账本与持久执行边界 {#deadline-outcome-ledger-and-durable-execution-boundary}
 
 Core 负责 run 作用域的执行期限与取消检查，应用可以挂接 `OutcomeLedger` 观察器为每次
 run 记录有界终态结果。这些是本地的观察与控制边界，不是持久执行系统：

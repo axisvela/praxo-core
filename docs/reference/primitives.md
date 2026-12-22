@@ -57,7 +57,7 @@ remain the caller's responsibility on backtracking engines.
 `enum` applies without `type` and compares JSON null, arrays, objects, and
 numbers with JSON-aware equality.
 
-### JSON Schema subset boundaries
+## JSON Schema subset boundaries
 
 The shared validator covers tool input/output validation only, not general JSON
 Schema. The shared vectors (`spec/vectors/jsonschema.json`) and the descriptive
