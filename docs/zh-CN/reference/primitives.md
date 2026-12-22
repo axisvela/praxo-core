@@ -45,6 +45,31 @@ boolean）、`properties`、`required`、`items`、`enum`、`minLength`、`maxLe
 
 Python、TypeScript、Java、Rust、C#、C++、Swift、Dart、Elixir、Ruby、OCaml、Perl、C、Erlang、Haskell、Julia、PHP、R、Objective-C、MATLAB、Octave、Delphi、Fortran、PowerShell 和 COBOL 执行更严格的已版本化 `praxo-re2-portable-v1` 模式子集并显式拒绝不支持的语法；参见 [`spec/wire/jsonschema.json`](https://github.com/axisvela/praxo-core/blob/main/spec/wire/jsonschema.json)。Go/RE2 与 Rust 的 `regex` crate 在线性时间内执行；其他实现在调用匹配器前，额外拒绝嵌套重叠变量量词、可空或含歧义分支的量词组、序列段中无强制不相交分隔符时超过 3 个重叠变量量词，以及超过 32 层的组嵌套。回溯引擎上的模式和输入长度限制仍由调用方负责。`enum` 在无 `type` 时仍检查成员，并对 JSON null、数组、对象和数字使用 JSON 语义相等比较。
 
+### JSON Schema 子集边界
+
+共享校验器只覆盖工具输入/输出校验，不是完整 JSON Schema。共享向量
+（`spec/vectors/jsonschema.json`）与描述清单（`spec/wire/jsonschema.json`）构成契约边界：
+
+- 支持的关键字为 `type`、`properties`、`required`、`items`、`enum`、
+  `minLength`、`maxLength`、`minimum`、`maximum`、`pattern` 与 `description`。
+- `$ref`、`allOf`、`anyOf`、`oneOf`、`not`、`additionalProperties`、`format` 与未知关键字会被忽略：
+  既不执行也不拒绝。被忽略的关键字不能证明对应约束成立；需要这些能力时应使用完整 JSON Schema 库。
+- `type` 接受 `object`、`array`、`string`、`number`、`integer`、`boolean`，支持无 `type` 的
+  `enum` 成员检查。带类型 schema 拒绝 JSON null；`integer` 拒绝小数。
+  `minLength`/`maxLength` 按 Unicode 码点计数。
+- Go 参考行为将取值为 0 的 `minimum`/`maximum` 视为未设置；需要零边界的调用方必须另行执行或使用完整校验器。
+  共享向量保留这一既有行为，不会静默收紧。
+- 拒绝分类是明确的：schema 形状错误（JSON 节点类型错误、关键字类型错误、schema 嵌套过深或非法
+  portable pattern）属于数据求值前抛出的 schema 错误；数据不匹配返回校验错误路径；二者都不等于
+  被忽略的关键字，也不是共享 wire 错误码。`praxo-re2-portable-v1` 的拒绝情形（lookaround、反向引用、
+  数字转义、内联标志/命名组、占有量词、重复次数超过 1000、POSIX/Unicode 属性类、宿主专有转义、
+  可匹配空串或重叠的量化组、序列段中缺少强制不相交分隔符时超过 3 个重叠可变数量词，以及组嵌套超过 32）
+  是显式 schema 拒绝，而不是匹配失败。在回溯引擎上，模式和输入长度上限仍由调用方负责。
+
+MATLAB 与 GNU Octave 共享同一实现表面和 portable pattern profile。本机验证运行时为 GNU Octave；
+原生 MATLAB 仍未验证，Octave 结果不能等同于 MATLAB 运行时验收。共享校验器将模式和模式输入限制为
+4096 UTF-8 字节，schema 形状与模式失败使用原生 `praxo:schema` 标识，不宣称完整 JSON Schema 或 RE2 行为。
+
 `pkg/memory.MemoryStore` 在 `Put` 和 `Search` 时复制 `Record.Metadata`。它递归隔离 `map[string]any`、`[]any`、`map[string]string`、`[]string` 和 `[]byte`；其他可变值类型按原样保留，调用方不得跨 goroutine 共享或在存储后继续修改。
 
 Manifest v1、进程/WASM 宿主协议以及一致性测试套件参见
