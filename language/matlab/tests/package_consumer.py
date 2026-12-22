@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT.parent / "matlab-octave-core"
 
 CONSUMER = """function consumer_main()
-assert(strcmp(praxo.sdk_version(), '0.19.0'));
+assert(strcmp(praxo.sdk_version(), '0.20.0'));
 assert(strcmp(praxo.spec_version(), '0.3.0'));
 state = struct('effects', 0, 'calls', 0);
 options = options_for(@allow_policy, @next_model, @record_invoke);
