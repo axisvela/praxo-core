@@ -55,7 +55,7 @@ behavior evidence.
   caller-provided batch callbacks.
 - An unsupported cell is a recorded gap, not a failure or a pass.
 
-### Parallel tool execution semantics
+### Parallel tool execution semantics {#parallel-tool-execution-semantics}
 
 `maxParallelTools` / `max_parallel_tools` is a ceiling, not a promise of native
 threads. The documented contract allows the implementations to satisfy it in

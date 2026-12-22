@@ -41,7 +41,7 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 - 源码中全部十六种 wired 语言覆盖全部二十个场景。COBOL、Lua、PHP 和 Fortran 的并行工具将并发委托给调用方提供的批处理回调。
 - `unsupported` 单元格是已记录的缺口，既不是失败也不是通过。
 
-### 并行工具执行语义
+### 并行工具执行语义 {#parallel-tool-execution-semantics}
 
 `maxParallelTools` / `max_parallel_tools` 是上限，不承诺原生线程。契约允许实现以三种方式满足：
 
@@ -106,7 +106,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Haskell | `haskell/v0.20.0` | Hackage `praxo-core==0.13.0` 已发布 | 可移植配置；0.14.0 发布待完成 |
 | Delphi / Free Pascal | `delphi/v0.19.0` | GitHub OPM 资产 `0.12.2.0` 已发布；OPM 收录未验证 | 可移植配置；0.13.0 发布待完成 |
 
-### 注册表相对代码的新旧状态
+### 注册表相对代码的新旧状态 {#_6}
 
 版本对比由 `language/registry-metadata.json` 生成，不是在线 latest 审计。
 源码版本由既有 manifest 检查核对；已记录分发版本相同不证明安装、契约或采用验收。

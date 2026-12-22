@@ -268,6 +268,12 @@ class SupportStatusProjectionTests(unittest.TestCase):
         self.assertTrue(result.startswith("证据保留。\n"))
         self.assertTrue(result.endswith("历史保留。\n"))
 
+    def test_chinese_anchor_is_preserved(self):
+        anchored = self.chinese.replace("### 注册表相对代码的新旧状态\n", "### 注册表相对代码的新旧状态 {#_6}\n")
+        result = replace_freshness(anchored, self.metadata, chinese=True)
+        self.assertIn("### 注册表相对代码的新旧状态 {#_6}\n", result)
+        self.assertEqual(result, replace_freshness(result, self.metadata, chinese=True))
+
     def test_missing_duplicate_or_reversed_boundaries_fail(self):
         for text in ("", self.english.replace("### ", "## "),
                      self.english + self.english, "Do not install a source-tag-only language\n### Registry freshness against code\n"):
