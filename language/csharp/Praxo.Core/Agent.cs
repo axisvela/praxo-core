@@ -694,17 +694,20 @@ public sealed class Agent
             ["name"] = call.Name,
             ["arguments"] = call.Arguments.DeepClone(),
         });
+        var snapshot = CopyCall(call);
+        var interruptCall = CopyCall(call);
         var interrupt = new Interrupt
         {
             RunId = runId,
             SessionId = sessionId,
-            Call = call,
+            Call = interruptCall,
         };
         if (_options.OnInterruptDecision != null)
         {
             var decision = _options.OnInterruptDecision.Decide(interrupt)
                 ?? throw PraxoException.InterruptDecisionInvalid(
                     "agent: invalid interrupt decision");
+            EnsureApprovalCallUnchanged(call, snapshot, interrupt, snapshot);
             switch (decision.Action)
             {
                 case InterruptAction.Approve:
@@ -717,14 +720,14 @@ public sealed class Agent
                     }
                     middlewareCall.Call = new ToolCall
                     {
-                        Id = call.Id,
-                        Name = call.Name,
+                        Id = snapshot.Id,
+                        Name = snapshot.Name,
                         Arguments = (JsonObject)decision.Arguments.DeepClone(),
                     };
                     return default;
                 case InterruptAction.Reject:
                     throw PraxoException.ApprovalDenied(
-                        $"agent: tool call denied by approval: {call.Name}: {decision.Reason}");
+                        $"agent: tool call denied by approval: {snapshot.Name}: {decision.Reason}");
                 case InterruptAction.Respond:
                     return new InterruptOutcome(
                         true, JsonValue.Create(decision.Response));
@@ -736,10 +739,37 @@ public sealed class Agent
         if (!_options.OnInterrupt!.Approve(interrupt))
         {
             throw PraxoException.ApprovalDenied(
-                $"agent: tool call denied by approval: {call.Name}");
+                $"agent: tool call denied by approval: {snapshot.Name}");
         }
+        EnsureApprovalCallUnchanged(call, snapshot, interrupt, snapshot);
         return default;
     }
+
+    private static ToolCall CopyCall(ToolCall call)
+        => new()
+        {
+            Id = call.Id,
+            Name = call.Name,
+            Arguments = (JsonObject)call.Arguments.DeepClone(),
+        };
+
+    private static void EnsureApprovalCallUnchanged(
+        ToolCall call,
+        ToolCall snapshot,
+        Interrupt interrupt,
+        ToolCall interruptSnapshot)
+    {
+        if (!SameCall(call, snapshot) || !SameCall(interrupt.Call, interruptSnapshot))
+        {
+            throw PraxoException.ApprovalDenied(
+                $"agent: tool call denied by approval: {snapshot.Name}: arguments changed after approval");
+        }
+    }
+
+    private static bool SameCall(ToolCall left, ToolCall right)
+        => left.Id == right.Id
+            && left.Name == right.Name
+            && Json.Stringify(left.Arguments) == Json.Stringify(right.Arguments);
 
     private ToolResult ExecutePrepared(PreparedTool prepared)
     {
