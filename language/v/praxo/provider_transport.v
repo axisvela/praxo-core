@@ -17,7 +17,7 @@ fn provider_default_transport(base_url string, path string, payload map[string]j
 		data: encode_json(json2.Any(payload))
 		header: request_headers
 	}
-	response := http_budget_fetch(mut config, http_response_limit) or {
+	response := http_budget_fetch(mut config, http_response_limit, default_http_timeout_seconds) or {
 		return praxo_error('PROVIDER_HTTP', 'provider request failed: ${err.msg()}')
 	}
 	if response.status_code < 200 || response.status_code >= 300 {

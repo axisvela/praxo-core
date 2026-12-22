@@ -18,7 +18,7 @@ pub fn otel_default_clock() i64 {
 	return time.now().unix_nano()
 }
 
-pub fn otel_default_transport(endpoint string, body string, headers map[string]string) !OtelResponse {
+fn otel_default_transport_with_timeout(endpoint string, body string, headers map[string]string, timeout int) !OtelResponse {
 	if endpoint == '' {
 		return praxo_error('OTEL_URL', 'otel: endpoint is required')
 	}
@@ -29,10 +29,21 @@ pub fn otel_default_transport(endpoint string, body string, headers map[string]s
 		data: body
 		header: header
 	}
-	response := http_budget_fetch(mut config, http_response_limit) or {
+	response := http_budget_fetch(mut config, http_response_limit, timeout) or {
 		return praxo_error('OTEL_HTTP', 'otel request failed: ${err.msg()}')
 	}
 	return OtelResponse{status: response.status_code, body: response.body}
+}
+
+pub fn otel_default_transport(endpoint string, body string, headers map[string]string) !OtelResponse {
+	return otel_default_transport_with_timeout(endpoint, body, headers, default_event_timeout_seconds)
+}
+
+fn otel_transport_for_timeout(timeout int) OtelTransport {
+	effective := if timeout > 0 { timeout } else { default_event_timeout_seconds }
+	return fn [effective] (endpoint string, body string, headers map[string]string) !OtelResponse {
+		return otel_default_transport_with_timeout(endpoint, body, headers, effective)
+	}
 }
 
 pub struct OtelOptions {
@@ -42,6 +53,7 @@ pub:
 	transport               OtelTransport = otel_default_transport
 	clock                   OtelClock     = otel_default_clock
 	include_correlation_ids bool
+	timeout                 int           = 30
 }
 
 @[heap]
@@ -53,6 +65,7 @@ pub mut:
 	transport               OtelTransport = otel_default_transport
 	clock                   OtelClock     = otel_default_clock
 	include_correlation_ids bool
+	timeout                 int = 30
 }
 
 pub fn new_otel_sink(endpoint string, options OtelOptions) &OtelSink {
@@ -63,6 +76,7 @@ pub fn new_otel_sink(endpoint string, options OtelOptions) &OtelSink {
 		transport: options.transport
 		clock: options.clock
 		include_correlation_ids: options.include_correlation_ids
+		timeout: if options.timeout > 0 { options.timeout } else { default_event_timeout_seconds }
 	}
 }
 
@@ -84,7 +98,12 @@ pub fn (sink &OtelSink) emit(event Event) ! {
 	body := encode_json(json2.Any(payload))
 	mut headers := map[string]string{}
 	headers['content-type'] = 'application/json'
-	response := sink.transport(sink.endpoint, body, headers)!
+	transport := if sink.transport == OtelTransport(otel_default_transport) {
+		otel_transport_for_timeout(sink.timeout)
+	} else {
+		sink.transport
+	}
+	response := transport(sink.endpoint, body, headers)!
 	if response.status >= 200 && response.status < 300 {
 		return
 	}
@@ -193,6 +212,7 @@ pub mut:
 	service_name string        = 'praxo-core'
 	transport    OtelTransport = otel_default_transport
 	clock        OtelClock     = otel_default_clock
+	timeout      int = 30
 }
 
 pub fn new_otel_metrics(endpoint string, options OtelOptions) &OtelMetrics {
@@ -201,6 +221,7 @@ pub fn new_otel_metrics(endpoint string, options OtelOptions) &OtelMetrics {
 		service_name: if options.service_name != '' { options.service_name } else { 'praxo-core' }
 		transport: options.transport
 		clock: options.clock
+		timeout: if options.timeout > 0 { options.timeout } else { default_event_timeout_seconds }
 	}
 }
 
@@ -275,7 +296,12 @@ pub fn (metrics &OtelMetrics) record_failure(labels map[string]string) ! {
 	body := encode_json(json2.Any(envelope))
 	mut headers := map[string]string{}
 	headers['content-type'] = 'application/json'
-	response := metrics.transport(metrics.endpoint, body, headers)!
+	transport := if metrics.transport == OtelTransport(otel_default_transport) {
+		otel_transport_for_timeout(metrics.timeout)
+	} else {
+		metrics.transport
+	}
+	response := transport(metrics.endpoint, body, headers)!
 	if response.status >= 200 && response.status < 300 {
 		return
 	}

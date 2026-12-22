@@ -119,6 +119,8 @@ model := praxo.openai_compatible_model(adapter)
 
 Provider HTTP failures return code `PROVIDER_HTTP`; invalid tool-argument JSON
 returns `PROVIDER_JSON`; truncated or malformed streams return `MODEL_STREAM`.
+Default HTTP transports reject redirects, enforce response size budgets, honor
+configured timeouts, and do not automatically retry requests.
 
 ## Anthropic and Gemini Adapters
 

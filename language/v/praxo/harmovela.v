@@ -18,7 +18,7 @@ pub fn harmovela_default_clock() i64 {
 	return time.now().unix_nano()
 }
 
-pub fn harmovela_default_transport(base_url string, path string, body string, headers map[string]string) !HarmovelaResponse {
+fn harmovela_default_transport_with_timeout(base_url string, path string, body string, headers map[string]string, timeout int) !HarmovelaResponse {
 	if base_url == '' {
 		return praxo_error('HARMOVELA_URL', 'harmovela: base URL is required')
 	}
@@ -29,10 +29,21 @@ pub fn harmovela_default_transport(base_url string, path string, body string, he
 		data: body
 		header: header
 	}
-	response := http_budget_fetch(mut config, http_response_limit) or {
+	response := http_budget_fetch(mut config, http_response_limit, timeout) or {
 		return praxo_error('HARMOVELA_HTTP', 'harmovela request failed: ${err.msg()}')
 	}
 	return HarmovelaResponse{status: response.status_code, body: response.body}
+}
+
+pub fn harmovela_default_transport(base_url string, path string, body string, headers map[string]string) !HarmovelaResponse {
+	return harmovela_default_transport_with_timeout(base_url, path, body, headers, default_event_timeout_seconds)
+}
+
+fn harmovela_transport_for_timeout(timeout int) HarmovelaTransport {
+	effective := if timeout > 0 { timeout } else { default_event_timeout_seconds }
+	return fn [effective] (base_url string, path string, body string, headers map[string]string) !HarmovelaResponse {
+		return harmovela_default_transport_with_timeout(base_url, path, body, headers, effective)
+	}
 }
 
 pub struct HarmovelaOptions {
@@ -41,6 +52,7 @@ pub:
 	spec_version string             = '0.2'
 	transport    HarmovelaTransport = harmovela_default_transport
 	clock        HarmovelaClock     = harmovela_default_clock
+	timeout      int                = 30
 }
 
 @[heap]
@@ -51,6 +63,7 @@ pub mut:
 	spec_version string             = '0.2'
 	transport    HarmovelaTransport = harmovela_default_transport
 	clock        HarmovelaClock     = harmovela_default_clock
+	timeout      int = 30
 }
 
 pub fn new_harmovela_sink(base_url string, options HarmovelaOptions) &HarmovelaSink {
@@ -60,6 +73,7 @@ pub fn new_harmovela_sink(base_url string, options HarmovelaOptions) &HarmovelaS
 		spec_version: if options.spec_version != '' { options.spec_version } else { '0.2' }
 		transport: options.transport
 		clock: options.clock
+		timeout: if options.timeout > 0 { options.timeout } else { default_event_timeout_seconds }
 	}
 }
 
@@ -90,7 +104,12 @@ pub fn (sink &HarmovelaSink) emit(event Event) ! {
 	body := encode_json(json2.Any(envelope))
 	mut headers := map[string]string{}
 	headers['content-type'] = 'application/json'
-	response := sink.transport(sink.base_url, '/events', body, headers)!
+	transport := if sink.transport == HarmovelaTransport(harmovela_default_transport) {
+		harmovela_transport_for_timeout(sink.timeout)
+	} else {
+		sink.transport
+	}
+	response := transport(sink.base_url, '/events', body, headers)!
 	if response.status >= 200 && response.status < 300 {
 		return
 	}
