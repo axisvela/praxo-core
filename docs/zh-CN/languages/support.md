@@ -41,6 +41,18 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 - 源码中全部十六种 wired 语言覆盖全部二十个场景。COBOL、Lua、PHP 和 Fortran 的并行工具将并发委托给调用方提供的批处理回调。
 - `unsupported` 单元格是已记录的缺口，既不是失败也不是通过。
 
+### 并行工具执行语义
+
+`maxParallelTools` / `max_parallel_tools` 是上限，不承诺原生线程。契约允许实现以三种方式满足：
+
+| 语义 | 实现 | 含义 |
+| --- | --- | --- |
+| 有界并发执行 | Go、Python、TypeScript、Java、Rust、C#、C++、Ruby、Elixir、Erlang、R、C（Unix 使用线程；Windows 保留顺序回退） | Core 按配置上限调度工作单元，并保持调用/结果顺序与首个错误规则。工具回调必须可安全并发调用。 |
+| 调用方委托批处理 | COBOL、Lua、PHP、Fortran | Core 负责准备调用并保持顺序与错误语义，并发和上限由调用方提供的批处理回调负责；未提供回调或 Fortran HITL 运行时为顺序执行。 |
+| 顺序或有界批观察 | Swift、Dart、Objective-C、Julia、Nim、Perl，以及没有并行选项的实现 | 按有界顺序观察调用而不创建原生线程；该选项不会提高并发度。 |
+
+各语言 parity 记录给出精确证据；上表不增加超出这些记录的能力或保证。
+
 每个单元格和证据类型见[行为实验矩阵](behavior-lab-matrix.md)。契约成熟度不表示完整行为一致。
 
 ## 支持模式 {#_4}

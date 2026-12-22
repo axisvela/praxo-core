@@ -74,6 +74,7 @@ Released requirement status (native C evidence):
 - EXEC-01 parity P1: recorded authorized tool calls and result IDs match; proposals stay unmodified.
 - EXEC-02 parity P2: streaming and non-streaming share the declared model middleware ordering.
 - EXEC-03 parity P2: every started batch outcome is observed; the first failure stays primary.
+- Parallel tools: Unix builds use bounded pthread batches; Windows builds retain the sequential path, and `max_parallel_tools` does not add concurrency there.
 - EXEC-04 parity P2: pre-commit cancellation prevents completion; committed completion is not overwritten; one terminal event.
 - EXEC-05 parity P2: the first primary error survives secondary cleanup/reporting failures.
 - EXEC-06 parity P2: a failed run.completed delivery reports separately without an opposite run.failed.

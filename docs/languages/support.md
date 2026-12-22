@@ -55,6 +55,21 @@ behavior evidence.
   caller-provided batch callbacks.
 - An unsupported cell is a recorded gap, not a failure or a pass.
 
+### Parallel tool execution semantics
+
+`maxParallelTools` / `max_parallel_tools` is a ceiling, not a promise of native
+threads. The documented contract allows the implementations to satisfy it in
+three different ways:
+
+| Semantics | Implementations | Meaning |
+| --- | --- | --- |
+| Bounded concurrent execution | Go, Python, TypeScript, Java, Rust, C#, C++, Ruby, Elixir, Erlang, R, C (Unix; Windows retains sequential fallback) | The Core schedules up to the configured number of workers and preserves call/result order and the first-error rule. Tool callbacks must be safe for concurrent use. |
+| Caller-delegated batch dispatch | COBOL, Lua, PHP, Fortran | The Core prepares calls and preserves ordering/error semantics, but the caller-supplied batch callback owns concurrency and its own bounds. Without the callback, or for Fortran HITL runs, execution is sequential. |
+| Sequential or bounded batch observer | Swift, Dart, Objective-C, Julia, Nim, Perl, and implementations without a parallel option | Calls are observed in bounded order without creating native threads; the option does not increase concurrency. |
+
+Each per-language parity inventory records its exact evidence; the table above
+does not add a capability or guarantee beyond those rows.
+
 See the [Behavior Lab matrix](behavior-lab-matrix.md) for every cell and
 evidence type. Contract maturity does not imply full behavior parity.
 

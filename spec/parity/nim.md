@@ -96,7 +96,9 @@ Released execution symbols beyond the base table:
 - `CandidateOptions.onToolResult` observes every started tool outcome, including
   outcomes after an earlier failure in the same batch.
 - `CandidateOptions.cancellation` and `CandidateOptions.maxParallelTools` expose
-  pre-commit cancellation checks and bounded tool batches.
+  pre-commit cancellation checks and bounded tool batches. Nim executes each
+  prepared batch sequentially; `maxParallelTools` bounds batch preparation and
+  observation but does not create native workers.
 - `CandidateError` exposes `code`, `category`, `operation`, local `cause` and
   `projection`/`project`. Projection contains only the three bounded
   classification fields; governed `run.failed` events use it.

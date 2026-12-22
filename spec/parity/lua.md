@@ -113,7 +113,9 @@ The API generator's default `--check` verifies released `api/0.13.0.txt`.
 the released `VERSION`.
 
 Honest gaps: the Lua Core does not create threads or own a parallel scheduler;
-`max_parallel_tools > 1` uses a bounded batch observer. It does not implement an
+`max_parallel_tools > 1` uses a bounded batch observer, and callers can opt into
+cooperative concurrency through the `batch_invoke` callback, which owns its own
+bounds and ordering. Without that callback, tool calls run sequentially. It does not implement an
 exporter-specific metrics pipeline, durable effects, an effect ledger,
 exactly-once execution, secondary-error storage, execution-deadline
 integration, remote-code handling, or full Go hook parity. These remain

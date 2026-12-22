@@ -155,7 +155,8 @@ Structural limits are explicit, not silent gaps:
   cause is a status string.
 - BLOCKED: native parallel worker execution and thread-atomic cancellation or
   commit. COBOL has no native threads; deterministic single-thread ordering and
-  caller-delegated batch dispatch are the reachable contract.
+  caller-delegated batch dispatch through `px-tool-batch-program` and
+  `px-max-parallel-tools` are the reachable contract.
 
 Remaining gaps stay partial rather than claimed: exporter-native metrics
 emission, a durable effect ledger, execution-deadline integration, remote
