@@ -183,6 +183,46 @@ transient transport conditions, but an application must also establish effect
 idempotency or verify the prior effect. Logical calls and physical retry
 attempts need separate counters.
 
+## Deadline, Outcome Ledger, and Durable Execution Boundary
+
+Core owns the run-scoped execution deadline and cancellation checks, and an
+application may attach an `OutcomeLedger` observer to record a bounded terminal
+outcome per run. These are local observation and control boundaries, not a
+durable execution system:
+
+- A deadline is enforced by the owning run/operation while it is alive; expiry
+  yields `AGENT_DEADLINE_EXCEEDED` and does not persist across process restart.
+  Cancellation is accepted locally and does not prove that an external effect
+  stopped or that no effect occurred.
+- `EffectCertainty` (`committed`, `no-effect`, `unknown`) and `RetryAuthorized`
+  describe evidence. Cancellation or deadline leaves certainty `unknown` and
+  never authorizes retry; only explicit application evidence can establish
+  `committed`/`no-effect` and authorise retry.
+- Secondary errors retained by Core are local to the returned error/result and
+  never replace the primary failure. They are not serialized into shared wire
+  fields or persisted automatically.
+- The memory and file outcome ledgers are bounded observation stores, not an
+  effect ledger, transaction, approval store, lease/fencing service or
+  exactly-once mechanism. The file ledger appends records and is not safe for
+  concurrent multi-writer transactions; callers must keep run IDs unique and
+  own durability, retention and recovery.
+- Approval recovery is application-owned: Core does not restore pending
+  approvals, resume an in-flight tool call, or reconcile an unknown external
+  effect from a checkpoint or outcome record. The message-history and checkpoint
+  levels are described in [checkpoint continuation](../guides/checkpoint-continuation.md);
+  lease, fencing, idempotency keys, verifier receipts and cancellation
+  confirmation belong to the application-owned
+  [long-running operation pattern](../guides/long-running-operations.md).
+
+Application pattern: persist business idempotency keys and operation state in
+application storage, query the authority before retrying after a lost response,
+keep approval decisions and leases/fencing epochs outside Core, record Core
+outcome records as audit observations, and verify external effects with an
+independent receipt before claiming completion. Tests must cover the negative
+direction: unknown certainty cannot authorize retry, a cancelled/deadline run
+does not prove `no-effect`, and a new process cannot inherit an in-memory ledger
+or pending approval.
+
 ## Monitoring
 
 Use the same classified code/category/operation across supported language

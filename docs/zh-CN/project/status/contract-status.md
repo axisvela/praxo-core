@@ -39,7 +39,7 @@ Release 资产、注册表可获取性与消费者验收仍是独立声明；旧
 | 领域 | 状态 | 范围与限制 |
 | --- | --- | --- |
 | Standard Embedding | 源码已实现 `SPEC_VERSION` `0.3.0`；验证仍绑定 revision | Go `agent.New` 要求 Policy，除非显式设置 `AllowNoPolicy`；要求显式 `Scope` 或旧式具名 `AllowedTools`。显式空范围只暴露零工具；`NewLegacy` 在迁移期间保留宽松默认值。旧发布包保留各自契约；不是安全认证 |
-| Execution Correctness Suite | 清单提案；已实现 EC-D 局部机制 runner；完整套件未运行 | EC-01 至 EC-14，EC-D/EC-I/EC-O 分轨；runner 覆盖 EC-01/03/04/06/08/10/14 的局部机制（EC-14 仅为恢复顺序）以及独立的 EC-11 本地 containment scope，不是完整套件或 Profile 通过 |
+| Execution Correctness Suite | 清单提案；已实现 EC-D 局部机制 runner；完整套件未运行 | EC-01 至 EC-14，EC-D/EC-I/EC-O 分轨；runner 覆盖 EC-01/03/04/06/08/10/14 的局部机制（EC-14 仅为恢复顺序）以及独立的 EC-11 本地 containment scope，不是完整套件或 Profile 通过。Core 的期限、副作用确定性与次级错误保留和可选 outcome ledger 属于本地观察边界；持久 outcome/effect ledger、审批恢复、lease/fencing 与 exactly-once 仍由应用负责（见[执行错误](../../reference/execution-errors.md#期限结果账本与持久执行边界)） |
 | Go 参考 API 与共享 Wire 产物（事件、错误、JSON Schema 子集、插件） | 已实现；按发布 revision 验证 | `spec/` 中的规范文件与向量；不证明真实 provider 或产品部署 |
 | Tool、Model、Checkpoint Wire 描述 | 已实现；`SPEC_VERSION` 0.3.0 的描述性文件 | 共享 Tool/Model 形状与 Checkpoint allowlist envelope 属于 Wire；Go checkpoint 与解析后 tool-call 投影标记为 `"wire": false`，不是冻结的跨语言契约 |
 | Go、Python、TypeScript、Java 独立消费者 | 已实现；在各自标注 revision 验证 | 发布包安装、构建与确定性允许/拒绝检查；属于集成证据，不是采用证据 |

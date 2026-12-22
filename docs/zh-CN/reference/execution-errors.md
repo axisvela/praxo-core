@@ -141,6 +141,32 @@ Rust 当前 `PraxoError` 仅保存 code/message，不保存原生原因链。补
 不提供通用 `retryable=true` 保证；应用还必须建立幂等性或核验上次效果。
 逻辑调用与实际 attempt 分开计数。
 
+## 期限、结果账本与持久执行边界
+
+Core 负责 run 作用域的执行期限与取消检查，应用可以挂接 `OutcomeLedger` 观察器为每次
+run 记录有界终态结果。这些是本地的观察与控制边界，不是持久执行系统：
+
+- 期限由仍存活的 run/操作执行；过期产生 `AGENT_DEADLINE_EXCEEDED`，不会跨进程重启
+  持久化。取消在本地被接受，不证明外部效果已经停止，也不证明没有产生任何效果。
+- `EffectCertainty`（`committed`、`no-effect`、`unknown`）与 `RetryAuthorized` 描述证据。
+  取消或期限失败保持 `unknown` 且绝不授权重试；只有应用的显式证据可以确立
+  `committed`/`no-effect` 并授权重试。
+- Core 保留的次级错误仅限本地返回的错误/结果，绝不替换主错误；不会自动序列化到共享
+  wire 字段或持久化。
+- 内存与文件结果账本是有界观察存储，不是 effect ledger、事务、审批存储、lease/fencing
+  服务或 exactly-once 机制。文件账本追加记录，不保证多写者并发事务安全；调用方负责唯一
+  run ID、持久性、保留和恢复。
+- 审批恢复由应用负责：Core 不会从 checkpoint 或结果记录恢复待处理审批、恢复进行中的
+  工具调用或对账未知外部效果。消息历史与 checkpoint 等级见
+  [checkpoint 继续](../guides/checkpoint-continuation.md)；lease、fencing、幂等键、验证器
+  回执与取消确认属于应用侧
+  [长时运行操作模式](../guides/long-running-operations.md)。
+
+应用模式：在应用存储中保存业务幂等键和操作状态；响应丢失重试前先向执行权威查询；把审批
+决策和 lease/fencing epoch 放在 Core 之外；将 Core 结果记录作为审计观察；在声称完成前用
+独立回执核验外部效果。测试必须覆盖负向方向：unknown 确定性不能授权重试、取消/期限 run
+不能证明 `no-effect`、新进程不能继承内存账本或待处理审批。
+
 ## 监控与隐私
 
 不同语言共用 code/category/operation。指标只使用有限分类；run ID、session ID、
