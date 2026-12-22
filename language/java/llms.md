@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `com.axisvela:praxo-core`
 - registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/)
-- version: `0.23.0`
+- version: `0.24.0`
 - install: `Maven: com.axisvela:praxo-core`
 - install_source: `Maven source build (see README)`
-- source_tag: `java/v0.23.0`
+- source_tag: `java/v0.24.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/java/

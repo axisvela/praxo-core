@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-22
+
+Source tag `rust/v0.24.0`.
+
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success; add transport-seam regression.
 - Add loopback fixtures for the Harmovela default HTTP transport covering successful posting and redirect refusal.
 - Bound the Harmovela default transport connect phase with a 10-second timeout.

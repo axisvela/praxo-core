@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-22
+
+Source tag `lua/v0.20.0`.
+
 - Ignore user curl startup configuration in the default HTTP transport.
 
 ## 0.19.0 - 2026-12-21

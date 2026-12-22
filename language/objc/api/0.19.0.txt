@@ -1,0 +1,51 @@
+# PRAXO-CORE Objective-C Core API 0.19.0
+# SPEC_VERSION 0.3.0
+
+BOOL PXRCandidateValidateOutcomeRecord(PXROutcomeRecord * _Nullable record, NSError **error)
+BOOL PXRExecutionBoundaryExists(NSString *boundary)
+BOOL PXRExecutionDeadlineActive(void)
+BOOL PXRExecutionDeadlineEnter(NSNumber * _Nullable deadlineMs, NSError **error)
+BOOL PXRExecutionDeadlineExpired(void)
+BOOL PXRExecutionDeadlineOwned(void)
+BOOL PXRIsExecutionFailure(NSError * _Nullable error)
+BOOL PXROpenAIGenerate(NSString *baseURL, NSString *model, NSString * _Nullable apiKey, NSDictionary<NSString *, id> *request, PXROpenAITransport _Nullable transport, NSDictionary<NSString *, id> * _Nullable * _Nullable response, NSError **error)
+BOOL PXROpenAIGenerateStream(NSString *baseURL, NSString *model, NSString * _Nullable apiKey, NSDictionary<NSString *, id> *request, PXROpenAITransport _Nullable transport, PXROpenAIDelta onDelta, NSDictionary<NSString *, id> * _Nullable * _Nullable response, NSError **error)
+NSArray<NSError *> *PXRCandidateSecondaryErrors(NSError * _Nullable error)
+NSArray<NSString *> *PXRCandidateEffectCertaintyValues(void)
+NSArray<NSString *> *PXRCandidateExecutionStateValues(void)
+NSArray<NSString *> *PXRValidateSchema(NSDictionary<NSString *, id> *schema, id data)
+NSDictionary<NSString *, NSString *> * _Nullable PXRCandidateMetricLabels(NSDictionary<NSString *, id> *labels, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXROpenAIParseResponse(NSDictionary<NSString *, id> *data, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRParseInputJSON(NSString *raw)
+NSDictionary<NSString *, id> * _Nullable PXRParseManifest(NSString *raw, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRParseToolCall(NSString *content, NSError **error)
+NSDictionary<NSString *, id> *PXRExecutionProjection(NSError * _Nullable error)
+NSDictionary<NSString *, id> *PXROpenAIRequestPayload(NSString *model, NSArray<NSDictionary<NSString *, id> *> *messages, NSArray<NSDictionary<NSString *, id> *> *tools, NSString * _Nullable toolChoice)
+NSDictionary<NSString *, id> *PXRToolSpecProvider(NSDictionary<NSString *, id> *tool)
+NSError * _Nullable PXRExecutionFailureAtBoundary(NSString *boundary, NSError * _Nullable cause)
+NSError *PXRCandidateAttachSecondary(NSError *primary, NSError * _Nullable secondary)
+NSError *PXRExecutionClassify(NSError * _Nullable error, NSString *boundary)
+NSNumber * _Nullable PXRExecutionDeadlineRemainingMs(void)
+NSString * _Nullable PXRExecutionCategory(NSError * _Nullable error)
+NSString * _Nullable PXRExecutionOperation(NSError * _Nullable error)
+NSString *PXRStripToolCallMarkup(NSString *content)
+NSString *const PXRCandidateCategoryKey
+NSString *const PXRCandidateErrorDomain
+NSString *const PXRCandidateOperationKey
+NSString *const PXRCandidateTargetSpecVersion
+NSString *const PXRCandidateVersion
+NSString *const PXRCodeKey
+NSString *const PXRCoreErrorDomain
+NSString *const PXRInterruptApprove
+NSString *const PXRInterruptEdit
+NSString *const PXRInterruptReject
+NSString *const PXRInterruptRespond
+NSString *const PXRSDKVersion
+NSString *const PXRSpecVersion
+NSString *const PXRWireErrorDomain
+PXRCandidateEffectAssessment * _Nullable PXRCandidateAssessEffects(BOOL effectVerified, BOOL preEffectVerified, BOOL retrySafe, NSError **error)
+PXRCandidateExecutionOutcome * _Nullable PXRCandidateOutcomeCreate(NSString *executionState, NSString *reasonCode, BOOL effectVerified, BOOL preEffectVerified, BOOL retrySafe, NSError **error)
+PXREventSink PXRPIIRedactedSink(PXREventSink _Nullable target)
+PXRModelGenerate PXROpenAIModelCreate(NSString *baseURL, NSString *model, NSString * _Nullable apiKey, PXROpenAITransport _Nullable transport)
+id _Nullable PXRRedactEventValue(id _Nullable value, NSError **error)
+void PXRExecutionDeadlineLeave(void)

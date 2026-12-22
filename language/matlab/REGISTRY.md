@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for MATLAB, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on MATLAB File Exchange. Current version `0.19.0`, source
-tag `matlab/v0.19.0`. Registry pages are release snapshots; verify
+**Status:** published on MATLAB File Exchange. Current version `0.20.0`, source
+tag `matlab/v0.20.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `PRAXO-CORE` |
 | Registry | [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) |
-| Version | `0.19.0` |
+| Version | `0.20.0` |
 | Install | `File Exchange entry 185166` |
 | Install (source/release prepared) | `Source checkout: language/matlab and language/matlab-octave-core (see README)` |
-| Source tag | `matlab/v0.19.0` |
+| Source tag | `matlab/v0.20.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/matlab/ |

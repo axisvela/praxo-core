@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-22
+
+Source tag `elixir/v0.23.0`.
+
 - Map MCP Streamable HTTP request timeouts to `MCP_TIMEOUT`; add loopback tests for redirect refusal, empty non-2xx responses and request timeout handling.
 - Add loopback redirect-refusal tests for OpenAI-compatible, Anthropic, Gemini, Harmovela and OpenTelemetry default transports.
 - Bound `httpc` connect timeouts alongside request timeouts for default model, Harmovela and OpenTelemetry transports.

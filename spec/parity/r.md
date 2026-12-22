@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-`r/v0.23.0` releases the Core loop with the execution contract 0.3.0
+`r/v0.24.0` releases the Core loop with the execution contract 0.3.0
 governance and candidate symbols. The Core passes all eleven active 0.3.0 vector
 groups, its core, candidate, and execution tests, the released public API
 snapshot, and an isolated packaged consumer. `partial` marks a surface that

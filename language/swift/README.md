@@ -23,7 +23,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Package
 
 - `SPEC_VERSION`: `0.3.0`
-- Core version: `0.20.0`
+- Core version: `0.21.0`
 - Tier: core
 - License: MIT
 
@@ -40,7 +40,7 @@ deterministic local checks, not live-provider or production evidence.
 
 ## Scope
 
-Current source `0.20.0` implements all eleven conformance vector groups: tool-call parsing, JSON
+Current source `0.21.0` implements all eleven conformance vector groups: tool-call parsing, JSON
 Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
 path policy, context budgets, middleware, HITL interrupt decisions, and the
 agent loop. It also includes
@@ -51,7 +51,7 @@ seams.
 ## Install
 
 ```swift
-.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.20.0")
+.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.21.0")
 ```
 
 ## Build and test
@@ -212,7 +212,7 @@ token authentication, health handshake, invocation timeout, and typed errors.
 
 ## Release
 
-Tag shape: `swift/v0.20.0`. The tag targets `SPEC_VERSION` `0.3.0`. SPM and
+Tag shape: `swift/v0.21.0`. The tag targets `SPEC_VERSION` `0.3.0`. SPM and
 Swift Package Index consumption require a split repository with root
 `Package.swift` and plain semver tags; see [PUBLISHING.md](PUBLISHING.md).
 

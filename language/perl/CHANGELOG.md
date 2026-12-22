@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-22
+
+Source tag `perl/v0.19.0`.
+
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success; add subclass regression.
 - Disable automatic HTTP::Tiny redirects for provider, MCP, Harmovela and OTel defaults; add regression checks.
 - Bound default HTTP::Tiny response sizes for MCP (64 MiB) and Harmovela/OTel (64 KiB diagnostics).

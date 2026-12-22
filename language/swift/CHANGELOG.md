@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-22
+
+Source tag `swift/v0.21.0`.
+
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success.
 - Classify default URLSession transport failures with adapter error codes and cover redirect refusal, response limits, and timeouts with loopback tests.
 

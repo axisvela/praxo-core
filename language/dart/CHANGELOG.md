@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-22
+
+Source tag `dart/v0.19.0`.
+
 - Reject non-2xx empty-body MCP Streamable HTTP responses before returning success; add loopback coverage for redirect refusal, 8 MiB response bound, header/body timeouts and cleanup.
 - Fail closed before sending when synchronous Harmovela/OpenTelemetry event sink transports are not injected, because `RawSynchronousSocket` cannot enforce timeout; inject a bounded transport.
 

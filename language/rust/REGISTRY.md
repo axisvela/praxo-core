@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Rust, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on crates.io. Current version `0.23.0`, source
-tag `rust/v0.23.0`. Registry pages are release snapshots; verify
+**Status:** published on crates.io. Current version `0.24.0`, source
+tag `rust/v0.24.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core` |
 | Registry | [crates.io](https://crates.io/crates/praxo-core) |
-| Version | `0.23.0` |
+| Version | `0.24.0` |
 | Install | `cargo add praxo-core` |
 | Install (source/release prepared) | `cargo add --path language/rust` |
-| Source tag | `rust/v0.23.0` |
+| Source tag | `rust/v0.24.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/rust/ |
