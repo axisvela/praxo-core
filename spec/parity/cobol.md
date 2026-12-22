@@ -163,3 +163,15 @@ emission, a durable effect ledger, execution-deadline integration, remote
 framework code handling, full Go hook parity, live provider verification, and
 external registry publication. The Go reference tests remain reference evidence;
 the native COBOL tests above establish the COBOL behavior.
+
+### Registry, runner, and persistence boundary
+
+The COBOL registry is an in-process fixed-capacity store (up to 32 entries,
+duplicate names replace, list order is sorted) with no concurrency or durable
+storage semantics. `praxo-registry-scoped` and `registry-state.cpy` keep state
+caller-owned per agent, replacing the legacy shared process-local
+`praxo-registry`; both are ephemeral to the program invocation. The governed
+runner and legacy entry are one-shot synchronous calls with callback-program
+dispatch, not a persistent runner, daemon, queue, or async worker manager.
+Callers must initialize and retain registry state for the lifetime of callback
+use and must not assume persistence or cross-process sharing.

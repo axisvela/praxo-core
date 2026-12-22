@@ -98,3 +98,16 @@ Go-symbol table.
 The isolated packaged Cabal consumer remains BLOCKED in the local toolchain
 because `cabal-install` is not available. The consumer harness is present under
 `language/haskell/consumer/` and reports BLOCKED instead of a false pass.
+
+## Tool registry and candidate invocation boundary
+
+`AgentOptions` exposes one `invoke` function and an immutable `registeredTools`
+name snapshot; there is no framework `tool.Registry` with mutable
+registration, lookup, get, or listing operations. `candidateAllowAllRegisteredTools`
+and explicit scope operate on that name snapshot, while portable-config
+`Praxo.PortableConfig.Assembly` resolves its separate `ToolBinding` map at
+assembly time. Invocation, service state, and synchronization remain
+caller-owned (`IORef` or other effects are outside the framework boundary).
+Adding a registry API would require a named consumer, ownership/lifecycle
+semantics, and an explicit compatibility decision; the current candidate design
+does not silently bind names to mutable tool objects or widen advertised specs.

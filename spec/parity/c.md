@@ -115,3 +115,15 @@ deadlines, secondary-error storage, live provider verification and registry
 publication remain outside this release. The repository release binding and
 `spec/languages.md` matrix are updated by the release operator; they are not
 changed by this per-SDK release preparation. No shared wire or Go package change.
+
+### Tool registry and per-tool binding boundary
+
+The C ABI does not expose a persistent `tool.Registry` object. `registered_tools`
+is a caller-owned name snapshot captured at run entry for scope and
+all-registered checks; it does not bind a name to a tool identity, lifetime, or
+callable handle, and `px_select_tools` only filters names. Tool invocation stays
+through `PxAgentOptions.invoke` and `PxToolCallback`; callers own the tool
+objects and synchronization. A future per-tool binding ABI would be an additive
+design decision requiring a named consumer, explicit ownership/lifetime rules,
+a capacity/error model, and compatibility review; it is not inferred from the
+current name snapshot and does not widen this release's parity claim.
