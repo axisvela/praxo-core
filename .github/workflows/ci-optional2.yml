@@ -389,4 +389,5 @@ jobs:
       - run: perl language/perl/conformance/run.pl
       - run: perl language/perl/api-snapshot.pl --check
       - run: perl language/perl/tests/run.pl
+      - run: python3 language/perl/tests/http_integration.py
       - run: perl language/perl/application/compliance-tracking-review/app.pl --test

@@ -53,6 +53,9 @@ sub request {
     );
     $self->_capture_session($headers);
     return {} if $status == 202 || $status == 204;
+    if ($status == 599 && $raw =~ /time(?:d\s*out|out)/i) {
+        praxo_error('MCP_TIMEOUT', "mcp: HTTP timeout: " . substr($raw, 0, 512));
+    }
     if ($status < 200 || $status >= 300) {
         praxo_error('MCP_TRANSPORT', "mcp: HTTP $status: " . substr($raw, 0, 512));
     }

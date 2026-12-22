@@ -58,6 +58,7 @@ jobs:
           perl conformance/run.pl
           perl api-snapshot.pl --check
           perl tests/run.pl
+          python3 tests/http_integration.py
       - name: Build distribution
         run: |
           perl Makefile.PL

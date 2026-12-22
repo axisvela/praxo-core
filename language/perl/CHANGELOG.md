@@ -5,6 +5,7 @@
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success; add subclass regression.
 - Disable automatic HTTP::Tiny redirects for provider, MCP, Harmovela and OTel defaults; add regression checks.
 - Bound default HTTP::Tiny response sizes for MCP (64 MiB) and Harmovela/OTel (64 KiB diagnostics).
+- Map MCP Streamable HTTP socket timeouts to `MCP_TIMEOUT`; add loopback integration fixtures for default provider, MCP, Harmovela and OTel HTTP transports covering success, redirect refusal and timeout classification.
 
 ## 0.18.0 - 2026-12-21
 
