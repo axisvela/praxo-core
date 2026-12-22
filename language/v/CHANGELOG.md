@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-22
+
+Source tag `v/v0.19.0`.
+
 - Honor configured provider and event sink timeouts in default HTTP transports, and disable automatic retries.
 
 ## 0.18.0 - 2026-12-21

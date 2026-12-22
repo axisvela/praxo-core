@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `v/v0.18.0` ships the native core loop plus the released
+Released source tag `v/v0.19.0` ships the native core loop plus the released
 governed execution path bound to `SPEC_VERSION` 0.3.0. The Core passes all eleven
 0.3.0 vector groups, its native tests including the named execution-contract
 regressions, and its public API snapshot. The `candidate` module is part of the

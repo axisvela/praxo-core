@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-22
+
+Source tag `r/v0.24.0`.
+
 - Ignore user curl startup configuration and quote curl arguments in the default HTTP transports.
 - Bound the default KELIVELA curl transport with connect and total timeouts and preserve repeated request headers.
 

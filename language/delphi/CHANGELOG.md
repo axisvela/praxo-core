@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-22
+
+Source tag `delphi/v0.20.0`.
+
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success.
 - Bound default `fphttpclient` transports for model providers, MCP, KELIVELA, Harmovela and OpenTelemetry with 30-second connect/I/O timeouts.
 - Add `TimeoutMs` options for provider adapters, Harmovela sink, and OpenTelemetry sink/metrics, map MCP transport timeouts to `MCP_TIMEOUT`, bound MCP cleanup DELETE timeouts, and add default HTTP loopback fixtures for providers, MCP, Harmovela, and OpenTelemetry.

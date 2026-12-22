@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-22
+
+Source tag `php/v0.24.0`.
+
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success; add subclass regression and loopback redirect coverage.
 - Add loopback redirect-refusal fixtures for OpenAI-compatible, Anthropic and Gemini default HTTP transports.
 - Preserve response status lines for default PHP HTTP transports after reading streamed bodies; add loopback default success and status assertions.

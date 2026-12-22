@@ -6,7 +6,7 @@ local execution = require("praxo.execution")
 
 local M = {}
 
-M.VERSION = "0.19.0"
+M.VERSION = "0.20.0"
 M.TARGET_SPEC_VERSION = "0.3.0"
 M.RELEASED_SPEC_VERSION = "0.3.0"
 M.EFFECT_CERTAINTY = outcome.EFFECT_CERTAINTY

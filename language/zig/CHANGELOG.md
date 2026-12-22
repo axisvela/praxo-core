@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-22
+
+Source tag `zig/v0.20.0`.
+
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success.
 - Ignore user curl startup configuration in the MCP Streamable HTTP curl transport.
 - Fix MCP curl timeout construction and run curl through an allocator-backed I/O instance.
