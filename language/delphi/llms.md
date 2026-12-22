@@ -45,12 +45,12 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Capabilities and Status
 
-- OpenAI-compatible model: native (`TPraxoOpenAIAdapter` with FPC HTTP transport; SSE streaming reassembly)
-- Anthropic model: native (`TPraxoAnthropicAdapter`; FPC HTTP transport; `GenerateStream` reassembles Anthropic SSE)
-- Gemini model: native (`TPraxoGeminiAdapter`; FPC HTTP transport; `GenerateStream` reassembles Gemini SSE)
-- MCP client: native (`TPraxoMcpClient`; stdio and `TPraxoHttpMcpTransport` for Streamable HTTP 2025-03-26)
-- Harmovela sink: native (`TPraxoHarmovelaSink`)
-- OpenTelemetry sink: native (transport seam) (`TPraxoOtelSink` and `TPraxoOtelMetrics`; caller supplies `TPraxoOtelTransport`)
+- OpenAI-compatible model: native (`TPraxoOpenAIAdapter` with FPC `fphttpclient` default transport; rejects redirects, bounds response reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and reassembles SSE; default loopback fixtures cover success, redirect, and timeout)
+- Anthropic model: native (`TPraxoAnthropicAdapter`; FPC `fphttpclient` default transport with redirect refusal, bounded reads, 30-second connect/I/O timeouts, and `TimeoutMs`; `GenerateStream` reassembles Anthropic SSE)
+- Gemini model: native (`TPraxoGeminiAdapter`; FPC `fphttpclient` default transport with redirect refusal, bounded reads, 30-second connect/I/O timeouts, and `TimeoutMs`; `GenerateStream` reassembles Gemini SSE)
+- MCP client: native (`TPraxoMcpClient`; stdio and `TPraxoHttpMcpTransport` for Streamable HTTP 2025-03-26 with redirect refusal, bounded reads, timeout classification (`MCP_TIMEOUT`), and loopback success/redirect/timeout fixtures)
+- Harmovela sink: native (`TPraxoHarmovelaSink`; `fphttpclient` default transport rejects redirects, bounds reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and has loopback fixtures)
+- OpenTelemetry sink: native (`TPraxoOtelSink` and `TPraxoOtelMetrics`; `fphttpclient` default transport rejects redirects, bounds reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and allows caller-supplied `TPraxoOtelTransport`)
 - Subagent delegation: native (synchronous seam) (`TPraxoSubagentManager.Run`; no asynchronous manager)
 - Retriever: native (`TPraxoDocument`, `TPraxoRetriever`, `PraxoRetrieveDocuments`)
 

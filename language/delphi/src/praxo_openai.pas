@@ -25,6 +25,7 @@ type
     FToolChoice: UTF8String;
     FTools: TJSONArray;
     FTransport: TPraxoOpenAITransport;
+    FTimeoutMs: Integer;
   public
     constructor Create(const ABaseURL, AModel: UTF8String);
     destructor Destroy; override;
@@ -42,6 +43,7 @@ type
     property ToolChoice: UTF8String read FToolChoice write FToolChoice;
     property Tools: TJSONArray read FTools write FTools;
     property Transport: TPraxoOpenAITransport read FTransport write FTransport;
+    property TimeoutMs: Integer read FTimeoutMs write FTimeoutMs;
   end;
 
 implementation
@@ -450,6 +452,7 @@ begin
   while (Length(FBaseURL) > 0) and (FBaseURL[Length(FBaseURL)] = '/') do
     Delete(FBaseURL, Length(FBaseURL), 1);
   FModel := AModel;
+  FTimeoutMs := 30000;
 end;
 
 destructor TPraxoOpenAIAdapter.Destroy;
@@ -514,7 +517,7 @@ end;
 
 function HTTPPost(const BaseURL, APIKey, Path, Body: UTF8String;
   out ResponseBody: UTF8String; out StatusCode: Integer;
-  Stream: Boolean = False): Boolean;
+  Stream: Boolean = False; TimeoutMs: Integer = 30000): Boolean;
 var
   Client: TFPHTTPClient;
   Request, Response: TStringStream;
@@ -533,8 +536,8 @@ begin
   try
     Client.OnDataReceived := @Guard.Check;
     Client.AllowRedirect := False;
-    Client.ConnectTimeout := 30000;
-    Client.IOTimeout := 30000;
+    Client.ConnectTimeout := TimeoutMs;
+    Client.IOTimeout := TimeoutMs;
     Client.RequestBody := Request;
     Client.AddHeader('Content-Type', 'application/json');
     if APIKey <> '' then
@@ -583,7 +586,7 @@ begin
     Sent := Sender('/chat/completions', Body, ResponseBody, StatusCode)
   else
     Sent := HTTPPost(FBaseURL, FAPIKey, '/chat/completions', Body,
-      ResponseBody, StatusCode);
+      ResponseBody, StatusCode, False, FTimeoutMs);
   if not Sent then
     raise EPraxoProvider.CreateCode('PROVIDER_HTTP',
       'provider request failed: ' + ResponseBody);
@@ -616,7 +619,7 @@ begin
     Sent := Sender('/chat/completions', Body, ResponseBody, StatusCode)
   else
     Sent := HTTPPost(FBaseURL, FAPIKey, '/chat/completions', Body,
-      ResponseBody, StatusCode, True);
+      ResponseBody, StatusCode, True, FTimeoutMs);
   if not Sent then
     raise EPraxoProvider.CreateCode('PROVIDER_HTTP',
       'provider request failed: ' + ResponseBody);

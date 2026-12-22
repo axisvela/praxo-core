@@ -52,7 +52,7 @@ loopback/远端测试证据和制品来源分别记录。调用方 transport sea
 | Haskell | native (transport seam) | 调用方提供 `Transport`，不内置 HTTP client |
 | Swift | native | `OpenAICompatibleModel`，使用 URLSession transport |
 | OCaml | native (transport seam) | 调用方提供 `transport`，不内置 HTTP client |
-| Delphi / Free Pascal | native | `TPraxoOpenAIAdapter`，FPC HTTP transport |
+| Delphi / Free Pascal | native | `TPraxoOpenAIAdapter`，FPC `fphttpclient` 默认传输；拒绝重定向、读取时执行预算与 30 秒连接/I/O 超时、支持 `TimeoutMs`，并重组 SSE；默认 loopback 夹具覆盖成功、重定向和超时 |
 | Delphi / Free Pascal | native | `TPraxoAnthropicAdapter`；FPC HTTP transport |
 | Delphi / Free Pascal | native | `TPraxoGeminiAdapter`；FPC HTTP transport |
 | Objective-C | native | `PXROpenAIGenerate`，可注入 transport；默认 NSURLConnection transport 拒绝重定向、增量限制读取（普通 16 MiB，流 64 MiB），并随 SSE 行到达增量触发 delta 回调 |
@@ -186,7 +186,7 @@ MCP 服务或远端 transport。
 | Haskell | native (transport seam) | `Praxo.Harmovela`；调用方提供 transport |
 | Swift | native | `HarmovelaSink`，使用 URLSession transport |
 | OCaml | native (transport seam) | `harmovela_sink`；调用方提供 transport |
-| Delphi / Free Pascal | native | `TPraxoHarmovelaSink` |
+| Delphi / Free Pascal | native | `TPraxoHarmovelaSink`；`fphttpclient` 默认传输拒绝重定向、读取时有界并设置 30 秒连接/I/O 超时，支持 `TimeoutMs`，并有 loopback 夹具 |
 | Objective-C | native | `PraxoHarmovela` |
 | MATLAB | native | `praxo.harmovela_sink` |
 | GNU Octave | native | 共享 `praxo.harmovela_sink` |

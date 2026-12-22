@@ -31,6 +31,7 @@ type
     FBaseURL, FSource, FSpecVersion: UTF8String;
     FTransport: TPraxoHarmovelaTransport;
     FClock: TPraxoHarmovelaClock;
+    FTimeoutMs: Integer;
     function Send(const Request: TPraxoHarmovelaRequest): TPraxoHarmovelaResponse;
   public
     constructor Create(const ABaseURL: UTF8String);
@@ -40,6 +41,7 @@ type
     property SpecVersion: UTF8String read FSpecVersion write FSpecVersion;
     property Transport: TPraxoHarmovelaTransport read FTransport write FTransport;
     property Clock: TPraxoHarmovelaClock read FClock write FClock;
+    property TimeoutMs: Integer read FTimeoutMs write FTimeoutMs;
   end;
 
 function PraxoHarmovelaTimestamp(Nanos: Int64): UTF8String;
@@ -137,6 +139,7 @@ begin
   FSource := 'praxo-core';
   FSpecVersion := '0.2';
   FClock := @DefaultClock;
+  FTimeoutMs := 30000;
 end;
 
 procedure TPraxoHarmovelaSink.Emit(const Event: TPraxoEvent);
@@ -213,8 +216,8 @@ begin
   try
     Client.OnDataReceived := @Guard.Check;
     Client.AllowRedirect := False;
-    Client.ConnectTimeout := 30000;
-    Client.IOTimeout := 30000;
+    Client.ConnectTimeout := FTimeoutMs;
+    Client.IOTimeout := FTimeoutMs;
     Client.RequestBody := RequestStream;
     Client.AddHeader('Content-Type', Request.ContentType);
     try

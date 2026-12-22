@@ -603,6 +603,15 @@ begin
     raise Exception.Create('response exceeds size limit');
 end;
 
+function IsTimeoutMessage(const Message: UTF8String): Boolean;
+var
+  Lower: UTF8String;
+begin
+  Lower := LowerCase(Message);
+  Result := (Pos('timed out', Lower) > 0) or (Pos('timeout', Lower) > 0) or
+    (Pos('time out', Lower) > 0);
+end;
+
 function TPraxoHttpMcpTransport.Post(Message: TJSONObject;
   TimeoutMs: Integer): TJSONObject;
 var
@@ -613,6 +622,7 @@ var
   Decoded: TJSONData;
   ResultData: TJSONData;
   Id: Int64;
+  Started: QWord;
 begin
   Client := TFPHTTPClient.Create(nil);
   Guard := TPraxoMcpResponseLimit.Create(64 * 1024 * 1024);
@@ -624,12 +634,20 @@ begin
     ApplyHeaders(Client);
     Client.RequestBody := TStringStream.Create(PraxoEncodeJSON(Message));
     try
+      Started := GetTickCount64;
       try
         Body := Client.Post(FEndpoint);
       except
         on E: Exception do
+        begin
+          if IsTimeoutMessage(E.Message) or
+            ((TimeoutMs > 0) and
+             (GetTickCount64 - Started + 50 >= QWord(TimeoutMs))) then
+            raise EPraxoMcp.CreateCode('MCP_TIMEOUT',
+              'mcp: HTTP transport timed out: ' + E.Message);
           raise EPraxoMcp.CreateCode('MCP_TRANSPORT',
             'mcp: HTTP transport failed: ' + E.Message);
+        end;
       end;
     finally
       Client.RequestBody.Free;
@@ -747,6 +765,8 @@ begin
     try
       Client.OnDataReceived := @Guard.Check;
       Client.AllowRedirect := False;
+      Client.ConnectTimeout := 5000;
+      Client.IOTimeout := 5000;
       ApplyHeaders(Client);
       Client.Delete(FEndpoint);
     except

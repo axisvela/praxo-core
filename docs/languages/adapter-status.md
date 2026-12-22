@@ -59,7 +59,7 @@ must be explicit. Do not infer live-provider acceptance from mapping tests.
 | Haskell | native (transport seam) | Caller supplies `Transport`; no bundled HTTP client; SSE streaming reassembly |
 | Swift | native | `OpenAICompatibleModel` with URLSession transport; SSE streaming reassembly |
 | OCaml | native (transport seam) | Caller supplies `transport`; no bundled HTTP client; SSE streaming reassembly |
-| Delphi / Free Pascal | native | `TPraxoOpenAIAdapter` with FPC HTTP transport; SSE streaming reassembly |
+| Delphi / Free Pascal | native | `TPraxoOpenAIAdapter` with FPC `fphttpclient` default transport; rejects redirects, bounds response reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and reassembles SSE; default loopback fixtures cover success, redirect, and timeout |
 | Objective-C | native | `PXROpenAIGenerate` with injectable transport; default NSURLConnection transport rejects redirects, bounds reads incrementally (16 MiB regular, 64 MiB streams), and delivers SSE deltas incrementally as lines arrive |
 | MATLAB | native | `praxo.openai_compatible`; JVM `HttpURLConnection` rejects redirects, configures connect/read timeouts, applies the 16 MiB normal / 64 MiB SSE budget during byte reads with a 1 MiB single-line cap and 64 KiB bounded error diagnostics, and calls SSE handlers as lines arrive. Without a JVM, the default transport fails before sending and requires an injected transport. Whole-request/write deadlines are not established; native MATLAB runtime acceptance is not recorded |
 | GNU Octave | native | Shared `praxo.openai_compatible`; default Java `HttpURLConnection` requires a JVM, sends raw JSON, rejects redirects, applies the 16 MiB normal / 64 MiB SSE budget during byte reads with a 1 MiB single-line cap and 64 KiB bounded error diagnostics, and calls SSE handlers as lines arrive. Whole-request/write deadlines are not established |
@@ -117,7 +117,7 @@ provider presets.
 | Zig | native | `anthropic.Adapter`; injectable transport; `generateStream` reassembles Anthropic SSE |
 | MATLAB | native | `praxo.anthropic_compatible`; injectable transport; `onDelta` reassembles Anthropic SSE |
 | GNU Octave | native | Shared `praxo.anthropic_compatible`; `onDelta` reassembles Anthropic SSE |
-| Delphi / Free Pascal | native | `TPraxoAnthropicAdapter`; FPC HTTP transport; `GenerateStream` reassembles Anthropic SSE |
+| Delphi / Free Pascal | native | `TPraxoAnthropicAdapter`; FPC `fphttpclient` default transport with redirect refusal, bounded reads, 30-second connect/I/O timeouts, and `TimeoutMs`; `GenerateStream` reassembles Anthropic SSE |
 | Objective-C | native | `PXRAnthropicGenerate` with injectable transport; `PXRAnthropicGenerateStream` reassembles Anthropic SSE |
 | PowerShell | inherited | Uses the C# Core |
 | Visual Basic / F# | inherited | Samples over the C# Core |
@@ -162,7 +162,7 @@ C#, R, Elixir, Ruby, PHP, Lua, Perl, Dart, Erlang, D, C++, C, Fortran, Julia, Ni
 | Zig | native | `gemini.Adapter`; injectable transport; `generateStream` reassembles Gemini SSE |
 | MATLAB | native | `praxo.gemini_compatible`; injectable transport; `onDelta` reassembles Gemini SSE |
 | GNU Octave | native | Shared `praxo.gemini_compatible`; `onDelta` reassembles Gemini SSE |
-| Delphi / Free Pascal | native | `TPraxoGeminiAdapter`; FPC HTTP transport; `GenerateStream` reassembles Gemini SSE |
+| Delphi / Free Pascal | native | `TPraxoGeminiAdapter`; FPC `fphttpclient` default transport with redirect refusal, bounded reads, 30-second connect/I/O timeouts, and `TimeoutMs`; `GenerateStream` reassembles Gemini SSE |
 | Objective-C | native | `PXRGeminiGenerate` with injectable transport; `PXRGeminiGenerateStream` reassembles Gemini SSE |
 | PowerShell | inherited | Uses the C# Core |
 | Visual Basic / F# | inherited | Samples over the C# Core |
@@ -230,7 +230,7 @@ cancel-before-kill are not implemented.
 | Erlang | native | `praxo_mcp`; stdio, plus `praxo_mcp_http:transport/2` for Streamable HTTP 2025-03-26 |
 | Perl | native | `Praxo::Adapters::MCP`; stdio, plus `Praxo::Adapters::MCPHTTP` for Streamable HTTP 2025-03-26 |
 | D | native | `praxo.mcp.McpClient`; stdio, plus `HttpMcpTransport` for Streamable HTTP 2025-03-26 |
-| Delphi / Free Pascal | native | `TPraxoMcpClient`; stdio and `TPraxoHttpMcpTransport` for Streamable HTTP 2025-03-26 |
+| Delphi / Free Pascal | native | `TPraxoMcpClient`; stdio and `TPraxoHttpMcpTransport` for Streamable HTTP 2025-03-26 with redirect refusal, bounded reads, timeout classification (`MCP_TIMEOUT`), and loopback success/redirect/timeout fixtures |
 | Objective-C | native | `PXRMcpClient`; stdio and `PXRHttpMcpTransport` for Streamable HTTP 2025-03-26 |
 | Zig | native | `mcp.Client`; stdio and curl-backed `HttpTransport` for Streamable HTTP 2025-03-26 |
 | Swift | native | `McpClient`, `StdioMcpTransport`, `HttpMcpTransport`; typechecked locally, full build blocked |
@@ -295,7 +295,7 @@ through the provider options record.
 | Haskell | native (transport seam) | `Praxo.Harmovela`; caller supplies transport |
 | Swift | native | `HarmovelaSink` with URLSession transport |
 | OCaml | native (transport seam) | `harmovela_sink`; caller supplies transport |
-| Delphi / Free Pascal | native | `TPraxoHarmovelaSink` |
+| Delphi / Free Pascal | native | `TPraxoHarmovelaSink`; `fphttpclient` default transport rejects redirects, bounds reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and has loopback fixtures |
 | Objective-C | native | `PraxoHarmovela` |
 | MATLAB | native | `praxo.harmovela_sink` |
 | GNU Octave | native | Shared `praxo.harmovela_sink` |
@@ -340,7 +340,7 @@ tests; no live Harmovela service is claimed.
 | OCaml | native (transport seam) | `otel_sink_new`/`otel_emit` and `otel_metrics_new`/`otel_metrics_record_failure`; caller supplies OTLP/HTTP transport |
 | Swift | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport` |
 | D | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
-| Delphi / Free Pascal | native (transport seam) | `TPraxoOtelSink` and `TPraxoOtelMetrics`; caller supplies `TPraxoOtelTransport` |
+| Delphi / Free Pascal | native | `TPraxoOtelSink` and `TPraxoOtelMetrics`; `fphttpclient` default transport rejects redirects, bounds reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and allows caller-supplied `TPraxoOtelTransport` |
 | Objective-C | native (transport seam) | `PXROtelSink`, `PXROtelMetricsPayload`, `PXROtelMetricsSend`; caller supplies `PXROtelTransport` |
 | Nim | native (transport seam) | `newOtelSink` and `newOtelMetrics`; caller supplies OTLP/HTTP transport |
 | V | native (transport seam) | `new_otel_sink` and `new_otel_metrics`; caller supplies `OtelTransport` |

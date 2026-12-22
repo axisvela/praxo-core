@@ -15,6 +15,7 @@ type
     FTools: TJSONArray;
     FToolChoice: UTF8String;
     FTransport: TPraxoOpenAITransport;
+    FTimeoutMs: Integer;
   public
     constructor Create(const ABaseURL, AModel: UTF8String);
     function Generate(Messages: TJSONArray; Tools: TJSONArray;
@@ -32,6 +33,7 @@ type
     property Tools: TJSONArray read FTools write FTools;
     property ToolChoice: UTF8String read FToolChoice write FToolChoice;
     property Transport: TPraxoOpenAITransport read FTransport write FTransport;
+    property TimeoutMs: Integer read FTimeoutMs write FTimeoutMs;
   end;
 
 implementation
@@ -458,7 +460,7 @@ end;
 
 function HTTPPost(const BaseURL, APIKey, Path, Body: UTF8String;
   out ResponseBody: UTF8String; out StatusCode: Integer;
-  Stream: Boolean = False): Boolean;
+  Stream: Boolean = False; TimeoutMs: Integer = 30000): Boolean;
 var
   Client: TFPHTTPClient;
   Request, Response: TStringStream;
@@ -477,8 +479,8 @@ begin
   try
     Client.OnDataReceived := @Guard.Check;
     Client.AllowRedirect := False;
-    Client.ConnectTimeout := 30000;
-    Client.IOTimeout := 30000;
+    Client.ConnectTimeout := TimeoutMs;
+    Client.IOTimeout := TimeoutMs;
     Client.RequestBody := Request;
     Client.AddHeader('Content-Type', 'application/json');
     if Stream then Client.AddHeader('Accept', 'text/event-stream')
@@ -513,6 +515,7 @@ begin
   while (Length(FBaseURL) > 0) and (FBaseURL[Length(FBaseURL)] = '/') do
     Delete(FBaseURL, Length(FBaseURL), 1);
   FModel := AModel;
+  FTimeoutMs := 30000;
 end;
 
 function TPraxoGeminiAdapter.Generate(Messages, Tools: TJSONArray;
@@ -532,7 +535,7 @@ begin
       ResponseBody, StatusCode)
   else
     Sent := HTTPPost(FBaseURL, FAPIKey,
-      '/v1beta/models/' + FModel + ':generateContent', Body, ResponseBody, StatusCode, False);
+      '/v1beta/models/' + FModel + ':generateContent', Body, ResponseBody, StatusCode, False, FTimeoutMs);
   if not Sent then
     raise EPraxoProvider.CreateCode('PROVIDER_HTTP', 'provider request failed: ' + ResponseBody);
   if (StatusCode < 200) or (StatusCode >= 300) then
@@ -564,7 +567,7 @@ begin
   if Assigned(Sender) then
     Sent := Sender(Path, Body, ResponseBody, StatusCode)
   else
-    Sent := HTTPPost(FBaseURL, FAPIKey, Path, Body, ResponseBody, StatusCode, True);
+    Sent := HTTPPost(FBaseURL, FAPIKey, Path, Body, ResponseBody, StatusCode, True, FTimeoutMs);
   if not Sent then
     raise EPraxoProvider.CreateCode('PROVIDER_HTTP', 'provider request failed: ' + ResponseBody);
   if (StatusCode < 200) or (StatusCode >= 300) then
