@@ -9,14 +9,15 @@ Current core release: `2.22.0`.
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
 
-The `v2.20.0` root tag, matching GitHub Release (Latest), and Go module proxy
-resolution for `github.com/axisvela/praxo-core-go/v2@v2.20.0` were verified on
-2026-12-20. The Go reference implementation has moved to `language/go/` with
-module path `github.com/axisvela/praxo-core-go/v2`; the legacy module path
-remains frozen at `v2.19.1` and new Go module releases are published from the
+The `v2.22.0` root tag, matching GitHub Release (Latest), `go/v2.22.0` source
+tag and Release, and Go module proxy resolution for
+`github.com/axisvela/praxo-core-go/v2@v2.22.0` were verified on 2026-12-22. The
+Go reference implementation has moved to `language/go/` with module path
+`github.com/axisvela/praxo-core-go/v2`; the legacy module path remains frozen at
+`v2.19.1` and new Go module releases are published from the
 `axisvela/praxo-core-go` repository. Post-tag test, fixture, and documentation
-corrections on `main` (`cc3cb34fd`) are included in the next root common-part
-release; existing tags remain immutable.
+corrections on `main` are included in the next root common-part release;
+existing tags remain immutable.
 
 Version streams are independent: root `VERSION` and root `vX.Y.Z` tags version
 the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
