@@ -31,11 +31,11 @@ NON_REGISTRY = SAMPLE_ONLY | {"go"}
 class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
-            "Go": "v2.22.0", "Python": "0.17.0", "TypeScript": "0.17.0",
-            "Java": "0.17.1", "Rust": "0.17.0", "C#": "0.16.0",
-            "R": "0.18.0", "Ruby": "0.16.0", "PHP": "0.16.0",
-            "Dart": "0.12.2", "Elixir": "0.16.3", "Erlang": "0.16.0",
-            "Lua": "0.13.0-1", "Perl": "0.10.0", "Haskell": "0.15.2",
+            "Go": "v2.22.0", "Python": "0.24.0", "TypeScript": "0.24.0",
+            "Java": "0.17.1", "Rust": "0.24.0", "C#": "0.16.0",
+            "R": "0.24.0", "Ruby": "0.23.0", "PHP": "0.16.0",
+            "Dart": "0.19.0", "Elixir": "0.23.0", "Erlang": "0.22.0",
+            "Lua": "0.20.0-1", "Perl": "0.19.0", "Haskell": "0.15.2",
             "D": "0.11.0", "Swift": "0.13.0", "MATLAB": "0.10.0",
             "GNU Octave": "0.12.0", "Delphi / Free Pascal": "0.12.2",
         }
@@ -58,10 +58,10 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_released_minor_versions_use_unpinned_install_commands(self):
         expected = {
             "Go": ("v2.22.0", "v2.22.0"),
-            "Python": ("0.24.0", "0.17.0"),
-            "TypeScript": ("0.24.0", "0.17.0"),
+            "Python": ("0.24.0", "0.24.0"),
+            "TypeScript": ("0.24.0", "0.24.0"),
             "Java": ("0.24.0", "0.17.1"),
-            "Rust": ("0.24.0", "0.17.0"),
+            "Rust": ("0.24.0", "0.24.0"),
             "C#": ("0.22.0", "0.16.0"),
             "Haskell": ("0.20.0", "0.15.2"),
         }
@@ -100,13 +100,13 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         self.assertEqual(SYNC.manifest_data()["PHP"]["status"], entry["status"])
         self.assertIn("0.10.1 is broken", (directory / "PUBLISHING.md").read_text(encoding="utf-8"))
 
-    def test_perl_upload_does_not_advance_published_baseline(self):
+    def test_perl_release_records_published_version(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Perl")
         self.assertEqual(entry["tag"], "perl/v0.19.0")
-        self.assertEqual(entry["published_version"], "0.10.0")
+        self.assertEqual(entry["published_version"], "0.19.0")
         self.assertEqual(entry["install"], "cpanm Praxo::Core")
+        self.assertIn("published 0.19.0 on CPAN", entry["status"])
         self.assertIn("source tag perl/v0.19.0", entry["status"])
-        self.assertIn("0.12.3 publication pending", entry["status"])
 
     def test_publication_requires_positive_evidence(self):
         entry = {"status": "published", "published_version": "0.1.0", "url": "https://example.com/package"}

@@ -126,24 +126,24 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
 | Go | `v2.22.0` | Go proxy `v2.22.0` | source v2.22.0; registry v2.22.0; portable configuration |
-| Python | `python/v0.24.0` | PyPI `praxo-core==0.17.0` published | No new consumer smoke for the current source version recorded here |
-| TypeScript | `typescript/v0.24.0` | npm `@axisvela/praxo-core@0.17.0` published as `latest` | source and registry 0.17.0; portable configuration |
+| Python | `python/v0.24.0` | PyPI `praxo-core==0.24.0` published | No new consumer smoke for the current source version recorded here |
+| TypeScript | `typescript/v0.24.0` | npm `@axisvela/praxo-core@0.24.0` published as `latest` | source and registry 0.24.0; portable configuration |
 | Java | `java/v0.24.0` | Maven Central `com.axisvela:praxo-core:0.17.1` published | source and registry 0.17.1; portable configuration |
-| Rust | `rust/v0.24.0` | crates.io `praxo-core==0.17.0` published | source and registry 0.17.0; portable configuration |
+| Rust | `rust/v0.24.0` | crates.io `praxo-core==0.24.0` published | source and registry 0.24.0; portable configuration |
 | C# | `csharp/v0.22.0` | NuGet `Praxo.Core==0.16.0` and `Praxo.Core.Kelivela==0.1.0` published | source and registry 0.16.0; portable configuration |
-| Elixir | `elixir/v0.23.0` | Hex `praxo_core==0.16.3` published | source and registry 0.16.3 |
-| Erlang | `erlang/v0.22.0` | Hex `praxo_core_erlang==0.15.1` published | source and registry 0.15.1 |
-| Ruby | `ruby/v0.23.0` | RubyGems `praxo-core==0.16.0` published | source and registry 0.16.0; consumer smoke not rerun |
-| Lua | `lua/v0.20.0` | LuaRocks `praxo-core==0.13.0-1` published | source and registry 0.13.0-1; consumer smoke not rerun |
+| Elixir | `elixir/v0.23.0` | Hex `praxo_core==0.23.0` published | source and registry 0.23.0 |
+| Erlang | `erlang/v0.22.0` | Hex `praxo_core_erlang==0.22.0` published | source and registry 0.22.0 |
+| Ruby | `ruby/v0.23.0` | RubyGems `praxo-core==0.23.0` published | source and registry 0.23.0; consumer smoke not rerun |
+| Lua | `lua/v0.20.0` | LuaRocks `praxo-core==0.20.0-1` published | source and registry 0.20.0-1; consumer smoke not rerun |
 | PHP | `php/v0.24.0` | Packagist `axisvela/praxo-core==0.16.0` published; split tag `v0.17.0` pushed | Packagist 0.16.0 indexed; 0.17.0 re-index pending |
-| Dart | `dart/v0.19.0` | pub.dev `praxo_core==0.12.2` published | source and registry 0.12.2; consumer smoke not rerun |
+| Dart | `dart/v0.19.0` | pub.dev `praxo_core==0.19.0` published | source and registry 0.19.0; consumer smoke not rerun |
 | D | `d/v0.19.0` | DUB `praxo-core==0.11.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.21.0` | SPI `0.13.0` indexed; 0.14.0 split/index pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.21.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | Not recorded |
 | MATLAB | `matlab/v0.20.0` | MATLAB File Exchange `185166` published (`0.10.0`) | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
 | Octave | `octave/v0.20.0` | Indexed in Octave Packages as `0.12.0` (2026-12-06); 0.14.0 package PR #907 open | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
-| R | `r/v0.24.1` | r-universe `praxocore==0.16.0` published; CRAN not published | portable configuration; 0.17.0 publication pending |
-| Perl | `perl/v0.19.0` | CPAN `Praxo-Core==0.10.0` published baseline | portable configuration; 0.12.3 publication pending |
+| R | `r/v0.24.1` | r-universe `praxocore==0.24.0` published; CRAN not published | portable configuration; 0.24.1 rebuild pending |
+| Perl | `perl/v0.19.0` | CPAN `Praxo-Core==0.19.0` published | portable configuration |
 | PowerShell | `powershell/v0.18.0` | PowerShell Gallery `praxo-core-ps==0.12.0` published | Source 0.12.0 adds governed 0.3.0 options, explicit tool scopes, and named EXEC/ERR/OBS acceptance; published payload verified against the validated artifact |
 | Nim | `nim/v0.19.0` | Split repository tagged; nimpkgs recrawl pending | Consumer installation not recorded |
 | OCaml | `ocaml/v0.21.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
@@ -164,30 +164,30 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | C++ | `0.22.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
 | COBOL | `0.18.0` | no recorded publication | availability not inferred |
 | D | `0.19.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | recorded versions differ |
-| Dart | `0.19.0` | [pub.dev `0.12.2`](https://pub.dev/packages/praxo_core) | recorded versions differ |
+| Dart | `0.19.0` | [pub.dev `0.19.0`](https://pub.dev/packages/praxo_core) | recorded versions equal |
 | Delphi / Free Pascal | `0.20.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases) | recorded versions differ |
-| Elixir | `0.23.0` | [Hex `0.16.3`](https://hex.pm/packages/praxo_core) | recorded versions differ |
-| Erlang | `0.22.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions differ |
+| Elixir | `0.23.0` | [Hex `0.23.0`](https://hex.pm/packages/praxo_core) | recorded versions equal |
+| Erlang | `0.22.0` | [Hex `0.22.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions equal |
 | Fortran | `0.22.0` | no recorded publication | availability not inferred |
 | Octave | `0.20.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.22.0` | [Go module proxy / pkg.go.dev `v2.22.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions equal |
 | Haskell | `0.20.0` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
 | Java | `0.24.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
 | Julia | `0.21.0` | no recorded publication | availability not inferred |
-| Lua | `0.20.0-1` | [LuaRocks `0.13.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | recorded versions differ |
+| Lua | `0.20.0-1` | [LuaRocks `0.20.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | recorded versions equal |
 | MATLAB | `0.20.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
 | Nim | `0.19.0` | no recorded publication | availability not inferred |
 | OCaml | `0.21.0` | no recorded publication | availability not inferred |
 | Objective-C | `0.19.0` | no recorded publication | availability not inferred |
 | PHP | `0.24.0` | [Packagist `0.16.0`](https://packagist.org/packages/axisvela/praxo-core) | recorded versions differ |
-| Perl | `0.19.0` | [CPAN (MetaCPAN index) `0.10.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
+| Perl | `0.19.0` | [CPAN (MetaCPAN index) `0.19.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions equal |
 | PowerShell | `0.18.0` | [PowerShell Gallery `0.13.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions differ |
-| Python | `0.24.0` | [PyPI `0.17.0`](https://pypi.org/project/praxo-core/) | recorded versions differ |
-| R | `0.24.1` | [r-universe `0.18.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
-| Ruby | `0.23.0` | [RubyGems `0.16.0`](https://rubygems.org/gems/praxo-core) | recorded versions differ |
-| Rust | `0.24.0` | [crates.io `0.17.0`](https://crates.io/crates/praxo-core) | recorded versions differ |
+| Python | `0.24.0` | [PyPI `0.24.0`](https://pypi.org/project/praxo-core/) | recorded versions equal |
+| R | `0.24.1` | [r-universe `0.24.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
+| Ruby | `0.23.0` | [RubyGems `0.23.0`](https://rubygems.org/gems/praxo-core) | recorded versions equal |
+| Rust | `0.24.0` | [crates.io `0.24.0`](https://crates.io/crates/praxo-core) | recorded versions equal |
 | Swift | `0.21.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
-| TypeScript | `0.24.0` | [npm `0.17.0`](https://www.npmjs.com/package/@axisvela/praxo-core) | recorded versions differ |
+| TypeScript | `0.24.0` | [npm `0.24.0`](https://www.npmjs.com/package/@axisvela/praxo-core) | recorded versions equal |
 | V | `0.19.0` | [VPM `0.11.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | recorded versions differ |
 | Zig | `0.20.0` | no recorded publication | availability not inferred |
 
