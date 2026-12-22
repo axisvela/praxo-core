@@ -36,6 +36,9 @@ __global (
 	tool_spec_seen []praxo.ToolSpec
 	otel_metric_body string
 	otel_metric_calls int
+	contract_redirect_hits int
+	contract_target_hits int
+	contract_stall_hits int
 )
 
 fn candidate_capture_event(event praxo.Event) ! {
@@ -599,6 +602,36 @@ fn (mut handler OversizedHttpHandler) handle(req http.Request) http.Response {
 	return response
 }
 
+struct ContractHttpHandler {}
+
+fn (mut handler ContractHttpHandler) handle(req http.Request) http.Response {
+	path := req.url.all_before('?')
+	if path.starts_with('/target') {
+		contract_target_hits++
+		return http.new_response(status: .ok, body: '{}')
+	}
+	if path.starts_with('/redirect') {
+		contract_redirect_hits++
+		return http.new_response(status: .found, header: http.new_header(key: .location, value: '/target'))
+	}
+	if path.starts_with('/timeout') {
+		contract_stall_hits++
+		time.sleep(2 * time.second)
+		return http.new_response(status: .ok, body: '{}')
+	}
+	if path.starts_with('/accepted') {
+		return http.new_response(status: .created, body: '{}')
+	}
+	if path.starts_with('/stream') {
+		body := 'data: {"choices":[{"delta":{"content":"hello"}}]}\n\n' +
+			'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n' +
+			'data: [DONE]\n\n'
+		return http.new_response(status: .ok, body: body, header: http.new_header(key: .content_type, value: 'text/event-stream'))
+	}
+	body := '{"choices":[{"message":{"role":"assistant","content":"hello"},"finish_reason":"stop"}],"usage":{"prompt_tokens":2,"completion_tokens":3}}'
+	return http.new_response(status: .ok, body: body, header: http.new_header(key: .content_type, value: 'application/json'))
+}
+
 fn test_http_response_budget() {
 	mut server := &http.Server{
 		addr: '127.0.0.1:0'
@@ -622,6 +655,174 @@ fn test_http_response_budget() {
 		praxo.Response{}
 	}
 	assert code == 'PROVIDER_HTTP'
+}
+
+fn test_http_default_transport_contract() {
+	contract_redirect_hits = 0
+	contract_target_hits = 0
+	contract_stall_hits = 0
+	mut server := &http.Server{
+		addr: '127.0.0.1:0'
+		accept_timeout: 500 * time.millisecond
+		handler: ContractHttpHandler{}
+		show_startup_message: false
+	}
+	serve_thread := spawn server.listen_and_serve()
+	server.wait_till_running() or { panic(err) }
+	defer {
+		server.stop()
+		serve_thread.wait()
+	}
+	base := 'http://${server.addr}'
+	request := praxo.Request{
+		messages: [praxo.message(praxo.role_user, 'hi')]
+	}
+	success_adapter := praxo.openai_compatible_with_options(base, 'test-model', praxo.OpenAIOptions{
+		timeout: 5
+	})
+	success := success_adapter.generate(request) or { panic(err) }
+	assert success.message.content == 'hello'
+	assert success.usage.input_tokens == 2
+	assert success.usage.output_tokens == 3
+
+	redirect_adapter := praxo.openai_compatible_with_options('${base}/redirect', 'test-model', praxo.OpenAIOptions{
+		timeout: 5
+	})
+	mut code := ''
+	redirect_adapter.generate(request) or {
+		code = praxo.error_code(err)
+		praxo.Response{}
+	}
+	assert code == 'PROVIDER_HTTP'
+	assert contract_redirect_hits == 1
+	assert contract_target_hits == 0
+
+	stream_adapter := praxo.openai_compatible_with_options('${base}/stream', 'test-model', praxo.OpenAIOptions{
+		timeout: 5
+	})
+	deltas := chan string{cap: 8}
+	stream_result := stream_adapter.generate_stream(request, fn [deltas] (delta string) {
+		deltas <- delta
+	}) or { panic(err) }
+	assert stream_result.message.content == 'hello'
+	assert <-deltas == 'hello'
+	stream_redirect := praxo.openai_compatible_with_options('${base}/redirect', 'test-model', praxo.OpenAIOptions{
+		timeout: 5
+	})
+	mut stream_code := ''
+	stream_redirect.generate_stream(request, fn (delta string) {
+		_ = delta
+	}) or {
+		stream_code = praxo.error_code(err)
+		praxo.Response{}
+	}
+	assert stream_code == 'PROVIDER_HTTP'
+	assert contract_redirect_hits == 2
+	assert contract_target_hits == 0
+
+	event := praxo.Event{
+		kind: 'tool.call'
+		session_id: 's1'
+		run_id: 'run-123'
+		data: json2.Any({'name': json2.Any('echo')})
+	}
+	accepted_harmovela := praxo.new_harmovela_sink('${base}/accepted', praxo.HarmovelaOptions{
+		timeout: 5
+	})
+	accepted_harmovela.emit(event) or { panic(err) }
+	redirect_harmovela := praxo.new_harmovela_sink('${base}/redirect', praxo.HarmovelaOptions{
+		timeout: 5
+	})
+	mut harmovela_code := ''
+	redirect_harmovela.emit(event) or {
+		harmovela_code = praxo.error_code(err)
+	}
+	assert harmovela_code == 'HARMOVELA_HTTP'
+	assert contract_redirect_hits == 3
+	assert contract_target_hits == 0
+
+	accepted_otel := praxo.new_otel_sink('${base}/accepted', praxo.OtelOptions{
+		timeout: 5
+	})
+	accepted_otel.emit(event) or { panic(err) }
+	redirect_otel := praxo.new_otel_sink('${base}/redirect', praxo.OtelOptions{
+		timeout: 5
+	})
+	mut otel_code := ''
+	redirect_otel.emit(event) or {
+		otel_code = praxo.error_code(err)
+	}
+	assert otel_code == 'OTEL_HTTP'
+	assert contract_redirect_hits == 4
+	assert contract_target_hits == 0
+
+	accepted_metrics := praxo.new_otel_metrics('${base}/accepted', praxo.OtelOptions{
+		timeout: 5
+	})
+	accepted_metrics.record_failure({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or { panic(err) }
+	redirect_metrics := praxo.new_otel_metrics('${base}/redirect', praxo.OtelOptions{
+		timeout: 5
+	})
+	mut metrics_code := ''
+	redirect_metrics.record_failure({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or {
+		metrics_code = praxo.error_code(err)
+	}
+	assert metrics_code == 'OTEL_HTTP'
+	assert contract_redirect_hits == 5
+	assert contract_target_hits == 0
+
+	timeout_adapter := praxo.openai_compatible_with_options('${base}/timeout', 'test-model', praxo.OpenAIOptions{
+		timeout: 1
+	})
+	started := time.now()
+	mut timeout_code := ''
+	timeout_adapter.generate(request) or {
+		timeout_code = praxo.error_code(err)
+		praxo.Response{}
+	}
+	elapsed_ms := time.since(started).milliseconds()
+	assert timeout_code == 'PROVIDER_HTTP'
+	assert elapsed_ms < 1800
+	assert contract_stall_hits >= 1
+
+	timeout_harmovela := praxo.new_harmovela_sink('${base}/timeout', praxo.HarmovelaOptions{
+		timeout: 1
+	})
+	mut harmovela_timeout := ''
+	timeout_harmovela.emit(event) or {
+		harmovela_timeout = praxo.error_code(err)
+	}
+	assert harmovela_timeout == 'HARMOVELA_HTTP'
+
+	timeout_otel := praxo.new_otel_sink('${base}/timeout', praxo.OtelOptions{
+		timeout: 1
+	})
+	mut otel_timeout := ''
+	timeout_otel.emit(event) or {
+		otel_timeout = praxo.error_code(err)
+	}
+	assert otel_timeout == 'OTEL_HTTP'
+
+	timeout_metrics := praxo.new_otel_metrics('${base}/timeout', praxo.OtelOptions{
+		timeout: 1
+	})
+	mut metrics_timeout := ''
+	timeout_metrics.record_failure({
+		'code': 'AGENT_MAX_STEPS'
+		'category': 'resource'
+		'operation': 'run.execute'
+	}) or {
+		metrics_timeout = praxo.error_code(err)
+	}
+	assert metrics_timeout == 'OTEL_HTTP'
 }
 
 fn test_openai_compatible() {
@@ -3308,6 +3509,7 @@ fn main() {
 	test_portable_config()
 	test_portable_shared_config()
 	test_http_response_budget()
+	test_http_default_transport_contract()
 	test_openai_compatible()
 	test_anthropic_compatible()
 	test_gemini_compatible()
@@ -3319,3 +3521,4 @@ fn main() {
 	test_plugin_process()
 	println('v tests passed')
 }
+
