@@ -161,7 +161,7 @@ final class Gemini implements StreamingModel
             ],
         ]);
         $body = HttpResponseReader::read($url, $context, HttpResponseReader::STREAM_LIMIT);
-        $status = $http_response_header[0] ?? '';
+        $status = HttpResponseReader::lastStatusLine();
         if (!preg_match('/\s2\d\d\s/', $status)) {
             throw new PraxoException('PROVIDER_HTTP', "provider returned {$status}: {$body}");
         }
@@ -340,7 +340,7 @@ final class Gemini implements StreamingModel
             ],
         ]);
         $body = HttpResponseReader::read($url, $context, HttpResponseReader::DEFAULT_LIMIT);
-        $status = $http_response_header[0] ?? '';
+        $status = HttpResponseReader::lastStatusLine();
         if (!preg_match('/\s2\d\d\s/', $status)) {
             throw new PraxoException('PROVIDER_HTTP', "provider returned {$status}: {$body}");
         }

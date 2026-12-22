@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Reject empty non-2xx MCP Streamable HTTP responses before returning success.
+- Bound default `curl` transports with connect and total timeouts; map MCP HTTP curl timeouts to `MCP_TIMEOUT`.
+- Ignore user curl startup configuration in default `curl` transports.
+
 ## 0.18.0 - 2026-12-21
 
 Source tag `d/v0.18.0`.

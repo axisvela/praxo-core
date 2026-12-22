@@ -1,11 +1,7 @@
-import 'dart:convert';
-import 'dart:io';
-
 import '../errors.dart';
 import '../json.dart';
 import '../models.dart';
 import '../runtime.dart';
-import 'provider_http.dart';
 
 /// Signature for HarmovelaClock.
 typedef HarmovelaClock = ({int seconds, int nanos}) Function();
@@ -73,7 +69,8 @@ class HarmovelaSink implements EventSink {
     final headers = <String, String>{'content-type': 'application/json'};
     final response = transport != null
         ? transport!(baseUrl, '/events', body, headers)
-        : _post(baseUrl, '/events', body, headers);
+        : throw const PraxoError('HARMOVELA_HTTP',
+            'harmovela: synchronous default transport cannot enforce timeout; inject a bounded transport');
     if (response.status >= 200 && response.status < 300) return;
     final detail = response.body.length > maxBody
         ? response.body.substring(0, maxBody)
@@ -114,89 +111,4 @@ class HarmovelaSink implements EventSink {
   }
 
   String _pad(int value, int width) => value.toString().padLeft(width, '0');
-
-  HarmovelaResponse _post(String baseUrl, String path, String body,
-      Map<String, String> headers) {
-    final uri = Uri.parse('$baseUrl$path');
-    if (uri.scheme != 'http') {
-      throw const PraxoError('HARMOVELA_HTTP',
-          'synchronous sink supports http only; inject a transport for https');
-    }
-    final bodyBytes = utf8.encode(body);
-    final socket = RawSynchronousSocket.connectSync(
-        uri.host, uri.port == 0 ? 80 : uri.port);
-    try {
-      final target = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
-      final lines = <String>[
-        'POST $target HTTP/1.1',
-        'Host: ${uri.host}',
-        'content-type: ${headers['content-type']}',
-        'Content-Length: ${bodyBytes.length}',
-        'Connection: close',
-      ];
-      socket.writeFromSync(utf8.encode('${lines.join('\r\n')}\r\n\r\n'));
-      socket.writeFromSync(bodyBytes);
-      final bytes = <int>[];
-      while (true) {
-        final chunk = socket.readSync(65536);
-        if (chunk == null || chunk.isEmpty) break;
-        bytes.addAll(chunk);
-        if (bytes.length > responseByteLimit) {
-          throw const PraxoError(
-              'HARMOVELA_HTTP', 'harmovela: HTTP response exceeds size limit');
-        }
-      }
-      return _decodeHttp(bytes);
-    } finally {
-      socket.closeSync();
-    }
-  }
-
-  HarmovelaResponse _decodeHttp(List<int> bytes) {
-    final text = utf8.decode(bytes, allowMalformed: true);
-    final headerEnd = text.indexOf('\r\n\r\n');
-    if (headerEnd < 0) {
-      throw const PraxoError(
-          'HARMOVELA_HTTP', 'harmovela: invalid HTTP response');
-    }
-    final lines = text.substring(0, headerEnd).split('\r\n');
-    final statusParts = lines.first.split(' ');
-    final status =
-        statusParts.length > 1 ? int.tryParse(statusParts[1]) ?? 0 : 0;
-    var body = text.substring(headerEnd + 4);
-    final responseHeaders = <String, String>{};
-    for (final line in lines.skip(1)) {
-      final index = line.indexOf(':');
-      if (index > 0) {
-        responseHeaders[line.substring(0, index).toLowerCase()] =
-            line.substring(index + 1).trim();
-      }
-    }
-    if ((responseHeaders['transfer-encoding'] ?? '')
-        .toLowerCase()
-        .contains('chunked')) {
-      body = _decodeChunked(body);
-    }
-    return HarmovelaResponse(status, body);
-  }
-
-  String _decodeChunked(String body) {
-    final output = StringBuffer();
-    var index = 0;
-    while (index < body.length) {
-      final lineEnd = body.indexOf('\r\n', index);
-      if (lineEnd < 0) break;
-      final size = int.tryParse(
-              body.substring(index, lineEnd).split(';').first.trim(),
-              radix: 16) ??
-          0;
-      if (size == 0) break;
-      index = lineEnd + 2;
-      final end = index + size;
-      if (end > body.length) break;
-      output.write(body.substring(index, end));
-      index = end + 2;
-    }
-    return output.toString();
-  }
 }

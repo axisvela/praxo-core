@@ -306,6 +306,38 @@ pub const StdioTransport = struct {
     }
 };
 
+fn appendCurlStart(argv: *std.array_list.Managed([]const u8)) !void {
+    try argv.appendSlice(&.{ "curl", "-q", "-sS" });
+}
+
+fn runCurl(
+    allocator: Allocator,
+    argv: []const []const u8,
+    stdout_limit: usize,
+    stderr_limit: usize,
+    timeout_ms: u64,
+) !std.process.RunResult {
+    const environ: std.process.Environ = if (@import("builtin").os.tag == .windows)
+        .{ .block = .global }
+    else
+        .{ .block = .empty };
+    var threaded = std.Io.Threaded.init(allocator, .{
+        .environ = environ,
+        .async_limit = .nothing,
+        .concurrent_limit = .nothing,
+    });
+    defer threaded.deinit();
+    return std.process.run(allocator, threaded.io(), .{
+        .argv = argv,
+        .stdout_limit = .limited(stdout_limit),
+        .stderr_limit = .limited(stderr_limit),
+        .timeout = .{ .duration = .{
+            .raw = .fromNanoseconds(@intCast(timeout_ms * std.time.ns_per_ms)),
+            .clock = .awake,
+        } },
+    });
+}
+
 pub const HttpTransport = struct {
     allocator: Allocator,
     endpoint: []const u8,
@@ -386,8 +418,9 @@ pub const HttpTransport = struct {
         defer {
             if (session_header) |header| allocator.free(header);
         }
+        try appendCurlStart(&argv);
         try argv.appendSlice(&.{
-            "curl", "-sS", "-X", "POST",
+            "-X", "POST",
             "-H", "content-type: application/json",
             "-H", "accept: application/json, text/event-stream",
         });
@@ -405,12 +438,13 @@ pub const HttpTransport = struct {
             "--max-filesize", "67108864",
             "--data-binary", body, "-D", "-", self.endpoint,
         });
-        const result = std.process.run(allocator, std.Io.Threaded.global_single_threaded.io(), .{
-            .argv = argv.items,
-            .stdout_limit = .limited(http_budget.stream_limit + 64 * 1024),
-            .stderr_limit = .limited(16 * 1024),
-            .timeout = .{ .duration = .{ .nanoseconds = timeout_ms * std.time.ns_per_ms } },
-        }) catch return McpError.McpTransport;
+        const result = runCurl(
+            allocator,
+            argv.items,
+            http_budget.stream_limit + 64 * 1024,
+            16 * 1024,
+            timeout_ms,
+        ) catch return McpError.McpTransport;
         defer allocator.free(result.stdout);
         defer allocator.free(result.stderr);
         if (!result.term.success()) return McpError.McpTransport;
@@ -449,10 +483,13 @@ pub const HttpTransport = struct {
         else
             64 * 1024;
         if (body.len > body_limit) return McpError.McpTransport;
-        if (status == 202 or status == 204 or std.mem.trim(u8, body, " \r\n").len == 0) {
+        if (status == 202 or status == 204) {
             return .{ .object = .empty };
         }
         if (status < 200 or status >= 300) return McpError.McpTransport;
+        if (std.mem.trim(u8, body, " \r\n").len == 0) {
+            return .{ .object = .empty };
+        }
         const decoded = if (std.ascii.findIgnoreCase(content_type, "text/event-stream") != null)
             try parseSse(allocator, body)
         else
@@ -472,20 +509,18 @@ pub const HttpTransport = struct {
         if (self.session_id.len == 0) return;
         var argv = std.array_list.Managed([]const u8).init(self.allocator);
         defer argv.deinit();
-        argv.appendSlice(&.{ "curl", "-sS", "-X", "DELETE" }) catch return;
+        appendCurlStart(&argv) catch return;
+        argv.appendSlice(&.{ "-X", "DELETE" }) catch return;
         const session_header = std.fmt.allocPrint(
             self.allocator, "mcp-session-id: {s}", .{self.session_id}) catch return;
         defer self.allocator.free(session_header);
         argv.appendSlice(&.{ "-H", session_header, self.endpoint }) catch return;
-        const result = std.process.run(
+        const result = runCurl(
             self.allocator,
-            std.Io.Threaded.global_single_threaded.io(),
-            .{
-                .argv = argv.items,
-                .stdout_limit = .limited(64 * 1024),
-                .stderr_limit = .limited(16 * 1024),
-                .timeout = .{ .duration = .{ .nanoseconds = 5000 * std.time.ns_per_ms } },
-            },
+            argv.items,
+            64 * 1024,
+            16 * 1024,
+            5000,
         ) catch return;
         self.allocator.free(result.stdout);
         self.allocator.free(result.stderr);
@@ -522,6 +557,14 @@ fn parseSse(allocator: Allocator, body: []const u8) !json.Json {
         if (fallback == null) fallback = decoded;
     }
     return fallback orelse McpError.McpProtocol;
+}
+
+test "http curl command ignores startup config" {
+    var argv = std.array_list.Managed([]const u8).init(std.testing.allocator);
+    defer argv.deinit();
+    try appendCurlStart(&argv);
+    try std.testing.expectEqualStrings("curl", argv.items[0]);
+    try std.testing.expectEqualStrings("-q", argv.items[1]);
 }
 
 test "http mcp validates response body budgets" {

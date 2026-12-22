@@ -38,7 +38,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.20.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.20.0 | 已发布 v2.20.0；源码标签 `go/v2.21.1`；可移植配置 |
+| Go | Go module proxy / pkg.go.dev | `v2.22.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.22.0 | 已发布 v2.22.0；源码标签 `go/v2.22.0`；可移植配置 |
 | Python | PyPI | `0.17.0` | https://pypi.org/project/praxo-core/0.17.0/ | 已发布 2026-12-12；源码标签 `python/v0.23.0` |
 | TypeScript | npm | `0.17.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0 | 已发布 0.17.0；源码标签 `typescript/v0.23.0`；可移植配置 |
 | Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | 已发布 0.17.1；源码标签 `java/v0.23.0`；可移植配置 |

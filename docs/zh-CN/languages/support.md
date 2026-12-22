@@ -41,6 +41,18 @@ Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core
 - 源码中全部十六种 wired 语言覆盖全部二十个场景。COBOL、Lua、PHP 和 Fortran 的并行工具将并发委托给调用方提供的批处理回调。
 - `unsupported` 单元格是已记录的缺口，既不是失败也不是通过。
 
+### 并行工具执行语义 {#parallel-tool-execution-semantics}
+
+`maxParallelTools` / `max_parallel_tools` 是上限，不承诺原生线程。契约允许实现以三种方式满足：
+
+| 语义 | 实现 | 含义 |
+| --- | --- | --- |
+| 有界并发执行 | Go、Python、TypeScript、Java、Rust、C#、C++、Ruby、Elixir、Erlang、R、C（Unix 使用线程；Windows 保留顺序回退） | Core 按配置上限调度工作单元，并保持调用/结果顺序与首个错误规则。工具回调必须可安全并发调用。 |
+| 调用方委托批处理 | COBOL、Lua、PHP、Fortran | Core 负责准备调用并保持顺序与错误语义，并发和上限由调用方提供的批处理回调负责；未提供回调或 Fortran HITL 运行时为顺序执行。 |
+| 顺序或有界批观察 | Swift、Dart、Objective-C、Julia、Nim、Perl，以及没有并行选项的实现 | 按有界顺序观察调用而不创建原生线程；该选项不会提高并发度。 |
+
+各语言 parity 记录给出精确证据；上表不增加超出这些记录的能力或保证。
+
 每个单元格和证据类型见[行为实验矩阵](behavior-lab-matrix.md)。契约成熟度不表示完整行为一致。
 
 ## 支持模式 {#_4}
@@ -69,7 +81,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 
 | 语言 | 源码标签 | 注册表版本 | 消费者安装 smoke |
 | --- | --- | --- | --- |
-| Go | `v2.22.0` | Go proxy `v2.20.0` | 源码与注册表 v2.20.0；可移植配置 |
+| Go | `v2.22.0` | Go proxy `v2.22.0` | 源码与注册表 v2.22.0；可移植配置 |
 | Python | `python/v0.23.0` | PyPI `praxo-core==0.17.0` 已发布 | 本页未记录当前源码版本的新消费者 smoke |
 | TypeScript | `typescript/v0.23.0` | npm `@axisvela/praxo-core@0.17.0` 已作为 `latest` 发布 | 源码与注册表 0.17.0；可移植配置 |
 | Java | `java/v0.23.0` | Maven Central `com.axisvela:praxo-core:0.17.1` 已发布 | 源码与注册表 0.17.1；可移植配置 |
@@ -94,7 +106,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Haskell | `haskell/v0.20.0` | Hackage `praxo-core==0.13.0` 已发布 | 可移植配置；0.14.0 发布待完成 |
 | Delphi / Free Pascal | `delphi/v0.19.0` | GitHub OPM 资产 `0.12.2.0` 已发布；OPM 收录未验证 | 可移植配置；0.13.0 发布待完成 |
 
-### 注册表相对代码的新旧状态
+### 注册表相对代码的新旧状态 {#_6}
 
 版本对比由 `language/registry-metadata.json` 生成，不是在线 latest 审计。
 源码版本由既有 manifest 检查核对；已记录分发版本相同不证明安装、契约或采用验收。
@@ -113,7 +125,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Erlang | `0.21.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang) | 记录版本不同 |
 | Fortran | `0.22.0` | 未记录发布 | 不推断可获取性 |
 | Octave | `0.19.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
-| Go | `2.22.0` | [Go module proxy / pkg.go.dev `v2.20.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本不同 |
+| Go | `2.22.0` | [Go module proxy / pkg.go.dev `v2.22.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本一致 |
 | Haskell | `0.20.0` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | 记录版本不同 |
 | Java | `0.23.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | 记录版本不同 |
 | Julia | `0.20.0` | 未记录发布 | 不推断可获取性 |

@@ -57,6 +57,45 @@ remain the caller's responsibility on backtracking engines.
 `enum` applies without `type` and compares JSON null, arrays, objects, and
 numbers with JSON-aware equality.
 
+## JSON Schema subset boundaries
+
+The shared validator covers tool input/output validation only, not general JSON
+Schema. The shared vectors (`spec/vectors/jsonschema.json`) and the descriptive
+inventory (`spec/wire/jsonschema.json`) are the contract boundary:
+
+- Supported keywords are `type`, `properties`, `required`, `items`, `enum`,
+  `minLength`, `maxLength`, `minimum`, `maximum`, `pattern`, and `description`.
+- `$ref`, `allOf`, `anyOf`, `oneOf`, `not`, `additionalProperties`, `format`, and
+  unknown keywords are ignored: they are neither enforced nor rejected. An
+  ignored keyword does not prove the corresponding constraint. Callers that
+  need them must use a full JSON Schema library.
+- `type` accepts `object`, `array`, `string`, `number`, `integer`, `boolean`, and
+  untyped `enum` membership. A typed schema rejects JSON null; `integer` rejects
+  fractional numbers. `minLength`/`maxLength` count Unicode code points.
+- A `minimum` or `maximum` of zero is treated as unset in the Go reference
+  behavior; callers that require a zero bound must enforce it separately or use
+  a full validator. This quirk is preserved by the shared vectors rather than
+  silently tightened.
+- Rejection classification is explicit: invalid schema shape (wrong JSON node
+  type, malformed keyword type, excessive schema nesting, or an invalid
+  portable pattern) is a schema error raised before data evaluation;
+  data-mismatch results return validation error paths; they are not the same
+  as an ignored keyword and are not shared wire error codes.
+  `praxo-re2-portable-v1` rejections (lookaround, backreferences, numeric
+  escapes, inline flags/named groups, possessive quantifiers, repeat counts
+  above 1000, POSIX/Unicode property classes, host-specific escapes, quantified
+  empty/overlapping groups, more than three overlapping variable quantifiers in
+  a sequence segment without a mandatory disjoint separator, or group nesting
+  above 32) are explicit schema rejections, not a non-match. Pattern and input
+  length limits remain caller-owned on backtracking engines.
+
+MATLAB and GNU Octave share the same implementation surface and portable pattern
+profile. GNU Octave is the locally verified runtime; native MATLAB remains
+unverified, so Octave results do not establish MATLAB runtime acceptance. Their
+shared validator bounds pattern and pattern input to 4096 UTF-8 bytes, reports
+schema-shape and pattern failures with the native `praxo:schema` identifier, and
+does not claim full JSON Schema or RE2 behavior.
+
 `pkg/memory.MemoryStore` copies `Record.Metadata` on `Put` and `Search`. It
 recursively isolates `map[string]any`, `[]any`, `map[string]string`, `[]string`,
 and `[]byte`; other mutable value types are retained as supplied, so callers

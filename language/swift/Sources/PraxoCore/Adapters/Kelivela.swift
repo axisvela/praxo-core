@@ -18,7 +18,7 @@ public struct KelivelaConfig {
                 capabilities: [String] = ["files.read", "files.write", "commands.execute"],
                 network: String = "deny", isolation: String = "none",
                 cleanup: String = "destroy",
-                transport: ProviderTransport = URLSessionTransport(),
+                transport: ProviderTransport = URLSessionTransport(errorCode: "KELIVELA_HTTP"),
                 idempotencyKey: @escaping () -> String = { UUID().uuidString }) {
         self.endpoint = endpoint
         self.token = token

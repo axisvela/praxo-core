@@ -400,7 +400,11 @@ final class PXRProviderSessionDelegate: NSObject, URLSessionDataDelegate {
             return
         }
         if let error = error {
-            result = .failure(error)
+            if error is PraxoError {
+                result = .failure(error)
+            } else {
+                result = .failure(PraxoError(errorCode, error.localizedDescription))
+            }
             return
         }
         guard let http = task.response as? HTTPURLResponse else {
@@ -417,11 +421,13 @@ final class PXRProviderSessionDelegate: NSObject, URLSessionDataDelegate {
 }
 
 public final class URLSessionTransport: ProviderTransport {
-    public init() {}
+    private let errorCode: String
+
+    public init(errorCode: String = "PROVIDER_HTTP") { self.errorCode = errorCode }
 
     public func send(_ request: ProviderHTTPRequest) throws -> ProviderHTTPResponse {
         guard let url = URL(string: request.url) else {
-            throw PraxoError("PROVIDER_HTTP", "invalid provider URL")
+            throw PraxoError(errorCode, "invalid provider URL")
         }
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = request.method
@@ -437,7 +443,7 @@ public final class URLSessionTransport: ProviderTransport {
             urlRequest,
             successLimit: streaming ? 64 << 20 : 16 << 20,
             errorLimit: 64 << 10,
-            errorCode: "PROVIDER_HTTP"
+            errorCode: errorCode
         )
         return ProviderHTTPResponse(statusCode: result.statusCode, body: result.body)
     }

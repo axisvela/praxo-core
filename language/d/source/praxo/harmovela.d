@@ -60,7 +60,8 @@ HarmovelaResponse post(string baseUrl, string path, string body, string[string] 
     write(input, body);
     scope(exit) remove(input);
     auto result = execute([
-        "curl", "-sS", "-X", "POST", "-H", "content-type: application/json",
+        "curl", "-q", "-sS", "-X", "POST", "-H", "content-type: application/json",
+        "--connect-timeout", "10", "--max-time", "30",
         "--max-filesize", (16 * 1024 * 1024).to!string,
         "--data-binary", "@" ~ input, "-w", "\n%{http_code}", baseUrl ~ path,
     ], null, Config.none, 16 * 1024 * 1024 + 64);

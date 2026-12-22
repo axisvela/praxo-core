@@ -111,3 +111,14 @@ native cause chain; Policy callbacks and event sinks have no error channel; the
 registry exposes no tool getter, so scope gates authorization but does not filter
 the advertised spec list; no execution deadline mapping or real metrics exporter
 is added.
+
+### Tool registry pointer-state contract
+
+`praxo_interfaces.registry` stores a polymorphic copy of each registered tool
+with private entries; pointer components inside user-defined tools retain the
+caller's lifetime obligations. Candidate scope/all-registered snapshots bind
+registered names, not tool object identities, because the registry has no
+getter; the advertised spec list is not filtered by scope. Callers must keep
+callback targets and referenced data alive for the run and must serialize
+mutating access to a shared model, registry, memory store, or sink across
+threads. A tool-getter or per-tool identity binding is not part of this release.

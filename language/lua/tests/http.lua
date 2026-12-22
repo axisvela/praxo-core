@@ -266,6 +266,59 @@ run("HTTP-18 line callback streams incrementally and enforces bounds", function(
   }, "cannot be combined")
 end)
 
+run("HTTP-20 shell metacharacters stay in bounded curl config", function()
+  local body, ok = with_fakes({
+    temp_names = { "praxo-http-body.tmp", "praxo-http-out.tmp", "praxo-http-config.tmp" },
+  }, function(state)
+    local result_body, result_ok = http.request({
+      url = "http://127.0.0.1:1/$(touch injected)",
+      headers = {
+        { "X-Test", 'value"; touch injected; echo "' },
+      },
+      body = '{"x":"$(touch injected)"}',
+    })
+    local command = state.commands[1].command
+    check(not contains(command, "$(touch injected)"), "request value leaked into shell command")
+    check(not contains(command, "touch injected"), "shell metacharacters leaked into command")
+    check(contains(command, "-q "), "curl startup config not ignored")
+    check(contains(command, "-K "), "config path missing")
+    local config = state.handles[state.temp_paths[2]].writes[1]
+    check(contains(config, 'url = "http://127.0.0.1:1/$(touch injected)"'),
+      "url quoting changed")
+    check(contains(config, 'header = "X-Test: value\\"; touch injected; echo \\""'),
+      "header escaping changed")
+    check_cleaned(state)
+    return result_body, result_ok
+  end)
+  check(body == "" and ok == true, "configuration-only request result")
+end)
+
+run("HTTP-21 platform temporary path quoting rejects or escapes shell syntax", function()
+  if package.config:sub(1, 1) == "\\" then
+    with_fakes({ temp_names = { 'bad"path.tmp' } }, function(state)
+      local call_ok, failure = pcall(http.request, { url = "http://127.0.0.1/" })
+      check(not call_ok and contains(failure, "invalid temporary path"),
+        "windows quote path accepted: " .. tostring(failure))
+      check_cleaned(state)
+    end)
+    with_fakes({ temp_names = { "bad!path.tmp" } }, function(state)
+      local call_ok, failure = pcall(http.request, { url = "http://127.0.0.1/" })
+      check(not call_ok and contains(failure, "invalid temporary path"),
+        "windows delayed-expansion path accepted: " .. tostring(failure))
+      check_cleaned(state)
+    end)
+  else
+    with_fakes({ temp_names = { "safe'; touch injected; '.tmp" } }, function(state)
+      local call_ok, failure = pcall(http.request, { url = "http://127.0.0.1/" })
+      check(call_ok, "posix quoted path rejected: " .. tostring(failure))
+      local command = state.commands[1].command
+      check(contains(command, "'safe'\\''; touch injected; '\\''.tmp'"),
+        "posix single-quote escaping changed: " .. tostring(command))
+      check_cleaned(state)
+    end)
+  end
+end)
+
 run("HTTP-19 default model adapters emit deltas as SSE lines arrive", function()
   local http_adapter = require("praxo.adapters.http")
   local errors = require("praxo.errors")

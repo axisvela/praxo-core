@@ -1,4 +1,9 @@
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
 
 use praxo_core::errors::Result;
 use praxo_core::event::Event;
@@ -111,4 +116,52 @@ fn reports_status_and_bounded_body_on_non_2xx() {
     assert!(message.contains("503"));
     assert!(message.contains("service down"));
     assert!(message.len() <= 600);
+}
+
+fn with_loopback_response(
+    response: &'static str,
+    run: impl FnOnce(String),
+) -> usize {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let address = listener.local_addr().expect("address");
+    let requests = Arc::new(AtomicUsize::new(0));
+    let requests_for_thread = requests.clone();
+    let server = thread::spawn(move || {
+        if let Ok((mut stream, _)) = listener.accept() {
+            requests_for_thread.fetch_add(1, Ordering::SeqCst);
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+            let mut request = [0u8; 4096];
+            let _ = stream.read(&mut request);
+            let _ = stream.write_all(response.as_bytes());
+            let _ = stream.flush();
+        }
+    });
+    run(format!(
+        "http://127.0.0.1:{}/aep/api",
+        address.port()
+    ));
+    server.join().expect("server thread");
+    requests.load(Ordering::SeqCst)
+}
+
+#[test]
+fn default_transport_posts_over_loopback_and_refuses_redirect() {
+    let requests = with_loopback_response(
+        "HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        |base_url| {
+            let sink = Sink::new(base_url);
+            sink.emit(&event()).expect("loopback post");
+        },
+    );
+    assert_eq!(requests, 1);
+
+    let redirect_requests = with_loopback_response(
+        "HTTP/1.1 302 Found\r\nLocation: /target\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        |base_url| {
+            let sink = Sink::new(base_url);
+            let error = sink.emit(&event()).expect_err("redirect refused");
+            assert!(error.to_string().contains("302"));
+        },
+    );
+    assert_eq!(redirect_requests, 1);
 }

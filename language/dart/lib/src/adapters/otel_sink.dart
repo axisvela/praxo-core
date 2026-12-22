@@ -1,12 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 
 import '../candidate/outcome.dart';
 import '../errors.dart';
 import '../json.dart';
 import '../models.dart';
 import '../runtime.dart';
-import 'provider_http.dart';
 
 /// Signature for OtelClock.
 typedef OtelClock = int Function();
@@ -67,7 +65,8 @@ class OtelSink implements EventSink {
     final headers = <String, String>{'content-type': 'application/json'};
     final response = transport != null
         ? transport!('POST', endpoint, body, headers)
-        : _post(endpoint, body, headers);
+        : throw const PraxoError('OTEL_HTTP',
+            'otel: synchronous default transport cannot enforce timeout; inject a bounded transport');
     if (response.status >= 200 && response.status < 300) return;
     final detail =
         response.body.length > maxBody ? response.body.substring(0, maxBody) : response.body;
@@ -157,55 +156,6 @@ class OtelSink implements EventSink {
     }
     return hash.toRadixString(16).padLeft(8, '0');
   }
-
-  OtelResponse _post(String endpoint, String body, Map<String, String> headers) {
-    final uri = Uri.parse(endpoint);
-    if (uri.scheme != 'http') {
-      throw const PraxoError('OTEL_HTTP',
-          'synchronous sink supports http only; inject a transport for https');
-    }
-    final bodyBytes = utf8.encode(body);
-    final socket = RawSynchronousSocket.connectSync(
-        uri.host, uri.port == 0 ? 80 : uri.port);
-    try {
-      final target = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
-      final lines = <String>[
-        'POST $target HTTP/1.1',
-        'Host: ${uri.host}',
-        'content-type: ${headers['content-type']}',
-        'Content-Length: ${bodyBytes.length}',
-        'Connection: close',
-      ];
-      socket.writeFromSync(utf8.encode('${lines.join('\r\n')}\r\n\r\n'));
-      socket.writeFromSync(bodyBytes);
-      final bytes = <int>[];
-      while (true) {
-        final chunk = socket.readSync(65536);
-        if (chunk == null || chunk.isEmpty) break;
-        bytes.addAll(chunk);
-        if (bytes.length > responseByteLimit) {
-          throw const PraxoError(
-              'OTEL_HTTP', 'otel: HTTP response exceeds size limit');
-        }
-      }
-      return _decodeHttp(bytes);
-    } finally {
-      socket.closeSync();
-    }
-  }
-
-  OtelResponse _decodeHttp(List<int> bytes) {
-    final text = utf8.decode(bytes, allowMalformed: true);
-    final headerEnd = text.indexOf('\r\n\r\n');
-    if (headerEnd < 0) {
-      throw const PraxoError('OTEL_HTTP', 'otel: invalid HTTP response');
-    }
-    final lines = text.substring(0, headerEnd).split('\r\n');
-    final statusParts = lines.first.split(' ');
-    final status =
-        statusParts.length > 1 ? int.tryParse(statusParts[1]) ?? 0 : 0;
-    return OtelResponse(status, text.substring(headerEnd + 4));
-  }
 }
 
 class OtelMetrics {
@@ -233,7 +183,8 @@ class OtelMetrics {
     final headers = <String, String>{'content-type': 'application/json'};
     final response = transport != null
         ? transport!('POST', endpoint, body, headers)
-        : _post(endpoint, body, headers);
+        : throw const PraxoError('OTEL_HTTP',
+            'otel: synchronous default transport cannot enforce timeout; inject a bounded transport');
     if (response.status >= 200 && response.status < 300) return;
     final detail = response.body.length > maxBody
         ? response.body.substring(0, maxBody)
@@ -289,53 +240,4 @@ class OtelMetrics {
         'key': key,
         'value': {'stringValue': value},
       };
-
-  OtelResponse _post(String endpoint, String body, Map<String, String> headers) {
-    final uri = Uri.parse(endpoint);
-    if (uri.scheme != 'http') {
-      throw const PraxoError('OTEL_HTTP',
-          'synchronous sink supports http only; inject a transport for https');
-    }
-    final bodyBytes = utf8.encode(body);
-    final socket = RawSynchronousSocket.connectSync(
-        uri.host, uri.port == 0 ? 80 : uri.port);
-    try {
-      final target = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
-      final lines = <String>[
-        'POST $target HTTP/1.1',
-        'Host: ${uri.host}',
-        'content-type: ${headers['content-type']}',
-        'Content-Length: ${bodyBytes.length}',
-        'Connection: close',
-      ];
-      socket.writeFromSync(utf8.encode('${lines.join('\r\n')}\r\n\r\n'));
-      socket.writeFromSync(bodyBytes);
-      final bytes = <int>[];
-      while (true) {
-        final chunk = socket.readSync(65536);
-        if (chunk == null || chunk.isEmpty) break;
-        bytes.addAll(chunk);
-        if (bytes.length > responseByteLimit) {
-          throw const PraxoError(
-              'OTEL_HTTP', 'otel: HTTP response exceeds size limit');
-        }
-      }
-      return _decodeHttp(bytes);
-    } finally {
-      socket.closeSync();
-    }
-  }
-
-  OtelResponse _decodeHttp(List<int> bytes) {
-    final text = utf8.decode(bytes, allowMalformed: true);
-    final headerEnd = text.indexOf('\r\n\r\n');
-    if (headerEnd < 0) {
-      throw const PraxoError('OTEL_HTTP', 'otel: invalid HTTP response');
-    }
-    final lines = text.substring(0, headerEnd).split('\r\n');
-    final statusParts = lines.first.split(' ');
-    final status =
-        statusParts.length > 1 ? int.tryParse(statusParts[1]) ?? 0 : 0;
-    return OtelResponse(status, text.substring(headerEnd + 4));
-  }
 }

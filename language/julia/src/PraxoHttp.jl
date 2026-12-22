@@ -5,6 +5,13 @@ using Downloads
 const RESPONSE_LIMIT = 16 * 1024 * 1024
 const STREAM_LIMIT = 64 * 1024 * 1024
 
+const REDIRECT_REFUSING_DOWNLOADER = let
+    downloader = Downloads.Downloader(grace = 0)
+    downloader.easy_hook = (easy, _info) -> Downloads.Curl.setopt(
+        easy, Downloads.Curl.CURLOPT_FOLLOWLOCATION, false)
+    downloader
+end
+
 mutable struct BoundedOutput <: IO
     buffer::IOBuffer
     limit::Int
@@ -35,6 +42,7 @@ function post(url::AbstractString, body::AbstractString,
             output = output,
             timeout = timeout,
             throw = false,
+            downloader = REDIRECT_REFUSING_DOWNLOADER,
         )
         return (status = Int(response.status), body = String(take!(output.buffer)))
     catch

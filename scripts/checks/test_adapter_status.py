@@ -23,6 +23,16 @@ class AdapterStatusTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNotNone(pattern.search(text))
 
+    def test_transport_labels_are_implementation_form(self):
+        for relative, marker in (
+            ("docs/languages/adapter-status.md", "These labels describe implementation form"),
+            ("docs/zh-CN/languages/adapter-status.md", "这些标签描述实现形式"),
+        ):
+            with self.subTest(relative=relative):
+                text = (check.ROOT / relative).read_text(encoding="utf-8")
+                self.assertIn(marker, text)
+                self.assertIn("transport seam", text)
+
     def test_reference_baselines_link_to_adapter_status(self):
         mcp = (check.ROOT / "docs/reference/mcp-client.md").read_text(encoding="utf-8")
         harmovela = (check.ROOT / "docs/reference/harmovela-sink.md").read_text(encoding="utf-8")

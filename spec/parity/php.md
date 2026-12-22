@@ -69,6 +69,9 @@ path and is not the governed 0.3.0 default.
   use the same declared model middleware ordering.
 - `exec03_batch_outcome_observation` (EXEC-03): both started tools execute and
   both outcomes are observed after the first error, which stays primary.
+- Parallel tools: `AgentOptions::$batchToolInvoker` receives the prepared calls
+  and `$maxParallelTools` and owns cooperative concurrency; without that callback
+  the PHP Core executes tool calls sequentially.
 - `exec04_cancellation_commit_ordering` (EXEC-04): pre-commit cancellation
   prevents completion with one terminal event; a committed completion is not
   overwritten.

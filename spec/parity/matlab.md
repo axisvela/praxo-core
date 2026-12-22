@@ -116,7 +116,17 @@ tests. `language/matlab/tests/package_consumer.py` builds a ZIP of the merged
 `+praxo` package, extracts it to a clean directory, and runs allow and
 Policy-deny against the extracted package with no checkout load path under GNU
 Octave. The MATLAB `.mltbx` install artifact remains unverified because MATLAB is
-not installed. Remaining documented gaps stay `partial`: full exporter privacy for
+not installed.
+
+### Tool binding boundary and native runtime
+
+The shared MATLAB/Octave candidate surface binds assembled tool instances by
+name and snapshots all-registered names at assembly; later replacement or late
+registration cannot widen authority or change advertised specs. Tool binding and
+sorted registry specs are exercised by `language/matlab/tests/tool_binding_tests.m`
+and the shared Octave binding suite. GNU Octave 11.3.0 is the verified local
+runtime; native MATLAB execution and packaging remain unverified, so those
+Octave results do not establish native MATLAB parity or artifact acceptance. Remaining documented gaps stay `partial`: full exporter privacy for
 arbitrary application sinks, execution-deadline integration, remote framework
 code handling, secondary-error storage beyond the first cleanup result, native
 MATLAB verification, and external registry publication. No code authorizes retry

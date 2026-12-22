@@ -66,9 +66,9 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | OpenAI-compatible model | native | `OpenAiCompatibleModel` with injected synchronous transport and timeout-enforcing async transport; default synchronous HTTP fails closed with `PROVIDER_HTTP`; `generateStream` reassembles SSE content, tool calls, usage, and finish reason |
 | Anthropic model | native | `AnthropicModel` with sync and async transport paths; `generateStream` reassembles Anthropic SSE |
 | Gemini model | native | `GeminiModel`; `generateStream` reassembles Gemini SSE |
-| MCP client | native | `McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26 |
-| Harmovela sink | native | `HarmovelaSink` |
-| OpenTelemetry sink | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport` |
+| MCP client | native | `McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26; loopback coverage includes session/protocol headers, SSE, DELETE, redirect refusal, 8 MiB response bound and header/body timeouts |
+| Harmovela sink | native | `HarmovelaSink`; synchronous default transport fails closed with `HARMOVELA_HTTP`; inject a bounded transport |
+| OpenTelemetry sink | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies `OtelTransport`; synchronous default transport fails closed with `OTEL_HTTP` |
 | Subagent delegation | native (synchronous seam) | `SubagentManager.run`; no asynchronous manager |
 | Retriever | native | `Document`, `FuncRetriever`, `retrieveDocuments` |
 

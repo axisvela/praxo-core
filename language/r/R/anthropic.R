@@ -312,7 +312,7 @@ anthropic_post_stream <- function(adapter, path, payload, on_line = NULL) {
   on.exit(unlink(c(input, headers)), add = TRUE)
   writeLines(json_encode(payload), input, useBytes = TRUE)
   args <- c(
-    "-sS", "-N", "-X", "POST",
+    "-q", "-sS", "-N", "-X", "POST",
     "-H", "Content-Type: application/json",
     "-H", "Accept: text/event-stream",
     "-H", paste0("x-api-key: ", gsub("[\r\n]", "", adapter$apiKey)),
@@ -322,11 +322,8 @@ anthropic_post_stream <- function(adapter, path, payload, on_line = NULL) {
     "--data-binary", paste0("@", input), "-D", headers,
     paste0(adapter$baseUrl, path)
   )
-  quote_arg <- function(value) {
-    if (.Platform$OS.type == "windows") shQuote(value, type = "cmd")
-    else shQuote(value, type = "sh")
-  }
-  command <- paste(c("curl", vapply(args, quote_arg, character(1))), collapse = " ")
+  command <- paste(c("curl", vapply(args, .curl_quote_arg, character(1))),
+                   collapse = " ")
   connection <- NULL
   lines <- list()
   total <- 0
@@ -377,7 +374,7 @@ anthropic_post <- function(adapter, path, payload) {
   on.exit(unlink(c(input, output)), add = TRUE)
   writeLines(json_encode(payload), input, useBytes = TRUE)
   args <- c(
-    "-sS", "-X", "POST",
+    "-q", "-sS", "-X", "POST",
     "-H", "Content-Type: application/json",
     "-H", paste0("x-api-key: ", gsub("[\r\n]", "", adapter$apiKey)),
     "-H", paste0("anthropic-version: ", adapter$version),
@@ -388,7 +385,8 @@ anthropic_post <- function(adapter, path, payload) {
     paste0(adapter$baseUrl, path)
   )
   status_text <- tryCatch(
-    suppressWarnings(system2("curl", args, stdout = TRUE, stderr = FALSE)),
+    suppressWarnings(system2("curl", .curl_system2_args(args),
+                             stdout = TRUE, stderr = FALSE)),
     error = function(error) character()
   )
   status <- suppressWarnings(as.integer(tail(status_text, 1L)))

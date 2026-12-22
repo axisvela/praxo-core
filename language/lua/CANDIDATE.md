@@ -120,5 +120,11 @@ the candidate test with `LUA_PATH` pointing only at that tree.
   the platform shell via `io.popen`; curl config escaping and temporary-path
   quoting are not shell-free execution. The package has no local process-host
   or host argv-executor contract; process plugin execution remains caller-owned.
+  Request values stay in the bounded curl config file and only the quoted
+  temporary config path reaches the shell command; hosts needing shell-free
+  execution inject a transport or own their platform argv integration.
+  Security regression tests (`tests/http.lua` and `tests/http_failures.lua`)
+  cover control-character rejection, platform path quoting, invalid Windows
+  temporary paths, and shell metacharacters in request values.
 - Go remains the reference implementation. Go v2 permissive defaults are not
   implied by this contract.

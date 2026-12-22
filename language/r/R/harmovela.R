@@ -78,13 +78,14 @@ harmovela_post <- function(sink, envelope) {
   output <- tempfile()
   on.exit(unlink(c(input, output)), add = TRUE)
   writeLines(json_encode(envelope), input, useBytes = TRUE)
-  args <- c("-sS", "-X", "POST", "-H", "content-type: application/json",
+  args <- c("-q", "-sS", "-X", "POST", "-H", "content-type: application/json",
             .curl_timeout_args(list(timeout = sink$timeout)),
             "--max-filesize", as.character(16 * 1024 * 1024),
             "--data-binary", paste0("@", input), "-o", output,
             "-w", "%{http_code}", paste0(sink$baseUrl, "/events"))
   status_text <- tryCatch(
-    suppressWarnings(system2("curl", args, stdout = TRUE, stderr = FALSE)),
+    suppressWarnings(system2("curl", .curl_system2_args(args),
+                             stdout = TRUE, stderr = FALSE)),
     error = function(error) character()
   )
   status <- suppressWarnings(as.integer(tail(status_text, 1L)))

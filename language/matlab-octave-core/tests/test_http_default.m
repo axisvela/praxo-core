@@ -135,6 +135,12 @@ sink = praxo.otel_sink([base '/redirect-otel'], 'checkout', {'name'}, [], clock)
 expect_error_code(@() praxo.otel_emit(sink, event), 'praxo:otel', '302');
 assert(~has_path(logfile, '/target'));
 
+clear_log(logfile);
+request = struct('messages', {{struct('role', 'user', 'content', 'hi')}}, 'tools', {{}});
+options = struct('baseUrl', [base '/stall-openai/v1'], 'model', 'test-model', ...
+    'apiKey', 'sk-test', 'timeout', 0.3);
+expect_provider_error(@() praxo.openai_compatible(request, options), 'timed out');
+
 request = struct('messages', {{struct('role', 'user', 'content', 'hi')}}, 'tools', {{}});
 options = struct('baseUrl', [base '/oversize-normal'], 'model', 'test-model', ...
     'apiKey', 'sk-test');

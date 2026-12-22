@@ -5,11 +5,11 @@ import com.axisvela.praxo.util.Json;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -17,8 +17,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Flow;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class McpStreamableHttpTransport implements McpTransport {
@@ -90,74 +95,113 @@ public final class McpStreamableHttpTransport implements McpTransport {
             builder.header("mcp-session-id", sessionId);
         }
         headers.forEach(builder::header);
-        HttpResponse<InputStream> response;
+        HttpResponse<byte[]> response;
+        CompletableFuture<HttpResponse<byte[]>> future = client.sendAsync(
+                builder.build(),
+                info -> new LimitedBodySubscriber(16 << 20));
         try {
-            response = client.send(
-                    builder.build(),
-                    HttpResponse.BodyHandlers.ofInputStream());
-        } catch (IOException error) {
-            throw PraxoException.mcpTransport(
-                    "mcp: HTTP transport failed: " + error.getMessage());
+            response = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException error) {
+            future.cancel(true);
+            throw PraxoException.mcpTransport("mcp: HTTP transport timed out");
         } catch (InterruptedException error) {
+            future.cancel(true);
             Thread.currentThread().interrupt();
             throw PraxoException.mcpCancelled("mcp: HTTP request cancelled");
+        } catch (ExecutionException error) {
+            Throwable cause = error.getCause();
+            String detail = cause == null ? error.getMessage() : cause.getMessage();
+            throw PraxoException.mcpTransport(
+                    "mcp: HTTP transport failed: " + detail);
         }
         response.headers().firstValue("mcp-session-id")
                 .filter(value -> !value.isEmpty())
                 .ifPresent(value -> sessionId = value);
         int status = response.statusCode();
-        try (InputStream body = response.body()) {
-            if (status == 202 || status == 204) {
-                return;
-            }
-            String text = readBounded(body, 16 << 20);
-            if (status < 200 || status >= 300) {
-                throw PraxoException.mcpTransport(
-                        "mcp: HTTP " + status + ": " + truncate(text));
-            }
-            String contentType = response.headers()
-                    .firstValue("content-type")
-                    .orElse("");
-            List<Map<String, Object>> messages = contentType
-                    .toLowerCase()
-                    .contains("text/event-stream")
-                    ? parseSse(text)
-                    : parseJson(text);
-            for (Map<String, Object> item : messages) {
-                if (item.get("result") instanceof Map<?, ?> result) {
-                    Object version = result.get("protocolVersion");
-                    if (version instanceof String textValue && !textValue.isEmpty()) {
-                        protocolVersion = textValue;
-                    }
-                }
-                if (!incoming.offer(item)) {
-                    throw PraxoException.mcpTransport(
-                            "mcp: incoming message queue is full");
-                }
-            }
-        } catch (IOException error) {
+        if (status == 202 || status == 204) {
+            return;
+        }
+        String text = new String(response.body(), StandardCharsets.UTF_8);
+        if (status < 200 || status >= 300) {
             throw PraxoException.mcpTransport(
-                    "mcp: HTTP response failed: " + error.getMessage());
+                    "mcp: HTTP " + status + ": " + truncate(text));
+        }
+        String contentType = response.headers()
+                .firstValue("content-type")
+                .orElse("");
+        List<Map<String, Object>> messages = contentType
+                .toLowerCase()
+                .contains("text/event-stream")
+                ? parseSse(text)
+                : parseJson(text);
+        for (Map<String, Object> item : messages) {
+            if (item.get("result") instanceof Map<?, ?> result) {
+                Object version = result.get("protocolVersion");
+                if (version instanceof String textValue && !textValue.isEmpty()) {
+                    protocolVersion = textValue;
+                }
+            }
+            if (!incoming.offer(item)) {
+                throw PraxoException.mcpTransport(
+                        "mcp: incoming message queue is full");
+            }
         }
     }
 
-    private static String readBounded(InputStream input, int limit)
-            throws IOException {
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        int total = 0;
-        for (;;) {
-            int read = input.read(buffer);
-            if (read < 0) {
-                break;
-            }
-            total += read;
-            if (total > limit) {
-                throw new IOException("mcp: response exceeds " + limit + " bytes");
-            }
-            output.write(buffer, 0, read);
+    private static final class LimitedBodySubscriber
+            implements HttpResponse.BodySubscriber<byte[]> {
+        private final int limit;
+        private final ByteArrayOutputStream output = new ByteArrayOutputStream();
+        private final CompletableFuture<byte[]> body = new CompletableFuture<>();
+        private int total;
+        private Flow.Subscription subscription;
+
+        LimitedBodySubscriber(int limit) {
+            this.limit = limit;
         }
-        return output.toString(StandardCharsets.UTF_8);
+
+        @Override
+        public CompletionStage<byte[]> getBody() {
+            return body;
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription value) {
+            subscription = value;
+            subscription.request(1);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> items) {
+            for (ByteBuffer item : items) {
+                int count = item.remaining();
+                if (count > limit - total) {
+                    if (subscription != null) {
+                        subscription.cancel();
+                    }
+                    body.completeExceptionally(new IOException(
+                            "mcp: response exceeds " + limit + " bytes"));
+                    return;
+                }
+                byte[] chunk = new byte[count];
+                item.get(chunk);
+                output.write(chunk, 0, count);
+                total += count;
+            }
+            if (subscription != null) {
+                subscription.request(1);
+            }
+        }
+
+        @Override
+        public void onError(Throwable error) {
+            body.completeExceptionally(error);
+        }
+
+        @Override
+        public void onComplete() {
+            body.complete(output.toByteArray());
+        }
     }
 
     @Override
@@ -208,9 +252,15 @@ public final class McpStreamableHttpTransport implements McpTransport {
                         .header("mcp-session-id", sessionId)
                         .DELETE();
                 headers.forEach(builder::header);
-                client.send(
-                        builder.build(),
-                        HttpResponse.BodyHandlers.discarding());
+                CompletableFuture<Void> deletion = client.sendAsync(
+                                builder.build(),
+                                HttpResponse.BodyHandlers.discarding())
+                        .thenApply(ignored -> null);
+                try {
+                    deletion.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+                } catch (Exception error) {
+                    deletion.cancel(true);
+                }
             } catch (Exception ignored) {
             }
         }

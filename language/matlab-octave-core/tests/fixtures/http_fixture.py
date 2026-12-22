@@ -1,5 +1,6 @@
 import json
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
@@ -57,6 +58,13 @@ class Handler(BaseHTTPRequestHandler):
             log.write(json.dumps(entry) + "\n")
         path = self.path
 
+        if path.startswith("/stall"):
+            time.sleep(1.0)
+            try:
+                self.respond(200, "application/json", OPENAI_JSON)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
         if path.startswith("/redirect"):
             self.send_response(302)
             self.send_header("Location", "/target")

@@ -50,6 +50,50 @@ end
     end
     @test PraxoCore.PraxoHttp.post("invalid://transport", "", Dict{String,String}()) === nothing
 
+    redirectServer = listen(ip"127.0.0.1", 0)
+    redirectPort = getsockname(redirectServer)[2]
+    redirectPaths = String[]
+    redirectDeadline = Timer(15) do _
+        close(redirectServer)
+    end
+    redirectTask = @async begin
+        while true
+            socket = try
+                accept(redirectServer)
+            catch
+                break
+            end
+            @async begin
+                try
+                    requestLine = readline(socket)
+                    push!(redirectPaths, split(requestLine)[2])
+                    while !isempty(readline(socket))
+                    end
+                    if length(redirectPaths) == 1
+                        write(socket, "HTTP/1.1 302 Found\r\n",
+                              "Location: http://127.0.0.1:$redirectPort/target\r\n",
+                              "Content-Length: 0\r\nConnection: close\r\n\r\n")
+                    else
+                        write(socket, "HTTP/1.1 200 OK\r\n",
+                              "Content-Length: 2\r\nConnection: close\r\n\r\nok")
+                    end
+                    flush(socket)
+                finally
+                    close(socket)
+                end
+            end
+        end
+    end
+    try
+        @test PraxoCore.PraxoHttp.post("http://127.0.0.1:$redirectPort/start",
+            "payload", Dict{String,String}()) == (status = 302, body = "")
+        @test redirectPaths == ["/start"]
+    finally
+        close(redirectDeadline)
+        close(redirectServer)
+        wait(redirectTask)
+    end
+
     request = Request([Message(Roles.USER, "hi")])
     providers = (
         (openai_compatible, "/chat/completions", "authorization", "Bearer key",

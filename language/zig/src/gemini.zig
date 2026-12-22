@@ -13,6 +13,7 @@ pub const Adapter = struct {
     model: []const u8,
     api_key: []const u8 = "",
     max_output_tokens: i64 = 0,
+    timeout_ms: u64 = http_budget.request_timeout_ms,
     transport: ?compat.Transport = null,
 
     pub fn init(allocator: Allocator, base_url: []const u8, model: []const u8) Adapter {
@@ -268,11 +269,6 @@ pub const Adapter = struct {
         defer self.allocator.free(url);
         const body = try json.stringify(self.allocator, request_payload);
         defer self.allocator.free(body);
-        var client = std.http.Client{
-            .allocator = self.allocator,
-            .io = std.Io.Threaded.global_single_threaded.io(),
-        };
-        defer client.deinit();
         var key_buffer: [512]u8 = undefined;
         const key_header = try std.fmt.bufPrint(&key_buffer, "{s}", .{self.api_key});
         const headers = [_]std.http.Header{
@@ -280,13 +276,13 @@ pub const Adapter = struct {
             .{ .name = "x-goog-api-key", .value = key_header },
         };
         const limit = if (stream) http_budget.stream_limit else http_budget.response_limit;
-        const result = http_budget.fetch(self.allocator, &client, .{
+        const result = http_budget.fetchWithTimeout(self.allocator, .{
             .location = .{ .url = url },
             .method = .POST,
             .payload = body,
             .extra_headers = &headers,
-        }, limit) catch |err| switch (err) {
-            error.ResponseTooLarge => return compat.ProviderError.ProviderHttp,
+        }, limit, self.timeout_ms) catch |err| switch (err) {
+            error.ResponseTooLarge, error.Timeout => return compat.ProviderError.ProviderHttp,
             else => return err,
         };
         return .{ .status = result.status, .body = result.body };

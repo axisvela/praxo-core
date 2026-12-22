@@ -21,6 +21,7 @@ import java.util.Map;
 public final class OtelSink implements Sink {
     private static final HttpClient CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(30))
+            .followRedirects(HttpClient.Redirect.NEVER)
             .build();
 
     private final String endpoint;

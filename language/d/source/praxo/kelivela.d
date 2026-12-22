@@ -82,7 +82,7 @@ string defaultKey() {
 
 KelivelaResponse curlTransport(string method, string url,
     string[string] headers, string body) {
-    string[] command = ["curl", "-sS", "-X", method];
+    string[] command = ["curl", "-q", "-sS", "-X", method];
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }
@@ -95,7 +95,8 @@ KelivelaResponse curlTransport(string method, string url,
         write(input, body);
         command ~= ["--data-binary", "@" ~ input];
     }
-    command ~= ["--max-filesize", (16 * 1024 * 1024).to!string,
+    command ~= ["--connect-timeout", "10", "--max-time", "30",
+        "--max-filesize", (16 * 1024 * 1024).to!string,
         "-w", "\n%{http_code}", url];
     auto result = execute(command, null, Config.none, 16 * 1024 * 1024 + 64);
     auto text = result.output;

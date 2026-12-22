@@ -44,6 +44,19 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   execution remains caller-owned. The optional Kelivela adapter executes
   commands in a remote sandbox through the external Kelivela Open Lua SDK, not
   through a local process host.
+- Shell-executor design boundary: the default HTTP transport is a cooperative
+  curl adapter over `io.popen`, not a general command executor. Request values
+  (URL, headers, method, timeouts, body/output paths, response budgets) are
+  validated before temporary file creation, written to a curl config file with
+  control-character rejection and config escaping, and never interpolated into
+  the shell command line; only the temporary config path is passed to
+  `io.popen` with platform quoting (`"` on Windows, single-quote escaping on
+  POSIX). Windows temporary paths containing `"`, `%`, `!`, or control
+  characters are rejected. Hosts that require shell-free execution must inject
+  a bounded transport or provide their own host integration; adding a local
+  argv-executor contract to Core requires a named consumer and a separate
+  design review. Security regression tests verify that shell metacharacters in
+  request values stay inside the config file and do not alter the popen command.
 - Path grants normalize paths lexically and do not resolve filesystem links,
   junctions, case rules, or races; they are not an operating-system sandbox.
 - Go remains the reference implementation; full Go feature parity is not

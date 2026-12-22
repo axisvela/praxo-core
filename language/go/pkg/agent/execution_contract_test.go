@@ -220,6 +220,24 @@ func TestRunCancellationEmitsStatusProjectionAndLedger(t *testing.T) {
 	if len(records) != 1 || records[0].State != "cancelled" || records[0].Reason != "AGENT_CANCELLED" {
 		t.Fatalf("records = %+v", records)
 	}
+	if records[0].EffectCertainty != EffectUnknown || records[0].RetryAuthorized {
+		t.Fatalf("cancelled record must not establish effect certainty or retry: %+v", records[0])
+	}
+}
+
+func TestOutcomeLedgersRejectRetryWithoutKnownEffect(t *testing.T) {
+	record := OutcomeRecord{
+		RunID: "run-unknown", SessionID: "s1", State: "failed",
+		Reason: "AGENT_DEADLINE_EXCEEDED", EffectCertainty: EffectUnknown,
+		RetryAuthorized: true,
+	}
+	if err := NewMemoryOutcomeLedger().RecordOutcome(context.Background(), record); err == nil {
+		t.Fatal("memory ledger accepted retry authorization with unknown effect")
+	}
+	fileLedger := &FileOutcomeLedger{Path: filepath.Join(t.TempDir(), "outcomes.jsonl")}
+	if err := fileLedger.RecordOutcome(context.Background(), record); err == nil {
+		t.Fatal("file ledger accepted retry authorization with unknown effect")
+	}
 }
 
 func TestFileOutcomeLedgerPersistsRunOutcome(t *testing.T) {

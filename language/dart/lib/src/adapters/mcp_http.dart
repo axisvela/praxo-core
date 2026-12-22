@@ -123,12 +123,15 @@ class McpStreamableHttpTransport implements McpTransport {
     }
     final body = await _readBody(response, deadline);
     final status = response.statusCode;
-    if (status == 202 || status == 204 || body.trim().isEmpty) {
+    if (status == 202 || status == 204) {
       return <String, dynamic>{};
     }
     if (status < 200 || status >= 300) {
       throw PraxoError(
           'MCP_TRANSPORT', 'mcp: HTTP $status: ${body.substring(0, body.length > 512 ? 512 : body.length)}');
+    }
+    if (body.trim().isEmpty) {
+      return <String, dynamic>{};
     }
     final contentType = response.headers.contentType?.mimeType ?? '';
     final decoded = contentType.contains('text/event-stream')

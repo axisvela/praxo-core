@@ -131,6 +131,7 @@ export class OtelSink implements Sink {
         headers: request.headers,
         body: request.body,
         signal: controller.signal,
+        redirect: "manual",
       });
       const body = await readBoundedBody(
         response,
@@ -231,6 +232,7 @@ export class OtelMetrics {
         headers: request.headers,
         body: request.body,
         signal: controller.signal,
+        redirect: "manual",
       });
       const body = await readBoundedBody(
         response,

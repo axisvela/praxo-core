@@ -21,6 +21,18 @@ Python（`praxo.portable_config`）和 TypeScript（`src/portableconfig.ts`）�
 已实现的源码入口见[治理 API 指南](../guides/governance-api.md)，已有要求见
 [执行契约演进](contract-evolution.md)。
 
+## 入口核对（2026-12-22）
+
+- Python：`praxo.portable_config` 是可导入模块，并按 `pyproject.toml` 的 `praxo*` 包发现进入 wheel/sdist，
+  但未重新导出到顶层 `praxo.__all__` 或稳定 API snapshot；本地 loader/reference 测试通过，
+  portable-config 制品验收仍未完成。
+- Go：loader 仍位于 `language/go/internal/portableconfig`；`cmd/praxo` 仅提供原型
+  `config validate` 与 `config check`。没有公开 `pkg/...` facade、API snapshot 变化或
+  portable-config 制品消费者；新增 facade 需要单独的消费者、导出面与兼容评审。
+- Haskell 在 Cabal `exposed-modules` 公开 `Praxo.PortableConfig` 与 `Praxo.PortableConfig.Assembly`，
+  但隔离 Cabal 消费者受本机工具链阻塞。其余实现仍是内部/实验源码 loader；没有实现达到
+  portable-config `artifact_verified`，starter 的 allow/deny 检查不能替代 loader 消费验收。
+
 ## 目标与边界
 
 应用应能在兼容的原生实现之间复用同一份声明式 Agent 定义，并独立选择实现语言。

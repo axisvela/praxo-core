@@ -1,5 +1,5 @@
 use std::io::Write;
-use std::net::TcpStream;
+use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -138,7 +138,14 @@ impl Transport for StdTransport {
             None => (rest, "/"),
         };
         let (host, port) = split_authority(authority)?;
-        let mut stream = TcpStream::connect((host.as_str(), port))
+        let address = (host.as_str(), port)
+            .to_socket_addrs()
+            .map_err(|error| PraxoError::new("HARMOVELA_TRANSPORT", error.to_string()))?
+            .next()
+            .ok_or_else(|| {
+                PraxoError::new("HARMOVELA_TRANSPORT", "harmovela: host did not resolve")
+            })?;
+        let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(10))
             .map_err(|error| PraxoError::new("HARMOVELA_TRANSPORT", error.to_string()))?;
         stream
             .set_read_timeout(Some(Duration::from_secs(30)))

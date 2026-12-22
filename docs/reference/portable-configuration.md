@@ -429,6 +429,24 @@ would merely reproduce SDK differences in another format.
   provider adapters and host bindings are rejected, and it is not a supported
   CLI. Packaged consumers and proposal-only CI triggering remain the next gate.
 
+## Entry Audit (2026-12-22)
+
+- Python: `praxo.portable_config` is an importable module included by the
+  package discovery configuration (`praxo*`) in wheel/sdist builds, but it is
+  not re-exported in the top-level `praxo.__all__` or the stable API snapshot.
+  Its local loader/reference tests pass; portable-config artifact acceptance is
+  still pending.
+- Go: the loader remains `language/go/internal/portableconfig`; `cmd/praxo`
+  provides prototype `config validate` and `config check` only. No public
+  `pkg/...` facade, API snapshot change, or portable-config artifact consumer
+  exists; adding a facade requires a separate consumer/export/compatibility
+  review.
+- Haskell exposes `Praxo.PortableConfig` and `Praxo.PortableConfig.Assembly` in
+  its Cabal exposed modules, but the isolated Cabal consumer remains blocked by
+  the local toolchain. Other implementations remain internal/experimental source
+  loaders. No implementation has portable-config `artifact_verified` evidence;
+  starter/artifact allow/deny checks do not substitute for loader consumption.
+
 ## Working Decisions (2026-12-11)
 
 - `cmd/praxo` adds prototype `config validate` and `config check`. `run` remains

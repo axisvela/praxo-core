@@ -32,6 +32,7 @@ pub const Adapter = struct {
     base_url: []const u8,
     model: []const u8,
     api_key: []const u8 = "",
+    timeout_ms: u64 = http_budget.request_timeout_ms,
     transport: ?Transport = null,
 
     pub fn init(allocator: Allocator, base_url: []const u8, model: []const u8) Adapter {
@@ -244,11 +245,6 @@ pub const Adapter = struct {
         const base = std.mem.trimEnd(u8, self.base_url, "/");
         const url = try std.fmt.allocPrint(self.allocator, "{s}/chat/completions", .{base});
         defer self.allocator.free(url);
-        var client = std.http.Client{
-            .allocator = self.allocator,
-            .io = std.Io.Threaded.global_single_threaded.io(),
-        };
-        defer client.deinit();
         var auth_buffer: [512]u8 = undefined;
         var header_buffer: [2]std.http.Header = undefined;
         header_buffer[0] = .{ .name = "content-type", .value = "application/json" };
@@ -259,13 +255,13 @@ pub const Adapter = struct {
             headers = header_buffer[0..2];
         }
         const limit = if (stream) http_budget.stream_limit else http_budget.response_limit;
-        const result = http_budget.fetch(self.allocator, &client, .{
+        const result = http_budget.fetchWithTimeout(self.allocator, .{
             .location = .{ .url = url },
             .method = .POST,
             .payload = body,
             .extra_headers = headers,
-        }, limit) catch |err| switch (err) {
-            error.ResponseTooLarge => return ProviderError.ProviderHttp,
+        }, limit, self.timeout_ms) catch |err| switch (err) {
+            error.ResponseTooLarge, error.Timeout => return ProviderError.ProviderHttp,
             else => return err,
         };
         return .{ .status = result.status, .body = result.body };

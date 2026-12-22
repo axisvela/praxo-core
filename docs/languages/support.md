@@ -55,6 +55,21 @@ behavior evidence.
   caller-provided batch callbacks.
 - An unsupported cell is a recorded gap, not a failure or a pass.
 
+### Parallel tool execution semantics {#parallel-tool-execution-semantics}
+
+`maxParallelTools` / `max_parallel_tools` is a ceiling, not a promise of native
+threads. The documented contract allows the implementations to satisfy it in
+three different ways:
+
+| Semantics | Implementations | Meaning |
+| --- | --- | --- |
+| Bounded concurrent execution | Go, Python, TypeScript, Java, Rust, C#, C++, Ruby, Elixir, Erlang, R, C (Unix; Windows retains sequential fallback) | The Core schedules up to the configured number of workers and preserves call/result order and the first-error rule. Tool callbacks must be safe for concurrent use. |
+| Caller-delegated batch dispatch | COBOL, Lua, PHP, Fortran | The Core prepares calls and preserves ordering/error semantics, but the caller-supplied batch callback owns concurrency and its own bounds. Without the callback, or for Fortran HITL runs, execution is sequential. |
+| Sequential or bounded batch observer | Swift, Dart, Objective-C, Julia, Nim, Perl, and implementations without a parallel option | Calls are observed in bounded order without creating native threads; the option does not increase concurrency. |
+
+Each per-language parity inventory records its exact evidence; the table above
+does not add a capability or guarantee beyond those rows.
+
 See the [Behavior Lab matrix](behavior-lab-matrix.md) for every cell and
 evidence type. Contract maturity does not imply full behavior parity.
 
@@ -110,7 +125,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
-| Go | `v2.22.0` | Go proxy `v2.20.0` | source v2.22.0; registry v2.20.0; portable configuration |
+| Go | `v2.22.0` | Go proxy `v2.22.0` | source v2.22.0; registry v2.22.0; portable configuration |
 | Python | `python/v0.23.0` | PyPI `praxo-core==0.17.0` published | No new consumer smoke for the current source version recorded here |
 | TypeScript | `typescript/v0.23.0` | npm `@axisvela/praxo-core@0.17.0` published as `latest` | source and registry 0.17.0; portable configuration |
 | Java | `java/v0.23.0` | Maven Central `com.axisvela:praxo-core:0.17.1` published | source and registry 0.17.1; portable configuration |
@@ -155,7 +170,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Erlang | `0.21.0` | [Hex `0.16.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions differ |
 | Fortran | `0.22.0` | no recorded publication | availability not inferred |
 | Octave | `0.19.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
-| Go | `2.22.0` | [Go module proxy / pkg.go.dev `v2.20.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions differ |
+| Go | `2.22.0` | [Go module proxy / pkg.go.dev `v2.22.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions equal |
 | Haskell | `0.20.0` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
 | Java | `0.23.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
 | Julia | `0.20.0` | no recorded publication | availability not inferred |

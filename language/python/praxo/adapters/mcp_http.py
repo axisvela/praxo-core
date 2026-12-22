@@ -15,7 +15,12 @@ from urllib import error as urlerror
 from urllib import request as urlrequest
 from urllib.parse import urlsplit
 
-from ..errors import MCPProtocolError, MCPTransportError, PraxoError
+from ..errors import (
+    MCPProtocolError,
+    MCPTimeoutError,
+    MCPTransportError,
+    PraxoError,
+)
 from ._http import (
     ERROR_LIMIT,
     RESPONSE_LIMIT,
@@ -152,9 +157,13 @@ class StreamableHTTPTransport:
                 f"mcp: HTTP {exc.code}: {detail}"
             ) from exc
         except urlerror.URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise MCPTimeoutError("mcp: HTTP request timed out") from exc
             raise MCPTransportError(
                 f"mcp: HTTP transport failed: {exc.reason}"
             ) from exc
+        except TimeoutError as exc:
+            raise MCPTimeoutError("mcp: HTTP request timed out") from exc
 
     def _delete(self) -> None:
         request = urlrequest.Request(
@@ -172,7 +181,7 @@ class StreamableHTTPTransport:
                 timeout=self.config.timeout,
             ):
                 pass
-        except (urlerror.HTTPError, urlerror.URLError):
+        except (urlerror.HTTPError, urlerror.URLError, TimeoutError):
             pass
 
 

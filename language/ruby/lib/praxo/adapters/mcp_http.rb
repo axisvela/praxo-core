@@ -66,7 +66,9 @@ module Praxo
             @uri.host,
             @uri.port,
             use_ssl: @uri.scheme == 'https',
-            read_timeout: @timeout
+            open_timeout: @timeout,
+            read_timeout: @timeout,
+            write_timeout: @timeout
           ) do |http|
             HttpBudget.perform(
               http, request, HttpBudget::DEFAULT_LIMIT,
@@ -102,7 +104,9 @@ module Praxo
           @uri.host,
           @uri.port,
           use_ssl: @uri.scheme == 'https',
-          read_timeout: timeout
+          open_timeout: timeout,
+          read_timeout: timeout,
+          write_timeout: timeout
         ) do |http|
           HttpBudget.perform(
             http, request, HttpBudget::STREAM_LIMIT,
@@ -113,10 +117,11 @@ module Praxo
         @session_id = session unless session.nil? || session.empty?
         status = response.code.to_i
         body = body.to_s
-        return {} if [202, 204].include?(status) || body.strip.empty?
+        return {} if [202, 204].include?(status)
         if status < 200 || status >= 300
           raise Praxo::Error.new('MCP_TRANSPORT', "mcp: HTTP #{status}: #{body[0, 512]}")
         end
+        return {} if body.strip.empty?
 
         decoded = if response['content-type'].to_s.downcase.include?('text/event-stream')
                     parse_sse(body, message[:id] || message['id'])
@@ -126,6 +131,12 @@ module Praxo
         version = decoded.dig('result', 'protocolVersion')
         @protocol_version = version if version.is_a?(String) && !version.empty?
         decoded
+      rescue Net::OpenTimeout, Net::ReadTimeout
+        raise Praxo::Error.new('MCP_TIMEOUT', 'mcp: HTTP request timed out')
+      rescue Praxo::Error
+        raise
+      rescue StandardError => error
+        raise Praxo::Error.new('MCP_TRANSPORT', "mcp: HTTP transport failed: #{error.message}")
       end
 
       def apply_headers(request)

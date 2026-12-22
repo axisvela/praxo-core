@@ -117,7 +117,11 @@ class AnthropicModel:
                 f"anthropic: HTTP {exc.code}: {body[:512]}"
             ) from exc
         except URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise PraxoError("anthropic: request timed out") from exc
             raise PraxoError(f"anthropic: {exc.reason}") from exc
+        except TimeoutError as exc:
+            raise PraxoError("anthropic: request timed out") from exc
 
     def _post_stream(
         self,
@@ -249,7 +253,11 @@ class AnthropicModel:
                 f"anthropic: HTTP {exc.code}: {body[:512]}"
             ) from exc
         except URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise PraxoError("anthropic: request timed out") from exc
             raise PraxoError(f"anthropic: {exc.reason}") from exc
+        except TimeoutError as exc:
+            raise PraxoError("anthropic: request timed out") from exc
         if not stopped:
             raise PraxoError("anthropic: stream ended before completion")
         calls: list[ToolCall] = []

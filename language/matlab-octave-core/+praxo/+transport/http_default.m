@@ -22,12 +22,10 @@ end
 headers = normalize_headers(headers);
 if usejava('jvm')
     result = java_request(label, method, url, headers, body, timeout, max_bytes, stream, on_line);
-elseif exist('OCTAVE_VERSION', 'builtin') ~= 0
-    error('praxo:http', ...
-        '%s: Octave default HTTP transport requires a Java runtime; supply a transport function handle', ...
-        label);
 else
-    result = matlab_request(label, method, url, headers, body, timeout, on_line);
+    error('praxo:http', ...
+        '%s: default HTTP transport requires a Java runtime; supply a transport function handle', ...
+        label);
 end
 end
 
@@ -49,51 +47,6 @@ if ~has_content_type
 end
 end
 
-function result = matlab_request(label, method, url, headers, body, timeout, on_line)
-header_fields = cell(0, 2);
-for i = 1:size(headers, 1)
-    if ~strcmpi(headers{i, 1}, 'Content-Type')
-        header_fields(end + 1, :) = headers(i, :);
-    end
-end
-if isempty(header_fields)
-    options = weboptions('MediaType', 'application/json', ...
-        'ContentType', 'text', 'RequestMethod', lower(method), ...
-        'Timeout', timeout);
-else
-    options = weboptions('MediaType', 'application/json', ...
-        'ContentType', 'text', 'RequestMethod', lower(method), ...
-        'Timeout', timeout, 'HeaderFields', header_fields);
-end
-try
-    text = webwrite(url, body, options);
-catch err
-    error('praxo:http', '%s: %s', label, err.message);
-end
-if ~ischar(text)
-    error('praxo:http', '%s: HTTP transport returned a non-text response', label);
-end
-if ~isempty(on_line)
-    lines = strsplit(text, sprintf('\n'));
-    for i = 1:numel(lines)
-        line = lines{i};
-        if ~isempty(line) && line(end) == char(13)
-            line = line(1:end-1);
-        end
-        on_line(line);
-    end
-end
-result = struct('status', 200, 'body', text);
-end
-
-function count = utf8_size(line)
-if exist('OCTAVE_VERSION', 'builtin') ~= 0
-    count = numel(line);
-else
-    count = numel(unicode2native(line, 'UTF-8'));
-end
-end
-
 function result = java_request(label, method, url_text, headers, body, timeout, max_bytes, stream, on_line)
 timeout_ms = ceil(timeout * 1000);
 if timeout_ms < 1
@@ -106,7 +59,6 @@ started = tic;
 connection = [];
 output = [];
 input_stream = [];
-reader = [];
 failure = [];
 result = struct('status', 0, 'body', '');
 try
@@ -156,10 +108,12 @@ try
         if isempty(input_stream)
             result = struct('status', status, 'body', '');
         else
-            reader = javaObject('java.io.BufferedReader', ...
-                javaObject('java.io.InputStreamReader', input_stream, 'UTF-8'));
+            buffer = javaMethod('allocate', 'java.nio.ByteBuffer', int32(65536));
+            channel = javaMethod('newChannel', 'java.nio.channels.Channels', input_stream);
+            line_stream = javaObject('java.io.ByteArrayOutputStream');
             lines = {};
             total = 0;
+            line_bytes = 0;
             while true
                 remaining = timeout - toc(started);
                 if remaining <= 0
@@ -176,45 +130,67 @@ try
                     connection.setReadTimeout(int32(read_timeout));
                 catch
                 end
-                raw = reader.readLine();
-                if isa(raw, 'java.lang.String')
-                    line = char(raw);
-                    eof = false;
-                elseif ischar(raw)
-                    line = raw;
-                    eof = false;
-                else
-                    line = '';
-                    eof = true;
-                end
-                if eof
+                count = double(channel.read(buffer));
+                if count < 0
                     break;
                 end
-                line_bytes = utf8_size(line) + 1;
-                if success && stream && line_bytes > 1024 * 1024 + 1
-                    error('praxo:http', '%s: stream exceeds size limit', label);
+                if count == 0
+                    continue;
                 end
-                total = total + line_bytes;
-                if total > limit
+                take = count;
+                stop_after_chunk = false;
+                if total + take > limit
                     if truncate_errors
-                        room = limit - (total - line_bytes);
-                        if room > 0
-                            if numel(line) > room
-                                line = line(1:room);
-                            end
-                            lines{end + 1} = line;
+                        take = limit - total;
+                        if take < 0
+                            take = 0;
                         end
-                        break;
-                    end
-                    if stream
+                        stop_after_chunk = true;
+                    elseif stream
                         error('praxo:http', '%s: stream exceeds size limit', label);
+                    else
+                        error('praxo:http', '%s: response exceeds size limit', label);
                     end
-                    error('praxo:http', '%s: response exceeds size limit', label);
                 end
-                lines{end + 1} = line;
-                if success && ~isempty(on_line)
-                    on_line(line);
+                if take > 0
+                    buffer.flip();
+                    raw = buffer.array();
+                    chunk_text = javaObject('java.lang.String', raw, ...
+                        int32(0), int32(take), 'ISO-8859-1');
+                    buffer.clear();
+                    pos = 0;
+                    while pos < take
+                        newline = double(chunk_text.indexOf(int32(10), int32(pos)));
+                        if newline >= 0 && newline < take
+                            seg_len = newline - pos;
+                        else
+                            seg_len = take - pos;
+                        end
+                        if success && stream && line_bytes + seg_len > 1024 * 1024
+                            error('praxo:http', '%s: stream exceeds size limit', label);
+                        end
+                        if seg_len > 0
+                            line_stream.write(raw, int32(pos), int32(seg_len));
+                            line_bytes = line_bytes + seg_len;
+                        end
+                        if newline >= 0 && newline < take
+                            [lines, line_stream] = flush_line(label, lines, line_stream, success, on_line);
+                            line_bytes = 0;
+                            pos = newline + 1;
+                        else
+                            pos = take;
+                        end
+                    end
+                    total = total + take;
+                else
+                    buffer.clear();
                 end
+                if stop_after_chunk || (truncate_errors && total >= limit)
+                    break;
+                end
+            end
+            if line_stream.size() > 0
+                [lines, line_stream] = flush_line(label, lines, line_stream, success, on_line);
             end
             if isempty(lines)
                 text = '';
@@ -226,12 +202,6 @@ try
     end
 catch err
     failure = err;
-end
-if ~isempty(reader)
-    try
-        reader.close();
-    catch
-    end
 end
 if ~isempty(input_stream)
     try
@@ -256,5 +226,22 @@ if ~isempty(failure)
         rethrow(failure);
     end
     error('praxo:http', '%s: %s', label, failure.message);
+end
+end
+
+function [lines, line_stream] = flush_line(label, lines, line_stream, success, on_line)
+if line_stream.size() == 0
+    line = '';
+else
+    raw = javaObject('java.lang.String', line_stream.toByteArray(), 'UTF-8');
+    line = char(raw);
+end
+line_stream.reset();
+if ~isempty(line) && line(end) == char(13)
+    line = line(1:end-1);
+end
+lines{end + 1} = line;
+if success && ~isempty(on_line)
+    on_line(line);
 end
 end

@@ -34,6 +34,7 @@ jobs:
           Rscript language/r/conformance/run.R
           Rscript language/r/api-snapshot.R --check
           Rscript language/r/tests/run_tests.R
+          python3 language/r/tests/default_http_integration.py
           Rscript language/r/tests/governance_candidate.R
       - name: Build and check package
         run: |

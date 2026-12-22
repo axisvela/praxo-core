@@ -66,6 +66,7 @@ defmodule Praxo.Tests do
     test_sse()
     test_openai_adapter()
     test_httpc_chunked_limit()
+    test_http_redirect_refusal()
     test_anthropic_adapter()
     test_gemini_adapter()
     test_harmovela_sink()
@@ -75,6 +76,7 @@ defmodule Praxo.Tests do
     test_mcp_timeout_and_cleanup()
     test_mcp_cancellation()
     test_mcp_http()
+    test_mcp_http_loopback()
     test_otel()
     test_otel_metrics()
     test_retriever()
@@ -1431,6 +1433,102 @@ defmodule Praxo.Tests do
     end
   end
 
+  defp with_redirect_server(fun) do
+    {port, listener, server} =
+      start_http_once(fn socket ->
+        :gen_tcp.send(
+          socket,
+          "HTTP/1.1 302 Found\r\nLocation: /target\r\nContent-Length: 0\r\n\r\n"
+        )
+      end)
+
+    try do
+      fun.(port)
+    after
+      :gen_tcp.close(listener)
+      Process.exit(server, :kill)
+    end
+  end
+
+  defp test_http_redirect_refusal do
+    request = Models.request([%Praxo.Message{role: "user", content: "hi"}], [])
+
+    for {name, build} <- [
+          openai: fn url ->
+            Praxo.OpenAICompatible.new(
+              base_url: url,
+              model: "test-model",
+              api_key: "sk-test",
+              timeout: 500
+            )
+          end,
+          anthropic: fn url ->
+            Praxo.Anthropic.new(
+              base_url: url,
+              model: "claude-test",
+              api_key: "ak-test",
+              timeout: 500
+            )
+          end,
+          gemini: fn url ->
+            Praxo.Gemini.new(
+              base_url: url,
+              model: "gemini-test",
+              api_key: "gk-test",
+              timeout: 500
+            )
+          end
+        ] do
+      with_redirect_server(fn port ->
+        adapter = build.("http://127.0.0.1:#{port}")
+        check(adapter.(request) == {:error, "PROVIDER_HTTP_302"},
+          "provider redirect refused #{name}")
+      end)
+    end
+
+    event = Models.event("tool.call", "s1", "run-1", %{"name" => "echo"})
+
+    with_redirect_server(fn port ->
+      sink = Praxo.HarmovelaSink.new(base_url: "http://127.0.0.1:#{port}")
+      error = try do
+        Sink.emit(sink, event)
+        nil
+      rescue
+        value -> value
+      end
+      check(match?(%Praxo.Error{code: "HARMOVELA_HTTP"}, error),
+        "harmovela redirect refused")
+    end)
+
+    with_redirect_server(fn port ->
+      sink = Praxo.OtelSink.new(endpoint: "http://127.0.0.1:#{port}/v1/traces")
+      error = try do
+        Praxo.OtelSink.emit(sink, event)
+        nil
+      rescue
+        value -> value
+      end
+      check(match?(%Praxo.Error{code: "OTEL_HTTP"}, error),
+        "otel redirect refused")
+    end)
+
+    with_redirect_server(fn port ->
+      metrics = Praxo.OtelMetrics.new(endpoint: "http://127.0.0.1:#{port}/v1/metrics")
+      error = try do
+        Praxo.OtelMetrics.record_failure(metrics, %{
+          "code" => "AGENT_MAX_STEPS",
+          "category" => "resource",
+          "operation" => "run.execute"
+        })
+        nil
+      rescue
+        value -> value
+      end
+      check(match?(%Praxo.Error{code: "OTEL_HTTP"}, error),
+        "otel metrics redirect refused")
+    end)
+  end
+
   defp test_anthropic_adapter do
     adapter =
       Praxo.Anthropic.new(
@@ -1851,6 +1949,100 @@ defmodule Praxo.Tests do
       end,
       "mcp http close"
     )
+  end
+
+  defp start_http_once(responder) do
+    {:ok, listener} =
+      :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}, reuseaddr: true])
+
+    {:ok, port} = :inet.port(listener)
+    parent = self()
+
+    pid =
+      spawn(fn ->
+        case :gen_tcp.accept(listener) do
+          {:ok, socket} ->
+            _ = :gen_tcp.recv(socket, 0, 5_000)
+            send(parent, :http_request_seen)
+            responder.(socket)
+            :gen_tcp.close(socket)
+
+          _ ->
+            :ok
+        end
+      end)
+
+    {port, listener, pid}
+  end
+
+  defp test_mcp_http_loopback do
+    {port, listener, server} =
+      start_http_once(fn socket ->
+        :gen_tcp.send(socket, "HTTP/1.1 302 Found\r\nLocation: /target\r\nContent-Length: 0\r\n\r\n")
+      end)
+
+    try do
+      transport = Praxo.McpHttp.transport("http://127.0.0.1:#{port}/mcp", timeout: 2_000)
+
+      check(
+        match?({:error, %Praxo.Error{code: "MCP_TRANSPORT"}}, transport.request.("initialize", %{}, 2_000)),
+        "mcp http redirect refused"
+      )
+
+      check(
+        receive do
+          :http_request_seen -> true
+        after
+          500 -> false
+        end,
+        "mcp http redirect request seen"
+      )
+
+      transport.close.()
+    after
+      :gen_tcp.close(listener)
+      Process.exit(server, :kill)
+    end
+
+    {port, listener, server} =
+      start_http_once(fn socket ->
+        :gen_tcp.send(socket, "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n")
+      end)
+
+    try do
+      transport = Praxo.McpHttp.transport("http://127.0.0.1:#{port}/mcp", timeout: 2_000)
+
+      check(
+        match?({:error, %Praxo.Error{code: "MCP_TRANSPORT"}}, transport.request.("initialize", %{}, 2_000)),
+        "mcp http empty non-2xx rejected"
+      )
+
+      transport.close.()
+    after
+      :gen_tcp.close(listener)
+      Process.exit(server, :kill)
+    end
+
+    {port, listener, server} =
+      start_http_once(fn socket ->
+        Process.sleep(400)
+        _ = :gen_tcp.send(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}")
+        :ok
+      end)
+
+    try do
+      transport = Praxo.McpHttp.transport("http://127.0.0.1:#{port}/mcp", timeout: 100)
+
+      check(
+        match?({:error, %Praxo.Error{code: "MCP_TIMEOUT"}}, transport.request.("initialize", %{}, 100)),
+        "mcp http timeout"
+      )
+
+      transport.close.()
+    after
+      :gen_tcp.close(listener)
+      Process.exit(server, :kill)
+    end
   end
 
   defp fake_mcp_options(mode, marker \\ nil) do

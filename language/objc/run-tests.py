@@ -54,6 +54,7 @@ SOURCES = [
     "tests/kelivela.m",
     "tests/mcp.m",
     "tests/otel.m",
+    "tests/http_default.m",
     "tests/retriever.m",
     "tests/delegation.m",
     "tests/session_checkpoint.m",

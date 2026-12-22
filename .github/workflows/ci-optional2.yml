@@ -362,6 +362,7 @@ jobs:
       - run: zig test src/plugin.zig
       - run: zig test src/http_budget.zig
       - run: zig test src/mcp.zig
+      - run: python3 tests/http_integration.py
       - run: zig test src/pii_test.zig
       - run: zig test src/openaicompat_test.zig
       - run: zig test src/portable_config_test.zig
@@ -388,4 +389,5 @@ jobs:
       - run: perl language/perl/conformance/run.pl
       - run: perl language/perl/api-snapshot.pl --check
       - run: perl language/perl/tests/run.pl
+      - run: python3 language/perl/tests/http_integration.py
       - run: perl language/perl/application/compliance-tracking-review/app.pl --test

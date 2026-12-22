@@ -21,7 +21,7 @@ fn anthropic_default_stream_transport(base_url string, api_key string, version s
 		data: encode_json(json2.Any(payload))
 		header: headers
 	}
-	response := http_budget_fetch(mut config, http_stream_limit) or {
+	response := http_budget_fetch(mut config, http_stream_limit, default_http_timeout_seconds) or {
 		return praxo_error('PROVIDER_HTTP', 'provider request failed: ${err.msg()}')
 	}
 	if response.status_code < 200 || response.status_code >= 300 {

@@ -388,7 +388,11 @@ post(Adapter, Path, Payload) ->
         {"anthropic-version", binary_to_list(maps:get(version, Adapter))}
     ],
     Body = binary_to_list(praxo_json:encode(Payload)),
-    HttpOptions = [{timeout, maps:get(timeout, Adapter)}, {autoredirect, false}],
+    HttpOptions = [
+        {timeout, maps:get(timeout, Adapter)},
+        {connect_timeout, maps:get(timeout, Adapter)},
+        {autoredirect, false}
+    ],
     Options = [{body_format, binary}, {max_body_size, 16 * 1024 * 1024}],
     case httpc:request(post, {Url, Headers, "application/json", Body}, HttpOptions, Options) of
         {ok, {{_, Status, _}, _ResponseHeaders, ResponseBody}}
@@ -414,7 +418,11 @@ post_stream(Adapter, Path, Payload, OnLine) ->
     ],
     Body = binary_to_list(praxo_json:encode(Payload)),
     Timeout = maps:get(timeout, Adapter),
-    HttpOptions = [{timeout, Timeout}, {autoredirect, false}],
+    HttpOptions = [
+        {timeout, Timeout},
+        {connect_timeout, Timeout},
+        {autoredirect, false}
+    ],
     Options = [{sync, false}, {stream, self}, {body_format, binary}],
     case httpc:request(post, {Url, Headers, "application/json", Body},
                        HttpOptions, Options) of

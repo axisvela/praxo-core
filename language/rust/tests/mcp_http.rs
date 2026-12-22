@@ -145,6 +145,32 @@ fn http_handshake_list_call_and_delete() -> Result<()> {
     Ok(())
 }
 
+struct EmptyErrorTransport;
+
+impl McpHttpTransport for EmptyErrorTransport {
+    fn post(&self, _request: McpHttpRequest) -> Result<McpHttpResponse> {
+        Ok(McpHttpResponse {
+            status: 500,
+            content_type: "application/json".to_string(),
+            body: String::new(),
+            session_id: None,
+        })
+    }
+
+    fn delete(&self, _session_id: &str, _protocol_version: &str) -> Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn http_empty_non_2xx_is_rejected() {
+    let error = match McpClient::connect_http(Arc::new(EmptyErrorTransport)) {
+        Ok(_) => panic!("empty non-2xx response was accepted"),
+        Err(error) => error,
+    };
+    assert_eq!(error.code, "MCP_TRANSPORT");
+}
+
 #[test]
 fn http_parses_sse_response() -> Result<()> {
     let transport = Arc::new(FakeTransport::default());

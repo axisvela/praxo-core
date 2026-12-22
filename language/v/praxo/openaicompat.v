@@ -6,7 +6,7 @@ import x.json2
 pub type Transport = fn (base_url string, api_key string, path string, payload map[string]json2.Any) !map[string]json2.Any
 pub type StreamTransport = fn (base_url string, api_key string, path string, payload map[string]json2.Any) !string
 
-fn openai_default_transport(base_url string, api_key string, path string, payload map[string]json2.Any) !map[string]json2.Any {
+fn openai_default_transport_with_timeout(base_url string, api_key string, path string, payload map[string]json2.Any, timeout int) !map[string]json2.Any {
 	if base_url == '' {
 		return praxo_error('PROVIDER_HTTP', 'provider base URL is required')
 	}
@@ -20,7 +20,7 @@ fn openai_default_transport(base_url string, api_key string, path string, payloa
 		data: encode_json(json2.Any(payload))
 		header: headers
 	}
-	response := http_budget_fetch(mut config, http_response_limit) or {
+	response := http_budget_fetch(mut config, http_response_limit, timeout) or {
 		return praxo_error('PROVIDER_HTTP', 'provider request failed: ${err.msg()}')
 	}
 	if response.status_code < 200 || response.status_code >= 300 {
@@ -33,7 +33,18 @@ fn openai_default_transport(base_url string, api_key string, path string, payloa
 	return as_object(data)
 }
 
-fn openai_default_stream_transport(base_url string, api_key string, path string, payload map[string]json2.Any) !string {
+fn openai_default_transport(base_url string, api_key string, path string, payload map[string]json2.Any) !map[string]json2.Any {
+	return openai_default_transport_with_timeout(base_url, api_key, path, payload, default_http_timeout_seconds)
+}
+
+fn openai_transport_for_timeout(timeout int) Transport {
+	effective := if timeout > 0 { timeout } else { default_http_timeout_seconds }
+	return fn [effective] (base_url string, api_key string, path string, payload map[string]json2.Any) !map[string]json2.Any {
+		return openai_default_transport_with_timeout(base_url, api_key, path, payload, effective)
+	}
+}
+
+fn openai_default_stream_transport_with_timeout(base_url string, api_key string, path string, payload map[string]json2.Any, timeout int) !string {
 	if base_url == '' {
 		return praxo_error('PROVIDER_HTTP', 'provider base URL is required')
 	}
@@ -48,7 +59,7 @@ fn openai_default_stream_transport(base_url string, api_key string, path string,
 		data: encode_json(json2.Any(payload))
 		header: headers
 	}
-	response := http_budget_fetch(mut config, http_stream_limit) or {
+	response := http_budget_fetch(mut config, http_stream_limit, timeout) or {
 		return praxo_error('PROVIDER_HTTP', 'provider request failed: ${err.msg()}')
 	}
 	if response.status_code < 200 || response.status_code >= 300 {
@@ -56,6 +67,17 @@ fn openai_default_stream_transport(base_url string, api_key string, path string,
 		return praxo_error('PROVIDER_HTTP', 'provider returned HTTP ${response.status_code}: ${detail}')
 	}
 	return response.body
+}
+
+fn openai_default_stream_transport(base_url string, api_key string, path string, payload map[string]json2.Any) !string {
+	return openai_default_stream_transport_with_timeout(base_url, api_key, path, payload, default_http_timeout_seconds)
+}
+
+fn openai_stream_transport_for_timeout(timeout int) StreamTransport {
+	effective := if timeout > 0 { timeout } else { default_http_timeout_seconds }
+	return fn [effective] (base_url string, api_key string, path string, payload map[string]json2.Any) !string {
+		return openai_default_stream_transport_with_timeout(base_url, api_key, path, payload, effective)
+	}
 }
 
 @[heap]
@@ -226,7 +248,12 @@ pub fn (adapter &OpenAICompatible) generate(request Request) !Response {
 	}
 	payload := openai_payload(adapter, request)
 	path := '/chat/completions'
-	data := adapter.transport(adapter.base_url, adapter.api_key, path, payload)!
+	transport := if adapter.transport == Transport(openai_default_transport) {
+		openai_transport_for_timeout(adapter.timeout)
+	} else {
+		adapter.transport
+	}
+	data := transport(adapter.base_url, adapter.api_key, path, payload)!
 	return openai_parse_response(data)
 }
 
@@ -331,6 +358,11 @@ pub fn (adapter &OpenAICompatible) generate_stream(request Request, on_delta Del
 	mut payload := openai_payload(adapter, request)
 	payload['stream'] = json2.Any(true)
 	path := '/chat/completions'
-	text := adapter.stream_transport(adapter.base_url, adapter.api_key, path, payload)!
+	stream_transport := if adapter.stream_transport == StreamTransport(openai_default_stream_transport) {
+		openai_stream_transport_for_timeout(adapter.timeout)
+	} else {
+		adapter.stream_transport
+	}
+	text := stream_transport(adapter.base_url, adapter.api_key, path, payload)!
 	return openai_parse_sse(text, on_delta)
 }

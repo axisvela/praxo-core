@@ -155,10 +155,23 @@ Structural limits are explicit, not silent gaps:
   cause is a status string.
 - BLOCKED: native parallel worker execution and thread-atomic cancellation or
   commit. COBOL has no native threads; deterministic single-thread ordering and
-  caller-delegated batch dispatch are the reachable contract.
+  caller-delegated batch dispatch through `px-tool-batch-program` and
+  `px-max-parallel-tools` are the reachable contract.
 
 Remaining gaps stay partial rather than claimed: exporter-native metrics
 emission, a durable effect ledger, execution-deadline integration, remote
 framework code handling, full Go hook parity, live provider verification, and
 external registry publication. The Go reference tests remain reference evidence;
 the native COBOL tests above establish the COBOL behavior.
+
+### Registry, runner, and persistence boundary
+
+The COBOL registry is an in-process fixed-capacity store (up to 32 entries,
+duplicate names replace, list order is sorted) with no concurrency or durable
+storage semantics. `praxo-registry-scoped` and `registry-state.cpy` keep state
+caller-owned per agent, replacing the legacy shared process-local
+`praxo-registry`; both are ephemeral to the program invocation. The governed
+runner and legacy entry are one-shot synchronous calls with callback-program
+dispatch, not a persistent runner, daemon, queue, or async worker manager.
+Callers must initialize and retain registry state for the lifetime of callback
+use and must not assume persistence or cross-process sharing.

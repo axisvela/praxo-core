@@ -171,8 +171,10 @@ jobs:
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ConformanceInventorySelfTest
       - run: java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OpenAICompatibleSelfTest
       - run: java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.ProviderAdaptersSelfTest
+      - run: java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.McpHttpSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.HttpResponseBudgetSelfTest
-      - run: java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OtelSinkSelfTest
+      - run: java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.HarmovelaSinkSelfTest
+      - run: java --add-modules jdk.httpserver -cp target/classes:target/test-classes com.axisvela.praxo.adapters.OtelSinkSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.KelivelaSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.delegation.DelegationSelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.retriever.RetrieverSelfTest
@@ -219,6 +221,9 @@ jobs:
       - run: mvn -q -DskipTests test-compile
       - run: java -cp "target/classes" com.axisvela.praxo.conformance.Run
       - run: java -cp "target/classes;target/test-classes" com.axisvela.praxo.policy.PathCheckerSelfTest
+      - run: java --add-modules jdk.httpserver -cp "target/classes;target/test-classes" com.axisvela.praxo.adapters.McpHttpSelfTest
+      - run: java --add-modules jdk.httpserver -cp "target/classes;target/test-classes" com.axisvela.praxo.adapters.HarmovelaSinkSelfTest
+      - run: java --add-modules jdk.httpserver -cp "target/classes;target/test-classes" com.axisvela.praxo.adapters.OtelSinkSelfTest
       - run: java -cp "target/classes;target/test-classes" com.axisvela.praxo.plugin.ProcessHostSelfTest
       - run: java -cp "target/classes;target/test-classes" com.axisvela.praxo.plugin.ProcessHostBackpressureSelfTest
       - run: java -cp "target/classes;target/test-classes" com.axisvela.praxo.middleware.PiiMiddlewareSelfTest

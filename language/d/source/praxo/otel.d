@@ -72,11 +72,12 @@ private OtelResponse post(string endpoint, string body, string[string] headers) 
     auto input = secureTempPath("praxo-otel");
     write(input, body);
     scope(exit) remove(input);
-    string[] command = ["curl", "-sS", "-X", "POST"];
+    string[] command = ["curl", "-q", "-sS", "-X", "POST"];
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }
-    command ~= ["--max-filesize", (16 * 1024 * 1024).to!string,
+    command ~= ["--connect-timeout", "10", "--max-time", "30",
+        "--max-filesize", (16 * 1024 * 1024).to!string,
         "--data-binary", "@" ~ input, "-w", "\n%{http_code}", endpoint];
     auto result = execute(command, null, Config.none, 16 * 1024 * 1024 + 64);
     auto text = result.output;

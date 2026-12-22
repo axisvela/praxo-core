@@ -70,9 +70,11 @@ included.
 - Checkpoints are recovery hints, not transactions. It does not provide
   durable execution, exactly-once effects, or an effect ledger.
 - Provider credentials, authentication, retries, and durable state remain
-  application-owned. Default `curl` provider/sink responses are limited to
-  16 MiB, with 64 MiB for provider streams; default provider streams read
-  `curl` output line by line and deliver SSE deltas incrementally.
+  application-owned. Default `curl` calls ignore user curl startup configuration,
+  do not follow redirects, and use bounded connect/total timeouts. Provider/sink
+  responses are limited to 16 MiB, with 64 MiB for provider streams; default
+  provider streams read `curl` output line by line and deliver SSE deltas
+  incrementally.
 - Base R lacks persistent bidirectional stdio in some environments; the MCP
   client accepts a caller-supplied transport.
 - Go remains the reference implementation; full Go feature parity is not
@@ -166,7 +168,8 @@ caller cancellation callback sends the same notification and raises
 `R/kelivela.R` maps a KELIVELA sandbox session to the Core tool list with
 `fs.read`, `fs.write`, `fs.list`, `fs.delete`, and `fs.execute`. It uses a
 caller-supplied `transport(method, url, headers, body)` seam and keeps the
-package dependency-free; the default transport shells out to `curl`.
+package dependency-free; the default transport shells out to `curl` with
+bounded connect/total timeouts.
 
 ```r
 config <- kelivela_config(

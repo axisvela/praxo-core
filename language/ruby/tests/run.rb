@@ -13,6 +13,43 @@ def check(condition, message)
   raise message unless condition
 end
 
+def with_http_stub(handler)
+  server = TCPServer.new('127.0.0.1', 0)
+  port = server.addr[1]
+  running = true
+  thread = Thread.new do
+    while running
+      begin
+        client = server.accept
+      rescue IOError, Errno::EBADF
+        break
+      end
+      begin
+        request_line = client.gets
+        next if request_line.nil?
+
+        headers = {}
+        while (line = client.gets) && line != "\r\n"
+          key, value = line.split(':', 2)
+          headers[key.downcase] = value.strip if value
+        end
+        length = headers['content-length'].to_i
+        body = length.positive? ? client.read(length) : ''
+        handler.call(client, request_line, headers, body)
+      rescue StandardError
+        nil
+      ensure
+        client.close unless client.nil? || client.closed?
+      end
+    end
+  end
+  yield port
+ensure
+  running = false
+  server&.close
+  thread&.join(2)
+end
+
 call = Praxo::Toolcall.parse_toolcall('{"name":"echo","input":{"text":"hi"}}')
 check(!call.nil? && call.name == 'echo' && call.input['text'] == 'hi', 'toolcall')
 check(Praxo::Toolcall.strip_markup(
@@ -1286,6 +1323,54 @@ http_running = false
 http_server.close
 http_thread.join(2)
 
+redirect_requests = 0
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  redirect_requests += 1
+  client.write "HTTP/1.1 302 Found\r\nLocation: /target\r\nContent-Length: 0\r\n\r\n"
+end) do |port|
+  transport = Praxo::Adapters::HttpMCPTransport.new("http://127.0.0.1:#{port}/mcp")
+  redirect_error = nil
+  begin
+    transport.request('initialize', {})
+  rescue Praxo::Error => error
+    redirect_error = error
+  end
+  check(redirect_error&.code == 'MCP_TRANSPORT', 'http mcp redirect refused')
+  check(redirect_requests == 1, 'http mcp redirect target not followed')
+  transport.close
+end
+
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  client.write "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n"
+end) do |port|
+  transport = Praxo::Adapters::HttpMCPTransport.new("http://127.0.0.1:#{port}/mcp")
+  empty_error = nil
+  begin
+    transport.request('initialize', {})
+  rescue Praxo::Error => error
+    empty_error = error
+  end
+  check(empty_error&.code == 'MCP_TRANSPORT', 'http mcp empty non-2xx rejected')
+  transport.close
+end
+
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  sleep 0.4
+  client.write "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}"
+end) do |port|
+  transport = Praxo::Adapters::HttpMCPTransport.new(
+    "http://127.0.0.1:#{port}/mcp", timeout: 0.1
+  )
+  timeout_error = nil
+  begin
+    transport.request('initialize', {})
+  rescue Praxo::Error => error
+    timeout_error = error
+  end
+  check(timeout_error&.code == 'MCP_TIMEOUT', 'http mcp timeout')
+  transport.close
+end
+
 http_rejected = nil
 begin
   Praxo::Adapters::HttpMCPTransport.new('http://example.com/mcp')
@@ -1416,6 +1501,118 @@ rescue Praxo::Error => error
   metric_failed = error
 end
 check(metric_failed&.code == 'OTEL_HTTP', 'otel metrics error')
+
+redirect_target_requests = 0
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  redirect_target_requests += 1
+  client.write "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"
+end) do |target_port|
+  source_handler = lambda do |client, _request_line, _headers, _body|
+    client.write "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:#{target_port}/capture\r\n" \
+                 "Content-Length: 0\r\n\r\n"
+  end
+  with_http_stub(source_handler) do |source_port|
+    base = "http://127.0.0.1:#{source_port}"
+    calls = [
+      ['harmovela', 'HARMOVELA_HTTP',
+       -> { Praxo::Adapters::HarmovelaSink.new(base_url: base, timeout: 0.2).emit(harmovela_event) }],
+      ['otel', 'OTEL_HTTP',
+       -> { Praxo::Adapters::OtelSink.new(endpoint: "#{base}/v1/traces", timeout: 0.2).emit(otel_event) }],
+      ['otel-metrics', 'OTEL_HTTP',
+       lambda do
+         Praxo::Adapters::OtelMetrics.new(
+           endpoint: "#{base}/v1/metrics", timeout: 0.2
+         ).record_failure(
+           'code' => 'AGENT_MAX_STEPS',
+           'category' => 'resource',
+           'operation' => 'run.execute'
+         )
+       end]
+    ]
+    calls.each do |name, code, call|
+      error = nil
+      begin
+        call.call
+      rescue Praxo::Error => caught
+        error = caught
+      end
+      check(error&.code == code, "#{name} redirect refused")
+    end
+  end
+end
+check(redirect_target_requests.zero?, 'event redirect target not followed')
+
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  sleep 0.4
+  client.write "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nx"
+end) do |port|
+  base = "http://127.0.0.1:#{port}"
+  calls = [
+    ['harmovela', 'HARMOVELA_HTTP',
+     -> { Praxo::Adapters::HarmovelaSink.new(base_url: base, timeout: 0.05).emit(harmovela_event) }],
+    ['otel', 'OTEL_HTTP',
+     -> { Praxo::Adapters::OtelSink.new(endpoint: "#{base}/v1/traces", timeout: 0.05).emit(otel_event) }],
+    ['otel-metrics', 'OTEL_HTTP',
+     lambda do
+       Praxo::Adapters::OtelMetrics.new(
+         endpoint: "#{base}/v1/metrics", timeout: 0.05
+       ).record_failure(
+         'code' => 'AGENT_MAX_STEPS',
+         'category' => 'resource',
+         'operation' => 'run.execute'
+       )
+     end]
+  ]
+  calls.each do |name, code, call|
+    error = nil
+    begin
+      call.call
+    rescue Praxo::Error => caught
+      error = caught
+    end
+    check(error&.code == code && error.message.include?('timed out'),
+          "#{name} timeout classified")
+  end
+end
+
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  client.write "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" \
+               "Content-Length: 2\r\n\r\n{"
+  sleep 0.4
+end) do |port|
+  base = "http://127.0.0.1:#{port}"
+  provider_request = M.request(messages: [M.message_text(M::USER, 'hi')])
+  providers = [
+    ['openai', Praxo::Adapters::OpenAICompatible.new(
+      base_url: "#{base}/v1", model: 'm', api_key: 'k', timeout: 0.05
+    )],
+    ['anthropic', Praxo::Adapters::Anthropic.new(
+      base_url: base, model: 'm', api_key: 'k', timeout: 0.05
+    )],
+    ['gemini', Praxo::Adapters::Gemini.new(
+      base_url: base, model: 'm', api_key: 'k', timeout: 0.05
+    )],
+  ]
+  providers.each do |name, adapter|
+    error = nil
+    begin
+      adapter.generate(provider_request)
+    rescue Praxo::Error => caught
+      error = caught
+    end
+    check(error&.code == 'PROVIDER_HTTP' && error.message.include?('timed out'),
+          "#{name} provider timeout classified")
+    stream_error = nil
+    begin
+      adapter.generate_stream(provider_request, ->(_delta) {})
+    rescue Praxo::Error => caught
+      stream_error = caught
+    end
+    check(stream_error&.code == 'PROVIDER_HTTP' &&
+          stream_error.message.include?('timed out'),
+          "#{name} provider stream timeout classified")
+  end
+end
 
 document_value = Praxo::Document.new(
   id: 'doc-1', content: 'hello:3',

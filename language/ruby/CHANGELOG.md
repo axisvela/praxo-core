@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Reject empty non-2xx MCP Streamable HTTP responses before returning success, map transport timeouts to `MCP_TIMEOUT`, and bound open/read/write timeouts; add loopback tests for redirect refusal, empty non-2xx and timeout handling.
+- Apply open/read/write timeouts to default Net::HTTP clients for model providers, Harmovela and OpenTelemetry sinks.
+- Map Harmovela and OpenTelemetry default transport timeouts and transport failures to `HARMOVELA_HTTP`/`OTEL_HTTP`; add loopback redirect and timeout fixtures.
+- Map OpenAI-compatible, Anthropic and Gemini default HTTP timeouts and transport failures to `PROVIDER_HTTP`; cover with loopback stalled-response fixtures.
+
 ## 0.22.0 - 2026-12-21
 
 Source tag `ruby/v0.22.0`.

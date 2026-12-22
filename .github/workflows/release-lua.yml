@@ -59,6 +59,7 @@ jobs:
           lua5.4 language/lua/conformance/run.lua
           python3 language/lua/api-snapshot.py --check
           lua5.4 language/lua/tests/run.lua
+          python3 language/lua/tests/http_integration.py
       - name: Pack and install the source rock
         shell: bash
         run: |

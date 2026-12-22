@@ -20,6 +20,8 @@ private shared size_t tempCounter;
 
 private immutable size_t maxRegularResponseBytes = 16 * 1024 * 1024;
 private immutable size_t maxStreamResponseBytes = 64 * 1024 * 1024;
+private immutable string curlConnectTimeout = "10";
+private immutable string curlMaxTime = "60";
 
 private void requireBodyLimit(string body, size_t limit, string message) {
     if (body.length > limit) throw new PraxoError("PROVIDER_HTTP", message);
@@ -39,11 +41,13 @@ JSONValue postJSON(string baseUrl, string path, JSONValue payload, string[string
     auto input = secureTempPath("praxo-provider");
     write(input, stringify(payload));
     scope(exit) remove(input);
-    string[] command = ["curl", "-sS", "-X", "POST"];
+    string[] command = ["curl", "-q", "-sS", "-X", "POST"];
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }
-    command ~= ["--max-filesize", maxRegularResponseBytes.to!string,
+    command ~= ["--connect-timeout", curlConnectTimeout,
+        "--max-time", curlMaxTime,
+        "--max-filesize", maxRegularResponseBytes.to!string,
         "--data-binary", "@" ~ input, "-w", "\n%{http_code}", baseUrl ~ path];
     auto result = execute(command, null, Config.none,
         maxRegularResponseBytes + 64);
@@ -76,11 +80,13 @@ string postText(string baseUrl, string path, JSONValue payload, string[string] h
     auto input = secureTempPath("praxo-provider");
     write(input, stringify(payload));
     scope(exit) remove(input);
-    string[] command = ["curl", "-sS", "-N", "-X", "POST"];
+    string[] command = ["curl", "-q", "-sS", "-N", "-X", "POST"];
     foreach (key, value; headers) {
         command ~= ["-H", key ~ ": " ~ value];
     }
-    command ~= ["--max-filesize", maxStreamResponseBytes.to!string,
+    command ~= ["--connect-timeout", curlConnectTimeout,
+        "--max-time", curlMaxTime,
+        "--max-filesize", maxStreamResponseBytes.to!string,
         "--data-binary", "@" ~ input, "-w", "\n%{http_code}", baseUrl ~ path];
     auto result = execute(command, null, Config.none,
         maxStreamResponseBytes + 64);

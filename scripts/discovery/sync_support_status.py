@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 from pathlib import Path
 
 from .sync_language_registry_docs import published_available
@@ -11,9 +12,12 @@ ROOT = Path(__file__).resolve().parents[2]
 def replace_freshness(text: str, metadata: dict, chinese: bool = False) -> str:
     heading = "### 注册表相对代码的新旧状态" if chinese else "### Registry freshness against code"
     end = "\n不要从注册表安装" if chinese else "\nDo not install a source-tag-only language"
-    if text.count(heading + "\n") != 1 or text.count(end) != 1:
+    heading_pattern = re.compile(re.escape(heading) + (r"(?: \{#_6\})?" if chinese else "") + r"\n")
+    matches = heading_pattern.findall(text)
+    if len(matches) != 1 or text.count(end) != 1:
         raise ValueError("support freshness requires unique section boundaries")
-    start = text.index(heading + "\n") + len(heading)
+    match = heading_pattern.search(text)
+    start = match.end() - 1
     stop = text.index(end)
     if stop <= start:
         raise ValueError("support freshness section boundaries are out of order")

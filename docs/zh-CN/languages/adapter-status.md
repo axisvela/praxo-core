@@ -24,6 +24,10 @@
 - `bridge`：通过 bridge 运行 Go Core。
 - `not implemented`：没有适配器，不得声明支持。
 
+这些标签描述实现形式，不是验证结果。默认 transport 分支、平台、注入替身/
+loopback/远端测试证据和制品来源分别记录。调用方 transport seam 本身不是缺陷，
+但超时、取消、响应预算与重定向的责任必须明确；映射测试不等于 live provider 验收。
+
 ## 模型（OpenAI 兼容）
 
 | 语言 | 状态 | 说明 |
@@ -48,13 +52,13 @@
 | Haskell | native (transport seam) | 调用方提供 `Transport`，不内置 HTTP client |
 | Swift | native | `OpenAICompatibleModel`，使用 URLSession transport |
 | OCaml | native (transport seam) | 调用方提供 `transport`，不内置 HTTP client |
-| Delphi / Free Pascal | native | `TPraxoOpenAIAdapter`，FPC HTTP transport |
+| Delphi / Free Pascal | native | `TPraxoOpenAIAdapter`，FPC `fphttpclient` 默认传输；拒绝重定向、读取时执行预算与 30 秒连接/I/O 超时、支持 `TimeoutMs`，并重组 SSE；默认 loopback 夹具覆盖成功、重定向和超时 |
 | Delphi / Free Pascal | native | `TPraxoAnthropicAdapter`；FPC HTTP transport |
 | Delphi / Free Pascal | native | `TPraxoGeminiAdapter`；FPC HTTP transport |
 | Objective-C | native | `PXROpenAIGenerate`，可注入 transport；默认 NSURLConnection transport 拒绝重定向、增量限制读取（普通 16 MiB，流 64 MiB），并随 SSE 行到达增量触发 delta 回调 |
-| MATLAB | native | `praxo.openai_compatible`；JVM 可用时默认使用 Java `HttpURLConnection` transport（拒绝重定向、应用超时、增量限制读取：普通 16 MiB / SSE 64 MiB，并随 SSE 行到达增量触发 `onDelta`）；无 JVM 时的 `webwrite` 回退仍完整缓冲且无法中止下载或控制重定向 |
-| GNU Octave | native | 共享 `praxo.openai_compatible` 实现，默认 Java `HttpURLConnection` transport 需要 JVM，发送原始 JSON，拒绝重定向，增量限制读取（普通 16 MiB，SSE 64 MiB），并随 SSE 行到达增量触发 `onDelta` |
-| Zig | native | `openaicompat.Adapter`，使用 `std.http` |
+| MATLAB | native | `praxo.openai_compatible`；JVM `HttpURLConnection` 拒绝重定向，配置连接/读取超时，在字节读取过程中执行普通 16 MiB / SSE 64 MiB 预算（单行上限 1 MiB、错误诊断 64 KiB），并随 SSE 行到达触发回调。无 JVM 时默认传输在发送前失败并要求注入 transport。整体请求/写入期限未确立；未记录 MATLAB 原生运行时验收 |
+| GNU Octave | native | 共享 `praxo.openai_compatible`；默认 Java `HttpURLConnection` 需要 JVM，发送原始 JSON，拒绝重定向，在字节读取过程中执行普通 16 MiB / SSE 64 MiB 预算（单行上限 1 MiB、错误诊断 64 KiB），并随 SSE 行到达触发回调。整体请求/写入期限未确立 |
+| Zig | native | `openaicompat.Adapter`，使用有界 `std.http` 默认传输（30 秒整体请求超时、拒绝重定向、普通 16 MiB / 流 64 MiB 预算、`timeout_ms` 选项）；SSE 流式重组；默认 loopback 夹具覆盖成功、重定向和超时 |
 | C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport；`px_openai_generate_stream` 重组 SSE 内容、工具调用、usage 与 finish reason；`px_openai_generate_stream_chunks` 提供可中断的分块 transport 并增量触发 `on_delta` |
 | C++ | native (transport seam) | `OpenAICompatible`；调用方提供 HTTP 与流式 transport；`OpenAICompatibleStreamTransport` 重组 SSE；`OpenAICompatibleChunkTransport` 提供可中断分块投递并增量触发 `on_delta` |
 | Fortran | native (transport seam) | `openai_compatible`；调用方提供 HTTP transport；`generate_stream` 重组 SSE；`chunk_transport` 与 `openai_chunk_transport` 提供可中断分块投递并增量触发 delta 回调 |
@@ -96,7 +100,7 @@
 | OCaml | native (transport seam) | `anthropic_model`；调用方提供 transport |
 | Swift | native | `AnthropicModel`，可注入 transport |
 | V | native (transport seam) | `anthropic_compatible`；调用方提供 `ProviderTransport` |
-| Zig | native | `anthropic.Adapter`；可注入 transport |
+| Zig | native | `anthropic.Adapter`；有界 `std.http` 默认传输与 `timeout_ms` 选项，可注入 transport，并重组 Anthropic SSE |
 | MATLAB | native | `praxo.anthropic_compatible`；可注入 transport |
 | GNU Octave | native | 共享 `praxo.anthropic_compatible` |
 | 其他实现 | not implemented | 仅 OpenAI-compatible 端点使用 OpenAI 兼容适配器 |
@@ -129,7 +133,7 @@
 | OCaml | native (transport seam) | `gemini_model`；调用方提供 transport |
 | Swift | native | `GeminiModel`，可注入 transport |
 | V | native (transport seam) | `gemini_compatible`；调用方提供 `ProviderTransport` |
-| Zig | native | `gemini.Adapter`；可注入 transport |
+| Zig | native | `gemini.Adapter`；有界 `std.http` 默认传输与 `timeout_ms` 选项，可注入 transport，并重组 Gemini SSE |
 | MATLAB | native | `praxo.gemini_compatible`；可注入 transport |
 | GNU Octave | native | 共享 `praxo.gemini_compatible` |
 | 其他实现 | not implemented | 原生 generateContent 映射按采用顺序推进 |
@@ -178,15 +182,15 @@ MCP 服务或远端 transport。
 | Julia | native | `HarmovelaSink` |
 | V | native | `harmovela_sink`；已用 V 0.5.2 与 `x.json2` 验证 |
 | D | native | `HarmovelaSink` |
-| Dart | native | `HarmovelaSink` |
+| Dart | native | `HarmovelaSink`；同步默认 transport 以 `HARMOVELA_HTTP` 失败关闭；需注入有界 transport |
 | Haskell | native (transport seam) | `Praxo.Harmovela`；调用方提供 transport |
 | Swift | native | `HarmovelaSink`，使用 URLSession transport |
 | OCaml | native (transport seam) | `harmovela_sink`；调用方提供 transport |
-| Delphi / Free Pascal | native | `TPraxoHarmovelaSink` |
+| Delphi / Free Pascal | native | `TPraxoHarmovelaSink`；`fphttpclient` 默认传输拒绝重定向、读取时有界并设置 30 秒连接/I/O 超时，支持 `TimeoutMs`，并有 loopback 夹具 |
 | Objective-C | native | `PraxoHarmovela` |
 | MATLAB | native | `praxo.harmovela_sink` |
 | GNU Octave | native | 共享 `praxo.harmovela_sink` |
-| Zig | native | `harmovela` |
+| Zig | native | `harmovela`；有界 `std.http` 默认传输（30 秒整体请求超时、拒绝重定向、响应预算、`timeout_ms` 选项），并有 loopback 夹具 |
 | C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport；`px_openai_generate_stream` 重组 SSE 内容、工具调用、usage 与 finish reason；`px_openai_generate_stream_chunks` 提供可中断的分块 transport 并增量触发 `on_delta` |
 | C++ | native (transport seam) | `HarmovelaSink`；调用方提供 HTTP transport |
 | Fortran | native (transport seam) | `harmovela`；调用方提供 HTTP transport |

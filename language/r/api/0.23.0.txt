@@ -1,6 +1,8 @@
 # PRAXO-CORE R API 0.23.0
 # SPEC_VERSION 0.3.0
 
+.curl_quote_arg
+.curl_system2_args
 .curl_timeout_args
 .outcome_condition_code
 .outcome_field

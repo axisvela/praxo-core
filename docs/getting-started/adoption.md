@@ -44,7 +44,7 @@ modules or security fixes are supported on that toolchain.
 1. Add the module:
 
    ```bash
-   go get github.com/axisvela/praxo-core-go/v2@v2.20.0
+   go get github.com/axisvela/praxo-core-go/v2@v2.22.0
    ```
 
 2. Use the OpenAI-compatible adapter with Ollama or a hosted endpoint:
@@ -86,7 +86,7 @@ The [Quickstart](quickstart.md) and [Recipes](../guides/recipes.md) cover runnab
 variants.
 
 This prototype uses the legacy named `AllowedTools` form, which is supported by
-the current `v2.20.0` package and names the registered tool via the `tool.Tool`
+the current `v2.22.0` package and names the registered tool via the `tool.Tool`
 interface's `Name() string` method. Current governed source also provides the
 explicit `Scope` API; this minimal example keeps the legacy form and the explicit
 policy hook. Replace `AllowedTools` with an explicit `Scope` when adopting current

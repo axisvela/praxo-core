@@ -184,7 +184,7 @@ NSData *PXRHTTPFetchLines(
     loader.connection = connection;
     NSTimeInterval timeout = request.timeoutInterval > 0
         ? request.timeoutInterval : 60.0;
-    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:timeout + 5.0];
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:timeout];
     while (!loader.finished) {
         if ([[NSDate date] compare:deadline] != NSOrderedAscending) {
             loader.failure = PXRCoreError(errorCode,
@@ -212,7 +212,14 @@ NSData *PXRHTTPFetchLines(
     }
     if (loader.failure != nil) {
         if (error != NULL) {
-            *error = loader.failure;
+            if (PXRCodeFromError(loader.failure).length > 0) {
+                *error = loader.failure;
+            } else {
+                *error = PXRCoreError(errorCode,
+                    [provider stringByAppendingFormat:@": %@",
+                        loader.failure.localizedDescription
+                            ?: @"request failed"]);
+            }
         }
         return nil;
     }

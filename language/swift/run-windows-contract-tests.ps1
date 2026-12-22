@@ -22,7 +22,7 @@ $sources = (Get-ChildItem "$root\Sources\PraxoCore" -Recurse -Filter "*.swift").
     -module-name PraxoCore -emit-module-path "$out\PraxoCore.swiftmodule" `
     -o "$out\PraxoCore.dll" @sources
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$tests = @("CandidateTests", "ExecutionContractTests", "ExecutionRuntimeTests")
+$tests = @("CandidateTests", "ExecutionContractTests", "ExecutionRuntimeTests", "URLSessionTransportTests")
 $testFiles = @($tests | ForEach-Object { "$root\Tests\PraxoCoreTests\$_.swift" })
 & $swiftc -use-ld=lld -sdk $sdk -enable-testing -emit-library -emit-module `
     -module-name PraxoCoreTests -I $out -I "$xctest\lib\swift\windows" `
@@ -31,7 +31,7 @@ $testFiles = @($tests | ForEach-Object { "$root\Tests\PraxoCoreTests\$_.swift" }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $suites = foreach ($name in $tests) {
     $source = Get-Content "$root\Tests\PraxoCoreTests\$name.swift" -Raw
-    $methods = [regex]::Matches($source, 'func (test\w+)\(\)') |
+    $methods = [regex]::Matches($source, '(?m)^\s+func (test\w+)\(\)') |
         ForEach-Object { '("' + $_.Groups[1].Value + '", ' + $name + '.' + $_.Groups[1].Value + ')' }
     if (@($methods).Count -eq 0) { throw "No XCTest methods in $name" }
     "testCase([" + ($methods -join ",`n") + "])"

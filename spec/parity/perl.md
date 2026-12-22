@@ -76,7 +76,9 @@ Candidate public symbol inventory beyond the rows above:
 - `Praxo::Candidate::Options` `model_middleware` is the declared model
   middleware seam. Streaming and non-streaming calls compose the same ordered
   wrappers around one base handler.
-- `Praxo::Candidate::Options` `on_tool_result` observes every started tool
+- Perl partitions calls into batches of `max_parallel_tools`, but executes each
+prepared tool in the batch sequentially; no native threads or workers are
+created. `Praxo::Candidate::Options` `on_tool_result` observes every started tool
   outcome, including outcomes that follow an earlier failure in the same batch.
 - `Praxo::Candidate::Error` adds `category`, `operation`, `cause` and
   `projection` to the inherited `code` and native cause. Projection contains

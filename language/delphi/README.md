@@ -132,7 +132,9 @@ calls, usage, and finish reason, and exposes an injectable
 `TPraxoOpenAITransport` for deterministic tests. Missing base URLs and non-2xx
 responses raise `EPraxoProvider` with a `PROVIDER_HTTP` code. `GenerateStream`\nsets `stream: true`, parses SSE, reassembles content, fragmented tool calls,\nusage, and finish reason, and calls a delta hook. Set `OnDelta` in\n`TPraxoAgentOptions` to use it through the agent. The default transport uses `fphttpclient` without OpenSSL; for
 HTTPS, include `opensslsockets` in the application or inject a TLS-capable
-transport. Default `fphttpclient` transports do not follow redirects and abort
+transport. Default `fphttpclient` transports do not follow redirects, apply 30-second
+connect and I/O timeouts by default (configurable through `TimeoutMs` on the
+provider adapters, Harmovela sink, and OpenTelemetry sink/metrics), and abort
 incrementally above 16 MiB regular responses, 64 MiB provider streams/MCP
 success responses, and 64 KiB MCP error/delete responses; caller-supplied
 transports own their limits.

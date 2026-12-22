@@ -44,7 +44,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 
 ## Capabilities and Status
 
-- OpenAI-compatible model: native (Shared `praxo.openai_compatible`; default Java `HttpURLConnection` transport requires a JVM, sends raw JSON, rejects redirects, incrementally bounds reads (16 MiB normal, 64 MiB SSE), and delivers SSE deltas incrementally as lines arrive)
+- OpenAI-compatible model: native (Shared `praxo.openai_compatible`; default Java `HttpURLConnection` requires a JVM, sends raw JSON, rejects redirects, applies the 16 MiB normal / 64 MiB SSE budget during byte reads with a 1 MiB single-line cap and 64 KiB bounded error diagnostics, and calls SSE handlers as lines arrive. Whole-request/write deadlines are not established)
 - Anthropic model: native (Shared `praxo.anthropic_compatible`; `onDelta` reassembles Anthropic SSE)
 - Gemini model: native (Shared `praxo.gemini_compatible`; `onDelta` reassembles Gemini SSE)
 - MCP client: native (transport seam) (Shared `praxo.mcp_client` implementation)

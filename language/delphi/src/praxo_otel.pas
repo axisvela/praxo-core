@@ -35,6 +35,7 @@ type
     FIncludeCorrelationIds: Boolean;
     FTransport: TPraxoOtelTransport;
     FClock: TPraxoOtelClock;
+    FTimeoutMs: Integer;
     function Send(const Request: TPraxoOtelRequest): TPraxoOtelResponse;
   public
     constructor Create(const AEndpoint: UTF8String);
@@ -47,6 +48,7 @@ type
       write FIncludeCorrelationIds;
     property Transport: TPraxoOtelTransport read FTransport write FTransport;
     property Clock: TPraxoOtelClock read FClock write FClock;
+    property TimeoutMs: Integer read FTimeoutMs write FTimeoutMs;
   end;
 
   TPraxoOtelMetrics = class
@@ -54,6 +56,7 @@ type
     FEndpoint, FServiceName: UTF8String;
     FTransport: TPraxoOtelTransport;
     FClock: TPraxoOtelClock;
+    FTimeoutMs: Integer;
   public
     constructor Create(const AEndpoint: UTF8String =
       'http://127.0.0.1:4318/v1/metrics');
@@ -64,6 +67,7 @@ type
     property ServiceName: UTF8String read FServiceName write FServiceName;
     property Transport: TPraxoOtelTransport read FTransport write FTransport;
     property Clock: TPraxoOtelClock read FClock write FClock;
+    property TimeoutMs: Integer read FTimeoutMs write FTimeoutMs;
   end;
 
 implementation
@@ -217,6 +221,7 @@ begin
   SetLength(FAllowedDataKeys, 0);
   FIncludeCorrelationIds := False;
   FClock := @DefaultOtelClock;
+  FTimeoutMs := 30000;
 end;
 
 procedure TPraxoOtelSink.AllowDataKey(const Key: UTF8String);
@@ -283,8 +288,8 @@ begin
     raise Exception.Create('response exceeds size limit');
 end;
 
-function SendOtelRequest(const Request: TPraxoOtelRequest):
-  TPraxoOtelResponse;
+function SendOtelRequest(const Request: TPraxoOtelRequest;
+  TimeoutMs: Integer): TPraxoOtelResponse;
 var
   Client: TFPHTTPClient;
   RequestStream, ResponseStream: TStringStream;
@@ -299,6 +304,8 @@ begin
   try
     Client.OnDataReceived := @Guard.Check;
     Client.AllowRedirect := False;
+    Client.ConnectTimeout := TimeoutMs;
+    Client.IOTimeout := TimeoutMs;
     Client.RequestBody := RequestStream;
     Client.AddHeader('Content-Type', Request.ContentType);
     try
@@ -326,7 +333,7 @@ end;
 function TPraxoOtelSink.Send(const Request: TPraxoOtelRequest):
   TPraxoOtelResponse;
 begin
-  Result := SendOtelRequest(Request);
+  Result := SendOtelRequest(Request, FTimeoutMs);
 end;
 
 constructor TPraxoOtelMetrics.Create(const AEndpoint: UTF8String);
@@ -335,6 +342,7 @@ begin
   FEndpoint := AEndpoint;
   FServiceName := 'praxo-core';
   FClock := @DefaultOtelClock;
+  FTimeoutMs := 30000;
 end;
 
 function BuildMetricsPayload(const Code, Category, Operation, Service: UTF8String;
@@ -441,7 +449,7 @@ begin
   end;
   Sender := FTransport;
   if Assigned(Sender) then Response := Sender(Request)
-  else Response := SendOtelRequest(Request);
+  else Response := SendOtelRequest(Request, FTimeoutMs);
   if (Response.StatusCode < 200) or (Response.StatusCode >= 300) then
   begin
     Bound := Copy(Trim(Response.Body), 1, MaxOtelBody);

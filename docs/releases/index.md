@@ -1,18 +1,18 @@
 # Release Overview
 
-Core `2.20.0` is the current framework release. The Go module proxy resolves
-`v2.20.0` at `github.com/axisvela/praxo-core-go/v2`. Review the notes
+Core `2.22.0` is the current framework release. The Go module proxy resolves
+`v2.22.0` at `github.com/axisvela/praxo-core-go/v2`. Review the notes
 for the version you are adopting and follow the
 [compatibility policy](../project/status/compatibility-policy.md).
 Core and adapter versions are independent; see [Core support](../languages/support.md)
 and the [adapter directory](../integrations/index.md).
 
-Source `2.22.0` is prepared for the next common-part and Go reference release;
-it is not yet tagged or published. The `2.20.0` source release moves the Go
-reference implementation to `language/go/` and publishes module
-`github.com/axisvela/praxo-core-go/v2`. The optional KELIVELA module's standalone
-publication gap and removed-provider migration remain separate from the root
-release.
+Root `VERSION` and root `vX.Y.Z` tags version the praxo-core common part; Go
+source releases use `go/vX.Y.Z` in this monorepo. The `2.20.0` source release
+moved the Go reference implementation to `language/go/` and the module path
+`github.com/axisvela/praxo-core-go/v2` remains unchanged. The optional KELIVELA
+module's standalone publication gap and removed-provider migration remain
+separate from the root release.
 
 GitHub **Latest Release** is reserved for the root praxo-core common-part
 release (`vX.Y.Z`). Go source releases use `go/vX.Y.Z` in the monorepo; Go
@@ -24,7 +24,7 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
-| 2.22.0 | **prepared** [Bounded event redaction and OTel metrics projection](2.22.0.md) |
+| 2.22.0 | **released** [Bounded event redaction and OTel metrics projection](2.22.0.md) |
 | 2.21.1 | **source tagged** [Release artifact path fix and Go source patch](2.21.1.md) |
 | 2.21.0 | **source tagged** [Portable pattern, cancellation, and execution convergence](2.21.0.md) |
 | 2.20.0 | **released** [Go module migration and mirror publication](2.20.0.md) |

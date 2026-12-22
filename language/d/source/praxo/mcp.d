@@ -328,10 +328,11 @@ class HttpMcpTransport : McpTransport {
         closed = true;
         if (sessionId.length == 0) return;
         try {
-            string[] command = ["curl", "-sS", "-X", "DELETE"];
+            string[] command = ["curl", "-q", "-sS", "-X", "DELETE"];
             command ~= headerArgs();
             command ~= ["-H", "mcp-session-id: " ~ sessionId];
-            command ~= ["--max-filesize", (64 * 1024).to!string, endpoint];
+            command ~= ["--connect-timeout", "5", "--max-time", "5",
+                "--max-filesize", (64 * 1024).to!string, endpoint];
             execute(command, null, Config.none, 64 * 1024 + 64);
         } catch (Exception) {}
     }
@@ -345,15 +346,23 @@ class HttpMcpTransport : McpTransport {
             remove(bodyFile);
             remove(headerFile);
         }
-        string[] command = ["curl", "-sS", "-X", "POST", "-D", headerFile];
+        string[] command = ["curl", "-q", "-sS", "-X", "POST", "-D", headerFile];
         command ~= headerArgs();
         if (sessionId.length > 0) {
             command ~= ["-H", "mcp-session-id: " ~ sessionId];
         }
-        command ~= ["--max-filesize", (64 * 1024 * 1024).to!string,
+        auto effective = timeout > Duration.zero ? timeout : 30.seconds;
+        auto timeoutSeconds = effective.total!"msecs" / 1000.0;
+        auto connectSeconds = timeoutSeconds < 10.0 ? timeoutSeconds : 10.0;
+        command ~= ["--connect-timeout", format("%.3f", connectSeconds),
+            "--max-time", format("%.3f", timeoutSeconds),
+            "--max-filesize", (64 * 1024 * 1024).to!string,
             "--data-binary", "@" ~ bodyFile,
             "-w", "\n%{http_code}", endpoint];
         auto result = execute(command, null, Config.none, 64 * 1024 * 1024 + 64);
+        if (result.status == 28) {
+            throw new PraxoError("MCP_TIMEOUT", "mcp: request timed out");
+        }
         auto text = result.output;
         auto index = text.lastIndexOf('\n');
         int status = 0;
@@ -374,7 +383,7 @@ class HttpMcpTransport : McpTransport {
                 if (key == "content-type") contentType = value;
             }
         }
-        if (status == 202 || status == 204 || strip(body).length == 0) {
+        if (status == 202 || status == 204) {
             return emptyObject();
         }
         if (status < 200 || status >= 300) {
@@ -384,6 +393,9 @@ class HttpMcpTransport : McpTransport {
             }
             throw new PraxoError("MCP_TRANSPORT",
                 "mcp: HTTP " ~ status.to!string ~ ": " ~ bounded(body));
+        }
+        if (strip(body).length == 0) {
+            return emptyObject();
         }
         if (contentType.toLower.indexOf("text/event-stream") >= 0) {
             if (body.length > 64 * 1024 * 1024) {

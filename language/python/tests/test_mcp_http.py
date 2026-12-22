@@ -15,7 +15,7 @@ from praxo.adapters.mcp_http import (
     StreamableHTTPConfig,
     StreamableHTTPTransport,
 )
-from praxo.errors import MCPTransportError
+from praxo.errors import MCPTimeoutError, MCPTransportError
 
 
 class FakeStreamableHTTP:
@@ -278,3 +278,62 @@ class StreamableHTTPTransportTest(unittest.IsolatedAsyncioTestCase):
         )
         with self.assertRaises(MCPTransportError):
             await transport.start()
+
+    async def test_stalled_headers_and_body_map_to_timeout(self) -> None:
+        import time
+
+        for stall_body in (False, True):
+            with self.subTest(stall_body=stall_body):
+                class Stall(BaseHTTPRequestHandler):
+                    def do_POST(self) -> None:
+                        self.rfile.read(
+                            int(self.headers.get("Content-Length", "0"))
+                        )
+                        if stall_body:
+                            self.send_response(200)
+                            self.send_header("Content-Length", "10")
+                            self.end_headers()
+                            try:
+                                self.wfile.write(b"x")
+                                self.wfile.flush()
+                                time.sleep(0.4)
+                            except OSError:
+                                pass
+                        else:
+                            time.sleep(0.4)
+                            try:
+                                self.send_response(200)
+                                self.send_header("Content-Length", "0")
+                                self.end_headers()
+                            except OSError:
+                                pass
+
+                    def log_message(self, *args: Any) -> None:
+                        pass
+
+                server = ThreadingHTTPServer(("127.0.0.1", 0), Stall)
+                server.daemon_threads = True
+                threading.Thread(
+                    target=server.serve_forever, daemon=True
+                ).start()
+                try:
+                    transport = StreamableHTTPTransport(
+                        StreamableHTTPConfig(
+                            f"http://127.0.0.1:{server.server_port}/mcp",
+                            timeout=0.05,
+                        )
+                    )
+                    await transport.start()
+                    with self.assertRaises(MCPTimeoutError):
+                        await transport.send(
+                            {
+                                "jsonrpc": "2.0",
+                                "id": 1,
+                                "method": "tools/list",
+                                "params": {},
+                            }
+                        )
+                    await transport.close()
+                finally:
+                    server.shutdown()
+                    server.server_close()

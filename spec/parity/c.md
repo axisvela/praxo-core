@@ -74,6 +74,7 @@ Released requirement status (native C evidence):
 - EXEC-01 parity P1: recorded authorized tool calls and result IDs match; proposals stay unmodified.
 - EXEC-02 parity P2: streaming and non-streaming share the declared model middleware ordering.
 - EXEC-03 parity P2: every started batch outcome is observed; the first failure stays primary.
+- Parallel tools: Unix builds use bounded pthread batches; Windows builds retain the sequential path, and `max_parallel_tools` does not add concurrency there.
 - EXEC-04 parity P2: pre-commit cancellation prevents completion; committed completion is not overwritten; one terminal event.
 - EXEC-05 parity P2: the first primary error survives secondary cleanup/reporting failures.
 - EXEC-06 parity P2: a failed run.completed delivery reports separately without an opposite run.failed.
@@ -114,3 +115,15 @@ deadlines, secondary-error storage, live provider verification and registry
 publication remain outside this release. The repository release binding and
 `spec/languages.md` matrix are updated by the release operator; they are not
 changed by this per-SDK release preparation. No shared wire or Go package change.
+
+### Tool registry and per-tool binding boundary
+
+The C ABI does not expose a persistent `tool.Registry` object. `registered_tools`
+is a caller-owned name snapshot captured at run entry for scope and
+all-registered checks; it does not bind a name to a tool identity, lifetime, or
+callable handle, and `px_select_tools` only filters names. Tool invocation stays
+through `PxAgentOptions.invoke` and `PxToolCallback`; callers own the tool
+objects and synchronization. A future per-tool binding ABI would be an additive
+design decision requiring a named consumer, explicit ownership/lifetime rules,
+a capacity/error model, and compatibility review; it is not inferred from the
+current name snapshot and does not widen this release's parity claim.

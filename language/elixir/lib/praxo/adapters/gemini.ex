@@ -98,7 +98,7 @@ defmodule Praxo.Gemini do
     case :httpc.request(
            :post,
            {url, headers, ~c"application/json", Json.encode(payload)},
-           [timeout: config.timeout, autoredirect: false],
+           [timeout: config.timeout, connect_timeout: config.timeout, autoredirect: false],
            [body_format: :binary, max_body_size: 64 * 1024 * 1024]
          ) do
       {:ok, {{_, status, _}, _, body}} when status >= 200 and status < 300 ->
@@ -337,7 +337,7 @@ defmodule Praxo.Gemini do
     case :httpc.request(
            :post,
            {url, headers, ~c"application/json", body},
-           [timeout: config.timeout, autoredirect: false],
+           [timeout: config.timeout, connect_timeout: config.timeout, autoredirect: false],
            [body_format: :binary, max_body_size: 16 * 1024 * 1024]
          ) do
       {:ok, {{_, status, _}, _, response_body}} when status >= 200 and status < 300 ->

@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const http = require("node:http");
 const test = require("node:test");
 
 const { OtelMetrics, OtelSink } = require("../dist");
@@ -148,4 +149,40 @@ test("OTel metrics rejects non-2xx responses", async () => {
       operation: "run.execute",
     })
   );
+});
+
+test("OTel default transports refuse redirects", async (t) => {
+  let targetHits = 0;
+  const target = http.createServer((req, res) => {
+    targetHits += 1;
+    req.resume();
+    res.writeHead(200);
+    res.end();
+  });
+  await new Promise((resolve) => target.listen(0, "127.0.0.1", resolve));
+  t.after(() => target.close());
+  const targetUrl = `http://127.0.0.1:${target.address().port}/capture`;
+
+  const source = http.createServer((req, res) => {
+    req.resume();
+    req.on("end", () => {
+      res.writeHead(302, { location: targetUrl });
+      res.end();
+    });
+  });
+  await new Promise((resolve) => source.listen(0, "127.0.0.1", resolve));
+  t.after(() => source.close());
+  const sourceUrl = `http://127.0.0.1:${source.address().port}`;
+
+  const sink = new OtelSink({ endpoint: `${sourceUrl}/v1/traces` });
+  await assert.rejects(() => sink.emit(event()));
+  const metrics = new OtelMetrics({ endpoint: `${sourceUrl}/v1/metrics` });
+  await assert.rejects(() =>
+    metrics.recordFailure({
+      code: "AGENT_MAX_STEPS",
+      category: "resource",
+      operation: "run.execute",
+    })
+  );
+  assert.equal(targetHits, 0);
 });
