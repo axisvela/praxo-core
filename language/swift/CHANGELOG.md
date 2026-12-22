@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Reject empty non-2xx MCP Streamable HTTP responses before returning success.
+- Classify default URLSession transport failures with adapter error codes and cover redirect refusal, response limits, and timeouts with loopback tests.
 
 ## 0.20.0 - 2026-12-21
 

@@ -56,7 +56,7 @@ public protocol HarmovelaTransport {
 public final class URLSessionHarmovelaTransport: HarmovelaTransport {
     private let inner: ProviderTransport
 
-    public init(inner: ProviderTransport = URLSessionTransport()) {
+    public init(inner: ProviderTransport = URLSessionTransport(errorCode: "HARMOVELA_HTTP")) {
         self.inner = inner
     }
 

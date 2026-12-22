@@ -31,7 +31,7 @@ public protocol OtelTransport {
 public final class URLSessionOtelTransport: OtelTransport {
     private let inner: ProviderTransport
 
-    public init(inner: ProviderTransport = URLSessionTransport()) {
+    public init(inner: ProviderTransport = URLSessionTransport(errorCode: "OTEL_HTTP")) {
         self.inner = inner
     }
 
