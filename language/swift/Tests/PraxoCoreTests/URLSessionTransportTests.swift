@@ -16,6 +16,14 @@ private func urlSessionTestPythonExecutable() -> String {
     let suffix = ""
     let fallback = "python3"
     #endif
+    if let location = environment["pythonLocation"], !location.isEmpty {
+        let candidate = URL(fileURLWithPath: location)
+            .appendingPathComponent("bin")
+            .appendingPathComponent("python3" + suffix).path
+        if FileManager.default.isExecutableFile(atPath: candidate) {
+            return candidate
+        }
+    }
     let pathValue = environment["PATH"] ?? environment["Path"] ?? ""
     for directory in pathValue.split(separator: separator) {
         for name in ["python3", "python"] {
@@ -26,6 +34,14 @@ private func urlSessionTestPythonExecutable() -> String {
             }
         }
     }
+    #if !os(Windows)
+    for candidate in ["/usr/bin/python3", "/opt/homebrew/bin/python3",
+                      "/usr/local/bin/python3"] {
+        if FileManager.default.isExecutableFile(atPath: candidate) {
+            return candidate
+        }
+    }
+    #endif
     return fallback
 }
 
@@ -48,23 +64,30 @@ private final class URLSessionHttpFixture {
     private let process = Process()
     private let portFile: String
     private let logFile: String
+    private let errorFile: String
+    private var errorHandle: FileHandle?
     private(set) var port = 0
 
     init() throws {
         let base = NSTemporaryDirectory() + "praxo-swift-http-" + UUID().uuidString
         portFile = base + ".port"
         logFile = base + ".log"
+        errorFile = base + ".err"
         FileManager.default.createFile(atPath: portFile, contents: nil)
         FileManager.default.createFile(atPath: logFile, contents: nil)
-        process.executableURL = URL(fileURLWithPath: urlSessionTestPythonExecutable())
-        process.arguments = [
-            urlSessionFixturePath("urlsession_http_fixture.py"),
-            portFile,
-            logFile,
-        ]
+        FileManager.default.createFile(atPath: errorFile, contents: nil)
+        let python = urlSessionTestPythonExecutable()
+        let script = urlSessionFixturePath("urlsession_http_fixture.py")
+        if !FileManager.default.fileExists(atPath: script) {
+            throw PraxoError("TEST_FIXTURE",
+                "urlsession fixture missing: python=\(python) script=\(script)")
+        }
+        process.executableURL = URL(fileURLWithPath: python)
+        process.arguments = [script, portFile, logFile]
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
+        errorHandle = FileHandle(forWritingAtPath: errorFile)
+        process.standardError = errorHandle ?? FileHandle.nullDevice
         try process.run()
         let deadline = Date().addingTimeInterval(5)
         while Date() < deadline {
@@ -75,8 +98,13 @@ private final class URLSessionHttpFixture {
             }
             Thread.sleep(forTimeInterval: 0.01)
         }
+        let stderr = (try? String(contentsOfFile: errorFile, encoding: .utf8)) ?? ""
+        let running = process.isRunning
+        let status = process.isRunning ? -1 : process.terminationStatus
         stop()
-        throw PraxoError("TEST_FIXTURE", "urlsession fixture did not start")
+        throw PraxoError("TEST_FIXTURE",
+            "urlsession fixture did not start: python=\(python) script=\(script) "
+            + "running=\(running) status=\(status) stderr=\(stderr)")
     }
 
     func url(_ prefix: String = "") -> String {
@@ -103,8 +131,11 @@ private final class URLSessionHttpFixture {
             process.terminate()
             process.waitUntilExit()
         }
+        try? errorHandle?.close()
+        errorHandle = nil
         try? FileManager.default.removeItem(atPath: portFile)
         try? FileManager.default.removeItem(atPath: logFile)
+        try? FileManager.default.removeItem(atPath: errorFile)
     }
 }
 

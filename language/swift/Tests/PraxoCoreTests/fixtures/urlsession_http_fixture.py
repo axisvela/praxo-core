@@ -3,6 +3,7 @@ from __future__ import annotations
 import http.server
 import json
 from pathlib import Path
+import socketserver
 import sys
 import threading
 import time
@@ -81,6 +82,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = str(host)
+        self.server_port = port
 
 
 server = Server(("127.0.0.1", 0), Handler)
