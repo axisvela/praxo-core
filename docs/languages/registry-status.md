@@ -3,7 +3,7 @@
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
 Current-state reconciliation: 2026-12-01 from existing records, not a new live audit.
-Go `v2.22.0` is the current source release and is also the recorded published reference.
+Go `v2.22.0` is the current source release and is also the recorded published reference (verified on 2026-12-22).
 Unchanged pending rows retain their earlier evidence.
 
 This page summarizes where each language implementation is published. Source
@@ -47,7 +47,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.20.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.20.0 | published v2.20.0; source tag go/v2.21.1; portable configuration |
+| Go | Go module proxy / pkg.go.dev | `v2.22.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.22.0 | published v2.22.0; source tag go/v2.22.0; portable configuration |
 | Python | PyPI | `0.17.0` | https://pypi.org/project/praxo-core/0.17.0/ | published 2026-12-12; source tag `python/v0.23.0` |
 | TypeScript | npm | `0.17.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.17.0 | published 0.17.0; source tag `typescript/v0.23.0`; portable configuration |
 | Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | published 0.17.1; source tag `java/v0.23.0`; portable configuration |
