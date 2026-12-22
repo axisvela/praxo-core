@@ -50,7 +50,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | Go | Go module proxy / pkg.go.dev | `v2.22.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.22.0 | published v2.22.0; source tag go/v2.22.0; portable configuration |
 | Python | PyPI | `0.24.0` | https://pypi.org/project/praxo-core/0.24.0/ | published 2026-12-22; source tag `python/v0.24.0` |
 | TypeScript | npm | `0.24.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.24.0 | published 0.24.0; source tag `typescript/v0.24.0`; portable configuration |
-| Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | published 0.17.1; source tag `java/v0.24.0`; portable configuration |
+| Java | Maven Central | `0.23.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.23.0/ | published 0.23.0; source tag `java/v0.24.0`; portable configuration; 0.24.0 publication deferred to early January 2027 |
 | Rust | crates.io | `0.24.0` | https://crates.io/crates/praxo-core/0.24.0 | published 0.24.0; source tag `rust/v0.24.0`; portable configuration |
 | C# | NuGet | `0.16.0` | https://www.nuget.org/packages/Praxo.Core/0.16.0 | published 0.16.0; source tag `csharp/v0.22.0`; portable configuration; adapter `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.27.0`; vcpkg and Conan pending |
@@ -59,7 +59,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | Erlang | Hex | `0.22.0` | https://hex.pm/packages/praxo_core_erlang/0.22.0 | published 0.22.0; source tag `erlang/v0.22.0` |
 | Ruby | RubyGems | `0.23.0` | https://rubygems.org/gems/praxo-core/versions/0.23.0 | published 0.23.0; source tag `ruby/v0.23.0` |
 | Lua | LuaRocks | `0.20.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.20.0-1 | published 0.20.0-1; source tag `lua/v0.20.0` |
-| PHP | Packagist | `0.16.0` | https://packagist.org/packages/axisvela/praxo-core#v0.16.0 | published 0.16.0; split tag `v0.17.0` pushed; 0.17.0 re-index pending; source tag `php/v0.24.0` |
+| PHP | Packagist | `0.24.0` | https://packagist.org/packages/axisvela/praxo-core#v0.24.0 | published 0.24.0; source tag `php/v0.24.0`; portable configuration |
 | Dart | pub.dev | `0.19.0` | https://pub.dev/packages/praxo_core/versions/0.19.0 | published 0.19.0; source tag `dart/v0.19.0`; public API has dartdoc coverage |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | published 0.11.0; source tag `d/v0.19.0`; 0.12.0 index pending; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | published 0.13.0; source tag `swift/v0.21.0`; 0.14.0 split/index pending; consumer smoke not recorded |

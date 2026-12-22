@@ -32,8 +32,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
             "Go": "v2.22.0", "Python": "0.24.0", "TypeScript": "0.24.0",
-            "Java": "0.17.1", "Rust": "0.24.0", "C#": "0.16.0",
-            "R": "0.24.1", "Ruby": "0.23.0", "PHP": "0.16.0",
+            "Java": "0.23.0", "Rust": "0.24.0", "C#": "0.16.0",
+            "R": "0.24.1", "Ruby": "0.23.0", "PHP": "0.24.0",
             "Dart": "0.19.0", "Elixir": "0.23.0", "Erlang": "0.22.0",
             "Lua": "0.20.0-1", "Perl": "0.19.0", "Haskell": "0.15.2",
             "D": "0.11.0", "Swift": "0.13.0", "MATLAB": "0.10.0",
@@ -60,7 +60,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Go": ("v2.22.0", "v2.22.0"),
             "Python": ("0.24.0", "0.24.0"),
             "TypeScript": ("0.24.0", "0.24.0"),
-            "Java": ("0.24.0", "0.17.1"),
+            "Java": ("0.24.0", "0.23.0"),
             "Rust": ("0.24.0", "0.24.0"),
             "C#": ("0.22.0", "0.16.0"),
             "Haskell": ("0.20.0", "0.15.2"),
@@ -89,14 +89,15 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_php_published_artifact_correction(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "PHP")
         self.assertTrue(SYNC.published_available(entry))
-        self.assertEqual(entry["published_version"], "0.16.0")
-        self.assertIn("published 0.16.0 on Packagist", entry["status"])
-        self.assertIn("v0.18.1 re-index pending", entry["status"])
+        self.assertEqual(entry["published_version"], "0.24.0")
+        self.assertIn("published 0.24.0 on Packagist", entry["status"])
+        self.assertIn("source tag php/v0.24.0", entry["status"])
         directory = ROOT / entry["dir"]
         registry = SYNC.render_registry(entry, directory)
         self.assertIn("published on Packagist", registry)
         self.assertIn(f"| Version | `{entry['source_version']}` |", registry)
-        self.assertNotIn(entry["published_version"], registry)
+        if entry["published_version"] != entry["source_version"]:
+            self.assertNotIn(entry["published_version"], registry)
         self.assertEqual(SYNC.manifest_data()["PHP"]["status"], entry["status"])
         self.assertIn("0.10.1 is broken", (directory / "PUBLISHING.md").read_text(encoding="utf-8"))
 

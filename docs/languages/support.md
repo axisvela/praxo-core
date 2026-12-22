@@ -128,14 +128,14 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Go | `v2.22.0` | Go proxy `v2.22.0` | source v2.22.0; registry v2.22.0; portable configuration |
 | Python | `python/v0.24.0` | PyPI `praxo-core==0.24.0` published | No new consumer smoke for the current source version recorded here |
 | TypeScript | `typescript/v0.24.0` | npm `@axisvela/praxo-core@0.24.0` published as `latest` | source and registry 0.24.0; portable configuration |
-| Java | `java/v0.24.0` | Maven Central `com.axisvela:praxo-core:0.17.1` published | source and registry 0.17.1; portable configuration |
+| Java | `java/v0.24.0` | Maven Central `com.axisvela:praxo-core:0.23.0` published | source 0.24.0; registry 0.23.0; portable configuration; 0.24.0 publication deferred to early January 2027 |
 | Rust | `rust/v0.24.0` | crates.io `praxo-core==0.24.0` published | source and registry 0.24.0; portable configuration |
 | C# | `csharp/v0.22.0` | NuGet `Praxo.Core==0.16.0` and `Praxo.Core.Kelivela==0.1.0` published | source and registry 0.16.0; portable configuration |
 | Elixir | `elixir/v0.23.0` | Hex `praxo_core==0.23.0` published | source and registry 0.23.0 |
 | Erlang | `erlang/v0.22.0` | Hex `praxo_core_erlang==0.22.0` published | source and registry 0.22.0 |
 | Ruby | `ruby/v0.23.0` | RubyGems `praxo-core==0.23.0` published | source and registry 0.23.0; consumer smoke not rerun |
 | Lua | `lua/v0.20.0` | LuaRocks `praxo-core==0.20.0-1` published | source and registry 0.20.0-1; consumer smoke not rerun |
-| PHP | `php/v0.24.0` | Packagist `axisvela/praxo-core==0.16.0` published; split tag `v0.17.0` pushed | Packagist 0.16.0 indexed; 0.17.0 re-index pending |
+| PHP | `php/v0.24.0` | Packagist `axisvela/praxo-core==0.24.0` published | source and registry 0.24.0; portable configuration |
 | Dart | `dart/v0.19.0` | pub.dev `praxo_core==0.19.0` published | source and registry 0.19.0; consumer smoke not rerun |
 | D | `d/v0.19.0` | DUB `praxo-core==0.11.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.21.0` | SPI `0.13.0` indexed; 0.14.0 split/index pending | Not recorded; split publication is not consumer smoke |
@@ -172,14 +172,14 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Octave | `0.20.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.22.0` | [Go module proxy / pkg.go.dev `v2.22.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions equal |
 | Haskell | `0.20.0` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
-| Java | `0.24.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
+| Java | `0.24.0` | [Maven Central `0.23.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
 | Julia | `0.21.0` | no recorded publication | availability not inferred |
 | Lua | `0.20.0-1` | [LuaRocks `0.20.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | recorded versions equal |
 | MATLAB | `0.20.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
 | Nim | `0.19.0` | no recorded publication | availability not inferred |
 | OCaml | `0.21.0` | no recorded publication | availability not inferred |
 | Objective-C | `0.19.0` | no recorded publication | availability not inferred |
-| PHP | `0.24.0` | [Packagist `0.16.0`](https://packagist.org/packages/axisvela/praxo-core) | recorded versions differ |
+| PHP | `0.24.0` | [Packagist `0.24.0`](https://packagist.org/packages/axisvela/praxo-core) | recorded versions equal |
 | Perl | `0.19.0` | [CPAN (MetaCPAN index) `0.19.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions equal |
 | PowerShell | `0.18.0` | [PowerShell Gallery `0.13.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions differ |
 | Python | `0.24.0` | [PyPI `0.24.0`](https://pypi.org/project/praxo-core/) | recorded versions equal |

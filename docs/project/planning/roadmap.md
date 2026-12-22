@@ -4,7 +4,7 @@ Current core release: `2.22.0`.
 
 ## Current Source and Distribution
 
-**Status reconciliation: 2026-12-20.** The active source contract is
+**Status reconciliation: 2026-12-22.** The active source contract is
 `SPEC_VERSION` `0.3.0`. Go `agent.New` requires an explicit tool scope and rejects
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
@@ -23,8 +23,10 @@ Version streams are independent: root `VERSION` and root `vX.Y.Z` tags version
 the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
 monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate:
-TypeScript `0.21.1` is published on npm, and Java `0.21.1` Maven Central
-publication is deferred as an external blocker. Source version, source tag,
+TypeScript `0.24.0` is published on npm; PHP `0.24.0` is published on Packagist;
+Java source is `0.24.0`, Maven Central remains at published `0.23.0`, and Java
+`0.24.0` Maven Central publication is deferred to early January 2027 as an
+external blocker. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
 claims. See [Support](../../languages/support.md) and
 [Status Reporting](../../contributing/status-reporting.md).
@@ -34,7 +36,7 @@ Issues [#30](https://github.com/axisvela/praxo-core/issues/30),
 [#32](https://github.com/axisvela/praxo-core/issues/32),
 [#33](https://github.com/axisvela/praxo-core/issues/33) and
 [#34](https://github.com/axisvela/praxo-core/issues/34) remain open in this snapshot.
-The next outcome is an accepted maintenance baseline for selected SDKs and one
+The next outcome is an accepted maintenance baseline for selected Framework Implementations and one
 complete reference-application path, not another increase in language or API
 count. Independent consumer evidence remains separately tracked.
 
@@ -48,7 +50,7 @@ This section records the historical `2.14.0` release, not current source default
 2. Workspace and KELIVELA adapter `v0.1.0` tags are published. A no-replacement
    consumer resolved the tags and passed allow/deny and cleanup. Live provider
    compatibility and isolation strength remain unverified.
-3. Continue the adoption priorities below without expanding the SDK or API count.
+3. Continue the adoption priorities below without expanding the Framework Implementation or API count.
 
 The `2.14.0` release added no root sandbox public API and retained the then-active
 `SPEC_VERSION` `0.2.0` contract and governance defaults. This historical statement
@@ -68,15 +70,15 @@ or a promise that every language implementation supports every feature.
 ## Next-stage Direction
 
 **Decision: 2026-12-08.** The project is maintenance-oriented; independently
-versioned SDKs move toward `1.0` individually. Go stays on its existing `v2`
+versioned Framework Implementations move toward `1.0` individually. Go stays on its existing `v2`
 module line. Maintenance prioritizes security, correctness, compatibility,
-dependency updates and reliable distribution. It does not mean that every SDK
+dependency updates and reliable distribution. It does not mean that every Framework Implementation
 is stable, that current release acceptance is complete, or that new useful
 capabilities are prohibited.
 
 The immediate stabilization boundary is the active `SPEC_VERSION` `0.3.0`
-migration, artifact acceptance and upgrade verification for selected SDKs.
-Apply the [SDK 1.0 readiness checklist](../status/compatibility-policy.md#sdk-1-0-readiness)
+migration, artifact acceptance and upgrade verification for selected Framework Implementations.
+Apply the [Framework 1.0 readiness checklist](../status/compatibility-policy.md#sdk-1-0-readiness)
 per implementation; no portfolio-wide version bump, new SLA or maturity change
 follows from this decision. External adoption and production deployment remain
 separate milestones, not universal prerequisites for maintenance or `1.0`.
@@ -95,7 +97,7 @@ completeness, adapter availability, and integration verification. Safe default
 semantics also move up: Go source at `73da5139` removes recalled memory from the
 system role. `2.9.0` and `2.10.0` include the fix; `2.8.0` still used the previous
 role. The fix does not prevent all prompt injection, and does not establish the
-same behavior in every SDK. Final tool arguments remain reauthorized after edits.
+same behavior in every Framework Implementation. Final tool arguments remain reauthorized after edits.
 
 **Planning update: 2026-11-20.** `2.10.0` records provider SSE streaming and
 process plugin hosts across the declared language cores. C and C++ package
@@ -189,7 +191,7 @@ installation, and feature coverage follow the
 | Scope | Languages | Roadmap expectation |
 | --- | --- | --- |
 | Reference | Go | Defines shared behavior and leads reference examples |
-| Independently implemented Core | Core SDKs listed in the matrix | Share adoption stages and receive runnable provider, tool, and integration paths where practical; runtime and ecosystem limits stay per language |
+| Independently implemented Core | Core Framework Implementations listed in the matrix | Share adoption stages and receive runnable provider, tool, and integration paths where practical; runtime and ecosystem limits stay per language |
 | Shared-runtime, Bridge, and Sample entries | Other matrix entries | Use per-language documentation and state gaps explicitly; no promise of every example or feature |
 
 The roadmap does not require every language to publish every example at the same
@@ -229,8 +231,8 @@ orchestration. A conformance pass or package publication is not adoption.
 | 0. Decide | Know whether Core fits and which language/path to use | The overview, comparison, non-goals, and a single canonical task-to-path table in Start Here exist; the landing page and overview link to it. Language entries are grouped by what can be built today | Use the canonical path in external onboarding and record where it breaks; keep language entry points aligned with registry state |
 | 1. Run | Install a published package, connect a model, register one tool, and get a useful result | Published-package deterministic starters and live-model examples exist; five-minute completion has not been independently measured. Registry state is recorded separately in the language support pages. The live-model guide covers endpoint, model id, credential, timeout, tool schema, and platform troubleshooting. Local Ollama tool-call runs are recorded for Go, Python, TypeScript, C#, and Rust (C# and Rust via built binaries); hosted verification of this starter path is not recorded. Seven separate reference applications have hosted live-model runs, not starter-path acceptance. The local Java JVM remains blocked | Record independent deterministic and live-endpoint completion separately; hosted starter-path validation is tracked in [#31](https://github.com/axisvela/praxo-core/issues/31) and independent timing in [#30](https://github.com/axisvela/praxo-core/issues/30) |
 | 2. Prototype | Build one coherent local application with tools, streaming, structured output, MCP, workspace access, or telemetry | Thirteen example themes have source entries across thirty-one languages. The catalog is grouped by task, and a first-pass source-depth audit now labels Core references, mechanism checks, and transport-neutral handlers; it does not certify execution. End-to-end prototype tutorials now include the Go Workspace Agent and the Python structured-output application; most other examples remain integration checks | Turn the source-depth audit into recorded runs for one consumer-selected application path; external validation is tracked in [#32](https://github.com/axisvela/praxo-core/issues/32) |
-| 3. Embed | Integrate Core into an existing service with application-owned identity, policy, persistence, events, and shutdown | Vendor-neutral Go/Python/TypeScript/C# HTTP services and authenticated identity/policy services; Go, Python, TypeScript, C#, Ruby, PHP, and Rust support OIDC/JWKS with provider discovery; the Java example passes in Linux CI, while its local Windows JVM is blocked; 30 of 31 declared implementations have source-level RFC 7662 introspection and RFC 7009 revocation, with 29 runtime-verified locally (28 native runtimes plus Octave for the shared MATLAB/Octave module), native MATLAB unverified, and COBOL boundary-only; an optional external Python policy decision service, verified-identity and durable-checkpoint variants, a risk-tiered checklist, and a checkpoint-continuation guide connecting message history, allowlisted stores, and operation state exist | Extend OIDC/external identity to further SDKs, close registry publication gaps for consumer-selected languages, record native MATLAB separately, and validate the checkpoint store for a real consumer |
-| 4. Harden | Make the specific integration safe to upgrade, fail, cancel, and recover | Negative, upgrade, containment, and recovery assets exist. The Go memory-role fix is released in `2.9.0`; retry hazard tests have local deterministic coverage. A source audit found no automatic recall in other SDK agent paths or in the Bridge `run`/`event stream` paths. The consumer test template now covers two-run memory trust, unknown-effect retry/reconciliation, and language-specific starting points. It has been run against 9 of 10 maintainer-owned fixtures; the local Java run timed out, and these are not external consumers | Apply the template to an external consumer; repository fixtures are not a substitute. Tracked in [#32](https://github.com/axisvela/praxo-core/issues/32) |
+| 3. Embed | Integrate Core into an existing service with application-owned identity, policy, persistence, events, and shutdown | Vendor-neutral Go/Python/TypeScript/C# HTTP services and authenticated identity/policy services; Go, Python, TypeScript, C#, Ruby, PHP, and Rust support OIDC/JWKS with provider discovery; the Java example passes in Linux CI, while its local Windows JVM is blocked; 30 of 31 declared implementations have source-level RFC 7662 introspection and RFC 7009 revocation, with 29 runtime-verified locally (28 native runtimes plus Octave for the shared MATLAB/Octave module), native MATLAB unverified, and COBOL boundary-only; an optional external Python policy decision service, verified-identity and durable-checkpoint variants, a risk-tiered checklist, and a checkpoint-continuation guide connecting message history, allowlisted stores, and operation state exist | Extend OIDC/external identity to further Framework Implementations, close registry publication gaps for consumer-selected languages, record native MATLAB separately, and validate the checkpoint store for a real consumer |
+| 4. Harden | Make the specific integration safe to upgrade, fail, cancel, and recover | Negative, upgrade, containment, and recovery assets exist. The Go memory-role fix is released in `2.9.0`; retry hazard tests have local deterministic coverage. A source audit found no automatic recall in other Framework Implementation agent paths or in the Bridge `run`/`event stream` paths. The consumer test template now covers two-run memory trust, unknown-effect retry/reconciliation, and language-specific starting points. It has been run against 9 of 10 maintainer-owned fixtures; the local Java run timed out, and these are not external consumers | Apply the template to an external consumer; repository fixtures are not a substitute. Tracked in [#32](https://github.com/axisvela/praxo-core/issues/32) |
 | 5. Extend | Adopt plugins, delegation, long-running operations, workspace providers, or embodied integrations when needed | Application-level delegation examples cover Go, Python, TypeScript, Java, C#, and Rust; Go reference examples cover long-running operations, workspaces, and plugins | Add controlled parent-to-child policy, tool-scope, budget, and depth narrowing before claiming governed delegation |
 
 The stages describe the recommended order for adoption. They are not release
@@ -240,7 +242,7 @@ gates and do not require all languages to advance together.
 
 1. **P0: Establish the maintenance baseline.** Prioritize security and correctness
    fixes; close the active contract migration and candidate-artifact allow/deny,
-   cancellation, error and lifecycle regressions for selected SDKs. Verify the
+   cancellation, error and lifecycle regressions for selected Framework Implementations. Verify the
    documented distribution path after publication. A tag or registry listing
    alone does not complete acceptance.
 2. **P0: Stabilize one reference path.** Keep the Spring Boot service desk as the
@@ -250,9 +252,9 @@ gates and do not require all languages to advance together.
    PHP Laravel and the remaining portfolio stay maintained; there is no automatic
    next-host expansion. Independent reproduction, continued use and production
    adoption remain distinct evidence, not universal release gates.
-3. **P1: Advance SDKs toward 1.0 individually.** Use the
+3. **P1: Advance Framework Implementations toward 1.0 individually.** Use the
    [readiness checklist](../status/compatibility-policy.md#sdk-1-0-readiness)
-   to review a selected SDK's API/behavior scope, maintenance responsibility,
+   to review a selected Framework Implementation's API/behavior scope, maintenance responsibility,
    verified environments, conformance, artifact and migration evidence. Keep
    unready implementations at `0.x`; do not promote from a `complete` label or
    package publication alone. Go retains its `v2` compatibility policy.
@@ -271,9 +273,9 @@ gates and do not require all languages to advance together.
 
 These priorities favor fewer complete paths over more isolated features. A
 single Go example is not sufficient evidence that the developer path works for
-the other language SDKs, and registry downloads alone are not adoption.
+the other language Framework Implementations, and registry downloads alone are not adoption.
 
-Mainstream SDKs provide a baseline; existing-runtime and long-tail integrations
+Mainstream Framework Implementations provide a baseline; existing-runtime and long-tail integrations
 are experiments, not proven markets. Candidate hosts include Laravel/Drupal,
 Rails, Spring Boot, Phoenix/OTP, PowerShell operations, Perl legacy systems,
 C/C++ embedding, Fortran/R analysis, Rust gateways, and Go services. These are
@@ -326,7 +328,7 @@ Moved to [Delivery History and Application Status](../status/delivery-history.md
   without an active consumer.
 - Additional language implementations or adapters without a maintainer and use
   case.
-- Embodied simulation, hardware, or robotics middleware as a general SDK goal.
+- Embodied simulation, hardware, or robotics middleware as a general Framework Implementation goal.
 
 These remain valuable later-stage activities; they are not the first developer
 experience.

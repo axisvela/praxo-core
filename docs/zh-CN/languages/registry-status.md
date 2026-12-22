@@ -41,7 +41,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | Go | Go module proxy / pkg.go.dev | `v2.22.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.22.0 | 已发布 v2.22.0；源码标签 `go/v2.22.0`；可移植配置 |
 | Python | PyPI | `0.24.0` | https://pypi.org/project/praxo-core/0.24.0/ | 已发布 2026-12-22；源码标签 `python/v0.24.0` |
 | TypeScript | npm | `0.24.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.24.0 | 已发布 0.24.0；源码标签 `typescript/v0.24.0`；可移植配置 |
-| Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | 已发布 0.17.1；源码标签 `java/v0.24.0`；可移植配置 |
+| Java | Maven Central | `0.23.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.23.0/ | 已发布 0.23.0；源码标签 `java/v0.24.0`；可移植配置；0.24.0 发布延后到 2027 年 1 月初 |
 | Rust | crates.io | `0.24.0` | https://crates.io/crates/praxo-core/0.24.0 | 已发布 0.24.0；源码标签 `rust/v0.24.0`；可移植配置 |
 | C# | NuGet | `0.16.0` | https://www.nuget.org/packages/Praxo.Core/0.16.0 | 已发布 0.16.0；源码标签 `csharp/v0.22.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.24.0`；vcpkg 与 Conan 待完成 |
@@ -50,7 +50,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | Erlang | Hex | `0.22.0` | https://hex.pm/packages/praxo_core_erlang/0.22.0 | 已发布 0.22.0；源码标签 `erlang/v0.22.0` |
 | Ruby | RubyGems | `0.23.0` | https://rubygems.org/gems/praxo-core/versions/0.23.0 | 已发布 0.23.0；源码标签 `ruby/v0.23.0` |
 | Lua | LuaRocks | `0.20.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.20.0-1 | 已发布 0.20.0-1；源码标签 `lua/v0.20.0` |
-| PHP | Packagist | `0.16.0` | https://packagist.org/packages/axisvela/praxo-core#v0.16.0 | 已发布 0.16.0；Packagist v0.18.0 已删除；v0.18.1 重新索引待完成；源码标签 `php/v0.24.0` |
+| PHP | Packagist | `0.24.0` | https://packagist.org/packages/axisvela/praxo-core#v0.24.0 | 已发布 0.24.0；源码标签 `php/v0.24.0`；可移植配置 |
 | Dart | pub.dev | `0.19.0` | https://pub.dev/packages/praxo_core/versions/0.19.0 | 已发布 0.19.0；源码标签 `dart/v0.19.0`；公共 API 已有 dartdoc 覆盖 |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | 已发布 0.11.0；源码标签 `d/v0.19.0`；0.12.0 索引待完成；DMD 插件进程测试通过 |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已发布 0.13.0；源码标签 `swift/v0.21.0`；0.14.0 split/索引待完成；未记录消费者 smoke |

@@ -1,6 +1,6 @@
 # Independent PHP Consumer
 
-Use published `axisvela/praxo-core` `0.10.2` in your own application with a
+Use published `axisvela/praxo-core` `0.24.0` in your own application with a
 patched PHP release and Composer 2. On Windows use PHP `8.2.35-1`, `8.3.36-1`,
 `8.4.27-1`, `8.5.12-1`, or newer patched builds, which include Brotli 1.2.1 and
 the fix for CVE-2026-111497. No PRAXO-CORE source checkout, API key, model service,
@@ -24,7 +24,7 @@ Declare the exact dependency in `composer.json`:
 ```json
 {
   "require": {
-    "axisvela/praxo-core": "0.10.2"
+    "axisvela/praxo-core": "0.24.0"
   }
 }
 ```
@@ -48,9 +48,10 @@ Use the following as `test_starter.php`, rendered from the
 
 ## Verify
 
-The published `0.10.2` dist was installed and this consumer passed from a fresh
-external project with no path repository or local fallback. This is maintainer
-release evidence, not an independent consumer or production deployment.
+The current Packagist release is `0.24.0`. A fresh external consumer check for
+that exact version is not recorded here; the earlier `0.10.2` correction was
+maintainer release evidence, not independent consumer or production deployment
+evidence.
 
 ```sh
 composer install

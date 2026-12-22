@@ -4,14 +4,14 @@ Current core release: `2.22.0`.
 
 **Direction: 2026-12-08.** PRAXO-CORE is maintenance-oriented: prioritize
 security, correctness, compatibility, dependency updates and reliable published
-packages over new languages, APIs or application counts. Independent SDKs move
+packages over new languages, APIs or application counts. Independent Framework Implementations move
 toward `1.0` individually; Go remains on its existing `v2` module line.
 
 The active source contract is `SPEC_VERSION` `0.3.0`, including governed
 defaults and explicit migration escapes. This does not upgrade older installed
 packages. See [governance migration](docs/project/release/migration-governance.md).
 
-SDK source tags, registry availability, and consumer verification are separate;
+Framework Implementation source tags, registry availability, and consumer verification are separate;
 see [support and distribution](docs/languages/support.md) and the
 [current audit follow-up](docs/project/planning/sdk-boundary-audit-2026-11.md#current-source-tag-and-registry-status-2026-12-01).
 
@@ -19,8 +19,8 @@ The [public roadmap](docs/project/planning/roadmap.md) organizes current work ar
 developer outcomes. It is not a delivery schedule.
 
 The immediate work is to close the active contract migration, packaged-artifact
-allow/deny and upgrade checks for selected SDKs, using the
-[SDK 1.0 readiness checklist](docs/project/status/compatibility-policy.md#sdk-1-0-readiness).
+allow/deny and upgrade checks for selected Framework Implementations, using the
+[Framework 1.0 readiness checklist](docs/project/status/compatibility-policy.md#sdk-1-0-readiness).
 Maintenance direction is not a portfolio-wide stability or production claim.
 
 Keep one active reference-application validation path: the Spring Boot service
@@ -30,7 +30,7 @@ expansion sequence. External reproduction and continued use remain separate
 milestones, not universal prerequisites for maintenance or a scoped `1.0`.
 
 The roadmap covers the Go reference and the independently versioned language
-SDKs. Examples, installation paths, and feature availability must state their
+Framework Implementations. Examples, installation paths, and feature availability must state their
 target language instead of assuming Go.
 
 - [Next-stage direction](docs/project/planning/roadmap.md#next-stage-direction)
@@ -44,13 +44,13 @@ target language instead of assuming Go.
 - [Coding-agent adoption baseline protocol](docs/project/evaluation/adoption-baseline.md)
 - [Release history](docs/releases/index.md)
 - [Complete changelog](CHANGELOG.md)
-- [SDK support and distribution](docs/languages/support.md)
+- [Framework support and distribution](docs/languages/support.md)
 - [When not to use PRAXO-CORE](docs/getting-started/when-not-to-use.md)
 - [Language implementation policy](docs/contributing/language-policy.md)
 - [Governed execution design](docs/reference/governed-execution.md)
 - [Standard Embedding and execution profiles](docs/reference/execution-profiles.md)
 - [Embodied integration design](docs/reference/embodied-integration.md)
 - [Verification and hardening status](docs/project/evaluation/verification-evidence.md)
-- [SDK boundary audit findings](docs/project/planning/sdk-boundary-audit-2026-11.md)
+- [Framework boundary audit findings](docs/project/planning/sdk-boundary-audit-2026-11.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)
 - [Ecosystem boundaries](docs/project/planning/roadmap.md#ecosystem-boundaries)
