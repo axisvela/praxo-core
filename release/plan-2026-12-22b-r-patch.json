@@ -1,0 +1,17 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-22",
+  "note": "Patch source release plan for R 0.24.1 after the r/v0.24.0 release build failed because R CMD check executed the parameterized default HTTP fixture driver without a base URL. Source tags are created only after this bump PR is merged and CI passes.",
+  "languages": {
+    "R": {
+      "current": "0.24.0",
+      "target": "0.24.1",
+      "source_tag": "r/v0.24.1",
+      "mirror_repo": "axisvela/praxo-core-r",
+      "mirror_tag": "v0.24.1",
+      "registry_workflow": "release-r.yml",
+      "bump": "patch"
+    }
+  }
+}

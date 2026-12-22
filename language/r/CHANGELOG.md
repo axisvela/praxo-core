@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.24.1 - 2026-12-22
+
+Source tag `r/v0.24.1`.
+
+- Skip the out-of-band default HTTP fixture driver when `R CMD check` runs package tests without a fixture URL.
+
 ## 0.24.0 - 2026-12-22
 
 Source tag `r/v0.24.0`.
