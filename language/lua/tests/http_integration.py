@@ -22,7 +22,7 @@ def find_lua() -> str:
     candidate = os.environ.get("LUA")
     if candidate:
         return candidate
-    for name in ("lua", "lua5.4", "lua54"):
+    for name in ("lua5.4", "lua54", "lua"):
         found = shutil.which(name)
         if found:
             return found
