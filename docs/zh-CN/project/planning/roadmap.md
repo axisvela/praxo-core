@@ -22,10 +22,10 @@ Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式
 
 版本流相互独立：根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；Go
 源码在本单仓库中使用 `go/vX.Y.Z` 标签；Go 模块发布在 `axisvela/praxo-core-go`
-上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理：TypeScript `0.25.0`
-已发布到 npm；PHP split 标签 `v0.25.0` 已发布，Packagist 索引仍单独跟踪；Java
-源码为 `0.25.0`，Maven Central 仍为已发布版本 `0.17.1`，Java `0.25.0` Maven Central
-发布因外部阻塞延后到 2027 年 1 月初。源码版本、源码标签、
+上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理并记录在
+[语言发布索引](../../languages/registry-status.md)；Java 源码为 `0.25.0`，Maven
+Central 仍为已发布版本 `0.17.1`，Java `0.25.0` Maven Central 发布因外部阻塞延后到
+2027 年 1 月初。源码版本、源码标签、
 Release 资产、注册表可获取性和消费者验收是独立声明。
 参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。
 
