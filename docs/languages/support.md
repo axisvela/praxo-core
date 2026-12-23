@@ -128,7 +128,7 @@ acceptance, and no new consumer smoke or remote correction is claimed here.
 | Go | `v2.23.0` | Go proxy `v2.22.0` | source v2.23.0; registry v2.22.0; portable configuration |
 | Python | `python/v0.25.0` | PyPI `praxo-core==0.24.0` published | No new consumer smoke for the current source version recorded here |
 | TypeScript | `typescript/v0.25.0` | npm `@axisvela/praxo-core@0.24.0` published as `latest` | source and registry 0.24.0; portable configuration |
-| Java | `java/v0.25.0` | Maven Central `com.axisvela:praxo-core:0.23.0` published | source 0.24.0; registry 0.23.0; portable configuration; 0.24.0 publication deferred to early January 2027 |
+| Java | `java/v0.25.0` | Maven Central `com.axisvela:praxo-core:0.17.1` published | source 0.25.0; registry 0.17.1; portable configuration; newer Maven Central publication deferred to early January 2027 |
 | Rust | `rust/v0.25.0` | crates.io `praxo-core==0.24.0` published | source and registry 0.24.0; portable configuration |
 | C# | `csharp/v0.23.0` | NuGet `Praxo.Core==0.16.0` and `Praxo.Core.Kelivela==0.1.0` published | source and registry 0.16.0; portable configuration |
 | Elixir | `elixir/v0.24.0` | Hex `praxo_core==0.23.0` published | source and registry 0.23.0 |
@@ -172,7 +172,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Octave | `0.21.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.23.0` | [Go module proxy / pkg.go.dev `v2.22.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions differ |
 | Haskell | `0.21.0` | [Hackage `0.15.2`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
-| Java | `0.25.0` | [Maven Central `0.23.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
+| Java | `0.25.0` | [Maven Central `0.17.1`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
 | Julia | `0.22.0` | no recorded publication | availability not inferred |
 | Lua | `0.21.0-1` | [LuaRocks `0.20.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | recorded versions differ |
 | MATLAB | `0.21.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |

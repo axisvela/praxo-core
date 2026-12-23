@@ -41,7 +41,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | Go | Go module proxy / pkg.go.dev | `v2.22.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.22.0 | 已发布 v2.22.0；源码标签 `go/v2.23.0`；可移植配置 |
 | Python | PyPI | `0.24.0` | https://pypi.org/project/praxo-core/0.24.0/ | 已发布 2026-12-22；源码标签 `python/v0.25.0` |
 | TypeScript | npm | `0.24.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.24.0 | 已发布 0.24.0；源码标签 `typescript/v0.25.0`；可移植配置 |
-| Java | Maven Central | `0.23.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.23.0/ | 已发布 0.23.0；源码标签 `java/v0.25.0`；可移植配置；0.24.0 发布延后到 2027 年 1 月初 |
+| Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | 已发布 0.17.1；源码标签 `java/v0.25.0`；可移植配置；0.25.0 发布延后到 2027 年 1 月初 |
 | Rust | crates.io | `0.24.0` | https://crates.io/crates/praxo-core/0.24.0 | 已发布 0.24.0；源码标签 `rust/v0.25.0`；可移植配置 |
 | C# | NuGet | `0.16.0` | https://www.nuget.org/packages/Praxo.Core/0.16.0 | 已发布 0.16.0；源码标签 `csharp/v0.23.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.24.0`；vcpkg 与 Conan 待完成 |
