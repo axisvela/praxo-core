@@ -4,14 +4,14 @@ Current core release: `2.23.0`.
 
 ## Current Source and Distribution
 
-**Status reconciliation: 2026-12-22.** The active source contract is
+**Status reconciliation: 2026-12-23.** The active source contract is
 `SPEC_VERSION` `0.3.0`. Go `agent.New` requires an explicit tool scope and rejects
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
 
-The `v2.22.0` root tag, matching GitHub Release (Latest), `go/v2.22.0` source
-tag and Release, and Go module proxy resolution for
-`github.com/axisvela/praxo-core-go/v2@v2.22.0` were verified on 2026-12-22. The
+The `v2.23.0` root tag, matching GitHub Release (Latest), `go/v2.23.0` source
+tag and Release, and the Go module publication mirror tag and release `v2.23.0`
+on `axisvela/praxo-core-go` were published on 2026-12-23. The
 Go reference implementation has moved to `language/go/` with module path
 `github.com/axisvela/praxo-core-go/v2`; the legacy module path remains frozen at
 `v2.19.1` and new Go module releases are published from the
@@ -23,10 +23,10 @@ Version streams are independent: root `VERSION` and root `vX.Y.Z` tags version
 the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
 monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate:
-TypeScript `0.24.0` is published on npm; PHP `0.24.0` is published on Packagist;
-Java source is `0.25.0`, Maven Central remains at published `0.17.1`, and newer
-Java Maven Central publication is deferred to early January 2027 as an
-external blocker. Source version, source tag,
+TypeScript `0.25.0` is published on npm; PHP split tag `v0.25.0` is published
+with Packagist indexing tracked separately; Java source is `0.25.0`, Maven
+Central remains at published `0.17.1`, and newer Java Maven Central publication
+is deferred to early January 2027 as an external blocker. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
 claims. See [Support](../../languages/support.md) and
 [Status Reporting](../../contributing/status-reporting.md).

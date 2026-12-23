@@ -1,9 +1,7 @@
 # Release Overview
 
-Core `2.22.0` is the current framework release. The Go module proxy resolves
-`v2.22.0` at `github.com/axisvela/praxo-core-go/v2`. Source `2.23.0` is prepared
-for the next common-part and Go reference release; it is not yet tagged or
-published. Review the notes
+Core `2.23.0` is the current framework release. The Go module publication
+mirror `axisvela/praxo-core-go` carries release tag `v2.23.0`. Review the notes
 for the version you are adopting and follow the
 [compatibility policy](../project/status/compatibility-policy.md).
 Core and adapter versions are independent; see [Core support](../languages/support.md)
@@ -26,7 +24,7 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
-| 2.23.0 | **prepared** [Governance proposal, Skill trust, and portable config MCP](2.23.0.md) |
+| 2.23.0 | **released** [Governance proposal, Skill trust, and portable config MCP](2.23.0.md) |
 | 2.22.0 | **released** [Bounded event redaction and OTel metrics projection](2.22.0.md) |
 | 2.21.1 | **source tagged** [Release artifact path fix and Go source patch](2.21.1.md) |
 | 2.21.0 | **source tagged** [Portable pattern, cancellation, and execution convergence](2.21.0.md) |

@@ -9,23 +9,23 @@
 
 ## 当前源码与分发
 
-**状态核对：2026-12-22。** 活动源码契约为 `SPEC_VERSION` `0.3.0`。
+**状态核对：2026-12-23。** 活动源码契约为 `SPEC_VERSION` `0.3.0`。
 Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式设置 `AllowNoPolicy`；`NewLegacy`
 在迁移期间保留旧默认值。参见[治理迁移说明](../release/migration-governance.md)。
 
-`v2.22.0` 根标签、对应的 GitHub Release（Latest）、`go/v2.22.0` 源码标签与 Release，以及
-`github.com/axisvela/praxo-core-go/v2@v2.22.0` 的 Go 模块代理解析已于
-2026-12-22 验证。Go 参考实现已移动到 `language/go/`，模块路径为
+`v2.23.0` 根标签、对应的 GitHub Release（Latest）、`go/v2.23.0` 源码标签与 Release，以及
+`axisvela/praxo-core-go` 上的 Go 模块发布镜像标签与 Release `v2.23.0` 已于
+2026-12-23 发布。Go 参考实现已移动到 `language/go/`，模块路径为
 `github.com/axisvela/praxo-core-go/v2`；旧模块路径冻结在 `v2.19.1`，新的 Go 模块
 发布由 `axisvela/praxo-core-go` 仓库发布。`main` 上标签后的测试、夹具与
 文档修正随下一次根公共部分发布包含；既有标签保持不变。
 
 版本流相互独立：根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；Go
 源码在本单仓库中使用 `go/vX.Y.Z` 标签；Go 模块发布在 `axisvela/praxo-core-go`
-上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理：TypeScript `0.24.0`
-已发布到 npm；PHP `0.24.0` 已发布到 Packagist；Java 源码为 `0.25.0`，Maven Central
-仍为已发布版本 `0.17.1`，Java `0.25.0` Maven Central 发布因外部阻塞延后到
-2027 年 1 月初。源码版本、源码标签、
+上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理：TypeScript `0.25.0`
+已发布到 npm；PHP split 标签 `v0.25.0` 已发布，Packagist 索引仍单独跟踪；Java
+源码为 `0.25.0`，Maven Central 仍为已发布版本 `0.17.1`，Java `0.25.0` Maven Central
+发布因外部阻塞延后到 2027 年 1 月初。源码版本、源码标签、
 Release 资产、注册表可获取性和消费者验收是独立声明。
 参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。
 
