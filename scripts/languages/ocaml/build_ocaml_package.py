@@ -40,6 +40,18 @@ def json_bytes(value):
     return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
 
 
+IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
+IGNORED_SUFFIXES = {".pyc", ".pyo"}
+
+
+def package_input(path):
+    return (
+        path.is_file()
+        and not any(part in IGNORED_PARTS for part in path.parts)
+        and path.suffix not in IGNORED_SUFFIXES
+    )
+
+
 def git(root, *args, optional=False):
     result = subprocess.run(
         ["git", "--no-optional-locks", "-C", str(root), *args], capture_output=True, check=False,
@@ -90,13 +102,13 @@ def payload(root=ROOT):
     if not (root / "spec/vectors").is_dir():
         raise ValueError("Missing shared spec/vectors directory")
     for path in sorted((root / "spec/vectors").rglob("*")):
-        if path.is_file():
+        if package_input(path):
             copy(path, "tests/spec/vectors/" + path.relative_to(root / "spec/vectors").as_posix())
     proposals = root / "spec/proposals/portable-config"
     if not proposals.is_dir():
         raise ValueError("Missing shared spec/proposals/portable-config directory")
     for path in sorted(proposals.rglob("*")):
-        if path.is_file():
+        if package_input(path):
             copy(path, "tests/spec/proposals/portable-config/" + path.relative_to(proposals).as_posix())
     inputs[GENERATOR] = (root / GENERATOR).read_bytes()
 
@@ -307,8 +319,24 @@ def check_output(output, files, sync_split=False):
         if not isinstance(record, dict) or record.get("generator") != GENERATOR or record.get("schema") != 1:
             raise ValueError("Unrecognized ownership manifest")
         owned = record["files"]
-        if not isinstance(owned, dict) or set(owned) - set(files):
+        if not isinstance(owned, dict):
+            raise ValueError("Unrecognized ownership manifest")
+        stale = sorted(set(owned) - set(files))
+        if stale and not sync_split:
             raise ValueError("Stale or invalid ownership manifest; use a fresh output directory")
+        for name in stale:
+            pure = PurePosixPath(name)
+            if pure.is_absolute() or ".." in pure.parts or ".git" in pure.parts:
+                raise ValueError(f"Unsafe package path: {name}")
+            target = output / name
+            safe_path(target)
+            if target.exists():
+                if not target.is_file():
+                    raise ValueError(f"Not a regular output file: {target}")
+                if target.stat().st_nlink != 1:
+                    raise ValueError(f"Refusing hard-linked output file: {target}")
+                if name not in tracked:
+                    raise ValueError(f"Refusing untracked managed file: {target}")
     for name in files:
         pure = PurePosixPath(name)
         if pure.is_absolute() or ".." in pure.parts or ".git" in pure.parts:

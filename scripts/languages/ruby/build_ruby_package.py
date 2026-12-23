@@ -19,6 +19,18 @@ def portable(data):
     return data.replace(b"\r\n", b"\n")
 
 
+IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
+IGNORED_SUFFIXES = {".pyc", ".pyo"}
+
+
+def package_input(path):
+    return (
+        path.is_file()
+        and not any(part in IGNORED_PARTS for part in path.parts)
+        and path.suffix not in IGNORED_SUFFIXES
+    )
+
+
 def payload(root=ROOT):
     sdk = root / "language/ruby"
     version = (sdk / "VERSION").read_text(encoding="utf-8").strip()
@@ -35,10 +47,10 @@ def payload(root=ROOT):
         for path in sorted(source.rglob("*")):
             if path.is_symlink():
                 raise ValueError(f"Symlink is not a package input: {path}")
-            if path.is_file():
+            if package_input(path):
                 files[path.relative_to(sdk).as_posix()] = portable(path.read_bytes())
     for path in sorted((root / "spec/proposals/portable-config").rglob("*")):
-        if path.is_file():
+        if package_input(path):
             files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
     for name in FILES:
         path = sdk / name
@@ -115,12 +127,13 @@ def sync_checkout(output, files):
         raise ValueError("Refusing to synchronize an unexpected split remote")
     if git("status", "--porcelain", "--untracked-files=all", "--ignored"):
         raise ValueError("Refusing to synchronize a dirty split checkout")
-    managed = set(FILES) | {name for name in files if name.split("/", 1)[0] in SOURCE_DIRS or name.split("/", 1)[0] == "spec"}
+    managed_roots = set(SOURCE_DIRS) | {"spec"}
+    managed = set(FILES)
     for path in sorted(output.rglob("*"), key=lambda item: len(item.parts), reverse=True):
         relative = path.relative_to(output)
         if relative.parts[0] == ".git":
             continue
-        if relative.as_posix() in managed:
+        if relative.as_posix() in managed or relative.parts[0] in managed_roots:
             if path.is_dir():
                 path.rmdir()
             else:
