@@ -16,6 +16,7 @@ from praxo.portable_config import (
     MAX_INPUT_BYTES,
     Bindings,
     ExtensionPlan,
+    MCPServerBinding,
     PortableConfigError,
     load,
     load_with_report,
@@ -386,6 +387,43 @@ class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
                     capabilities={"final-tool-reauthorization"},
                 ),
             )
+        self.assertIn("CONFIG_BINDING_UNRESOLVED", {item.code for item in raised.exception.diagnostics})
+        bound = make_bindings(
+            model=ScriptModel([content("done")]),
+            tools={"catalog.lookup": RecordingTool("catalog.lookup")},
+            policy=AllowPolicy(),
+            capabilities={"final-tool-reauthorization"},
+        )
+        bound = Bindings(
+            model=bound.model,
+            tool=bound.tool,
+            policy=bound.policy,
+            capabilities=bound.capabilities,
+            mcp_servers={
+                "calendar.remote.v1": MCPServerBinding(
+                    id="calendar.calendar-read.v1",
+                    binding="calendar.remote.v1",
+                    capabilities=frozenset({"tools.list", "tools.call"}),
+                )
+            },
+        )
+        _, report = load_with_report(data, bindings=bound)
+        self.assertEqual(report.mcp_servers, ["calendar.calendar-read.v1"])
+        insufficient = Bindings(
+            model=bound.model,
+            tool=bound.tool,
+            policy=bound.policy,
+            capabilities=bound.capabilities,
+            mcp_servers={
+                "calendar.remote.v1": MCPServerBinding(
+                    id="calendar.calendar-read.v1",
+                    binding="calendar.remote.v1",
+                    capabilities=frozenset({"tools.list"}),
+                )
+            },
+        )
+        with self.assertRaises(PortableConfigError) as raised:
+            load_with_report(data, bindings=insufficient)
         self.assertIn("CONFIG_BINDING_UNRESOLVED", {item.code for item in raised.exception.diagnostics})
         document = json.loads(data)
         document["mcpServers"][0]["transport"] = "stdio"

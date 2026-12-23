@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/axisvela/praxo-core-go/v2/pkg/agent"
+
 	"github.com/axisvela/praxo-core-go/v2/pkg/model"
 	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
 	"github.com/axisvela/praxo-core-go/v2/pkg/tool"
@@ -441,6 +442,19 @@ func (b *hintBinder) ModelWithHints(adapter, name string, hints ModelHints) (mod
 	return b.Binder.Model(adapter, name)
 }
 
+type mcpTestBinder struct {
+	staticBinder
+	servers map[string]MCPServerBinding
+}
+
+func (b mcpTestBinder) MCPServer(id, binding string) (MCPServerBinding, error) {
+	instance, ok := b.servers[binding]
+	if !ok || instance.ID != id || instance.Binding != binding {
+		return MCPServerBinding{}, fmt.Errorf("unknown MCP server binding")
+	}
+	return instance, nil
+}
+
 func TestValidateAndBindMCPServers(t *testing.T) {
 	valid := readProposal(t, "valid/with-mcp-servers.json")
 	config, diagnostics := Validate(valid, false)
@@ -453,6 +467,31 @@ func TestValidateAndBindMCPServers(t *testing.T) {
 	_, _, bindDiagnostics := AssembleConfigWithReport(config, nil, false, 0)
 	if !codes(bindDiagnostics)["binding/CONFIG_BINDING_UNRESOLVED"] {
 		t.Fatalf("missing MCP binding diagnostics = %+v", bindDiagnostics)
+	}
+	base := staticBinder{deps: Dependencies{
+		Model:        toolCallModel("catalog.lookup"),
+		Tools:        registry(&countTool{name: "catalog.lookup"}),
+		Policy:       allowPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
+	}}
+	binder := mcpTestBinder{staticBinder: base, servers: map[string]MCPServerBinding{
+		"calendar.remote.v1": {
+			ID:           "calendar.calendar-read.v1",
+			Binding:      "calendar.remote.v1",
+			Capabilities: []string{"tools.list", "tools.call"},
+		},
+	}}
+	_, report, bindDiagnostics := AssembleConfigWithReport(config, binder, false, 0)
+	if len(bindDiagnostics) != 0 || len(report.MCPServers) != 1 || report.MCPServers[0] != "calendar.calendar-read.v1" {
+		t.Fatalf("bound MCP report = %+v, diagnostics = %+v", report, bindDiagnostics)
+	}
+	binder.servers["calendar.remote.v1"] = MCPServerBinding{
+		ID: "calendar.calendar-read.v1", Binding: "calendar.remote.v1",
+		Capabilities: []string{"tools.list"},
+	}
+	_, _, bindDiagnostics = AssembleConfigWithReport(config, binder, false, 0)
+	if !codes(bindDiagnostics)["binding/CONFIG_BINDING_UNRESOLVED"] {
+		t.Fatalf("missing MCP capability diagnostics = %+v", bindDiagnostics)
 	}
 	for name, replacement := range map[string]string{
 		"transport": `"transport": "host-bound"`,
