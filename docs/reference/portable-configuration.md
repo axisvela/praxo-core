@@ -284,6 +284,37 @@ The layering is borrowed; executable references are not.
 C0 does not require extensions. A loader that supports no extension profile must
 reject a definition containing required extensions rather than ignore them.
 
+## MCP Servers (proposal, host-bound)
+
+A definition may declare optional `mcpServers` entries whose implementations are
+resolved by the trusted host; configuration never supplies commands, URLs,
+secrets, or executable references:
+
+```json
+"mcpServers": [
+  {
+    "id": "calendar.calendar-read.v1",
+    "transport": "host-bound",
+    "required": true,
+    "capabilities": ["tools.list", "tools.call"],
+    "binding": "calendar.remote.v1"
+  }
+]
+```
+
+- `id` is a unique versioned stable identifier of the form
+  `<namespace>.<name>.v<major>`; `binding` is a host-registered identifier.
+- First proposal transport is `host-bound`; unsupported transports reject.
+- `required` defaults to `true`. Missing/incompatible host binding or capability
+  for a required server rejects before model or tool effects; an optional server
+  is recorded as skipped with zero effect.
+- Server capabilities are a closed enum (`tools.list`, `tools.call`, `tools.read`
+  in this proposal) and must be supplied by the host binding.
+- Go (`internal/portableconfig`) and Python (`praxo.portable_config`) prototypes
+  implement this schema/semantics and binding preflight only. Shared fake-server
+  handshake/list/call contract tests, real transports, cancellation/cleanup, and
+  other implementation support remain pending and are not claimed.
+
 ## Validation And Diagnostics
 
 | Stage | Responsibility and failure boundary |
