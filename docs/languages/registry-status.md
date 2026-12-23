@@ -50,7 +50,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | Go | Go module proxy / pkg.go.dev | `v2.22.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.22.0 | published v2.22.0; source tag go/v2.23.0; portable configuration |
 | Python | PyPI | `0.24.0` | https://pypi.org/project/praxo-core/0.24.0/ | published 2026-12-22; source tag `python/v0.25.0` |
 | TypeScript | npm | `0.24.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.24.0 | published 0.24.0; source tag `typescript/v0.25.0`; portable configuration |
-| Java | Maven Central | `0.23.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.23.0/ | published 0.23.0; source tag `java/v0.25.0`; portable configuration; 0.24.0 publication deferred to early January 2027 |
+| Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | published 0.17.1; source tag `java/v0.25.0`; portable configuration; newer Maven Central publication deferred to early January 2027 |
 | Rust | crates.io | `0.24.0` | https://crates.io/crates/praxo-core/0.24.0 | published 0.24.0; source tag `rust/v0.25.0`; portable configuration |
 | C# | NuGet | `0.16.0` | https://www.nuget.org/packages/Praxo.Core/0.16.0 | published 0.16.0; source tag `csharp/v0.23.0`; portable configuration; adapter `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.28.0`; vcpkg and Conan pending |

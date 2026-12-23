@@ -139,5 +139,6 @@ jobs:
           tools: composer
           extensions: openssl, mbstring
       - run: python -m pip install -r requirements-docs.txt
+      - run: python -m pip install --disable-pip-version-check "setuptools>=77.0.3" "packaging>=24.2"
       - run: mkdocs build --strict
       - run: python -m unittest discover -s scripts -t . -p "test_*.py" -v

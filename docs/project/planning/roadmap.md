@@ -24,8 +24,8 @@ the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
 monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate:
 TypeScript `0.24.0` is published on npm; PHP `0.24.0` is published on Packagist;
-Java source is `0.24.0`, Maven Central remains at published `0.23.0`, and Java
-`0.24.0` Maven Central publication is deferred to early January 2027 as an
+Java source is `0.25.0`, Maven Central remains at published `0.17.1`, and newer
+Java Maven Central publication is deferred to early January 2027 as an
 external blocker. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
 claims. See [Support](../../languages/support.md) and
