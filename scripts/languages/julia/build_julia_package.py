@@ -13,6 +13,16 @@ ROOT = Path(__file__).resolve().parents[3]
 GENERATOR = "scripts/languages/julia/build_julia_package.py"
 ROOT_LOOKUP = b'joinpath(@__DIR__, "..", "..", "..")'
 RELOCATED = ("test/candidate_errors.jl", "test/portable_config.jl", "conformance/run.jl")
+IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
+IGNORED_SUFFIXES = {".pyc", ".pyo"}
+
+
+def package_input(path):
+    return (
+        path.is_file()
+        and not any(part in IGNORED_PARTS for part in path.parts)
+        and path.suffix not in IGNORED_SUFFIXES
+    )
 
 
 def portable(data):
@@ -45,7 +55,7 @@ def payload(root=ROOT):
             raise ValueError(f"Missing source directory: {source}")
         for path in sorted(source.rglob("*")):
             safe_path(path)
-            if path.is_file():
+            if package_input(path):
                 copy(path, destination + "/" + path.relative_to(source).as_posix())
 
     for name in ("Project.toml", "VERSION", "LICENSE", "CHANGELOG.md"):

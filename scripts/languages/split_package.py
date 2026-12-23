@@ -62,6 +62,18 @@ def portable(data):
     return data.replace(b"\r\n", b"\n")
 
 
+IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
+IGNORED_SUFFIXES = {".pyc", ".pyo"}
+
+
+def package_input(path):
+    return (
+        path.is_file()
+        and not any(part in IGNORED_PARTS for part in path.parts)
+        and path.suffix not in IGNORED_SUFFIXES
+    )
+
+
 def _validate(language, version, files):
     if language == "lua":
         rockspec = f"praxo-core-{version}-1.rockspec"
@@ -101,7 +113,7 @@ def payload(language, root=ROOT):
         for path in sorted(source.rglob("*")):
             if path.is_symlink():
                 raise ValueError(f"Symlink is not a package input: {path}")
-            if path.is_file():
+            if package_input(path):
                 files[path.relative_to(sdk).as_posix()] = portable(path.read_bytes())
     for directory in spec.get("root_dirs", ()):
         source = root / directory
@@ -110,7 +122,7 @@ def payload(language, root=ROOT):
         for path in sorted(source.rglob("*")):
             if path.is_symlink():
                 raise ValueError(f"Symlink is not a package input: {path}")
-            if path.is_file():
+            if package_input(path):
                 files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
     for name in spec.get("root_files", ()):
         path = root / name
@@ -193,12 +205,13 @@ def sync_checkout(output, files, spec):
     if git("status", "--porcelain", "--untracked-files=all", "--ignored"):
         raise ValueError("Refusing to synchronize a dirty split checkout")
     managed = set(files)
+    managed_roots = {name.split("/", 1)[0] for name in files if "/" in name}
     for path in sorted(output.rglob("*"), key=lambda item: len(item.parts), reverse=True):
         relative = path.relative_to(output)
         if relative.parts[0] == ".git":
             continue
         name = relative.as_posix()
-        if name in managed:
+        if name in managed or relative.parts[0] in managed_roots:
             if path.is_dir():
                 path.rmdir()
             else:

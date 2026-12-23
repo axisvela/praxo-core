@@ -9,6 +9,16 @@ ROOT = Path(__file__).resolve().parents[3]
 DOCUMENTS = (
     "README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE", "CHANGELOG.md",
 )
+IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
+IGNORED_SUFFIXES = {".pyc", ".pyo"}
+
+
+def package_input(path):
+    return (
+        path.is_file()
+        and not any(part in IGNORED_PARTS for part in path.parts)
+        and path.suffix not in IGNORED_SUFFIXES
+    )
 
 
 def payload(root=ROOT):
@@ -24,10 +34,10 @@ def payload(root=ROOT):
         for path in sorted(source.rglob("*")):
             if path.is_symlink():
                 raise ValueError(f"Symlink is not a package input: {path}")
-            if path.is_file():
+            if package_input(path):
                 files[path.relative_to(sdk).as_posix()] = path.read_bytes()
     for path in sorted((root / "spec/proposals/portable-config").rglob("*")):
-        if path.is_file():
+        if package_input(path):
             files[path.relative_to(root).as_posix()] = path.read_bytes()
     for name in DOCUMENTS:
         path = sdk / name
@@ -100,7 +110,7 @@ def sync_checkout(output, files):
         raise ValueError("Refusing to synchronize an unexpected split remote")
     if git("status", "--porcelain", "--untracked-files=all", "--ignored"):
         raise ValueError("Refusing to synchronize a dirty split checkout")
-    managed_roots = {Path("src"), Path("api")}
+    managed_roots = {Path("src"), Path("api"), Path("spec")}
     managed_files = set(DOCUMENTS) | {"composer.json"}
     managed = [
         path for path in output.rglob("*")
