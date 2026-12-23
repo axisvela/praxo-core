@@ -152,6 +152,32 @@ void runHitlTests(void (*check)(BOOL, NSString *)) {
                                                    actions, events, received, state);
         options[@"onInterruptDecision"] = ^NSDictionary<NSString *, id> *(
             NSDictionary<NSString *, id> *interrupt) {
+            NSMutableDictionary *copy = [interrupt[@"call"] mutableCopy];
+            NSMutableDictionary *arguments = [copy[@"arguments"] mutableCopy];
+            arguments[@"visibility"] = @"private";
+            copy[@"arguments"] = arguments;
+            return PXRInterruptDecisionCreate(PXRInterruptApprove, nil, nil, nil);
+        };
+        NSError *error = nil;
+        NSDictionary *result = PXRAgentRun(options,
+                                           PXRSessionCreate(@"hitl-copy", @[]),
+                                           @"Write a note.", &error);
+        check(error == nil && [result[@"output"] isEqualToString:@"done"] &&
+              [state[@"effects"] integerValue] == 1 &&
+              [received.firstObject[@"visibility"] isEqualToString:@"public"],
+              @"hitl callback copy does not change execution arguments");
+    }
+
+    {
+        NSMutableArray *requests = [NSMutableArray array];
+        NSMutableArray *actions = [NSMutableArray array];
+        NSMutableArray *events = [NSMutableArray array];
+        NSMutableArray *received = [NSMutableArray array];
+        NSMutableDictionary *state = [@{@"effects": @0} mutableCopy];
+        NSMutableDictionary *options = HitlOptions(HitlCall(@"public"), requests,
+                                                   actions, events, received, state);
+        options[@"onInterruptDecision"] = ^NSDictionary<NSString *, id> *(
+            NSDictionary<NSString *, id> *interrupt) {
             return PXRInterruptDecisionCreate(PXRInterruptEdit,
                                               HitlArguments(@"private"), nil, nil);
         };
