@@ -199,3 +199,4 @@ jobs:
       - run: python -m scripts.consumers.python.test_python_consumer -v
       - run: python -m scripts.consumers.python.test_python_upgrade -v
       - run: python -m scripts.consumers.python.test_django_service_desk_consumer -v
+      - run: python -m unittest scripts.consumers.python.test_portable_config_artifact -v
