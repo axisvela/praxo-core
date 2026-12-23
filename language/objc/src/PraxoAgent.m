@@ -12,6 +12,16 @@ static NSInteger PXRInteger(id value) {
     return [value isKindOfClass:[NSNumber class]] ? [value integerValue] : 0;
 }
 
+static id PXRCloneJSONValue(id value) {
+    if (value == nil) return nil;
+    NSError *jsonError = nil;
+    NSString *text = PXRJSONText(value, &jsonError);
+    if (text == nil) return nil;
+    id copy = nil;
+    if (!PXRParseJSONText(text, &copy, &jsonError)) return nil;
+    return copy;
+}
+
 static NSString *PXRReplaceRegex(NSString *pattern, NSString *text, NSString *replacement) {
     NSError *error = nil;
     NSRegularExpression *regex = [NSRegularExpression
@@ -744,9 +754,22 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
                 PXREmit(sink, PXREventCreate(@"tool.interrupt", sessionId, runId,
                                             @{@"name": activeName,
                                               @"arguments": active[@"arguments"] ?: @{}}));
-                NSDictionary *interrupt = PXRInterruptCreate(runId, sessionId, active);
+                NSDictionary *interrupt = PXRInterruptCreate(runId, sessionId,
+                                                              PXRCloneJSONValue(active));
+                NSDictionary *snapshot = PXRCloneJSONValue(active);
+                BOOL (^unchanged)(void) = ^BOOL {
+                    return PXRJSONEqual(active, snapshot)
+                        && PXRJSONEqual(interrupt[@"call"], snapshot);
+                };
                 if (decisionHandler != nil) {
                     NSDictionary *decision = decisionHandler(interrupt);
+                    if (!unchanged()) {
+                        return PXRAgentFail(
+                            options, sessionId, runId, @"AGENT_APPROVAL_DENIED",
+                            [@"agent: tool call denied by approval: "
+                                stringByAppendingFormat:@"%@: arguments changed after approval",
+                                activeName], error);
+                    }
                     if (![decision isKindOfClass:[NSDictionary class]]) {
                         return PXRAgentFail(options, sessionId, runId,
                                             @"AGENT_INTERRUPT_DECISION_INVALID",
@@ -761,7 +784,7 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
                                                 @"AGENT_INTERRUPT_DECISION_INVALID",
                                                 @"agent: edit requires arguments", error);
                         }
-                        active[@"arguments"] = [arguments mutableCopy];
+                        active[@"arguments"] = [PXRCloneJSONValue(arguments) mutableCopy];
                     } else if ([action isEqualToString:PXRInterruptReject]) {
                         return PXRAgentFail(
                             options, sessionId, runId, @"AGENT_APPROVAL_DENIED",
@@ -783,6 +806,12 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
                         options, sessionId, runId, @"AGENT_APPROVAL_DENIED",
                         [@"agent: tool call denied by approval: "
                             stringByAppendingString:activeName], error);
+                } else if (!unchanged()) {
+                    return PXRAgentFail(
+                        options, sessionId, runId, @"AGENT_APPROVAL_DENIED",
+                        [@"agent: tool call denied by approval: "
+                            stringByAppendingFormat:@"%@: arguments changed after approval",
+                            activeName], error);
                 }
             }
             if (skip) {
