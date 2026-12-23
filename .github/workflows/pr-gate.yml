@@ -77,8 +77,21 @@ jobs:
         with:
           node-version: "22"
       - if: steps.core.outputs.typescript == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: axisvela/kelivela-open
+          path: kelivela-open
+      - if: steps.core.outputs.typescript == 'true'
         run: npm ci --no-audit --no-fund
         working-directory: language/typescript
+      - if: steps.core.outputs.typescript == 'true'
+        name: Install KELIVELA Open SDK
+        shell: bash
+        run: |
+          sdk="$GITHUB_WORKSPACE/kelivela-open/sdk/typescript"
+          (cd "$sdk" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null)
+          package=$(cd "$sdk" && npm pack --pack-destination "$RUNNER_TEMP" | tail -1)
+          (cd "$GITHUB_WORKSPACE/language/typescript" && npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/$package")
       - if: steps.core.outputs.typescript == 'true'
         run: npm run build
         working-directory: language/typescript
