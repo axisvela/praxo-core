@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject HITL approval handlers that mutate the proposed tool call or its arguments after approval; the call fails with `AGENT_APPROVAL_DENIED` and zero tool effects.
+
 ## 0.19.0 - 2026-12-22
 
 Source tag `v/v0.19.0`.
