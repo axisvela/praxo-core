@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-23
+
+Source tag `powershell/v0.19.0`.
+
+- Add optional `mcpServers` declaration validation and host-bound binding resolution to the experimental portable-configuration loader, including required/optional server skip behavior.
+
 ## 0.18.0 - 2026-12-21
 
 Source tag `powershell/v0.18.0`.

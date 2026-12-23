@@ -110,6 +110,44 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
         }
     }
 
+    NSMutableArray<NSString *> *mcpServers = [NSMutableArray array];
+    NSMutableArray<NSString *> *skippedMcp = [NSMutableArray array];
+    NSArray *serverNodes = root[@"mcpServers"];
+    if (PXRPSIsArray(serverNodes)) {
+        for (NSDictionary *server in serverNodes) {
+            NSString *identifier = PXRPSString(server[@"id"]);
+            NSString *binding = PXRPSString(server[@"binding"]);
+            BOOL required = server[@"required"] == nil || [server[@"required"] boolValue];
+            PXRPortableSharedMCPServerBinding *instance =
+                host.mcpServer != nil ? host.mcpServer(identifier, binding) : nil;
+            BOOL matched = instance != nil
+                && [instance.identifier isEqualToString:identifier]
+                && [instance.binding isEqualToString:binding];
+            if (!matched) {
+                if (required) {
+                    return PXRPSFailure(@"binding", @"CONFIG_BINDING_UNRESOLVED", @"mcpServers");
+                }
+                [skippedMcp addObject:identifier];
+                continue;
+            }
+            BOOL missing = NO;
+            for (id cap in PXRPSArray(server[@"capabilities"])) {
+                if (![PXRPSArray(instance.capabilities) containsObject:cap]) {
+                    missing = YES;
+                    break;
+                }
+            }
+            if (missing) {
+                if (required) {
+                    return PXRPSFailure(@"binding", @"CONFIG_BINDING_UNRESOLVED", @"mcpServers.capabilities");
+                }
+                [skippedMcp addObject:identifier];
+                continue;
+            }
+            [mcpServers addObject:identifier];
+        }
+    }
+
     NSMutableArray<NSString *> *extensions = [NSMutableArray array];
     NSMutableArray<NSString *> *skipped = [NSMutableArray array];
     NSMutableArray<NSDictionary *> *pendingExtensions = [NSMutableArray array];
@@ -306,6 +344,8 @@ PXRPortableSharedResult *PXRPortableSharedLoadData(
     result.options = agentOptions;
     result.extensions = extensions;
     result.skippedExtensions = skipped;
+    result.mcpServers = mcpServers;
+    result.skippedMcpServers = skippedMcp;
     result.diagnostics = @[];
     return result;
 }

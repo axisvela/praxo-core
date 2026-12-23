@@ -22,7 +22,10 @@ from praxo.errors import (
 )
 from praxo.tool import Registry
 
-SERVER = Path(__file__).resolve().parent / "fake_mcp_server.py"
+SERVER = (
+    Path(__file__).resolve().parents[3]
+    / "spec/proposals/portable-config/fixtures/fake_mcp_server.py"
+)
 
 
 def server_config(mode: str = "default") -> MCPServerConfig:

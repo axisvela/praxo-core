@@ -221,10 +221,43 @@ static BOOL PXRPSCheckExtensions(
     return YES;
 }
 
+static BOOL PXRPSCheckMCPServers(
+    id value, NSMutableArray<PXRPortableSharedDiagnostic *> *out) {
+    if (!PXRPSIsArray(value)) return PXRPSSchemaFail(out, @"mcpServers");
+    NSSet *allowedCaps = [NSSet setWithArray:@[@"tools.list", @"tools.call", @"tools.read"]];
+    for (id candidate in value) {
+        if (!PXRPSIsDictionary(candidate)) return PXRPSSchemaFail(out, @"mcpServers");
+        NSDictionary *server = candidate;
+        if (!PXRPSOnlyKeys(server, @[@"id", @"transport", @"required", @"capabilities", @"binding"]))
+            return PXRPSSchemaFail(out, @"mcpServers");
+        if (!PXRPSNonEmptyString(server[@"id"]) || !PXRPSIsExtension(server[@"id"]))
+            return PXRPSSchemaFail(out, @"mcpServers[].id");
+        if (![server[@"transport"] isKindOfClass:[NSString class]]
+            || ![server[@"transport"] isEqualToString:@"host-bound"])
+            return PXRPSSchemaFail(out, @"mcpServers[].transport");
+        if (server[@"required"] != nil && !PXRIsBooleanValue(server[@"required"]))
+            return PXRPSSchemaFail(out, @"mcpServers[].required");
+        if (!PXRPSNonEmptyString(server[@"binding"]))
+            return PXRPSSchemaFail(out, @"mcpServers[].binding");
+        if (server[@"capabilities"] != nil) {
+            if (!PXRPSIsArray(server[@"capabilities"]))
+                return PXRPSSchemaFail(out, @"mcpServers[].capabilities");
+            NSMutableSet *seen = [NSMutableSet set];
+            for (id cap in server[@"capabilities"]) {
+                if (![cap isKindOfClass:[NSString class]] || ![allowedCaps containsObject:cap]
+                    || [seen containsObject:cap])
+                    return PXRPSSchemaFail(out, @"mcpServers[].capabilities");
+                [seen addObject:cap];
+            }
+        }
+    }
+    return YES;
+}
+
 BOOL PXRPSSchemaDocument(
     NSDictionary *root, NSMutableArray<PXRPortableSharedDiagnostic *> *out) {
     if (!PXRPSOnlyKeys(root, @[@"apiVersion", @"contractVersion",
-                               @"agent", @"extensions"])) {
+                               @"agent", @"extensions", @"mcpServers"])) {
         return PXRPSSchemaFail(out, @"config");
     }
     id apiVersion = root[@"apiVersion"];
@@ -277,6 +310,10 @@ BOOL PXRPSSchemaDocument(
     }
     if (root[@"extensions"] != nil
         && !PXRPSCheckExtensions(root[@"extensions"], out)) {
+        return NO;
+    }
+    if (root[@"mcpServers"] != nil
+        && !PXRPSCheckMCPServers(root[@"mcpServers"], out)) {
         return NO;
     }
     return YES;
@@ -380,6 +417,18 @@ void PXRPSSemanticsDocument(
                                  @"extensions");
             }
             [ids addObject:identifier];
+        }
+    }
+    id servers = root[@"mcpServers"];
+    if (PXRPSIsArray(servers)) {
+        NSMutableSet<NSString *> *ids = [NSMutableSet set];
+        for (NSDictionary *server in servers) {
+            NSString *identifier = server[@"id"];
+            if ([ids containsObject:identifier])
+                PXRPSAddSemantic(out, @"CONFIG_DUPLICATE_MCP_SERVER", @"mcpServers");
+            [ids addObject:identifier];
+            if (server[@"binding"] != nil && !PXRPSValidBinding(server[@"binding"]))
+                PXRPSAddSemantic(out, @"CONFIG_BINDING_INVALID", @"mcpServers");
         }
     }
 }

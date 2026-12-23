@@ -5,11 +5,11 @@
 保证。Ruby SE-07 FinOps 切片本地源码测试及 `dfdfd558` 教程 CI 通过，无云写入或真实
 模型验证。
 
-当前核心版本为 `2.22.0`。
+当前核心版本为 `2.23.0`。
 
 ## 当前源码与分发
 
-**状态核对：2026-12-20。** 活动源码契约为 `SPEC_VERSION` `0.3.0`。
+**状态核对：2026-12-22。** 活动源码契约为 `SPEC_VERSION` `0.3.0`。
 Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式设置 `AllowNoPolicy`；`NewLegacy`
 在迁移期间保留旧默认值。参见[治理迁移说明](../release/migration-governance.md)。
 
@@ -22,8 +22,10 @@ Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式
 
 版本流相互独立：根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；Go
 源码在本单仓库中使用 `go/vX.Y.Z` 标签；Go 模块发布在 `axisvela/praxo-core-go`
-上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理：TypeScript `0.21.1`
-已发布到 npm，Java `0.21.1` Maven Central 发布因外部阻塞暂缓。源码版本、源码标签、
+上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理：TypeScript `0.24.0`
+已发布到 npm；PHP `0.24.0` 已发布到 Packagist；Java 源码为 `0.24.0`，Maven Central
+仍为已发布版本 `0.23.0`，Java `0.24.0` Maven Central 发布因外部阻塞延后到
+2027 年 1 月初。源码版本、源码标签、
 Release 资产、注册表可获取性和消费者验收是独立声明。
 参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。
 
@@ -32,7 +34,7 @@ Release 资产、注册表可获取性和消费者验收是独立声明。
 [#32](https://github.com/axisvela/praxo-core/issues/32)、
 [#33](https://github.com/axisvela/praxo-core/issues/33) 和
 [#34](https://github.com/axisvela/praxo-core/issues/34) 仍开放。
-下一项成果是所选 SDK 通过验收的维护基线与一条完整参考应用路径，不是继续增加语言或
+下一项成果是所选框架实现通过验收的维护基线与一条完整参考应用路径，不是继续增加语言或
 API 数量。独立消费者证据继续单独跟踪。
 
 ## Go 2.14 已发布
@@ -43,7 +45,7 @@ API 数量。独立消费者证据继续单独跟踪。
    可选 KELIVELA 适配器源码。
 2. workspace 与 KELIVELA 适配器 `v0.1.0` 标签已发布。无 replace 的消费者已解析标签，
    并通过 allow/deny 与清理验证。实际 provider 兼容性和隔离强度仍未验证。
-3. 继续下文采用优先级，不扩张 SDK 或 API 数量。
+3. 继续下文采用优先级，不扩张框架实现或 API 数量。
 
 `2.14.0` 未增加根 sandbox 公开 API，保留当时的 `SPEC_VERSION` `0.2.0` 契约和治理
 默认值。这是历史说明，不描述 `2.16.0` 源码默认值，也不表示提议的 Profile 已完成。
@@ -59,12 +61,12 @@ API 数量。独立消费者证据继续单独跟踪。
 
 ## 下一阶段方向
 
-**决策：2026-12-08。** 项目进入维护导向；独立版本化 SDK 分别迈向 `1.0`，Go 继续现有
-`v2` 模块线。维护优先处理安全、正确性、兼容性、依赖更新与可靠分发，不表示所有 SDK
+**决策：2026-12-08。** 项目进入维护导向；独立版本化的框架实现分别迈向 `1.0`，Go 继续现有
+`v2` 模块线。维护优先处理安全、正确性、兼容性、依赖更新与可靠分发，不表示所有框架实现
 已稳定、当前发布验收已完成，也不禁止有真实价值的新能力。
 
-当前稳定化边界是活动 `SPEC_VERSION` `0.3.0` 迁移，以及所选 SDK 的制品验收与升级验证。
-按实现应用 [SDK 1.0 准入清单](../status/compatibility-policy.md#sdk-1-0-readiness)；本决策不
+当前稳定化边界是活动 `SPEC_VERSION` `0.3.0` 迁移，以及所选框架实现的制品验收与升级验证。
+按实现应用 [Framework 1.0 准入清单](../status/compatibility-policy.md#sdk-1-0-readiness)；本决策不
 批量提升版本、不新增 SLA，也不改变成熟度。外部采用与生产部署是独立里程碑，不是维护
 或 `1.0` 的统一前置条件。下方早期规划更新保留为历史背景；应用扩张顺序以当前优先项为准。
 
@@ -74,7 +76,7 @@ API 数量。独立消费者证据继续单独跟踪。
 **规划更新：2026-11-16。** 下一阶段重点是证据深度和第一条可用路径，而不是增加语言
 条目。第一条路径是五分钟嵌入，治理验收是第二步。公开声明区分契约完成、Adapter 可用
 和集成已验证。Go 源码提交 `73da5139` 已将记忆召回移出 system 角色，`2.9.0` 与 `2.10.0`
-已包含该修复；`2.8.0` 仍使用旧角色。该修复不防止所有提示注入，也不代表全部 SDK 具有相同行为。
+已包含该修复；`2.8.0` 仍使用旧角色。该修复不防止所有提示注入，也不代表全部框架实现具有相同行为。
 工具参数在编辑后仍重新授权。
 
 **规划更新：2026-11-20。** `2.10.0` 记录各声明语言的 provider SSE streaming
@@ -143,7 +145,7 @@ Core 依赖。配方不需要修改公共 API 或 `spec/`；只有真实消费�
 | 范围 | 语言 | 路线图要求 |
 | --- | --- | --- |
 | 参考实现 | Go | 定义共享行为并引领参考示例 |
-| 独立 Core 实现 | 矩阵中的 Core SDK | 共享采用阶段，并在可行时提供可运行的 Provider、Tool 和集成路径；运行时和生态限制按语言记录 |
+| 独立 Core 实现 | 矩阵中的 Core 框架实现 | 共享采用阶段，并在可行时提供可运行的 Provider、Tool 和集成路径；运行时和生态限制按语言记录 |
 | 其他已声明实现 | 矩阵中的其他语言，以及 Bridge 和 Sample 条目 | 使用对应语言文档并明确差距；不承诺每个示例或功能都可用 |
 
 路线图不要求所有语言同时发布所有示例，但要求面向用户的路径明确标注目标语言和包，
@@ -173,23 +175,23 @@ Core 依赖。配方不需要修改公共 API 或 `spec/`；只有真实消费�
 | 0. 判断 | 知道 Core 是否适合，以及该选择哪种语言和路径 | 已有概览、对比、非目标说明，以及“阅读导览”中唯一一张任务到路径表；首页与概览均链接到该表。语言入口按今天能构建什么分组 | 在外部引导中使用该表并记录断点；保持语言入口与 Registry 状态一致 |
 | 1. 运行 | 安装发布包、连接模型、注册一个工具并得到有用结果 | 已有发布包确定性 Starter 和真实模型示例；五分钟完成尚未经过独立计时。注册表状态单独记录在语言支持页面。live-model 指南已覆盖端点、模型 ID、凭据、超时、Tool Schema 和平台排错。Go、Python、TypeScript、C# 与 Rust 已记录本地 Ollama 工具调用（C# 与 Rust 通过构建后的二进制），但此 starter 路径尚无托管验证记录；另有七个参考应用的托管真实模型运行，不是 starter 路径验收。本地 Java JVM 仍受阻 | 分别记录独立确定性嵌入和真实端点完成情况；starter 托管端点见 [#31](https://github.com/axisvela/praxo-core/issues/31)，独立计时见 [#30](https://github.com/axisvela/praxo-core/issues/30) |
 | 2. 原型 | 完成一个包含工具、Streaming、结构化输出、MCP、Workspace 或 Telemetry 的连贯本地应用 | 十三个主题在三十一种语言中有源码入口，目录已按任务分组；第一轮源码深度审计已区分 Core 引用、机制检查和传输中立 Handler，但不证明实际执行。端到端原型教程现包括 Go Workspace Agent 和 Python 结构化输出应用；其他示例多为集成检查 | 将源码深度审计转为消费者选定路径的运行记录；外部验证见 [#32](https://github.com/axisvela/praxo-core/issues/32) |
-| 3. 嵌入 | 将 Core 接入现有服务，由应用管理身份、策略、持久化、事件和退出 | 已有厂商中立的 Go/Python/TypeScript/C# 服务和认证身份/策略服务；Go、Python、TypeScript、C#、Ruby、PHP 与 Rust 支持带 provider discovery 的 OIDC/JWKS；Java 示例已在 Linux CI 通过，本地 Windows JVM 仍受阻；31 个已声明实现中有 30 个提供源码级 RFC 7662 introspection 与 RFC 7009 撤销，其中 29 个本地运行验证（28 个原生运行时 + Octave 覆盖 MATLAB/Octave 共享模块），原生 MATLAB 未验证，COBOL 仅记录边界；另有 Python 可选外部策略决策服务、已验证身份与持久 Checkpoint 变体、分档清单，以及连接消息历史、allowlist Store 和操作状态的 Checkpoint 续跑指南 | 将 OIDC/外部身份模式扩展到更多 SDK，为消费者选定的语言补齐 registry 发布，单独记录原生 MATLAB，并为真实消费者验证 Checkpoint Store |
-| 4. 加固 | 让具体集成可升级、可失败、可取消、可恢复 | 已有负向、升级、隔离和恢复资产；Go 记忆角色修复已在 `2.9.0` 发布，重试风险测试有本地确定性覆盖。源码审计未发现其他 SDK Agent 主路径或 Bridge `run`/`event stream` 路径的自动召回。消费者测试模板已加入两轮记忆信任、未知效果重试/对账检查和各语言起点；已对 10 个仓库自维护 fixture 中的 9 个完成运行，本地 Java 超时，这些都不是外部消费者 | 把模板应用到外部消费者；仓库 fixture 不能替代。见 [#32](https://github.com/axisvela/praxo-core/issues/32) |
+| 3. 嵌入 | 将 Core 接入现有服务，由应用管理身份、策略、持久化、事件和退出 | 已有厂商中立的 Go/Python/TypeScript/C# 服务和认证身份/策略服务；Go、Python、TypeScript、C#、Ruby、PHP 与 Rust 支持带 provider discovery 的 OIDC/JWKS；Java 示例已在 Linux CI 通过，本地 Windows JVM 仍受阻；31 个已声明实现中有 30 个提供源码级 RFC 7662 introspection 与 RFC 7009 撤销，其中 29 个本地运行验证（28 个原生运行时 + Octave 覆盖 MATLAB/Octave 共享模块），原生 MATLAB 未验证，COBOL 仅记录边界；另有 Python 可选外部策略决策服务、已验证身份与持久 Checkpoint 变体、分档清单，以及连接消息历史、allowlist Store 和操作状态的 Checkpoint 续跑指南 | 将 OIDC/外部身份模式扩展到更多框架实现，为消费者选定的语言补齐 registry 发布，单独记录原生 MATLAB，并为真实消费者验证 Checkpoint Store |
+| 4. 加固 | 让具体集成可升级、可失败、可取消、可恢复 | 已有负向、升级、隔离和恢复资产；Go 记忆角色修复已在 `2.9.0` 发布，重试风险测试有本地确定性覆盖。源码审计未发现其他框架实现 Agent 主路径或 Bridge `run`/`event stream` 路径的自动召回。消费者测试模板已加入两轮记忆信任、未知效果重试/对账检查和各语言起点；已对 10 个仓库自维护 fixture 中的 9 个完成运行，本地 Java 超时，这些都不是外部消费者 | 把模板应用到外部消费者；仓库 fixture 不能替代。见 [#32](https://github.com/axisvela/praxo-core/issues/32) |
 | 5. 扩展 | 在需要时采用 Plugin、委派、长时操作、Workspace Provider 或具身集成 | 应用级委派示例覆盖 Go、Python、TypeScript、Java、C# 和 Rust；Go 参考示例覆盖长时操作、Workspace 和 Plugin | 在宣称受治理委派前，先实现父子策略、工具范围、预算和深度收窄 |
 
 这些阶段表示推荐采用顺序，不是发布门禁，也不要求所有语言同步推进。
 
 ## 当前优先项
 
-1. **P0：建立维护基线。** 优先修复安全与正确性问题，完成所选 SDK 的活动契约迁移，
+1. **P0：建立维护基线。** 优先修复安全与正确性问题，完成所选框架实现的活动契约迁移，
    以及候选制品 allow/deny、取消、错误与生命周期回归。发布后验证文档中的分发路径；
    标签或注册表收录本身不构成验收完成。
 2. **P0：稳定一条参考路径。** 除非具名消费者选定其他既有应用，否则以 Spring Boot
    服务台为当前主线。验证发布包安装/运行/拒绝、真实 Provider 工具调用与宿主集成，记录
    失败与作者协助。Rails、Django、PHP Laravel 与其余组合维持维护，不自动扩张下一宿主。
    独立复现、持续使用和生产采用是不同证据，不是统一发布门禁。
-3. **P1：SDK 分别迈向 1.0。** 按[准入清单](../status/compatibility-policy.md#sdk-1-0-readiness)
-   审查所选 SDK 的 API/行为范围、维护责任、已验证环境、一致性、制品与迁移证据。
+3. **P1：框架实现分别迈向 1.0。** 按[准入清单](../status/compatibility-policy.md#sdk-1-0-readiness)
+   审查所选框架实现的 API/行为范围、维护责任、已验证环境、一致性、制品与迁移证据。
    未就绪实现保留 `0.x`，不因 `complete` 标签或包已发布而晋级；Go 保持 `v2` 兼容政策。
 4. **P1：维护真实分发与升级指引。** 区分源码、注册表与消费者结果，同步包说明、Coding
    Agent 映射和双语文档。验证上一已发布版本的升级路径；兼容用法保留不改消费者源码的
@@ -199,10 +201,10 @@ Core 依赖。配方不需要修改公共 API 或 `spec/`；只有真实消费�
    消费者需求和维护能力。LangChain/LangGraph 互操作不证明 Core 治理覆盖外部图。扩大
    Core 前先复用配方；安全修复不等待采用证据。
 
-这些优先项选择少量完整路径，而不是更多孤立功能。一个 Go 示例不能证明其他语言 SDK
+这些优先项选择少量完整路径，而不是更多孤立功能。一个 Go 示例不能证明其他语言框架实现
 的开发者路径同样可用，Registry 下载量也不等于采用。
 
-主流 SDK 是基本盘；既有运行时和长尾集成是实验，不是已证实市场。候选宿主包括
+主流框架实现是基本盘；既有运行时和长尾集成是实验，不是已证实市场。候选宿主包括
 Laravel/Drupal、Rails、Spring Boot、Phoenix/OTP、PowerShell 运维、Perl 存量系统、
 C/C++ 嵌入、Fortran/R 分析、Rust 网关与 Go 服务。这些是选型假设，不是已交付集成或
 市场份额排名。需比较原生嵌入、简单工作流和外部编排的维护/部署成本与持续使用意愿；
@@ -242,7 +244,7 @@ C/C++ 嵌入、Fortran/R 分析、Rust 网关与 Go 服务。这些是选型假�
 - 大规模编程 Agent Skill 对比和重复采用实验。
 - 为没有活跃消费者的集成补齐全部故障、负载、真实 Provider 和运行证据。
 - 在没有维护者和用例时增加语言实现或 Adapter。
-- 将具身仿真、硬件或机器人中间件作为通用 SDK 目标。
+- 将具身仿真、硬件或机器人中间件作为通用框架实现目标。
 
 这些仍是有价值的后期工作，但不是首次开发体验。
 

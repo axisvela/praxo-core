@@ -434,14 +434,17 @@ class Agent {
       'name': call.name,
       'arguments': call.arguments,
     });
+    final snapshot = _copyCall(call);
+    final interruptCall = _copyCall(call);
     final interrupt = Interrupt(
       runId: runId,
       sessionId: sessionId,
-      call: call,
+      call: interruptCall,
     );
     final handler = options.onInterruptDecision;
     if (handler != null) {
       final decision = handler(interrupt);
+      _ensureApprovalCallUnchanged(call, snapshot, interrupt, snapshot);
       switch (decision.action) {
         case interruptApprove:
           return (call, false, null);
@@ -453,9 +456,9 @@ class Agent {
           }
           return (
             ToolCall(
-              id: call.id,
-              name: call.name,
-              arguments: Map<String, dynamic>.from(arguments),
+              id: snapshot.id,
+              name: snapshot.name,
+              arguments: _copyArguments(arguments),
             ),
             false,
             null,
@@ -463,7 +466,7 @@ class Agent {
         case interruptReject:
           throw PraxoError(
             'AGENT_APPROVAL_DENIED',
-            'agent: tool call denied by approval: ${call.name}: '
+            'agent: tool call denied by approval: ${snapshot.name}: '
                 '${decision.reason}',
           );
         case interruptRespond:
@@ -476,14 +479,46 @@ class Agent {
       }
     }
     final approved = options.onInterrupt!(interrupt);
+    _ensureApprovalCallUnchanged(call, snapshot, interrupt, snapshot);
     if (!approved) {
       throw PraxoError(
         'AGENT_APPROVAL_DENIED',
-        'agent: tool call denied by approval: ${call.name}',
+        'agent: tool call denied by approval: ${snapshot.name}',
       );
     }
     return (call, false, null);
   }
+
+  void _ensureApprovalCallUnchanged(
+    ToolCall call,
+    ToolCall snapshot,
+    Interrupt interrupt,
+    ToolCall interruptSnapshot,
+  ) {
+    final same = call.id == snapshot.id &&
+        call.name == snapshot.name &&
+        Json.equals(_copyArguments(call.arguments), snapshot.arguments) &&
+        interrupt.call.id == interruptSnapshot.id &&
+        interrupt.call.name == interruptSnapshot.name &&
+        Json.equals(
+            _copyArguments(interrupt.call.arguments), interruptSnapshot.arguments);
+    if (!same) {
+      throw PraxoError(
+        'AGENT_APPROVAL_DENIED',
+        'agent: tool call denied by approval: ${snapshot.name}: '
+            'arguments changed after approval',
+      );
+    }
+  }
+
+  ToolCall _copyCall(ToolCall call) => ToolCall(
+        id: call.id,
+        name: call.name,
+        arguments: _copyArguments(call.arguments),
+      );
+
+  Map<String, dynamic> _copyArguments(Map<String, dynamic> arguments) =>
+      Json.parse(Json.stringify(arguments)) as Map<String, dynamic>;
 
   bool _toolAllowed(String name) =>
       !options.disableTools &&

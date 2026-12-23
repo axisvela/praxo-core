@@ -113,6 +113,28 @@ these cases with `parse`/`CONFIG_JSON_INVALID`; ordinary finite exponent values
 remain valid. A loader that does not reject such values must not claim this
 profile. This is proposal evidence, not an active contract vector.
 
+## MCP Binding Profile (Partial)
+
+`mcpServers` declarations are host-bound proposals: `id`, `transport:
+host-bound`, optional `required`, `capabilities`, and `binding`. Declarations
+never carry commands, URLs, headers, or secrets. A trusted host resolves the
+binding and supplies matching ID, binding, capabilities, and any host-owned
+value; missing or mismatched required bindings reject before model/tool effects.
+Optional unresolved servers are recorded as skipped.
+
+The shared fake stdio and loopback HTTP servers are
+`fixtures/fake_mcp_server.py` and `fixtures/fake_mcp_http_server.py` with the
+language-neutral contract in `fixtures/mcp-fake-server-contract.json`. Go and
+Python contract tests use the same fixtures for handshake, `tools/list`,
+`tools/call`, binding resolution, missing-binding refusal, stdio timeout
+cancellation notification, process cleanup, and loopback HTTP session/DELETE
+cleanup. The shared manifest also covers duplicate MCP server IDs, URL-like
+bindings, unsupported transports/capabilities, and inline command rejection.
+Optional MCP implementation cases live in `fixtures/mcp-manifest.json` so the
+common manifest stays consumable by implementations that do not yet support
+host-bound MCP declarations. This is fake-server evidence, not live MCP or
+production transport interoperability evidence.
+
 ## Local Check
 
 A development-time reference validator lives in

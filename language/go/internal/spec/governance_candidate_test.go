@@ -22,30 +22,42 @@ type governancePolicy struct {
 	DenyTools     []string `json:"denyTools"`
 }
 
+type governanceOutcome struct {
+	Name             string           `json:"name"`
+	Error            bool             `json:"error"`
+	ErrorContains    string           `json:"errorContains"`
+	ErrorCode        string           `json:"errorCode"`
+	Output           string           `json:"output"`
+	ToolInvocations  int              `json:"toolInvocations"`
+	InvokedArguments []map[string]any `json:"invokedArguments"`
+	Events           []string         `json:"events"`
+}
+
 type governanceExpect struct {
-	Error           bool     `json:"error"`
-	ErrorContains   string   `json:"errorContains"`
-	Output          string   `json:"output"`
-	ToolInvocations int      `json:"toolInvocations"`
-	Events          []string `json:"events"`
+	governanceOutcome
+	AcceptedOutcomes []governanceOutcome `json:"acceptedOutcomes"`
 }
 
 type governanceVector struct {
-	ID                 string            `json:"id"`
-	Tools              []string          `json:"tools"`
-	Script             []agentScriptStep `json:"script"`
-	Policy             governancePolicy  `json:"policy"`
-	BeforeToolPatch    map[string]any    `json:"beforeToolPatch"`
-	AfterApprovalPatch map[string]any    `json:"afterApprovalPatch"`
-	Interrupt          string            `json:"interrupt"`
-	InterruptTool      string            `json:"interruptTool"`
-	InterruptArguments map[string]any    `json:"interruptArguments"`
-	MaxSteps           int               `json:"maxSteps"`
-	Expect             governanceExpect  `json:"expect"`
+	ID                    string            `json:"id"`
+	Scope                 string            `json:"scope"`
+	Tools                 []string          `json:"tools"`
+	Script                []agentScriptStep `json:"script"`
+	Policy                governancePolicy  `json:"policy"`
+	BeforeToolPatch       map[string]any    `json:"beforeToolPatch"`
+	AfterApprovalPatch    map[string]any    `json:"afterApprovalPatch"`
+	ApprovalCallbackPatch map[string]any    `json:"approvalCallbackPatch"`
+	RequiresSeam          string            `json:"requiresSeam"`
+	Interrupt             string            `json:"interrupt"`
+	InterruptTool         string            `json:"interruptTool"`
+	InterruptArguments    map[string]any    `json:"interruptArguments"`
+	MaxSteps              int               `json:"maxSteps"`
+	Expect                governanceExpect  `json:"expect"`
 }
 
-func TestGovernanceCandidateVectors(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join(repoRoot(t), "spec", "testdata", "governance-candidate.json"))
+func governanceFixture(t *testing.T, path string) []governanceVector {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(repoRoot(t), filepath.FromSlash(path)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,21 +68,46 @@ func TestGovernanceCandidateVectors(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(fixture.Vectors) == 0 {
-		t.Fatal("no governance candidate vectors")
+		t.Fatalf("no governance vectors in %s", path)
 	}
-	for _, vector := range fixture.Vectors {
+	return fixture.Vectors
+}
+
+func TestGovernanceCandidateVectors(t *testing.T) {
+	for _, vector := range governanceFixture(t, "spec/testdata/governance-candidate.json") {
 		t.Run(vector.ID, func(t *testing.T) {
 			runGovernanceCandidate(t, vector)
 		})
 	}
 }
 
+type governanceTool struct {
+	name        string
+	calls       int
+	invocations []map[string]any
+}
+
+func (t *governanceTool) Name() string        { return t.name }
+func (t *governanceTool) Description() string { return t.name }
+
+func (t *governanceTool) Invoke(_ context.Context, args map[string]any) (any, error) {
+	t.calls++
+	copied := make(map[string]any, len(args))
+	for key, value := range args {
+		copied[key] = value
+	}
+	t.invocations = append(t.invocations, copied)
+	return args, nil
+}
+
 func runGovernanceCandidate(t *testing.T, vector governanceVector) {
 	t.Helper()
-	calls := 0
 	registry := tool.NewRegistry()
+	toolsByName := map[string]*governanceTool{}
 	for _, name := range vector.Tools {
-		registry.Register(&specTool{name: name, desc: name, calls: &calls})
+		entry := &governanceTool{name: name}
+		toolsByName[name] = entry
+		registry.Register(entry)
 	}
 	sink := &recordingSink{}
 	options := agent.Options{
@@ -128,7 +165,12 @@ func runGovernanceCandidate(t *testing.T, vector governanceVector) {
 			toolName = vector.Tools[0]
 		}
 		options.InterruptOn = map[string]bool{toolName: true}
-		options.OnInterruptDecision = func(_ context.Context, _ agent.Interrupt) (agent.InterruptDecision, error) {
+		options.OnInterruptDecision = func(_ context.Context, interrupt agent.Interrupt) (agent.InterruptDecision, error) {
+			if vector.ApprovalCallbackPatch != nil {
+				for key, value := range vector.ApprovalCallbackPatch {
+					interrupt.Call.Arguments[key] = value
+				}
+			}
 			switch vector.Interrupt {
 			case "approve":
 				return agent.InterruptDecision{Action: agent.InterruptApprove}, nil
@@ -148,25 +190,54 @@ func runGovernanceCandidate(t *testing.T, vector governanceVector) {
 		t.Fatal(err)
 	}
 	result, runErr := instance.Run(context.Background(), agent.Session{ID: "s1"}, "go")
-	if vector.Expect.Error {
-		if runErr == nil {
-			t.Fatal("expected an error")
+	var invocations []map[string]any
+	for _, name := range vector.Tools {
+		invocations = append(invocations, toolsByName[name].invocations...)
+	}
+	if len(vector.Expect.AcceptedOutcomes) > 0 {
+		var mismatches []string
+		for _, outcome := range vector.Expect.AcceptedOutcomes {
+			if problem := governanceOutcomeProblem(outcome, runErr, result, invocations, sink.types); problem == "" {
+				return
+			} else {
+				mismatches = append(mismatches, outcome.Name+": "+problem)
+			}
 		}
-		if vector.Expect.ErrorContains != "" && !strings.Contains(runErr.Error(), vector.Expect.ErrorContains) {
-			t.Fatalf("error = %v, want substring %q", runErr, vector.Expect.ErrorContains)
+		t.Fatalf("no accepted outcome matched: %s", strings.Join(mismatches, "; "))
+	}
+	if problem := governanceOutcomeProblem(vector.Expect.governanceOutcome, runErr, result, invocations, sink.types); problem != "" {
+		t.Fatal(problem)
+	}
+}
+
+func governanceOutcomeProblem(outcome governanceOutcome, runErr error, result *agent.Result, invocations []map[string]any, events []string) string {
+	if outcome.Error {
+		if runErr == nil {
+			return "expected an error"
+		}
+		if outcome.ErrorContains != "" && !strings.Contains(runErr.Error(), outcome.ErrorContains) {
+			return fmt.Sprintf("error = %v, want substring %q", runErr, outcome.ErrorContains)
+		}
+		if outcome.ErrorCode != "" {
+			class := agent.ClassifyError(runErr, "run.execute")
+			if class.Code != outcome.ErrorCode {
+				return fmt.Sprintf("error code = %s, want %s (error %v)", class.Code, outcome.ErrorCode, runErr)
+			}
 		}
 	} else if runErr != nil {
-		t.Fatal(runErr)
+		return runErr.Error()
 	}
-	if vector.Expect.Output != "" {
-		if result == nil || result.Output != vector.Expect.Output {
-			t.Fatalf("output = %#v, want %q", result, vector.Expect.Output)
-		}
+	if outcome.Output != "" && (result == nil || result.Output != outcome.Output) {
+		return fmt.Sprintf("output = %#v, want %q", result, outcome.Output)
 	}
-	if calls != vector.Expect.ToolInvocations {
-		t.Fatalf("tool invocations = %d, want %d", calls, vector.Expect.ToolInvocations)
+	if len(invocations) != outcome.ToolInvocations {
+		return fmt.Sprintf("tool invocations = %d, want %d", len(invocations), outcome.ToolInvocations)
 	}
-	if vector.Expect.Events != nil && !reflect.DeepEqual(sink.types, vector.Expect.Events) {
-		t.Fatalf("events = %v, want %v", sink.types, vector.Expect.Events)
+	if len(outcome.InvokedArguments) > 0 && !reflect.DeepEqual(invocations, outcome.InvokedArguments) {
+		return fmt.Sprintf("invoked arguments = %v, want %v", invocations, outcome.InvokedArguments)
 	}
+	if outcome.Events != nil && !reflect.DeepEqual(events, outcome.Events) {
+		return fmt.Sprintf("events = %v, want %v", events, outcome.Events)
+	}
+	return ""
 }

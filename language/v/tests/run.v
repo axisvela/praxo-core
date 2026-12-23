@@ -28,6 +28,7 @@ __global (
 	cancel_flag bool
 	shared_calls        int
 	shared_model_calls  int
+	shared_mcp_matched  bool
 	shared_hint_base_url string
 	shared_hint_credential_env string
 	shared_hint_timeout_ms int
@@ -2982,26 +2983,30 @@ fn shared_bindings(model &praxo.Model, tool &praxo.Tool,
 
 fn test_shared_fixture_manifest() {
 	root := shared_proposal_root()
-	manifest := praxo.parse_json(shared_read(root + '/fixtures/manifest.json')) or { panic(err) }
-	for entry in praxo.get_array(manifest, 'cases') {
-		file := praxo.get_string(entry, 'file') or { '' }
-		text := shared_read(root + '/' + file)
-		allow_no_policy := praxo.get_bool(entry, 'hostAllowNoPolicy', false)
-		diagnostics := portableshared.validate_text(text, allow_no_policy)
-		if praxo.get_bool(entry, 'valid', false) {
-			shared_check(diagnostics.len == 0, file + ' should be valid')
-		} else {
-			shared_check(diagnostics.len > 0, file + ' should be invalid')
-			for expected in praxo.get_array(entry, 'expect') {
-				stage := praxo.get_string(expected, 'stage') or { '' }
-				code := praxo.get_string(expected, 'code') or { '' }
-				mut found := false
-				for diagnostic in diagnostics {
-					if diagnostic.stage == stage && diagnostic.code == code {
-						found = true
+	for manifest_name in ['manifest.json', 'mcp-manifest.json'] {
+		manifest := praxo.parse_json(shared_read(root + '/fixtures/' + manifest_name)) or {
+			panic(err)
+		}
+		for entry in praxo.get_array(manifest, 'cases') {
+			file := praxo.get_string(entry, 'file') or { '' }
+			text := shared_read(root + '/' + file)
+			allow_no_policy := praxo.get_bool(entry, 'hostAllowNoPolicy', false)
+			diagnostics := portableshared.validate_text(text, allow_no_policy)
+			if praxo.get_bool(entry, 'valid', false) {
+				shared_check(diagnostics.len == 0, file + ' should be valid')
+			} else {
+				shared_check(diagnostics.len > 0, file + ' should be invalid')
+				for expected in praxo.get_array(entry, 'expect') {
+					stage := praxo.get_string(expected, 'stage') or { '' }
+					code := praxo.get_string(expected, 'code') or { '' }
+					mut found := false
+					for diagnostic in diagnostics {
+						if diagnostic.stage == stage && diagnostic.code == code {
+							found = true
+						}
 					}
+					shared_check(found, file + ' missing ' + stage + '/' + code)
 				}
-				shared_check(found, file + ' missing ' + stage + '/' + code)
 			}
 		}
 	}
@@ -3230,8 +3235,46 @@ fn test_shared_extension_required_optional() {
 	}
 }
 
+fn test_shared_mcp_binding() {
+	text := shared_read(shared_proposal_root() + '/valid/with-mcp-servers.json')
+	model := shared_example_model()
+	tool := shared_counting_tool('catalog.lookup')
+	bindings := shared_bindings(model, tool, shared_allow_factory)
+	mut code := ''
+	_ := portableshared.load(text, bindings, portableshared.SharedLoadOptions{}) or {
+		code = praxo.error_code(err)
+		praxo.agent_options(praxo.static_model('unused'))
+	}
+	assert code == 'CONFIG_BINDING_UNRESOLVED'
+	shared_mcp_matched = false
+	resolved := portableshared.SharedBindings{
+		model: fn [model] (_adapter string, _name string) &praxo.Model { return model }
+		tool: fn [tool] (_name string, _binding string) &praxo.Tool { return tool }
+		policy: shared_allow_factory
+		capabilities: ['final-tool-reauthorization']
+		mcp_server: fn (id string, binding string) &portableshared.SharedMCPServerBinding {
+			if id == 'calendar.calendar-read.v1' && binding == 'calendar.remote.v1' {
+				shared_mcp_matched = true
+				return &portableshared.SharedMCPServerBinding{
+					id: id
+					binding: binding
+					capabilities: ['tools.list', 'tools.call']
+				}
+			}
+			return &portableshared.SharedMCPServerBinding(unsafe { nil })
+		}
+	}
+	_ := portableshared.load(text, resolved, portableshared.SharedLoadOptions{}) or { panic(err) }
+	assert shared_mcp_matched
+	optional_text := text.replace('"required": true', '"required": false')
+	optional_bindings := shared_bindings(model, tool, shared_allow_factory)
+	_ := portableshared.load(optional_text, optional_bindings,
+		portableshared.SharedLoadOptions{}) or { panic(err) }
+}
+
 fn test_portable_shared_config() {
 	test_shared_fixture_manifest()
+	test_shared_mcp_binding()
 	test_shared_load_and_run()
 	test_shared_policy_denial()
 	test_shared_invalid_does_not_bind()

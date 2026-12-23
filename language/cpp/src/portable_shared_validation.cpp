@@ -361,9 +361,42 @@ bool check_extensions(const Json& extensions, std::vector<Diagnostic>& out) {
     return true;
 }
 
+bool check_mcp_servers(const Json& servers, std::vector<Diagnostic>& out) {
+    if (!servers.is_array()) return schema_fail(out, "mcpServers");
+    for (const Json& server : servers.as_array()) {
+        if (!server.is_object()
+            || !only_keys(server, {"id", "transport", "required", "capabilities", "binding"}))
+            return schema_fail(out, "mcpServers");
+        if (!server.contains("id") || !server.at("id").is_string()
+            || !extension_id(server.at("id").as_string()))
+            return schema_fail(out, "mcpServers[].id");
+        if (!server.contains("transport") || !server.at("transport").is_string()
+            || server.at("transport").as_string() != "host-bound")
+            return schema_fail(out, "mcpServers[].transport");
+        if (server.contains("required") && !server.at("required").is_bool())
+            return schema_fail(out, "mcpServers[].required");
+        if (!nonempty_field(server, "binding"))
+            return schema_fail(out, "mcpServers[].binding");
+        if (server.contains("capabilities")) {
+            const Json& caps = server.at("capabilities");
+            if (!caps.is_array()) return schema_fail(out, "mcpServers[].capabilities");
+            std::set<std::string> seen;
+            for (const Json& cap : caps.as_array()) {
+                if (!cap.is_string()
+                    || (cap.as_string() != "tools.list"
+                        && cap.as_string() != "tools.call"
+                        && cap.as_string() != "tools.read")
+                    || !seen.insert(cap.as_string()).second)
+                    return schema_fail(out, "mcpServers[].capabilities");
+            }
+        }
+    }
+    return true;
+}
+
 bool schema_document(const Json& root, std::vector<Diagnostic>& out) {
     if (!root.is_object()
-        || !only_keys(root, {"apiVersion", "contractVersion", "agent", "extensions"}))
+        || !only_keys(root, {"apiVersion", "contractVersion", "agent", "extensions", "mcpServers"}))
         return schema_fail(out, "config");
     if (!text_field(root, "apiVersion") || root.at("apiVersion").as_string() != kApiVersion)
         return schema_fail(out, "apiVersion");
@@ -389,6 +422,8 @@ bool schema_document(const Json& root, std::vector<Diagnostic>& out) {
         && !check_requirements(agent.at("requirements"), out)) return false;
     if (root.contains("extensions")
         && !check_extensions(root.at("extensions"), out)) return false;
+    if (root.contains("mcpServers")
+        && !check_mcp_servers(root.at("mcpServers"), out)) return false;
     return true;
 }
 
@@ -442,6 +477,16 @@ void semantics_document(const Json& root, bool host_allow_no_policy,
         for (const Json& extension : root.at("extensions").as_array())
             if (!ids.insert(extension.at("id").as_string()).second)
                 out.push_back(make_diag("semantics", "CONFIG_DUPLICATE_EXTENSION", "extensions"));
+    }
+    if (root.contains("mcpServers")) {
+        std::set<std::string> ids;
+        for (const Json& server : root.at("mcpServers").as_array()) {
+            if (!ids.insert(server.at("id").as_string()).second)
+                out.push_back(make_diag("semantics", "CONFIG_DUPLICATE_MCP_SERVER", "mcpServers"));
+            const std::string& binding = server.at("binding").as_string();
+            if (!binding.empty() && !binding_text(binding))
+                out.push_back(make_diag("semantics", "CONFIG_BINDING_INVALID", "mcpServers"));
+        }
     }
 }
 

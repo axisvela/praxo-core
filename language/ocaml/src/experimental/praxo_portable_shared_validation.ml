@@ -270,8 +270,49 @@ let check_extensions errors extensions =
         items
   | _ -> schema_invalid errors "extensions"
 
+let check_mcp_servers errors servers =
+  match servers with
+  | Array items ->
+      List.iter
+        (fun server ->
+          if not (only_keys server
+                    ["id"; "transport"; "required"; "capabilities"; "binding"]) then
+            schema_invalid errors "mcpServers"
+          else begin
+            if not (extension_id (text_at "id" server)) then
+              schema_invalid errors "mcpServers";
+            (match field "transport" server with
+             | Some (String "host-bound") -> ()
+             | _ -> schema_invalid errors "mcpServers.transport");
+            (match field "required" server with
+             | Some value when not (is_bool value) ->
+                 schema_invalid errors "mcpServers.required"
+             | _ -> ());
+            if text_at "binding" server = "" then
+              schema_invalid errors "mcpServers.binding";
+            (match field "capabilities" server with
+             | Some (Array capabilities) ->
+                 let seen = Hashtbl.create 4 in
+                 List.iter
+                   (fun capability ->
+                     match capability with
+                     | String text
+                       when List.mem text
+                              ["tools.list"; "tools.call"; "tools.read"] ->
+                         if Hashtbl.mem seen text then
+                           schema_invalid errors "mcpServers.capabilities"
+                         else Hashtbl.add seen text ()
+                     | _ -> schema_invalid errors "mcpServers.capabilities")
+                   capabilities
+             | Some _ -> schema_invalid errors "mcpServers.capabilities"
+             | None -> ())
+          end)
+        items
+  | _ -> schema_invalid errors "mcpServers"
+
 let schema_document root errors =
-  if not (only_keys root ["apiVersion"; "contractVersion"; "agent"; "extensions"]) then
+  if not (only_keys root
+            ["apiVersion"; "contractVersion"; "agent"; "extensions"; "mcpServers"]) then
     schema_invalid errors "config"
   else begin
     if text_at "apiVersion" root <> "praxo.config/v1" then
@@ -322,6 +363,9 @@ let schema_document root errors =
   end;
   (match field "extensions" root with
    | Some extensions -> check_extensions errors extensions
+   | None -> ());
+  (match field "mcpServers" root with
+   | Some servers -> check_mcp_servers errors servers
    | None -> ())
 
 let semantics_document root host_allow_no_policy errors =
@@ -390,7 +434,23 @@ let semantics_document root host_allow_no_policy errors =
             errors := diag "semantics" "CONFIG_DUPLICATE_EXTENSION" "extensions" :: !errors
           else Hashtbl.add seen identifier ())
         extensions
-  | _ -> ()
+  | _ -> ();
+  (match field "mcpServers" root with
+   | Some (Array servers) ->
+       let seen = Hashtbl.create 8 in
+       let duplicate = ref false in
+       List.iter
+         (fun server ->
+           let identifier = text_at "id" server in
+           if Hashtbl.mem seen identifier then duplicate := true
+           else Hashtbl.add seen identifier ();
+           let binding = text_at "binding" server in
+           if binding <> "" && not (is_binding_text binding) then
+             errors := diag "semantics" "CONFIG_BINDING_INVALID" "mcpServers" :: !errors)
+         servers;
+       if !duplicate then
+         errors := diag "semantics" "CONFIG_DUPLICATE_MCP_SERVER" "mcpServers" :: !errors
+   | _ -> ())
 
 let validate_document root host_allow_no_policy =
   let errors = ref [] in

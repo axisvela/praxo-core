@@ -391,6 +391,27 @@ class CiExecutionTests(unittest.TestCase):
                       if name in selected_jobs(files, path.name)]
             self.assertEqual(len(owners), 1, (name, owners))
 
+    def test_pr_gate_runs_governance_candidates_for_affected_paths(self):
+        config = yaml.safe_load(
+            (sync_ci_routing.WORKFLOWS / "pr-gate.yml").read_text(encoding="utf-8")
+        )
+        steps = config["jobs"]["pr-gate"]["steps"]
+        commands = [step.get("run", "") for step in steps]
+        for command in (
+            "python -m unittest tests.test_governance_candidate -v",
+            "node --test tests/governance-candidate.test.js",
+            "java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceCandidateSelfTest",
+        ):
+            self.assertIn(command, commands)
+        conditions = [step.get("if", "") for step in steps]
+        for language in ("python", "typescript", "java"):
+            self.assertIn(f"steps.core.outputs.{language} == 'true'", conditions)
+        checkout = next(step for step in steps if str(step.get("uses", "")).startswith("actions/checkout@"))
+        check_step = next(step for step in steps if "id" in step and step["id"] == "core")
+        for language in ("python", "typescript", "java"):
+            self.assertIn(f'echo "{language}=true" >> "$GITHUB_OUTPUT"', check_step["run"])
+        self.assertIn("fetch-depth", checkout["with"])
+
     def test_representative_runner_counts(self):
         cases = {"README.md": (1, 3), "language/python/Tutorial/bug-repair/README.md": (4, 7),
                  "language/php/src/Agent.php": (9, 13), "language/python/praxo/agent.py": (9, 13),

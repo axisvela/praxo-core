@@ -569,8 +569,56 @@ fn check_extensions(extensions json2.Any, mut diagnostics []Diagnostic) {
 	}
 }
 
+fn check_mcp_servers(servers json2.Any, mut diagnostics []Diagnostic) {
+	if !is_array(servers) {
+		schema_invalid(mut diagnostics, 'mcpServers')
+		return
+	}
+	for server in as_array(servers) {
+		if !is_object(server) ||
+			!only_keys(server, ['id', 'transport', 'required', 'capabilities', 'binding']) {
+			schema_invalid(mut diagnostics, 'mcpServers')
+			return
+		}
+		if !extension_id(text_at(server, 'id')) {
+			schema_invalid(mut diagnostics, 'mcpServers[].id')
+			return
+		}
+		if text_at(server, 'transport') != 'host-bound' {
+			schema_invalid(mut diagnostics, 'mcpServers[].transport')
+		}
+		if has_field(server, 'required') && !(get_field(server, 'required') is bool) {
+			schema_invalid(mut diagnostics, 'mcpServers[].required')
+		}
+		if text_at(server, 'binding') == '' {
+			schema_invalid(mut diagnostics, 'mcpServers[].binding')
+		}
+		if has_field(server, 'capabilities') {
+			capabilities := get_field(server, 'capabilities')
+			if !is_array(capabilities) {
+				schema_invalid(mut diagnostics, 'mcpServers[].capabilities')
+			} else {
+				mut seen := []string{}
+				for capability in as_array(capabilities) {
+					if capability is string {
+						if (capability != 'tools.list' &&
+							capability != 'tools.call' &&
+							capability != 'tools.read') || capability in seen {
+							schema_invalid(mut diagnostics, 'mcpServers[].capabilities')
+						} else {
+							seen << capability
+						}
+					} else {
+						schema_invalid(mut diagnostics, 'mcpServers[].capabilities')
+					}
+				}
+			}
+		}
+	}
+}
+
 fn schema_document(root json2.Any, mut diagnostics []Diagnostic) {
-	if !only_keys(root, ['apiVersion', 'contractVersion', 'agent', 'extensions']) {
+	if !only_keys(root, ['apiVersion', 'contractVersion', 'agent', 'extensions', 'mcpServers']) {
 		schema_invalid(mut diagnostics, 'config')
 		return
 	}
@@ -648,6 +696,9 @@ fn schema_document(root json2.Any, mut diagnostics []Diagnostic) {
 	if has_field(root, 'extensions') {
 		check_extensions(get_field(root, 'extensions'), mut diagnostics)
 	}
+	if has_field(root, 'mcpServers') {
+		check_mcp_servers(get_field(root, 'mcpServers'), mut diagnostics)
+	}
 }
 
 fn semantics_document(root json2.Any, host_allow_no_policy bool, mut diagnostics []Diagnostic) {
@@ -711,6 +762,25 @@ fn semantics_document(root json2.Any, host_allow_no_policy bool, mut diagnostics
 				diagnostics << diag('semantics', 'CONFIG_DUPLICATE_EXTENSION', 'extensions')
 			}
 			identifiers << identifier
+		}
+	}
+	if has_field(root, 'mcpServers') && is_array(get_field(root, 'mcpServers')) {
+		mut identifiers := []string{}
+		mut duplicate := false
+		for server in as_array(get_field(root, 'mcpServers')) {
+			identifier := text_at(server, 'id')
+			if identifier in identifiers {
+				duplicate = true
+			} else {
+				identifiers << identifier
+			}
+			binding := text_at(server, 'binding')
+			if binding != '' && !is_binding_text(binding) {
+				diagnostics << diag('semantics', 'CONFIG_BINDING_INVALID', 'mcpServers')
+			}
+		}
+		if duplicate {
+			diagnostics << diag('semantics', 'CONFIG_DUPLICATE_MCP_SERVER', 'mcpServers')
 		}
 	}
 }

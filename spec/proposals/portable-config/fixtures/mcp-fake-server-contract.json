@@ -1,0 +1,18 @@
+{
+  "serverInfo": {"name": "fake-mcp", "version": "1.0.0"},
+  "protocolVersion": "2025-03-26",
+  "tools": ["add", "echo", "fail", "multi"],
+  "calls": [
+    {
+      "tool": "echo",
+      "arguments": {"text": "hello"},
+      "result": "hello"
+    },
+    {
+      "tool": "add",
+      "arguments": {"a": 1, "b": 2},
+      "result": {"sum": 3}
+    }
+  ],
+  "errorTool": "fail"
+}

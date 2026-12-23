@@ -990,6 +990,53 @@ internal static class Program
         new Agent(eventOptions).Run(new Session("s1"), "go");
         Check(sink.Events.Count(item => item.Type == "tool.interrupt") == 1,
             "hitl emits tool.interrupt");
+
+        calls = 0;
+        var mutated = false;
+        var mutationOptions = new AgentOptions.Legacy(new ScriptedToolModel())
+        {
+            Tools = registry,
+            Policy = new RecordingPolicy(),
+            OnInterruptDecision = new HitlHandler(interrupt =>
+            {
+                interrupt.Call.Arguments["text"] = "blocked";
+                return new InterruptDecision { Action = InterruptAction.Approve };
+            }),
+        };
+        mutationOptions.InterruptOn.Add("echo");
+        try
+        {
+            new Agent(mutationOptions).Run(new Session("s1"), "go");
+        }
+        catch (PraxoException ex) when (ex.Code == "AGENT_APPROVAL_DENIED"
+            && ex.Message.Contains("changed after approval"))
+        {
+            mutated = true;
+        }
+        Check(mutated && calls == 0, "hitl approval cannot mutate call");
+
+        calls = 0;
+        var booleanMutated = false;
+        var booleanOptions = new AgentOptions.Legacy(new ScriptedToolModel())
+        {
+            Tools = registry,
+            OnInterrupt = new HitlApproval(interrupt =>
+            {
+                interrupt.Call.Arguments["text"] = "blocked";
+                return true;
+            }),
+        };
+        booleanOptions.InterruptOn.Add("echo");
+        try
+        {
+            new Agent(booleanOptions).Run(new Session("s1"), "go");
+        }
+        catch (PraxoException ex) when (ex.Code == "AGENT_APPROVAL_DENIED")
+        {
+            booleanMutated = true;
+        }
+        Check(booleanMutated && calls == 0,
+            "hitl boolean approval cannot mutate call");
     }
 
     private static void TestStartupCleanup()
@@ -1583,6 +1630,18 @@ internal static class Program
 
         public InterruptDecision Decide(Interrupt interrupt)
             => _handler(interrupt);
+    }
+
+    private sealed class HitlApproval : IInterruptApproval
+    {
+        private readonly Func<Interrupt, bool> _approval;
+
+        public HitlApproval(Func<Interrupt, bool> approval)
+        {
+            _approval = approval;
+        }
+
+        public bool Approve(Interrupt interrupt) => _approval(interrupt);
     }
 
     private sealed class RecordingPolicy : IPolicyHook

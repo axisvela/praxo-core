@@ -36,6 +36,13 @@ pub(crate) trait ExtensionInstaller {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct MCPServerBinding {
+    pub id: String,
+    pub binding: String,
+    pub capabilities: Vec<String>,
+}
+
 pub(crate) trait Bindings {
     fn model(&self, adapter: &str, name: &str) -> PraxoResult<Arc<dyn Model>>;
     fn model_with_hints(
@@ -58,12 +65,17 @@ pub(crate) trait Bindings {
     fn extension_installer(&self) -> Option<&dyn ExtensionInstaller> {
         None
     }
+    fn mcp_server(&self, _id: &str, _binding: &str) -> PraxoResult<Option<MCPServerBinding>> {
+        Ok(None)
+    }
 }
 
 #[derive(Debug, Default)]
 pub(crate) struct AssemblyReport {
     pub extensions: Vec<String>,
     pub skipped_extensions: Vec<String>,
+    pub mcp_servers: Vec<String>,
+    pub skipped_mcp_servers: Vec<String>,
 }
 
 fn tool_scope(governance: &Map<String, Value>) -> ToolScope {
@@ -108,6 +120,61 @@ pub(crate) fn load_with_report<B: Bindings>(
         .cloned()
         .unwrap_or_default();
     let mut report = AssemblyReport::default();
+
+    if let Some(servers) = root.get("mcpServers").and_then(Value::as_array) {
+        for (index, item) in servers.iter().enumerate() {
+            let spec = match item.as_object() {
+                Some(spec) => spec,
+                None => continue,
+            };
+            let id = spec.get("id").and_then(Value::as_str).unwrap_or_default();
+            let binding = spec.get("binding").and_then(Value::as_str).unwrap_or_default();
+            let required = spec.get("required").and_then(Value::as_bool).unwrap_or(true);
+            let instance = bindings.mcp_server(id, binding).ok().flatten();
+            let matched = instance.as_ref().map_or(false, |instance| {
+                instance.id == id && instance.binding == binding
+            });
+            if !matched {
+                if required {
+                    return Err(vec![diag(
+                        "binding",
+                        "CONFIG_BINDING_UNRESOLVED",
+                        vec!["mcpServers".into(), index.to_string()],
+                        "MCP server binding is not supplied by the host",
+                    )]);
+                }
+                report.skipped_mcp_servers.push(id.to_string());
+                continue;
+            }
+            let instance = instance.expect("matched MCP binding");
+            let missing_capability = spec
+                .get("capabilities")
+                .and_then(Value::as_array)
+                .map(|capabilities| {
+                    capabilities.iter().filter_map(Value::as_str).find(|capability| {
+                        !instance.capabilities.iter().any(|item| item == capability)
+                    })
+                })
+                .flatten();
+            if missing_capability.is_some() {
+                if required {
+                    return Err(vec![diag(
+                        "binding",
+                        "CONFIG_BINDING_UNRESOLVED",
+                        vec![
+                            "mcpServers".into(),
+                            index.to_string(),
+                            "capabilities".into(),
+                        ],
+                        "MCP server capability is not supplied by the host",
+                    )]);
+                }
+                report.skipped_mcp_servers.push(id.to_string());
+                continue;
+            }
+            report.mcp_servers.push(id.to_string());
+        }
+    }
 
     if let Some(requirements) = agent_spec.get("requirements").and_then(Value::as_array) {
         for requirement in requirements.iter().filter_map(Value::as_str) {

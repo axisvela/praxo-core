@@ -20,17 +20,19 @@ if (-not $coreLoaded) {
 }
 Add-Type -Path (Join-Path $output 'Praxo.PowerShell.dll')
 
-$manifest = Get-Content (Join-Path $proposal 'fixtures/manifest.json') -Raw | ConvertFrom-Json
-foreach ($case in $manifest.cases) {
-    $bytes = [IO.File]::ReadAllBytes((Join-Path $proposal $case.file))
-    $allow = [bool]$case.hostAllowNoPolicy
-    $diagnostics = [Praxo.PowerShell.PortableConfigBridge]::Validate($bytes, $allow)
-    $valid = ($diagnostics.Count -eq 0)
-    Assert-PortableTrue ($valid -eq [bool]$case.valid) "manifest $($case.file)"
-    $codes = @($diagnostics | ForEach-Object { $_.Code })
-    foreach ($expected in @($case.expect)) {
-        if ($null -eq $expected) { continue }
-        Assert-PortableTrue ($codes -contains $expected.code) "manifest $($case.file) missing $($expected.code)"
+foreach ($manifestName in @('manifest.json', 'mcp-manifest.json')) {
+    $manifest = Get-Content (Join-Path $proposal "fixtures/$manifestName") -Raw | ConvertFrom-Json
+    foreach ($case in $manifest.cases) {
+        $bytes = [IO.File]::ReadAllBytes((Join-Path $proposal $case.file))
+        $allow = [bool]$case.hostAllowNoPolicy
+        $diagnostics = [Praxo.PowerShell.PortableConfigBridge]::Validate($bytes, $allow)
+        $valid = ($diagnostics.Count -eq 0)
+        Assert-PortableTrue ($valid -eq [bool]$case.valid) "manifest $($case.file)"
+        $codes = @($diagnostics | ForEach-Object { $_.Code })
+        foreach ($expected in @($case.expect)) {
+            if ($null -eq $expected) { continue }
+            Assert-PortableTrue ($codes -contains $expected.code) "manifest $($case.file) missing $($expected.code)"
+        }
     }
 }
 
@@ -163,5 +165,43 @@ $resolved = [Praxo.PowerShell.PortableConfigBridge]::Load(
     $extensionData, $model, $tool, $allow, $supportsNone, $supportsResolved, $extension, $false, $null)
 Assert-PortableTrue ($resolved.SkippedExtensions.Count -eq 0) 'resolved skips none'
 Assert-PortableTrue ($resolved.Extensions -contains 'memory.vector.v1') 'resolved extension present'
+
+$mcpData = [IO.File]::ReadAllBytes((Join-Path $proposal 'valid/with-mcp-servers.json'))
+$mcpMissing = $null
+try {
+    $null = [Praxo.PowerShell.PortableConfigBridge]::Load(
+        $mcpData, $model, $tool, $allow, $supportsCapability, $supportsNone, $extension,
+        $null, $false, $null)
+} catch {
+    $mcpMissing = $_.Exception
+    if ($mcpMissing.InnerException) { $mcpMissing = $mcpMissing.InnerException }
+}
+Assert-PortableTrue ($mcpMissing -is [Praxo.PowerShell.PortableBridgeException]) 'required MCP error type'
+Assert-PortableTrue (($mcpMissing.Diagnostics | ForEach-Object { $_.Code }) -contains 'CONFIG_BINDING_UNRESOLVED') 'required MCP code'
+Assert-PortableTrue (($mcpMissing.Diagnostics | ForEach-Object { $_.Stage }) -contains 'binding') 'required MCP stage'
+
+$mcpResolver = [Func[string,string,Praxo.PowerShell.MCPServerBindingView]]{
+    param($id, $binding)
+    if ($id -eq 'calendar.calendar-read.v1' -and $binding -eq 'calendar.remote.v1') {
+        return [Praxo.PowerShell.MCPServerBindingView]::new(
+            $id, $binding, [string[]]@('tools.list', 'tools.call'))
+    }
+    return $null
+}
+$mcpLoaded = [Praxo.PowerShell.PortableConfigBridge]::Load(
+    $mcpData, $model, $tool, $allow, $supportsCapability, $supportsNone, $extension,
+    $mcpResolver, $false, $null)
+Assert-PortableTrue ($mcpLoaded.McpServers.Count -eq 1) 'MCP binding resolved'
+Assert-PortableTrue ($mcpLoaded.McpServers[0] -eq 'calendar.calendar-read.v1') 'MCP binding id'
+Assert-PortableTrue ($mcpLoaded.SkippedMcpServers.Count -eq 0) 'MCP skips none'
+
+$mcpText = [Text.Encoding]::UTF8.GetString($mcpData).Replace('"required": true', '"required": false')
+$optionalMcpData = [Text.Encoding]::UTF8.GetBytes($mcpText)
+$optionalMcp = [Praxo.PowerShell.PortableConfigBridge]::Load(
+    $optionalMcpData, $model, $tool, $allow, $supportsCapability, $supportsNone, $extension,
+    $null, $false, $null)
+Assert-PortableTrue ($optionalMcp.McpServers.Count -eq 0) 'optional MCP skipped'
+Assert-PortableTrue ($optionalMcp.SkippedMcpServers.Count -eq 1) 'optional MCP reported'
+Assert-PortableTrue ($optionalMcp.SkippedMcpServers[0] -eq 'calendar.calendar-read.v1') 'optional MCP id'
 
 Write-Output 'PowerShell portable config tests passed'

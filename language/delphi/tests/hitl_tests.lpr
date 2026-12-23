@@ -28,6 +28,7 @@ var
   AuthValues: array of UTF8String;
   DenyEdited: Boolean = False;
   ApprovalResult: Boolean = True;
+  MutationMode: Boolean = False;
 
 constructor THitlHost.Create;
 begin
@@ -69,6 +70,8 @@ end;
 
 function Decide(const Interrupt: TPraxoAgentInterrupt): TPraxoAgentDecision;
 begin
+  if MutationMode and (Interrupt.Arguments <> nil) then
+    Interrupt.Arguments.Delete('value');
   Result.Action := DecisionAction;
   Result.HasArguments := DecisionHasArgs;
   Result.Arguments := DecisionArgs;
@@ -78,6 +81,8 @@ end;
 
 function Approve(const Interrupt: TPraxoAgentInterrupt): Boolean;
 begin
+  if MutationMode and (Interrupt.Arguments <> nil) then
+    Interrupt.Arguments.Delete('value');
   Result := ApprovalResult;
 end;
 
@@ -366,8 +371,53 @@ begin
   Writeln('hitl approval denial passed');
 end;
 
+procedure TestMutationRejected;
+var Host: THitlHost; Options: TPraxoAgentOptions; R: TPraxoAgentResult; Code: UTF8String;
+begin
+  Host := THitlHost.Create;
+  try
+    Options := NewOptions(Host, ScriptText);
+    ResetDecision;
+    DecisionAction := PraxoInterruptApprove;
+    MutationMode := True;
+    Options.OnInterruptDecision := @Decide;
+    Code := Run(Host, Options, R);
+    try
+      Check(Code = 'AGENT_APPROVAL_DENIED', 'decision mutation code: ' + Code);
+      Check(Host.Invocations = 0, 'decision mutation invocations');
+    finally
+      if R.Messages <> nil then R.Messages.Free;
+      FreeOptions(Host);
+    end;
+  finally
+    MutationMode := False;
+    Host.Free;
+  end;
+  Host := THitlHost.Create;
+  try
+    Options := NewOptions(Host, ScriptText);
+    ResetDecision;
+    ApprovalResult := True;
+    MutationMode := True;
+    Options.OnInterrupt := @Approve;
+    Code := Run(Host, Options, R);
+    try
+      Check(Code = 'AGENT_APPROVAL_DENIED', 'approval mutation code: ' + Code);
+      Check(Host.Invocations = 0, 'approval mutation invocations');
+    finally
+      if R.Messages <> nil then R.Messages.Free;
+      FreeOptions(Host);
+    end;
+  finally
+    MutationMode := False;
+    Host.Free;
+  end;
+  Writeln('hitl mutation rejected passed');
+end;
+
 begin
   TestApprove;
+  TestMutationRejected;
   TestEditReauthorizeDenied;
   TestReject;
   TestRespond;

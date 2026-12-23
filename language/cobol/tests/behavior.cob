@@ -26,8 +26,9 @@ procedure division.
     perform stream-callback-case
     perform parallel-batch-case
     perform hitl-case
+    perform hitl-mutation-case
     if failures = 0
-        display "PASS: 13 native COBOL behavior cases"
+        display "PASS: 14 native COBOL behavior cases"
         move 0 to return-code
     else
         display "FAIL: " failures " behavior assertions"
@@ -213,6 +214,18 @@ hitl-case.
         or bh-tool-policy-count not = 2
         or bh-last-input-length not = 18
         or bh-last-input(1:18) not = '{"value":"edited"}'
+        perform fail-case
+    end-if.
+hitl-mutation-case.
+    perform reset-case
+    move "hitl mutation" to test-name
+    move 14 to bh-mode
+    move "behavior-interrupt-mutate" to px-interrupt-program
+    move 1 to px-interrupt-count
+    move "echo" to px-interrupt-tools(1)
+    perform run-agent
+    if px-result-error not = "AGENT_APPROVAL_DENIED"
+        or bh-tool-count not = 0
         perform fail-case
     end-if.
 
@@ -528,3 +541,17 @@ procedure division using px-call px-interrupt px-user-data px-status.
     move 18 to px-interrupt-input-length
     goback.
 end program behavior-interrupt.
+
+identification division.
+program-id. behavior-interrupt-mutate recursive.
+data division.
+linkage section.
+copy "api.cpy".
+copy "behavior-state.cpy".
+copy "interrupt.cpy".
+procedure division using px-call px-interrupt px-user-data px-status.
+    move "approve" to px-interrupt-action
+    move '{"value":"blocked"}' to px-tool-input
+    move 19 to px-tool-input-length
+    goback.
+end program behavior-interrupt-mutate.

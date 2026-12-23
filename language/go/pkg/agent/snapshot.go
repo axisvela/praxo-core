@@ -25,6 +25,7 @@ func (a *Agent) snapshot() (*Agent, error) {
 	run.ModelMiddleware = slices.Clone(run.ModelMiddleware)
 	run.AllowedTools = slices.Clone(run.AllowedTools)
 	run.InterruptOn = maps.Clone(run.InterruptOn)
+	run.SkillTrust = cloneSkillTrust(run.SkillTrust)
 	run.governedTools = maps.Clone(run.governedTools)
 	if run.governedToolBinding != nil {
 		bindings := make(map[string]tool.Tool, len(run.governedToolBinding))

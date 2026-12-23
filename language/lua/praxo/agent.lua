@@ -182,11 +182,24 @@ local function apply_interrupt(options, call, run_id, session_id)
   emit(options, "tool.interrupt", session_id, run_id, {
     name = call.name, arguments = deep_copy(call.arguments or {}),
   })
+  local snapshot = copy_tool_call(call)
+  local interrupt_call = copy_tool_call(call)
   local interrupt = models.interrupt({
-    run_id = run_id, session_id = session_id, call = call,
+    run_id = run_id, session_id = session_id, call = interrupt_call,
   })
+  local function ensure_unchanged()
+    if call.id ~= snapshot.id or call.name ~= snapshot.name
+      or not deep_equal(call.arguments or {}, snapshot.arguments)
+      or interrupt.call.id ~= snapshot.id or interrupt.call.name ~= snapshot.name
+      or not deep_equal(interrupt.call.arguments or {}, snapshot.arguments) then
+      errors.raise("AGENT_APPROVAL_DENIED",
+        "agent: tool call denied by approval: " .. snapshot.name
+          .. ": arguments changed after approval")
+    end
+  end
   if options.on_interrupt_decision then
     local decision = options.on_interrupt_decision(interrupt) or {}
+    ensure_unchanged()
     local action = decision.action or ""
     if action == models.INTERRUPT_APPROVE then
       return { call = call, skip = false }
@@ -194,20 +207,22 @@ local function apply_interrupt(options, call, run_id, session_id)
       if decision.arguments == nil then
         errors.raise("AGENT_INTERRUPT_DECISION_INVALID", "agent: edit requires arguments")
       end
-      call.arguments = decision.arguments
+      call.arguments = deep_copy(decision.arguments)
       return { call = call, skip = false }
     elseif action == models.INTERRUPT_REJECT then
       errors.raise("AGENT_APPROVAL_DENIED",
-        "agent: tool call denied by approval: " .. call.name .. ": " .. (decision.reason or ""))
+        "agent: tool call denied by approval: " .. snapshot.name .. ": " .. (decision.reason or ""))
     elseif action == models.INTERRUPT_RESPOND then
       return { call = call, skip = true, value = decision.response or "" }
     end
     errors.raise("AGENT_INTERRUPT_DECISION_INVALID",
       "agent: invalid interrupt decision: " .. action)
   end
-  if not options.on_interrupt(interrupt) then
+  local approved = options.on_interrupt(interrupt)
+  ensure_unchanged()
+  if not approved then
     errors.raise("AGENT_APPROVAL_DENIED",
-      "agent: tool call denied by approval: " .. call.name)
+      "agent: tool call denied by approval: " .. snapshot.name)
   end
   return { call = call, skip = false }
 end

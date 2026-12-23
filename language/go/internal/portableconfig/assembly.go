@@ -1,6 +1,7 @@
 package portableconfig
 
 import (
+	"fmt"
 	"reflect"
 	"sync"
 
@@ -15,6 +16,8 @@ const supportedContract = "0.3.0"
 type AssemblyReport struct {
 	Extensions        []string `json:"extensions,omitempty"`
 	SkippedExtensions []string `json:"skippedExtensions,omitempty"`
+	MCPServers        []string `json:"mcpServers,omitempty"`
+	SkippedMCPServers []string `json:"skippedMcpServers,omitempty"`
 	// Release cleans up resources installed by this assembly. It is nil when no
 	// extension was activated or the host has no cleaner. Callers must invoke it
 	// once after in-flight runs using this assembly have finished.
@@ -59,6 +62,48 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 	}
 	if config.ContractVersion != supportedContract {
 		return nil, report, []Diagnostic{diag("semantics", "CONFIG_CONTRACT_UNSUPPORTED", []string{"contractVersion"}, "execution contract is not supported by this implementation")}
+	}
+	if len(config.MCPServers) > 0 {
+		serverBinder, _ := binder.(MCPServerBinder)
+		for index, server := range config.MCPServers {
+			if serverBinder == nil {
+				if server.IsRequired() {
+					return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"mcpServers", fmt.Sprint(index)}, "MCP server binding is not supplied by the host")}
+				}
+				report.SkippedMCPServers = append(report.SkippedMCPServers, server.ID)
+				continue
+			}
+			instance, err := serverBinder.MCPServer(server.ID, server.Binding)
+			if err != nil || instance.ID != server.ID || instance.Binding != server.Binding {
+				if !server.IsRequired() {
+					report.SkippedMCPServers = append(report.SkippedMCPServers, server.ID)
+					continue
+				}
+				return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"mcpServers", fmt.Sprint(index)}, "MCP server binding is not supplied by the host")}
+			}
+			missingCapability := ""
+			for _, capability := range server.Capabilities {
+				found := false
+				for _, supplied := range instance.Capabilities {
+					if supplied == capability {
+						found = true
+						break
+					}
+				}
+				if !found {
+					missingCapability = capability
+					break
+				}
+			}
+			if missingCapability != "" {
+				if !server.IsRequired() {
+					report.SkippedMCPServers = append(report.SkippedMCPServers, server.ID)
+					continue
+				}
+				return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"mcpServers", fmt.Sprint(index), "capabilities"}, "MCP server capability is not supplied by the host")}
+			}
+			report.MCPServers = append(report.MCPServers, server.ID)
+		}
 	}
 	limit := 8
 	if config.Agent.Limits.MaxSteps != nil {

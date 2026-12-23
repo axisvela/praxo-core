@@ -1,7 +1,7 @@
 # PHP Examples
 
 - [`consumer/`](consumer/): published Packagist
-  `axisvela/praxo-core:0.10.2` starter with deterministic allow/deny checks.
+  `axisvela/praxo-core:0.24.0` starter with deterministic allow/deny checks.
 - [`hitl/`](hitl/): approval and edit-reauthorization for a write tool.
 - [`session-checkpoint/`](session-checkpoint/): multi-turn history save, reload,
   and continue.
@@ -14,4 +14,4 @@
   unregistered-type rejection.
 
 The consumer example installs a published package. The other examples use the
-source SDK when run from this repository.
+source Framework Implementation when run from this repository.

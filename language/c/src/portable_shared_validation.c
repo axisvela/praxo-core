@@ -264,15 +264,80 @@ static void schema_extensions(PxSharedDiagBuilder *diag,
     }
 }
 
+static void schema_mcp_servers(PxSharedDiagBuilder *diag,
+        const PxValue *servers) {
+    static const char *const keys[] = {
+        "id", "transport", "required", "capabilities", "binding"
+    };
+    static const char *const allowed_caps[] = {
+        "tools.list", "tools.call", "tools.read"
+    };
+    if (!px_shared_is_arr(servers)) {
+        schema_invalid(diag, "mcpServers");
+        return;
+    }
+    for (size_t index = 0; index < servers->as.array.len; index++) {
+        const PxValue *server = servers->as.array.items[index];
+        if (!px_shared_is_obj(server)
+                || !px_shared_only_keys(server, keys, 5)) {
+            schema_invalid(diag, "mcpServers");
+            return;
+        }
+        if (!px_shared_extension_text(px_shared_text_at(server, "id"))) {
+            schema_invalid(diag, "mcpServers[].id");
+        }
+        const char *transport = px_shared_text_at(server, "transport");
+        if (transport == NULL || strcmp(transport, "host-bound") != 0) {
+            schema_invalid(diag, "mcpServers[].transport");
+        }
+        if (px_shared_has_key(server, "required")
+                && px_shared_obj_get(server, "required")->type != PX_BOOL) {
+            schema_invalid(diag, "mcpServers[].required");
+        }
+        if (!px_shared_nonempty(px_shared_text_at(server, "binding"))) {
+            schema_invalid(diag, "mcpServers[].binding");
+        }
+        const PxValue *caps = px_shared_obj_get(server, "capabilities");
+        if (caps != NULL) {
+            if (!px_shared_is_arr(caps)) {
+                schema_invalid(diag, "mcpServers[].capabilities");
+            } else {
+                for (size_t cap = 0; cap < caps->as.array.len; cap++) {
+                    const PxValue *value = caps->as.array.items[cap];
+                    bool allowed = false;
+                    if (value->type == PX_STR) {
+                        for (size_t a = 0; a < 3; a++) {
+                            if (strcmp(value->as.string, allowed_caps[a]) == 0) {
+                                allowed = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!allowed) {
+                        schema_invalid(diag, "mcpServers[].capabilities");
+                    }
+                    for (size_t prior = 0; prior < cap; prior++) {
+                        const PxValue *other = caps->as.array.items[prior];
+                        if (value->type == PX_STR && other->type == PX_STR
+                                && strcmp(value->as.string, other->as.string) == 0) {
+                            schema_invalid(diag, "mcpServers[].capabilities");
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 static void schema_document(PxSharedDiagBuilder *diag, const PxValue *root) {
     static const char *const root_keys[] = {
-        "apiVersion", "contractVersion", "agent", "extensions"
+        "apiVersion", "contractVersion", "agent", "extensions", "mcpServers"
     };
     static const char *const agent_keys[] = {
         "model", "governance", "tools", "limits", "requirements"
     };
     static const char *const governance_keys[] = {"policy", "toolScope"};
-    if (!px_shared_is_obj(root) || !px_shared_only_keys(root, root_keys, 4)) {
+    if (!px_shared_is_obj(root) || !px_shared_only_keys(root, root_keys, 5)) {
         schema_invalid(diag, "config");
         return;
     }
@@ -328,6 +393,10 @@ static void schema_document(PxSharedDiagBuilder *diag, const PxValue *root) {
     const PxValue *extensions = px_shared_obj_get(root, "extensions");
     if (extensions != NULL) {
         schema_extensions(diag, extensions);
+    }
+    const PxValue *servers = px_shared_obj_get(root, "mcpServers");
+    if (servers != NULL) {
+        schema_mcp_servers(diag, servers);
     }
 }
 
@@ -415,8 +484,29 @@ static void semantics_document(PxSharedDiagBuilder *diag, const PxValue *root,
                 if (id != NULL && other != NULL && strcmp(id, other) == 0) {
                     px_shared_diag_add(diag, "semantics",
                         "CONFIG_DUPLICATE_EXTENSION", "extensions");
-                    return;
+                    break;
                 }
+            }
+        }
+    }
+    const PxValue *servers = px_shared_obj_get(root, "mcpServers");
+    if (px_shared_is_arr(servers)) {
+        for (size_t index = 0; index < servers->as.array.len; index++) {
+            const PxValue *server = servers->as.array.items[index];
+            const char *id = px_shared_text_at(server, "id");
+            for (size_t prior = 0; prior < index; prior++) {
+                const char *other = px_shared_text_at(
+                    servers->as.array.items[prior], "id");
+                if (id != NULL && other != NULL && strcmp(id, other) == 0) {
+                    px_shared_diag_add(diag, "semantics",
+                        "CONFIG_DUPLICATE_MCP_SERVER", "mcpServers");
+                }
+            }
+            const char *binding = px_shared_text_at(server, "binding");
+            if (px_shared_nonempty(binding)
+                    && !px_shared_binding_text(binding)) {
+                px_shared_diag_add(diag, "semantics",
+                    "CONFIG_BINDING_INVALID", "mcpServers[].binding");
             }
         }
     }

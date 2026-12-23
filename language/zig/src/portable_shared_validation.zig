@@ -377,8 +377,57 @@ fn checkExtensions(list: *std.array_list.Managed(Diagnostic), extensions: json.J
     }
 }
 
+fn checkMcpServers(list: *std.array_list.Managed(Diagnostic), servers: json.Json) void {
+    if (servers != .array) {
+        schemaInvalid(list, "mcpServers");
+        return;
+    }
+    for (servers.array.items) |server| {
+        if (!onlyKeys(server, &.{ "id", "transport", "required", "capabilities", "binding" })) {
+            schemaInvalid(list, "mcpServers");
+            return;
+        }
+        if (!extensionId(textAt(server, "id"))) {
+            schemaInvalid(list, "mcpServers[].id");
+            return;
+        }
+        if (!std.mem.eql(u8, textAt(server, "transport"), "host-bound")) {
+            schemaInvalid(list, "mcpServers[].transport");
+        }
+        if (json.get(server, "required")) |value| {
+            if (value != .bool) schemaInvalid(list, "mcpServers[].required");
+        }
+        if (textAt(server, "binding").len == 0) {
+            schemaInvalid(list, "mcpServers[].binding");
+        }
+        if (json.get(server, "capabilities")) |capabilities| {
+            if (capabilities != .array) {
+                schemaInvalid(list, "mcpServers[].capabilities");
+            } else {
+                for (capabilities.array.items, 0..) |capability, index| {
+                    if (capability != .string or
+                        (!std.mem.eql(u8, capability.string, "tools.list") and
+                        !std.mem.eql(u8, capability.string, "tools.call") and
+                        !std.mem.eql(u8, capability.string, "tools.read")))
+                    {
+                        schemaInvalid(list, "mcpServers[].capabilities");
+                    } else {
+                        for (capabilities.array.items[0..index]) |prior| {
+                            if (prior == .string and
+                                std.mem.eql(u8, prior.string, capability.string))
+                            {
+                                schemaInvalid(list, "mcpServers[].capabilities");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn schemaDocument(root: json.Json, list: *std.array_list.Managed(Diagnostic)) void {
-    if (!onlyKeys(root, &.{ "apiVersion", "contractVersion", "agent", "extensions" })) {
+    if (!onlyKeys(root, &.{ "apiVersion", "contractVersion", "agent", "extensions", "mcpServers" })) {
         schemaInvalid(list, "config");
         return;
     }
@@ -435,6 +484,7 @@ fn schemaDocument(root: json.Json, list: *std.array_list.Managed(Diagnostic)) vo
         }
     }
     if (json.get(root, "extensions")) |extensions| checkExtensions(list, extensions);
+    if (json.get(root, "mcpServers")) |servers| checkMcpServers(list, servers);
 }
 
 fn semanticsDocument(allocator: Allocator, root: json.Json, host_allow_no_policy: bool,
@@ -499,6 +549,27 @@ fn semanticsDocument(allocator: Allocator, root: json.Json, host_allow_no_policy
                 if (std.mem.eql(u8, textAt(prior, "id"), identifier)) {
                     list.append(diag("semantics", "CONFIG_DUPLICATE_EXTENSION", "extensions")) catch {};
                 }
+            }
+        }
+    }
+    if (json.get(root, "mcpServers")) |servers| {
+        if (servers == .array) {
+            var duplicate = false;
+            for (servers.array.items, 0..) |server, index| {
+                const identifier = textAt(server, "id");
+                for (servers.array.items[0..index]) |prior| {
+                    if (std.mem.eql(u8, textAt(prior, "id"), identifier)) {
+                        duplicate = true;
+                        break;
+                    }
+                }
+                const binding = textAt(server, "binding");
+                if (binding.len > 0 and !isBindingText(binding)) {
+                    list.append(diag("semantics", "CONFIG_BINDING_INVALID", "mcpServers")) catch {};
+                }
+            }
+            if (duplicate) {
+                list.append(diag("semantics", "CONFIG_DUPLICATE_MCP_SERVER", "mcpServers")) catch {};
             }
         }
     }

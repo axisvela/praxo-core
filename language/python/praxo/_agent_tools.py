@@ -305,11 +305,14 @@ async def apply_interrupt(
             },
         )
     )
-    interrupt = Interrupt(run_id, session_id, call)
+    call_snapshot = copy.deepcopy(call)
+    interrupt_call = copy.deepcopy(call)
+    interrupt = Interrupt(run_id, session_id, interrupt_call)
     if agent._execution_options.on_interrupt_decision is not None:
         decision = await maybe_await(
             agent._execution_options.on_interrupt_decision(interrupt)
         )
+        _check_approval_call_unchanged(call, call_snapshot, interrupt, call_snapshot)
         if not isinstance(decision, InterruptDecision):
             raise InterruptDecisionInvalidError(
                 "agent: invalid interrupt decision"
@@ -325,7 +328,7 @@ async def apply_interrupt(
             return False, None
         if decision.action == INTERRUPT_REJECT:
             raise ApprovalDeniedError(
-                f"agent: tool call denied by approval: {call.name}: "
+                f"agent: tool call denied by approval: {call_snapshot.name}: "
                 f"{decision.reason}"
             )
         if decision.action == INTERRUPT_RESPOND:
@@ -334,11 +337,29 @@ async def apply_interrupt(
             f"agent: invalid interrupt decision: {decision.action!r}"
         )
     approved = await maybe_await(agent._execution_options.on_interrupt(interrupt))
+    _check_approval_call_unchanged(call, call_snapshot, interrupt, call_snapshot)
     if not approved:
         raise ApprovalDeniedError(
-            f"agent: tool call denied by approval: {call.name}"
+            f"agent: tool call denied by approval: {call_snapshot.name}"
         )
     return False, None
+
+
+def _check_approval_call_unchanged(
+    call: Any, snapshot: Any, interrupt: Interrupt, interrupt_snapshot: Any
+) -> None:
+    if (
+        call.id != snapshot.id
+        or call.name != snapshot.name
+        or not _json_equal(call.arguments, snapshot.arguments)
+        or interrupt.call.id != interrupt_snapshot.id
+        or interrupt.call.name != interrupt_snapshot.name
+        or not _json_equal(interrupt.call.arguments, interrupt_snapshot.arguments)
+    ):
+        raise ApprovalDeniedError(
+            f"agent: tool call denied by approval: {snapshot.name}: "
+            "arguments changed after approval"
+        )
 
 
 async def execute_tool(agent: Any, prepared: _PreparedTool) -> ToolResult:

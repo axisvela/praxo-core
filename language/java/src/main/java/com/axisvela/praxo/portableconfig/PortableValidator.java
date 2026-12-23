@@ -78,7 +78,8 @@ final class PortableValidator {
     }
 
     private static void schema(Map<String, Object> document, List<PortableDiagnostic> out) {
-        unknown(document, Set.of("apiVersion", "contractVersion", "agent", "extensions"), List.of(), out);
+        unknown(document, Set.of("apiVersion", "contractVersion", "agent", "extensions", "mcpServers"),
+                List.of(), out);
         if (PortableJson.hasNull(document)) {
             add(out, List.of(), "null is not a supported value");
         }
@@ -279,6 +280,59 @@ final class PortableValidator {
                 }
             }
         }
+        if (document.containsKey("mcpServers")) {
+            List<Object> servers = list(document.get("mcpServers"));
+            if (servers == null) {
+                add(out, List.of("mcpServers"), "mcpServers must be an array");
+            } else {
+                Set<String> allowedCapabilities = Set.of("tools.list", "tools.call", "tools.read");
+                for (int index = 0; index < servers.size(); index++) {
+                    String indexText = Integer.toString(index);
+                    Map<String, Object> server = map(servers.get(index));
+                    if (server == null) {
+                        add(out, List.of("mcpServers", indexText), "MCP server entry must be an object");
+                        continue;
+                    }
+                    unknown(server, Set.of("id", "transport", "required", "capabilities", "binding"),
+                            List.of("mcpServers", indexText), out);
+                    String id = string(server.get("id"));
+                    if (id == null || !EXTENSION_ID.matcher(id).matches()) {
+                        add(out, List.of("mcpServers", indexText, "id"),
+                                "MCP server id must be a versioned stable identifier");
+                    }
+                    if (!"host-bound".equals(string(server.get("transport")))) {
+                        add(out, List.of("mcpServers", indexText, "transport"),
+                                "only host-bound MCP transport is supported");
+                    }
+                    if (server.containsKey("required") && !(server.get("required") instanceof Boolean)) {
+                        add(out, List.of("mcpServers", indexText, "required"), "required must be a boolean");
+                    }
+                    if (!nonEmpty(string(server.get("binding")))) {
+                        add(out, List.of("mcpServers", indexText, "binding"), "MCP server binding is required");
+                    }
+                    if (server.containsKey("capabilities")) {
+                        List<Object> capabilities = list(server.get("capabilities"));
+                        if (capabilities == null) {
+                            add(out, List.of("mcpServers", indexText, "capabilities"),
+                                    "capabilities must be an array");
+                        } else {
+                            Set<String> seenCaps = new HashSet<>();
+                            for (int capIndex = 0; capIndex < capabilities.size(); capIndex++) {
+                                String capText = Integer.toString(capIndex);
+                                String capability = string(capabilities.get(capIndex));
+                                if (capability == null || !allowedCapabilities.contains(capability)) {
+                                    add(out, List.of("mcpServers", indexText, "capabilities", capText),
+                                            "unsupported MCP capability");
+                                } else if (!seenCaps.add(capability)) {
+                                    add(out, List.of("mcpServers", indexText, "capabilities", capText),
+                                            "duplicate MCP capability");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static void semantics(Map<String, Object> document, boolean allowNoPolicy, List<PortableDiagnostic> out) {
@@ -361,6 +415,32 @@ final class PortableValidator {
         }
         if (duplicateExtension) {
             semanticsAdd(out, "CONFIG_DUPLICATE_EXTENSION", List.of("extensions"), "duplicate extension id");
+        }
+
+        Set<String> declaredServers = new HashSet<>();
+        boolean duplicateServer = false;
+        List<Object> servers = list(document.get("mcpServers"));
+        if (servers != null) {
+            for (int index = 0; index < servers.size(); index++) {
+                Map<String, Object> server = map(servers.get(index));
+                if (server == null) {
+                    continue;
+                }
+                String id = string(server.get("id"));
+                if (id != null && !declaredServers.add(id)) {
+                    duplicateServer = true;
+                }
+                String binding = string(server.get("binding"));
+                if (nonEmpty(binding) && !bindingSafe(binding)) {
+                    semanticsAdd(out, "CONFIG_BINDING_INVALID",
+                            List.of("mcpServers", Integer.toString(index), "binding"),
+                            "binding must be a stable identifier, not a URL or path");
+                }
+            }
+        }
+        if (duplicateServer) {
+            semanticsAdd(out, "CONFIG_DUPLICATE_MCP_SERVER", List.of("mcpServers"),
+                    "duplicate MCP server id");
         }
     }
 

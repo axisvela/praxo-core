@@ -624,14 +624,17 @@ class CandidateRunner {
       'name': call.name,
       'arguments': call.arguments,
     });
+    final snapshot = _copyCall(call);
+    final interruptCall = _copyCall(call);
     final interrupt = Interrupt(
       runId: runId,
       sessionId: sessionId,
-      call: call,
+      call: interruptCall,
     );
     final handler = plan.onInterruptDecision;
     if (handler != null) {
       final decision = Boundary.call('hook.invoke', () => handler(interrupt));
+      _ensureApprovalCallUnchanged(call, snapshot, interrupt, snapshot);
       switch (decision.action) {
         case interruptApprove:
           return (call, false, null);
@@ -643,8 +646,8 @@ class CandidateRunner {
           }
           return (
             ToolCall(
-              id: call.id,
-              name: call.name,
+              id: snapshot.id,
+              name: snapshot.name,
               arguments: _copyArguments(Map<String, dynamic>.from(arguments)),
             ),
             false,
@@ -664,11 +667,31 @@ class CandidateRunner {
       'hook.invoke',
       () => plan.onInterrupt!(interrupt),
     );
+    _ensureApprovalCallUnchanged(call, snapshot, interrupt, snapshot);
     if (!approved) {
       throw const CandidateError(
           'AGENT_APPROVAL_DENIED', 'governance', 'approval.decide');
     }
     return (call, false, null);
+  }
+
+  void _ensureApprovalCallUnchanged(
+    ToolCall call,
+    ToolCall snapshot,
+    Interrupt interrupt,
+    ToolCall interruptSnapshot,
+  ) {
+    final same = call.id == snapshot.id &&
+        call.name == snapshot.name &&
+        Json.equals(_copyArguments(call.arguments), snapshot.arguments) &&
+        interrupt.call.id == interruptSnapshot.id &&
+        interrupt.call.name == interruptSnapshot.name &&
+        Json.equals(
+            _copyArguments(interrupt.call.arguments), interruptSnapshot.arguments);
+    if (!same) {
+      throw const CandidateError(
+          'AGENT_APPROVAL_DENIED', 'governance', 'approval.decide');
+    }
   }
 
   void _authorize(_Plan plan, Action action) {

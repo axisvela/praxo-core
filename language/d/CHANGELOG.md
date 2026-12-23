@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-23
+
+Source tag `d/v0.20.0`.
+
+- Add optional `mcpServers` declaration validation and host-bound binding resolution to the experimental portable-configuration loader, including required/optional server skip behavior.
+- Reject HITL approval handlers that mutate the proposed tool call or its arguments after approval; the call fails with `AGENT_APPROVAL_DENIED` and zero tool effects.
+
 ## 0.19.0 - 2026-12-22
 
 Source tag `d/v0.19.0`.

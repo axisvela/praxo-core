@@ -25,7 +25,7 @@ internal static partial class PortableConfig
             }
         }
 
-        Unknown(document, new[] { "apiVersion", "contractVersion", "agent", "extensions" });
+        Unknown(document, new[] { "apiVersion", "contractVersion", "agent", "extensions", "mcpServers" });
         if (HasNull(document))
         {
             Add(Array.Empty<string>(), "null is not a supported value");
@@ -249,6 +249,81 @@ internal static partial class PortableConfig
                     if (extension.ContainsKey("config") && extension["config"] is not JsonObject)
                     {
                         Add(new[] { "extensions", indexText, "config" }, "extension config must be a JSON object");
+                    }
+                }
+            }
+        }
+        if (document.ContainsKey("mcpServers"))
+        {
+            if (document["mcpServers"] is not JsonArray servers)
+            {
+                Add(new[] { "mcpServers" }, "mcpServers must be an array");
+            }
+            else
+            {
+                var allowedCapabilities = new HashSet<string>(StringComparer.Ordinal)
+                {
+                    "tools.list", "tools.call", "tools.read",
+                };
+                for (var index = 0; index < servers.Count; index++)
+                {
+                    var indexText = index.ToString();
+                    if (servers[index] is not JsonObject server)
+                    {
+                        Add(new[] { "mcpServers", indexText }, "MCP server entry must be an object");
+                        continue;
+                    }
+                    Unknown(server, new[] { "id", "transport", "required", "capabilities", "binding" },
+                        "mcpServers", indexText);
+                    if (!TryString(server["id"], out var serverId) || !ExtensionId.IsMatch(serverId))
+                    {
+                        Add(new[] { "mcpServers", indexText, "id" },
+                            "MCP server id must be a versioned stable identifier");
+                    }
+                    if (!TryString(server["transport"], out var transport) || transport != "host-bound")
+                    {
+                        Add(new[] { "mcpServers", indexText, "transport" },
+                            "only host-bound MCP transport is supported");
+                    }
+                    if (server.ContainsKey("required"))
+                    {
+                        var requiredNode = server["required"];
+                        var kind = requiredNode?.GetValueKind();
+                        if (kind != JsonValueKind.True && kind != JsonValueKind.False)
+                        {
+                            Add(new[] { "mcpServers", indexText, "required" }, "required must be a boolean");
+                        }
+                    }
+                    if (!TryString(server["binding"], out var serverBinding) || serverBinding.Length == 0)
+                    {
+                        Add(new[] { "mcpServers", indexText, "binding" }, "MCP server binding is required");
+                    }
+                    if (server.ContainsKey("capabilities"))
+                    {
+                        if (server["capabilities"] is not JsonArray capabilities)
+                        {
+                            Add(new[] { "mcpServers", indexText, "capabilities" },
+                                "capabilities must be an array");
+                        }
+                        else
+                        {
+                            var seenCaps = new HashSet<string>(StringComparer.Ordinal);
+                            for (var capIndex = 0; capIndex < capabilities.Count; capIndex++)
+                            {
+                                var capText = capIndex.ToString();
+                                if (!TryString(capabilities[capIndex], out var capability)
+                                    || !allowedCapabilities.Contains(capability))
+                                {
+                                    Add(new[] { "mcpServers", indexText, "capabilities", capText },
+                                        "unsupported MCP capability");
+                                }
+                                else if (!seenCaps.Add(capability))
+                                {
+                                    Add(new[] { "mcpServers", indexText, "capabilities", capText },
+                                        "duplicate MCP capability");
+                                }
+                            }
+                        }
                     }
                 }
             }

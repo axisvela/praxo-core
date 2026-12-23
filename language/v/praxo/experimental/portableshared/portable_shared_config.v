@@ -18,6 +18,14 @@ pub:
 	permissions []string
 }
 
+pub struct SharedMCPServerBinding {
+pub:
+	id           string
+	binding      string
+	capabilities []string
+}
+
+pub type SharedMCPServerFactory = fn (id string, binding string) &SharedMCPServerBinding
 pub type SharedModelFactory = fn (adapter string, model string) &praxo.Model
 pub type SharedModelWithHintsFactory = fn (adapter string, model string, hints SharedModelHints) &praxo.Model
 pub type SharedToolFactory = fn (name string, binding string) &praxo.Tool
@@ -42,6 +50,7 @@ pub:
 	extension_install   ?SharedExtensionInstall
 	extension_activate  ?SharedExtensionActivate
 	extension_cleanup   ?SharedExtensionCleanup
+	mcp_server          ?SharedMCPServerFactory
 }
 
 pub struct SharedLoadOptions {
@@ -98,6 +107,52 @@ pub fn load(text string, bindings SharedBindings, options SharedLoadOptions) !pr
 					return praxo.praxo_error('CONFIG_CAPABILITY_UNSUPPORTED',
 						'portable config rejected')
 				}
+			}
+		}
+	}
+	if has_field(root, 'mcpServers') {
+		for server in as_array(get_field(root, 'mcpServers')) {
+			identifier := text_at(server, 'id')
+			server_binding := text_at(server, 'binding')
+			mut required := true
+			if has_field(server, 'required') {
+				required_value := get_field(server, 'required')
+				if required_value is bool {
+					required = required_value
+				}
+			}
+			mut instance := &SharedMCPServerBinding(unsafe { nil })
+			if factory := bindings.mcp_server {
+				instance = factory(identifier, server_binding)
+			}
+			if instance == unsafe { nil } || instance.id != identifier ||
+				instance.binding != server_binding {
+				if required {
+					return praxo.praxo_error('CONFIG_BINDING_UNRESOLVED',
+						'portable config rejected')
+				}
+				continue
+			}
+			mut missing := false
+			if has_field(server, 'capabilities') {
+				for capability in as_array(get_field(server, 'capabilities')) {
+					if capability is string {
+						if capability !in instance.capabilities {
+							missing = true
+							break
+						}
+					} else {
+						missing = true
+						break
+					}
+				}
+			}
+			if missing {
+				if required {
+					return praxo.praxo_error('CONFIG_BINDING_UNRESOLVED',
+						'portable config rejected')
+				}
+				continue
 			}
 		}
 	}

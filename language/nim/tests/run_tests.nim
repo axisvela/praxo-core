@@ -606,6 +606,33 @@ proc testAgentHitl() =
 
   requests.items = @[]
   actions.items = @[]
+  pair = optionsFor(requests, actions, proc(interrupt: Interrupt): InterruptDecision =
+    interrupt.call.arguments["visibility"] = %"private"
+    return newInterruptDecision(INTERRUPT_APPROVE))
+  caught = ""
+  try:
+    discard runAgent(pair.options, newSession("hitl-mutation"), "Write a note.")
+  except PraxoError as error:
+    caught = errorCode(error)
+  assert caught == "AGENT_APPROVAL_DENIED"
+  assert pair.tool.calls == 0
+
+  requests.items = @[]
+  actions.items = @[]
+  pair = optionsFor(requests, actions,
+                    approval = proc(interrupt: Interrupt): bool =
+                      interrupt.call.arguments["visibility"] = %"private"
+                      return true)
+  caught = ""
+  try:
+    discard runAgent(pair.options, newSession("hitl-boolean-mutation"), "Write a note.")
+  except PraxoError as error:
+    caught = errorCode(error)
+  assert caught == "AGENT_APPROVAL_DENIED"
+  assert pair.tool.calls == 0
+
+  requests.items = @[]
+  actions.items = @[]
   var observedText = ""
   pair = optionsFor(requests, actions, proc(interrupt: Interrupt): InterruptDecision =
     observedText = getString(interrupt.call.arguments, "text")

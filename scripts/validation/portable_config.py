@@ -208,6 +208,31 @@ def _semantic_diagnostics(document: dict, host_allow_no_policy: bool) -> list[Di
             ("extensions",),
             "duplicate extension id",
         ))
+    declared_servers: set[str] = set()
+    duplicate_servers: set[str] = set()
+    for index, entry in enumerate(_sequence(document.get("mcpServers"))):
+        server = _mapping(entry)
+        server_id = server.get("id")
+        if isinstance(server_id, str):
+            if server_id in declared_servers:
+                duplicate_servers.add(server_id)
+            else:
+                declared_servers.add(server_id)
+        binding = server.get("binding")
+        if isinstance(binding, str) and binding and not _binding_is_safe(binding):
+            diagnostics.append(_diagnostic(
+                "semantics",
+                "CONFIG_BINDING_INVALID",
+                ("mcpServers", index, "binding"),
+                "binding must be a stable identifier, not a URL or path",
+            ))
+    if duplicate_servers:
+        diagnostics.append(_diagnostic(
+            "semantics",
+            "CONFIG_DUPLICATE_MCP_SERVER",
+            ("mcpServers",),
+            "duplicate MCP server id",
+        ))
     return diagnostics
 
 

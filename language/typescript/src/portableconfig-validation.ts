@@ -167,7 +167,7 @@ function schemaDiagnostics(document: Record<string, unknown>): Diagnostic[] {
     }
   };
 
-  unknown(document, ["apiVersion", "contractVersion", "agent", "extensions"], []);
+  unknown(document, ["apiVersion", "contractVersion", "agent", "extensions", "mcpServers"], []);
   if (hasNull(document)) add([], "null is not a supported value");
   if (document.apiVersion !== PORTABLE_CONFIG_API_VERSION) {
     add(["apiVersion"], "unsupported apiVersion");
@@ -336,6 +336,47 @@ function schemaDiagnostics(document: Record<string, unknown>): Diagnostic[] {
       });
     }
   }
+
+  if (document.mcpServers !== undefined) {
+    if (!Array.isArray(document.mcpServers)) {
+      add(["mcpServers"], "mcpServers must be an array");
+    } else {
+      document.mcpServers.forEach((server, index) => {
+        if (!isRecord(server)) {
+          add(["mcpServers", index], "MCP server entry must be an object");
+          return;
+        }
+        unknown(server, ["id", "transport", "required", "capabilities", "binding"], ["mcpServers", index]);
+        if (typeof server.id !== "string" || !EXTENSION_ID.test(server.id)) {
+          add(["mcpServers", index, "id"], "MCP server id must be a versioned stable identifier");
+        }
+        if (server.transport !== "host-bound") {
+          add(["mcpServers", index, "transport"], "only host-bound MCP transport is supported");
+        }
+        if (server.required !== undefined && typeof server.required !== "boolean") {
+          add(["mcpServers", index, "required"], "required must be a boolean");
+        }
+        if (typeof server.binding !== "string" || server.binding === "") {
+          add(["mcpServers", index, "binding"], "MCP server binding is required");
+        }
+        if (server.capabilities !== undefined) {
+          if (!Array.isArray(server.capabilities)) {
+            add(["mcpServers", index, "capabilities"], "capabilities must be an array");
+          } else {
+            const seenCaps = new Set<string>();
+            server.capabilities.forEach((capability, capIndex) => {
+              if (!["tools.list", "tools.call", "tools.read"].includes(capability as string)) {
+                add(["mcpServers", index, "capabilities", capIndex], "unsupported MCP capability");
+              } else if (seenCaps.has(capability as string)) {
+                add(["mcpServers", index, "capabilities", capIndex], "duplicate MCP capability");
+              }
+              if (typeof capability === "string") seenCaps.add(capability);
+            });
+          }
+        }
+      });
+    }
+  }
   return out;
 }
 
@@ -395,6 +436,22 @@ function semanticDiagnostics(document: Record<string, unknown>, allowNoPolicy: b
   }
   if (duplicateExtension) {
     add("CONFIG_DUPLICATE_EXTENSION", ["extensions"], "duplicate extension id");
+  }
+  const servers = Array.isArray(document.mcpServers) ? document.mcpServers : [];
+  const declaredServers = new Set<string>();
+  let duplicateServer = false;
+  servers.forEach((server, index) => {
+    if (!isRecord(server)) return;
+    if (typeof server.id === "string") {
+      if (declaredServers.has(server.id)) duplicateServer = true;
+      else declaredServers.add(server.id);
+    }
+    if (typeof server.binding === "string" && server.binding !== "" && !bindingSafe(server.binding)) {
+      add("CONFIG_BINDING_INVALID", ["mcpServers", index, "binding"], "binding must be a stable identifier, not a URL or path");
+    }
+  });
+  if (duplicateServer) {
+    add("CONFIG_DUPLICATE_MCP_SERVER", ["mcpServers"], "duplicate MCP server id");
   }
   return out;
 }

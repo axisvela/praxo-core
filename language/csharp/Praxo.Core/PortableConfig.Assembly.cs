@@ -11,6 +11,46 @@ internal static partial class PortableConfig
     {
         var report = new PortableAssemblyReport();
         var agentSpec = document["agent"]!.AsObject();
+        if (document["mcpServers"] is JsonArray servers)
+        {
+            for (var index = 0; index < servers.Count; index++)
+            {
+                var server = servers[index]!.AsObject();
+                var id = server["id"]!.GetValue<string>();
+                var binding = server["binding"]!.GetValue<string>();
+                var required = !server.TryGetPropertyValue("required", out var requiredNode)
+                    || requiredNode!.GetValue<bool>();
+                var instance = bindings.McpServer(id, binding);
+                if (instance == null
+                    || !string.Equals(instance.Id, id, StringComparison.Ordinal)
+                    || !string.Equals(instance.Binding, binding, StringComparison.Ordinal))
+                {
+                    if (required)
+                    {
+                        throw BindingFailure("CONFIG_BINDING_UNRESOLVED",
+                            new[] { "mcpServers", index.ToString() },
+                            "MCP server binding is not supplied by the host");
+                    }
+                    report.SkippedMcpServers.Add(id);
+                    continue;
+                }
+                var missingCapability = (server["capabilities"] as JsonArray)?
+                    .Select(item => item!.GetValue<string>())
+                    .FirstOrDefault(capability => !instance.Capabilities.Contains(capability, StringComparer.Ordinal));
+                if (missingCapability != null)
+                {
+                    if (required)
+                    {
+                        throw BindingFailure("CONFIG_BINDING_UNRESOLVED",
+                            new[] { "mcpServers", index.ToString(), "capabilities" },
+                            "MCP server capability is not supplied by the host");
+                    }
+                    report.SkippedMcpServers.Add(id);
+                    continue;
+                }
+                report.McpServers.Add(id);
+            }
+        }
         if (agentSpec["requirements"] is JsonArray requirements)
         {
             foreach (var requirement in requirements)
@@ -205,6 +245,21 @@ internal static partial class PortableConfig
                 Stage = "semantics",
                 Code = code,
                 Path = new[] { "agent" },
+                Message = message,
+            },
+        });
+
+    private static PortableConfigException BindingFailure(
+        string code,
+        IReadOnlyList<string> path,
+        string message)
+        => new(new[]
+        {
+            new PortableDiagnostic
+            {
+                Stage = "binding",
+                Code = code,
+                Path = path,
                 Message = message,
             },
         });

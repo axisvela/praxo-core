@@ -17,6 +17,9 @@
            move "tool.interrupt" to px-event-kind
            move px-tool-name to px-event-tool
            perform emit-event
+           move px-tool-name to approval-tool-name
+           move px-tool-input to approval-tool-input
+           move px-tool-input-length to approval-tool-input-length
            initialize px-interrupt
            move spaces to px-status
            call px-interrupt-program using px-call px-interrupt
@@ -26,6 +29,12 @@
            end-call
            if px-status not = spaces
                move px-status to px-result-error
+               exit paragraph
+           end-if
+           if px-tool-name not = approval-tool-name
+               or px-tool-input not = approval-tool-input
+               or px-tool-input-length not = approval-tool-input-length
+               move "AGENT_APPROVAL_DENIED" to px-result-error
                exit paragraph
            end-if
            evaluate px-interrupt-action

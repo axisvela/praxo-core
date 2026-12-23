@@ -1,5 +1,6 @@
 #include "portable_shared.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <optional>
 #include <string>
@@ -99,6 +100,42 @@ SharedLoadResult load(const std::string& text,
         return fail("assembly", "CONFIG_MAX_STEPS_CEILING",
                     "agent.limits.maxSteps");
     }
+    AssemblyReport report;
+    if (root.contains("mcpServers")) {
+        for (const Json& server : root.at("mcpServers").as_array()) {
+            const std::string id = text_at(server, "id");
+            const std::string binding = text_at(server, "binding");
+            const bool required = !server.contains("required")
+                || server.at("required").as_bool();
+            const std::optional<MCPServerBinding> instance =
+                bindings.mcp_server ? bindings.mcp_server(id, binding) : std::nullopt;
+            if (!instance || instance->id != id || instance->binding != binding) {
+                if (required)
+                    return fail("binding", "CONFIG_BINDING_UNRESOLVED", "mcpServers");
+                report.skipped_mcp_servers.push_back(id);
+                continue;
+            }
+            bool missing = false;
+            if (server.contains("capabilities")) {
+                for (const Json& cap : server.at("capabilities").as_array()) {
+                    if (std::find(instance->capabilities.begin(),
+                                  instance->capabilities.end(),
+                                  cap.as_string()) == instance->capabilities.end()) {
+                        missing = true;
+                        break;
+                    }
+                }
+            }
+            if (missing) {
+                if (required)
+                    return fail("binding", "CONFIG_BINDING_UNRESOLVED",
+                                "mcpServers.capabilities");
+                report.skipped_mcp_servers.push_back(id);
+                continue;
+            }
+            report.mcp_servers.push_back(id);
+        }
+    }
     if (agent.contains("requirements")) {
         for (const Json& requirement : agent.at("requirements").as_array()) {
             if (!capability_known(bindings.capabilities,
@@ -108,8 +145,6 @@ SharedLoadResult load(const std::string& text,
             }
         }
     }
-
-    AssemblyReport report;
     struct ResolvedExtension {
         std::string id;
         Json config;

@@ -117,6 +117,7 @@ struct Host {
     std::string fail_install_id;
     std::string fail_activate_id;
     std::vector<std::string> installer_events;
+    bool mcp_resolved = false;
 };
 
 SharedBindings make_bindings(Host& host) {
@@ -141,6 +142,13 @@ SharedBindings make_bindings(Host& host) {
         };
     };
     bindings.capabilities = host.capabilities;
+    bindings.mcp_server = [&host](const std::string& id, const std::string& binding)
+        -> std::optional<MCPServerBinding> {
+        if (!host.mcp_resolved || id != "calendar.calendar-read.v1"
+            || binding != "calendar.remote.v1")
+            return std::nullopt;
+        return MCPServerBinding{id, binding, {"tools.list", "tools.call"}};
+    };
     bindings.extension_supported = [&host](const std::string& id) {
         return !host.supported_extension.empty()
             && id == host.supported_extension;
@@ -173,39 +181,57 @@ void expect_no_factory_calls(const Host& host) {
 }
 
 void test_manifest(const fs::path& proposal) {
-    const Json manifest =
-        Json::parse(read_file(proposal / "fixtures" / "manifest.json"));
-    const Json::Array& cases = manifest.at("cases").as_array();
-    assert(!cases.empty());
-    for (const Json& entry : cases) {
-        const std::string file = entry.at("file").as_string();
-        const bool valid = entry.at("valid").as_bool();
-        const bool allow = entry.contains("hostAllowNoPolicy")
-            && entry.at("hostAllowNoPolicy").as_bool();
-        const std::vector<Diagnostic> diagnostics =
-            validate_text(read_file(proposal / file), allow);
-        if (valid) {
-            assert(diagnostics.empty());
-            continue;
-        }
-        assert(!diagnostics.empty());
-        for (const Diagnostic& diagnostic : diagnostics) {
-            assert(!diagnostic.stage.empty());
-            assert(!diagnostic.code.empty());
-            assert(!diagnostic.path.empty());
-        }
-        for (const Json& expected : entry.at("expect").as_array()) {
-            const bool found = has_diag(diagnostics,
-                                        expected.at("stage").as_string(),
-                                        expected.at("code").as_string());
-            if (!found) {
-                std::fprintf(stderr, "%s missing %s/%s\n", file.c_str(),
-                             expected.at("stage").as_string().c_str(),
-                             expected.at("code").as_string().c_str());
+    for (const char* name : {"manifest.json", "mcp-manifest.json"}) {
+        const Json manifest =
+            Json::parse(read_file(proposal / "fixtures" / name));
+        const Json::Array& cases = manifest.at("cases").as_array();
+        assert(!cases.empty());
+        for (const Json& entry : cases) {
+            const std::string file = entry.at("file").as_string();
+            const bool valid = entry.at("valid").as_bool();
+            const bool allow = entry.contains("hostAllowNoPolicy")
+                && entry.at("hostAllowNoPolicy").as_bool();
+            const std::vector<Diagnostic> diagnostics =
+                validate_text(read_file(proposal / file), allow);
+            if (valid) {
+                assert(diagnostics.empty());
+                continue;
             }
-            assert(found);
+            assert(!diagnostics.empty());
+            for (const Diagnostic& diagnostic : diagnostics) {
+                assert(!diagnostic.stage.empty());
+                assert(!diagnostic.code.empty());
+                assert(!diagnostic.path.empty());
+            }
+            for (const Json& expected : entry.at("expect").as_array()) {
+                const bool found = has_diag(diagnostics,
+                                            expected.at("stage").as_string(),
+                                            expected.at("code").as_string());
+                if (!found) {
+                    std::fprintf(stderr, "%s missing %s/%s\n", file.c_str(),
+                                 expected.at("stage").as_string().c_str(),
+                                 expected.at("code").as_string().c_str());
+                }
+                assert(found);
+            }
         }
     }
+}
+
+void test_mcp_binding(const fs::path& proposal) {
+    const std::string text = read_file(proposal / "valid" / "with-mcp-servers.json");
+    Host host;
+    host.model = std::make_shared<StaticModel>("unused");
+    host.tool = std::make_shared<FuncTool>(
+        "catalog.lookup", "lookup", [](const Json&) { return Json("ok"); });
+    SharedLoadResult result = load(text, make_bindings(host), {});
+    assert(!result.ok());
+    assert(has_diag(result.diagnostics, "binding", "CONFIG_BINDING_UNRESOLVED"));
+    host.mcp_resolved = true;
+    result = load(text, make_bindings(host), {});
+    assert(result.ok());
+    assert(result.report.mcp_servers.size() == 1
+        && result.report.mcp_servers.front() == "calendar.calendar-read.v1");
 }
 
 void test_valid_run(const fs::path& proposal) {
@@ -381,6 +407,7 @@ int main() {
     const fs::path root = find_repo_root();
     const fs::path proposal = root / "spec" / "proposals" / "portable-config";
     test_manifest(proposal);
+    test_mcp_binding(proposal);
     test_valid_run(proposal);
     test_policy_denial(proposal);
     test_rejected_definition_does_not_bind(proposal);

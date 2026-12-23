@@ -58,6 +58,13 @@ typedef struct {
 } PxSharedExtensionPlan;
 
 typedef struct {
+    const char *id;
+    const char *binding;
+    const char *const *capabilities;
+    size_t capability_count;
+} PxSharedMCPServerBinding;
+
+typedef struct {
     void *ctx;
     bool (*model)(const char *adapter, const char *model,
         PxSharedModelBinding *out, void *ctx);
@@ -77,6 +84,8 @@ typedef struct {
     bool (*extension_install)(const PxSharedExtensionPlan *plan, void *ctx);
     bool (*extension_activate)(const PxSharedExtensionPlan *plan, void *ctx);
     bool (*extension_cleanup)(const PxSharedExtensionPlan *plan, void *ctx);
+    bool (*mcp_server)(const char *id, const char *binding,
+        PxSharedMCPServerBinding *out, void *ctx);
 } PxSharedBindings;
 
 typedef struct {
@@ -89,6 +98,10 @@ typedef struct {
     size_t extension_count;
     const char *const *skipped_extensions;
     size_t skipped_extension_count;
+    const char *const *mcp_servers;
+    size_t mcp_server_count;
+    const char *const *skipped_mcp_servers;
+    size_t skipped_mcp_server_count;
 } PxSharedAssemblyReport;
 
 bool px_shared_config_validate(PxArena *arena, const char *text,

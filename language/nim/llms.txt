@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo_core`
 - registry: [Nimble/nim-lang packages (unverified)](https://github.com/axisvela/praxo-core-nim)
-- version: `0.19.0`
+- version: `0.20.0`
 - install: not published
 - install_source: `Source checkout: language/nim (see README build instructions)`
-- source_tag: `nim/v0.19.0`
+- source_tag: `nim/v0.20.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.3.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/nim/

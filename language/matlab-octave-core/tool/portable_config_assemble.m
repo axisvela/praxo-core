@@ -2,6 +2,8 @@ function result = portable_config_assemble(document, bindings, allow_no_policy, 
 agent_spec = document.agent;
 extensions = {};
 skipped = {};
+mcp_servers = {};
+skipped_mcp = {};
 requirements = {};
 if isfield(agent_spec, 'requirements')
     requirements = agent_spec.requirements;
@@ -12,6 +14,79 @@ for index = 1:numel(requirements)
             {'agent', 'requirements'}, ...
             'mandatory capability is not supported by the selected implementation');
         return;
+    end
+end
+server_specs = {};
+if isfield(document, 'mcpServers')
+    server_specs = document.mcpServers;
+    if isstruct(server_specs)
+        server_specs = num2cell(server_specs);
+    end
+end
+if iscell(server_specs)
+    for index = 1:numel(server_specs)
+        item = server_specs{index};
+        identifier = item.id;
+        server_binding = item.binding;
+        required = true;
+        if isfield(item, 'required')
+            required = item.required;
+        end
+        instance = [];
+        if isfield(bindings, 'mcpServer') && ~isempty(bindings.mcpServer)
+            instance = bindings.mcpServer(identifier, server_binding);
+        end
+        matched = isstruct(instance) && ...
+            isfield(instance, 'id') && ischar(instance.id) && ...
+            strcmp(instance.id, identifier) && ...
+            isfield(instance, 'binding') && ischar(instance.binding) && ...
+            strcmp(instance.binding, server_binding);
+        if ~matched
+            if required
+                result = binding_failure('CONFIG_BINDING_UNRESOLVED', ...
+                    {'mcpServers', num2str(index - 1)}, ...
+                    'MCP server binding is not supplied by the host');
+                return;
+            end
+            skipped_mcp{end + 1} = identifier;
+            continue;
+        end
+        missing = false;
+        if isfield(item, 'capabilities')
+            capabilities = item.capabilities;
+            if ischar(capabilities)
+                capabilities = {capabilities};
+            end
+            if isstruct(capabilities)
+                capabilities = num2cell(capabilities);
+            end
+            available = {};
+            if isfield(instance, 'capabilities')
+                available = instance.capabilities;
+                if ischar(available)
+                    available = {available};
+                end
+            end
+            if iscell(capabilities)
+                for cap_index = 1:numel(capabilities)
+                    if ~any(strcmp(available, capabilities{cap_index}))
+                        missing = true;
+                        break;
+                    end
+                end
+            end
+        end
+        if missing
+            if required
+                result = binding_failure('CONFIG_BINDING_UNRESOLVED', ...
+                    {'mcpServers', num2str(index - 1), 'capabilities'}, ...
+                    'MCP server capability is not supplied by the host');
+                return;
+            end
+            skipped_mcp{end + 1} = identifier;
+            continue;
+        end
+        mcp_servers{end + 1} = identifier;
     end
 end
 extension_specs = {};
@@ -118,10 +193,18 @@ result.ok = true;
 result.agent = agent;
 result.extensions = extensions;
 result.skippedExtensions = skipped;
+result.mcpServers = mcp_servers;
+result.skippedMcpServers = skipped_mcp;
 end
 
 function result = failure(code, path, message)
 result = struct();
 result.ok = false;
 result.diagnostics = portable_config_diagnostic('semantics', code, path, message);
+end
+
+function result = binding_failure(code, path, message)
+result = struct();
+result.ok = false;
+result.diagnostics = portable_config_diagnostic('binding', code, path, message);
 end

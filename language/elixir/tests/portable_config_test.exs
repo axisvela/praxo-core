@@ -19,6 +19,7 @@ defmodule Praxo.PortableConfigTests do
     test_resolved_extension()
     test_input_limits()
     test_default_ceiling()
+    test_mcp_binding()
     IO.puts("elixir portable config tests passed")
   end
 
@@ -26,25 +27,27 @@ defmodule Praxo.PortableConfigTests do
   defp check(false, message), do: raise(message)
 
   defp test_manifest do
-    manifest = Json.parse!(File.read!(Path.join(@root, "fixtures/manifest.json")))
+    for manifest_name <- ["manifest.json", "mcp-manifest.json"] do
+      manifest = Json.parse!(File.read!(Path.join(@root, "fixtures/#{manifest_name}")))
 
-    for item <- manifest["cases"] do
-      diagnostics =
-        PortableConfig.validate(
-          File.read!(Path.join(@root, item["file"])),
-          item["hostAllowNoPolicy"] || false
+      for item <- manifest["cases"] do
+        diagnostics =
+          PortableConfig.validate(
+            File.read!(Path.join(@root, item["file"])),
+            item["hostAllowNoPolicy"] || false
+          )
+
+        keys = Enum.map(diagnostics, fn diagnostic -> "#{diagnostic.stage}/#{diagnostic.code}" end)
+
+        check(
+          (diagnostics == []) == item["valid"],
+          "portable config manifest #{item["file"]}: #{inspect(keys)}"
         )
 
-      keys = Enum.map(diagnostics, fn diagnostic -> "#{diagnostic.stage}/#{diagnostic.code}" end)
-
-      check(
-        (diagnostics == []) == item["valid"],
-        "portable config manifest #{item["file"]}: #{inspect(keys)}"
-      )
-
-      for expected <- item["expect"] || [] do
-        key = "#{expected["stage"]}/#{expected["code"]}"
-        check(key in keys, "portable config manifest #{item["file"]} missing #{key}")
+        for expected <- item["expect"] || [] do
+          key = "#{expected["stage"]}/#{expected["code"]}"
+          check(key in keys, "portable config manifest #{item["file"]} missing #{key}")
+        end
       end
     end
   end
@@ -176,6 +179,41 @@ defmodule Praxo.PortableConfigTests do
 
     check(Enum.any?(diagnostics, &(&1.code == "CONFIG_LIMIT_EXCEEDS_CEILING")),
       "default maxSteps ceiling")
+  end
+
+  defp test_mcp_binding do
+    data = File.read!(Path.join(@root, "valid/with-mcp-servers.json"))
+
+    base =
+      extension_bindings(fn _id -> false end)
+      |> Map.put(:supports_capability, fn id -> id == "final-tool-reauthorization" end)
+      |> Map.put(:mcp_server, fn _id, _binding -> nil end)
+
+    {:error, diagnostics} = PortableConfig.load(data, base)
+
+    check(
+      Enum.any?(diagnostics, &(&1.stage == "binding" and &1.code == "CONFIG_BINDING_UNRESOLVED")),
+      "required MCP binding"
+    )
+
+    resolved =
+      Map.put(base, :mcp_server, fn id, binding ->
+        if id == "calendar.calendar-read.v1" and binding == "calendar.remote.v1" do
+          %{id: id, binding: binding, capabilities: ["tools.list", "tools.call"]}
+        end
+      end)
+
+    {:ok, _options, report} = PortableConfig.load(data, resolved)
+    check(report.mcp_servers == ["calendar.calendar-read.v1"], "MCP binding resolved")
+    check(report.skipped_mcp_servers == [], "MCP binding skips none")
+
+    optional_document = Json.parse!(data)
+    [server] = optional_document["mcpServers"]
+    optional_document = put_in(optional_document, ["mcpServers"], [Map.put(server, "required", false)])
+    optional = Map.put(base, :mcp_server, fn _id, _binding -> nil end)
+    {:ok, _options, report} = PortableConfig.load(Json.encode(optional_document), optional)
+    check(report.mcp_servers == [], "optional MCP skipped")
+    check(report.skipped_mcp_servers == ["calendar.calendar-read.v1"], "optional MCP reported")
   end
 
   defp extension_bindings(supports_extension) do

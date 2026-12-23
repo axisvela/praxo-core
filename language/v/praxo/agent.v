@@ -431,9 +431,19 @@ fn apply_interrupt(options AgentOptions, call ToolCall, run_id string,
 	data['name'] = json2.Any(call.name)
 	data['arguments'] = json2.Any(call.arguments)
 	emit_event(options.events, 'tool.interrupt', session_id, run_id, json2.Any(data))
-	interrupt := Interrupt{run_id: run_id, session_id: session_id, call: call}
+	snapshot_json := encode_json(json2.Any(call.arguments))
+	interrupt_args := as_object(parse_json(snapshot_json) or { map[string]json2.Any{} })
+	interrupt := Interrupt{
+		run_id: run_id
+		session_id: session_id
+		call: ToolCall{...call, arguments: interrupt_args}
+	}
 	if handler := options.on_interrupt_decision {
 		interrupt_decision := handler(interrupt)
+		if encode_json(json2.Any(call.arguments)) != snapshot_json
+			|| encode_json(json2.Any(interrupt.call.arguments)) != snapshot_json {
+			return praxo_error('AGENT_APPROVAL_DENIED', 'agent: tool call denied by approval: ${call.name}: arguments changed after approval')
+		}
 		if interrupt_decision.action == interrupt_approve {
 			return InterruptResult{call: call}
 		}
@@ -458,7 +468,12 @@ fn apply_interrupt(options AgentOptions, call ToolCall, run_id string,
 	approval := options.on_interrupt or {
 		return praxo_error('AGENT_INTERRUPT_UNHANDLED', 'agent: approval handler not configured: ${call.name}')
 	}
-	if !approval(interrupt) {
+	approved := approval(interrupt)
+	if encode_json(json2.Any(call.arguments)) != snapshot_json
+		|| encode_json(json2.Any(interrupt.call.arguments)) != snapshot_json {
+		return praxo_error('AGENT_APPROVAL_DENIED', 'agent: tool call denied by approval: ${call.name}: arguments changed after approval')
+	}
+	if !approved {
 		return praxo_error('AGENT_APPROVAL_DENIED', 'agent: tool call denied by approval: ${call.name}')
 	}
 	return InterruptResult{call: call}

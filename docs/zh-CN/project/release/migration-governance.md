@@ -16,6 +16,21 @@
   `ToolScopeNamed` 必须引用已注册工具。
 - 运行入口拒绝直接构造的 `agent.Agent`。
 - `internal/governance.ClassifyError` 是内部参考分类器，不是公开 API。
+- `agent.ErrPolicyDenied` 标识 Policy 拒绝决定；`agent.ClassifyError` 将其归类为
+  `AGENT_POLICY_DENIED`。
+
+### Skill 信任（Go 源码，未发布）
+
+- provider `Skills` 默认不受信。未批准 Skill 以 `praxo.skill-data/v1` 来源标签的
+  user 数据进入消息（`trust: untrusted`、source `skills-provider`、id/name），绝不进入
+  system 指令。
+- `agent.SkillTrust.Approvals` 以 `Name + Principal + Source + agent.SkillDigest(skill)`
+  绑定精确 Skill 内容（对以长度前缀编码的 UTF-8 Name/Description/Content 做 SHA-256）；
+  只有匹配且非空的绑定才进入 system 区块。
+- `LegacyPromoteUnapproved: true` 是旧 system 提升行为的显式迁移开关；它不改变工具
+  范围、Policy 或审批。
+- 批准条目在每次运行时快照；移除 `Agent.SkillTrust` 中的批准会作用于下一次运行。
+  其他 Framework Implementation 在完成映射前保持各自现有 Skill 路径。
 
 ## Python
 

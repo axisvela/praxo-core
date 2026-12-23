@@ -16,7 +16,7 @@ use semantics::semantic_diagnostics;
 #[allow(unused_imports)]
 pub(crate) use assembly::{
     load, load_with_report, AssemblyReport, Bindings, ExtensionInstaller, ExtensionPlan,
-    ModelHints,
+    MCPServerBinding, ModelHints,
 };
 pub(crate) use diagnostics::Diagnostic;
 

@@ -223,7 +223,8 @@ matches(Pattern, Value) when is_binary(Value) ->
 matches(_, _) -> false.
 
 schema(Document) ->
-    Out0 = unknown([], Document, [<<"apiVersion">>, <<"contractVersion">>, <<"agent">>, <<"extensions">>], []),
+    Out0 = unknown([], Document,
+        [<<"apiVersion">>, <<"contractVersion">>, <<"agent">>, <<"extensions">>, <<"mcpServers">>], []),
     Out1 = case has_null(Document) of
         true -> Out0 ++ [diag(<<"schema">>, <<"CONFIG_SCHEMA_INVALID">>, [], <<"null is not a supported value">>)];
         false -> Out0
@@ -306,7 +307,8 @@ agent_schema(Document, Agent, Out0) ->
     Out13 = tools_schema(Agent, Out12),
     Out14 = limits_schema(Agent, Out13),
     Out15 = requirements_schema(Agent, Out14),
-    extensions_schema(Document, Out15).
+    Out16 = extensions_schema(Document, Out15),
+    mcp_servers_schema(Document, Out16).
 
 policy_schema(Governance, Out0) ->
     case maps:get(<<"policy">>, Governance, undefined) of
@@ -458,6 +460,65 @@ extensions_schema(Document, Out0) ->
             Out0 ++ [diag(<<"schema">>, <<"CONFIG_SCHEMA_INVALID">>, [<<"extensions">>], <<"extensions must be an array">>)]
     end.
 
+mcp_servers_schema(Document, Out0) ->
+    case maps:get(<<"mcpServers">>, Document, undefined) of
+        undefined -> Out0;
+        Servers when is_list(Servers) ->
+            lists:foldl(fun({Index, Server}, Out) ->
+                Path = [<<"mcpServers">>, integer_to_binary(Index - 1)],
+                case is_map(Server) of
+                    true ->
+                        Out1 = unknown(Out, Server,
+                            [<<"id">>, <<"transport">>, <<"required">>, <<"capabilities">>, <<"binding">>], Path),
+                        Out2 = case matches(<<"^[a-z][a-z0-9\\-]*(\\.[a-z0-9][a-z0-9\\-]*)+\\.[v][0-9]+$">>,
+                            maps:get(<<"id">>, Server, undefined)) of
+                            true -> Out1;
+                            false -> Out1 ++ [diag(<<"schema">>, <<"CONFIG_SCHEMA_INVALID">>,
+                                Path ++ [<<"id">>], <<"MCP server id must be a versioned stable identifier">>)]
+                        end,
+                        Out3 = case maps:get(<<"transport">>, Server, undefined) of
+                            <<"host-bound">> -> Out2;
+                            _ -> Out2 ++ [diag(<<"schema">>, <<"CONFIG_SCHEMA_INVALID">>,
+                                Path ++ [<<"transport">>], <<"only host-bound MCP transport is supported">>)]
+                        end,
+                        Out4 = case maps:is_key(<<"required">>, Server) andalso
+                            not is_boolean(maps:get(<<"required">>, Server)) of
+                            true -> Out3 ++ [diag(<<"schema">>, <<"CONFIG_SCHEMA_INVALID">>,
+                                Path ++ [<<"required">>], <<"required must be a boolean">>)];
+                            false -> Out3
+                        end,
+                        Out5 = required_string(Out4, Server, <<"binding">>, Path ++ [<<"binding">>],
+                            <<"MCP server binding is required">>),
+                        case maps:is_key(<<"capabilities">>, Server) of
+                            true ->
+                                case maps:get(<<"capabilities">>, Server) of
+                                    Caps when is_list(Caps) ->
+                                        lists:foldl(fun({CapIndex, Cap}, Acc) ->
+                                            CapPath = Path ++ [<<"capabilities">>, integer_to_binary(CapIndex - 1)],
+                                            case lists:member(Cap, [<<"tools.list">>, <<"tools.call">>, <<"tools.read">>]) of
+                                                true ->
+                                                    case length([C || C <- Caps, C =:= Cap]) > 1 of
+                                                        true -> Acc ++ [diag(<<"schema">>, <<"CONFIG_SCHEMA_INVALID">>,
+                                                            CapPath, <<"duplicate MCP capability">>)];
+                                                        false -> Acc
+                                                    end;
+                                                false -> Acc ++ [diag(<<"schema">>, <<"CONFIG_SCHEMA_INVALID">>,
+                                                    CapPath, <<"unsupported MCP capability">>)]
+                                            end
+                                        end, Out5, lists:zip(lists:seq(1, length(Caps)), Caps));
+                                    _ -> Out5 ++ [diag(<<"schema">>, <<"CONFIG_SCHEMA_INVALID">>,
+                                        Path ++ [<<"capabilities">>], <<"capabilities must be an array">>)]
+                                end;
+                            false -> Out5
+                        end;
+                    false ->
+                        Out ++ [diag(<<"schema">>, <<"CONFIG_SCHEMA_INVALID">>, Path, <<"MCP server entry must be an object">>)]
+                end
+            end, Out0, lists:zip(lists:seq(1, length(Servers)), Servers));
+        _ ->
+            Out0 ++ [diag(<<"schema">>, <<"CONFIG_SCHEMA_INVALID">>, [<<"mcpServers">>], <<"mcpServers must be an array">>)]
+    end.
+
 required_string(Out, Map, Key, Path, Message) ->
     case nonempty(maps:get(Key, Map, undefined)) of
         true -> Out;
@@ -485,7 +546,39 @@ semantics(Document, AllowNoPolicy) ->
     Out0 = policy_semantics(Governance, AllowNoPolicy),
     {Out1, Declared} = tools_semantics(Agent, Out0),
     Out2 = scope_semantics(Governance, Declared, Out1),
-    extensions_semantics(Document, Out2).
+    Out3 = extensions_semantics(Document, Out2),
+    mcp_servers_semantics(Document, Out3).
+
+mcp_servers_semantics(Document, Out0) ->
+    Servers = case maps:get(<<"mcpServers">>, Document, undefined) of
+        List when is_list(List) -> List;
+        _ -> []
+    end,
+    {Out1, Ids} = lists:foldl(fun({Index, Server}, {Out, Seen}) ->
+        case is_map(Server) of
+            true ->
+                Id = maps:get(<<"id">>, Server, undefined),
+                case nonempty(Id) of
+                    true -> ok;
+                    false -> ok
+                end,
+                Binding = maps:get(<<"binding">>, Server, undefined),
+                OutNext = case nonempty(Binding) andalso not binding_safe(Binding) of
+                    true -> Out ++ [diag(<<"semantics">>, <<"CONFIG_BINDING_INVALID">>,
+                        [<<"mcpServers">>, integer_to_binary(Index - 1), <<"binding">>],
+                        <<"binding must be a stable identifier, not a URL or path">>)];
+                    false -> Out
+                end,
+                SeenNext = case nonempty(Id) of true -> [Id | Seen]; false -> Seen end,
+                {OutNext, SeenNext};
+            false -> {Out, Seen}
+        end
+    end, {Out0, []}, lists:zip(lists:seq(1, length(Servers)), Servers)),
+    case length(Ids) =/= length(lists:usort(Ids)) of
+        true -> Out1 ++ [diag(<<"semantics">>, <<"CONFIG_DUPLICATE_MCP_SERVER">>, [<<"mcpServers">>],
+            <<"duplicate MCP server id">>)];
+        false -> Out1
+    end.
 
 policy_semantics(Governance, AllowNoPolicy) ->
     case maps:get(<<"policy">>, Governance, undefined) of
@@ -575,7 +668,42 @@ extensions_semantics(Document, Out0) ->
 
 assemble(Document, Bindings, _AllowNoPolicy, Options) ->
     Agent = maps:get(<<"agent">>, Document),
-    Report0 = #{extensions => [], skipped_extensions => []},
+    Report0 = #{extensions => [], skipped_extensions => [],
+        mcp_servers => [], skipped_mcp_servers => []},
+    McpResolver = maps:get(mcp_server, Bindings, fun(_Id, _Binding) -> undefined end),
+    ReportM = lists:foldl(fun({Index, Server}, Report) ->
+        Id = maps:get(<<"id">>, Server),
+        Binding = maps:get(<<"binding">>, Server),
+        Required = maps:get(<<"required">>, Server, true),
+        Instance = McpResolver(Id, Binding),
+        Matched = is_map(Instance) andalso maps:get(id, Instance, undefined) =:= Id
+            andalso maps:get(binding, Instance, undefined) =:= Binding,
+        case Matched of
+            true ->
+                Supplied = maps:get(capabilities, Instance, []),
+                Requested = maps:get(<<"capabilities">>, Server, []),
+                Missing = lists:any(fun(Cap) -> not lists:member(Cap, Supplied) end, Requested),
+                case Missing of
+                    true ->
+                        case Required of
+                            true -> throw({portable_error, [diag(<<"binding">>, <<"CONFIG_BINDING_UNRESOLVED">>,
+                                [<<"mcpServers">>, integer_to_binary(Index - 1), <<"capabilities">>],
+                                <<"MCP server capability is not supplied by the host">>)]});
+                            false -> Report#{skipped_mcp_servers => maps:get(skipped_mcp_servers, Report) ++ [Id]}
+                        end;
+                    false ->
+                        Report#{mcp_servers => maps:get(mcp_servers, Report) ++ [Id]}
+                end;
+            false ->
+                case Required of
+                    true -> throw({portable_error, [diag(<<"binding">>, <<"CONFIG_BINDING_UNRESOLVED">>,
+                        [<<"mcpServers">>, integer_to_binary(Index - 1)],
+                        <<"MCP server binding is not supplied by the host">>)]});
+                    false -> Report#{skipped_mcp_servers => maps:get(skipped_mcp_servers, Report) ++ [Id]}
+                end
+        end
+    end, Report0, lists:zip(lists:seq(1, length(maps:get(<<"mcpServers">>, Document, []))),
+        maps:get(<<"mcpServers">>, Document, []))),
     Requirements = maps:get(<<"requirements">>, Agent, []),
     lists:foreach(fun(Requirement) ->
         case (maps:get(supports_capability, Bindings))(Requirement) of
@@ -597,7 +725,7 @@ assemble(Document, Bindings, _AllowNoPolicy, Options) ->
                     false -> {Report#{skipped_extensions => maps:get(skipped_extensions, Report) ++ [Id]}, Acc}
                 end
         end
-    end, {Report0, []}, maps:get(<<"extensions">>, Document, [])),
+    end, {ReportM, []}, maps:get(<<"extensions">>, Document, [])),
     ModelSpec = maps:get(<<"model">>, Agent),
     Model = (maps:get(model, Bindings))(maps:get(<<"adapter">>, ModelSpec), maps:get(<<"model">>, ModelSpec)),
     Tools = lists:map(fun(Item) ->

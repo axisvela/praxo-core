@@ -409,9 +409,21 @@ function apply_interrupt(agent::Agent, call::ToolCall, run_id::String, session_i
     end
     emit_event(agent, "tool.interrupt", session_id, run_id,
                Dict{String,Any}("name" => call.name, "arguments" => call.arguments))
-    interrupt = Interrupt(run_id, session_id, call)
+    snapshot = deepcopy(call)
+    interrupt_call = deepcopy(call)
+    interrupt = Interrupt(run_id, session_id, interrupt_call)
+    function ensure_unchanged()
+        same = call.id == snapshot.id && call.name == snapshot.name &&
+               Json.equals(call.arguments, snapshot.arguments) &&
+               interrupt.call.id == snapshot.id &&
+               interrupt.call.name == snapshot.name &&
+               Json.equals(interrupt.call.arguments, snapshot.arguments)
+        same || throw(PraxoError("AGENT_APPROVAL_DENIED",
+            "agent: tool call denied by approval: $(snapshot.name): arguments changed after approval"))
+    end
     if agent.options.on_interrupt_decision !== nothing
         decision = agent.options.on_interrupt_decision(interrupt)
+        ensure_unchanged()
         decision isa InterruptDecision ||
             throw(PraxoError("AGENT_INTERRUPT_DECISION_INVALID",
                 "agent: invalid interrupt decision"))
@@ -421,11 +433,11 @@ function apply_interrupt(agent::Agent, call::ToolCall, run_id::String, session_i
             decision.arguments === nothing &&
                 throw(PraxoError("AGENT_INTERRUPT_DECISION_INVALID",
                     "agent: edit requires arguments"))
-            active = ToolCall(call.id, call.name, deepcopy(decision.arguments))
+            active = ToolCall(snapshot.id, snapshot.name, deepcopy(decision.arguments))
             return InterruptOutcome(false, "", active, true)
         elseif decision.action == INTERRUPT_REJECT
             throw(PraxoError("AGENT_APPROVAL_DENIED",
-                "agent: tool call denied by approval: $(call.name): $(decision.reason)"))
+                "agent: tool call denied by approval: $(snapshot.name): $(decision.reason)"))
         elseif decision.action == INTERRUPT_RESPOND
             return InterruptOutcome(true, decision.response, call, false)
         end
@@ -433,11 +445,12 @@ function apply_interrupt(agent::Agent, call::ToolCall, run_id::String, session_i
             "agent: invalid interrupt decision: $(decision.action)"))
     end
     approved = agent.options.on_interrupt(interrupt)
+    ensure_unchanged()
     approved isa Bool ||
         throw(PraxoError("AGENT_INTERRUPT_DECISION_INVALID",
             "agent: invalid interrupt decision"))
     approved || throw(PraxoError("AGENT_APPROVAL_DENIED",
-        "agent: tool call denied by approval: $(call.name)"))
+        "agent: tool call denied by approval: $(snapshot.name)"))
     InterruptOutcome(false, "", call, false)
 end
 

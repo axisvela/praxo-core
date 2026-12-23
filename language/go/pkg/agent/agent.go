@@ -26,6 +26,9 @@ var ErrMaxTokens = errors.New("agent: max tokens exceeded")
 // ErrApprovalDenied is returned when an interrupt handler rejects a tool call.
 var ErrApprovalDenied = errors.New("agent: tool call denied by approval")
 
+// ErrPolicyDenied is returned when Policy denies an action.
+var ErrPolicyDenied = errors.New("agent: policy denied")
+
 // ErrInterruptUnhandled is returned when a tool requires approval but no
 // handler is configured.
 var ErrInterruptUnhandled = errors.New("agent: approval handler not configured")
@@ -40,6 +43,7 @@ type Agent struct {
 	Memory          memory.Store
 	Skills          SkillProvider
 	SkillsLimit     int
+	SkillTrust      *SkillTrust
 	Events          event.Sink
 	Policy          policy.Hook
 	ResponseFormat  *model.ResponseFormat
@@ -210,12 +214,33 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			skills = skills[:limit]
 		}
 		if len(skills) > 0 {
-			var b strings.Builder
-			b.WriteString("Relevant skills:")
-			for _, skill := range skills {
-				fmt.Fprintf(&b, "\n## %s\n%s\n%s", skill.Name, skill.Description, skill.Content)
+			if a.SkillTrust != nil && a.SkillTrust.LegacyPromoteUnapproved {
+				var b strings.Builder
+				b.WriteString("Relevant skills:")
+				for _, skill := range skills {
+					fmt.Fprintf(&b, "\n## %s\n%s\n%s", skill.Name, skill.Description, skill.Content)
+				}
+				messages = append(messages, model.Message{Role: model.RoleSystem, Content: b.String()})
+			} else {
+				var approved strings.Builder
+				var untrusted []model.Message
+				for _, skill := range skills {
+					approval, ok := approvedSkill(a.SkillTrust, skill)
+					if !ok {
+						untrusted = append(untrusted, untrustedSkillMessage(skill))
+						continue
+					}
+					if approved.Len() == 0 {
+						approved.WriteString("Approved skills (deployment-authorized):")
+					}
+					fmt.Fprintf(&approved, "\n\n## %s\nSource: %s\nPrincipal: %s\n%s\n%s",
+						skill.Name, approval.Source, approval.Principal, skill.Description, skill.Content)
+				}
+				if approved.Len() > 0 {
+					messages = append(messages, model.Message{Role: model.RoleSystem, Content: approved.String()})
+				}
+				messages = append(messages, untrusted...)
 			}
-			messages = append(messages, model.Message{Role: model.RoleSystem, Content: b.String()})
 		}
 	}
 	messages = append(messages, model.Message{Role: model.RoleUser, Content: prompt})

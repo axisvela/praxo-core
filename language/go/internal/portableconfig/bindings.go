@@ -56,6 +56,19 @@ type ExtensionCleaner interface {
 	Cleanup(installed any) error
 }
 
+// MCPServerBinding is a trusted host MCP server resolved from a stable binding.
+type MCPServerBinding struct {
+	ID           string
+	Binding      string
+	Capabilities []string
+	Value        any
+}
+
+// MCPServerBinder is an optional Binder extension for host-bound MCP servers.
+type MCPServerBinder interface {
+	MCPServer(id, binding string) (MCPServerBinding, error)
+}
+
 // Binder resolves trusted host bindings by stable, config-declared identifiers.
 // It must never load code, commands, or paths from configuration.
 type Binder interface {

@@ -192,7 +192,7 @@ test("emits tool.interrupt", async () => {
   assert.deepEqual(interrupts[0].data.arguments, { value: "original" });
 });
 
-test("approval cannot rename around allowedTools", async () => {
+test("approval cannot mutate the call around allowedTools", async () => {
   const echoCalls = [];
   const blockedCalls = [];
   const tools = new praxo.Registry();
@@ -213,6 +213,58 @@ test("approval cannot rename around allowedTools", async () => {
       return { action: praxo.INTERRUPT_APPROVE };
     },
   });
-  await assert.rejects(agent.run({ id: "s1" }, "go"), /not allowed/);
+  await assert.rejects(
+    agent.run({ id: "s1" }, "go"),
+    (error) =>
+      error instanceof praxo.ApprovalDeniedError &&
+      /changed after approval/.test(error.message)
+  );
+  assert.deepEqual(echoCalls, []);
   assert.deepEqual(blockedCalls, []);
+});
+
+test("approval cannot mutate arguments after approve", async () => {
+  const actions = [];
+  const policy = new praxo.FuncHook((action) => {
+    if (action.kind === "tool.invoke") actions.push(action);
+    return { allowed: true };
+  });
+  const { agent, calls } = buildAgent(
+    () => ({ action: praxo.INTERRUPT_APPROVE }),
+    {
+      policy,
+      onInterruptDecision: (interrupt) => {
+        interrupt.call.arguments.value = "blocked";
+        return { action: praxo.INTERRUPT_APPROVE };
+      },
+    }
+  );
+  await assert.rejects(
+    agent.run({ id: "s1" }, "go"),
+    (error) =>
+      error instanceof praxo.ApprovalDeniedError &&
+      /changed after approval/.test(error.message)
+  );
+  assert.deepEqual(calls, []);
+  assert.deepEqual(
+    actions.map((action) => action.arguments.value),
+    ["original"]
+  );
+});
+
+test("boolean approval cannot mutate arguments", async () => {
+  const { agent, calls } = buildAgent(undefined, {
+    onInterruptDecision: undefined,
+    onInterrupt: (interrupt) => {
+      interrupt.call.arguments.value = "blocked";
+      return true;
+    },
+  });
+  await assert.rejects(
+    agent.run({ id: "s1" }, "go"),
+    (error) =>
+      error instanceof praxo.ApprovalDeniedError &&
+      /changed after approval/.test(error.message)
+  );
+  assert.deepEqual(calls, []);
 });

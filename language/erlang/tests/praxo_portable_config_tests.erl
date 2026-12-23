@@ -9,6 +9,7 @@ run() ->
     tool_loop_tests(),
     policy_denial_tests(),
     extension_tests(),
+    mcp_binding_tests(),
     input_limit_tests(),
     io:format("erlang portable config tests passed~n").
 
@@ -35,21 +36,23 @@ deny(Action) ->
     #{allowed => Kind =/= <<"tool.invoke">>, reason => <<"denied">>}.
 
 manifest_tests() ->
-    {ok, Manifest} = praxo_json:parse(read(filename:join([?ROOT, "fixtures", "manifest.json"]))),
-    Cases = maps:get(<<"cases">>, Manifest),
-    lists:foreach(fun(Case) ->
-        File = maps:get(<<"file">>, Case),
-        Valid = maps:get(<<"valid">>, Case),
-        Allow = maps:get(<<"hostAllowNoPolicy">>, Case, false),
-        Diagnostics = praxo_portable_config:validate_file(
-            filename:join([?ROOT, binary_to_list(File)]), Allow),
-        check((Diagnostics =:= []) =:= Valid, {manifest_valid, File}),
-        Codes = [maps:get(code, Item) || Item <- Diagnostics],
-        lists:foreach(fun(Expected) ->
-            Code = maps:get(<<"code">>, Expected),
-            check(lists:member(Code, Codes), {manifest_missing, File, Code})
-        end, maps:get(<<"expect">>, Case, []))
-    end, Cases).
+    lists:foreach(fun(ManifestName) ->
+        {ok, Manifest} = praxo_json:parse(read(filename:join([?ROOT, "fixtures", ManifestName]))),
+        Cases = maps:get(<<"cases">>, Manifest),
+        lists:foreach(fun(Case) ->
+            File = maps:get(<<"file">>, Case),
+            Valid = maps:get(<<"valid">>, Case),
+            Allow = maps:get(<<"hostAllowNoPolicy">>, Case, false),
+            Diagnostics = praxo_portable_config:validate_file(
+                filename:join([?ROOT, binary_to_list(File)]), Allow),
+            check((Diagnostics =:= []) =:= Valid, {manifest_valid, File}),
+            Codes = [maps:get(code, Item) || Item <- Diagnostics],
+            lists:foreach(fun(Expected) ->
+                Code = maps:get(<<"code">>, Expected),
+                check(lists:member(Code, Codes), {manifest_missing, File, Code})
+            end, maps:get(<<"expect">>, Case, []))
+        end, Cases)
+    end, ["manifest.json", "mcp-manifest.json"]).
 
 tool_loop_tests() ->
     Parent = self(),
@@ -116,6 +119,37 @@ extension_tests() ->
     check(maps:get(skipped_extensions, ResolvedReport) =:= [], resolved_skips_none),
     check(lists:member(<<"memory.vector.v1">>, maps:get(extensions, ResolvedReport)),
         resolved_extension_present).
+
+mcp_binding_tests() ->
+    Data = read(filename:join([?ROOT, "valid/with-mcp-servers.json"])),
+    Missing = (bindings(fun(_Id) -> false end))#{
+        supports_capability => fun(Id) -> Id =:= <<"final-tool-reauthorization">> end,
+        mcp_server => fun(_Id, _Binding) -> undefined end
+    },
+    {error, Diagnostics} = praxo_portable_config:load(Data, Missing),
+    check(lists:any(fun(Item) ->
+        maps:get(stage, Item) =:= <<"binding">> andalso
+        maps:get(code, Item) =:= <<"CONFIG_BINDING_UNRESOLVED">>
+    end, Diagnostics), required_mcp_binding),
+    Resolved = Missing#{
+        mcp_server => fun(Id, Binding) ->
+            case {Id, Binding} of
+                {<<"calendar.calendar-read.v1">>, <<"calendar.remote.v1">>} ->
+                    #{id => Id, binding => Binding,
+                      capabilities => [<<"tools.list">>, <<"tools.call">>]};
+                _ -> undefined
+            end
+        end
+    },
+    {ok, _Options, Report} = praxo_portable_config:load(Data, Resolved),
+    check(maps:get(mcp_servers, Report) =:= [<<"calendar.calendar-read.v1">>],
+        mcp_binding_resolved),
+    OptionalData = binary:replace(Data, <<"\"required\": true">>,
+        <<"\"required\": false">>, [global]),
+    {ok, _Options2, OptionalReport} = praxo_portable_config:load(OptionalData, Missing),
+    check(maps:get(mcp_servers, OptionalReport) =:= [], optional_mcp_skipped),
+    check(maps:get(skipped_mcp_servers, OptionalReport) =:= [<<"calendar.calendar-read.v1">>],
+        optional_mcp_reported).
 
 input_limit_tests() ->
     TooLarge = binary:copy(<<" ">>, 1048577),

@@ -280,6 +280,17 @@ var
   Interrupt: TPraxoAgentInterrupt;
   Decision: TPraxoAgentDecision;
   StrData: TJSONString;
+  SnapshotJSON: UTF8String;
+  InterruptArgs: TJSONObject;
+
+  procedure EnsureUnchanged;
+  begin
+    if (PraxoEncodeJSON(CurrentArgs) <> SnapshotJSON)
+        or (PraxoEncodeJSON(InterruptArgs) <> SnapshotJSON) then
+      raise EPraxoAgent.CreateCode('AGENT_APPROVAL_DENIED',
+        'agent: tool call denied by approval: ' + Name + ': arguments changed after approval');
+  end;
+
 begin
   Result.Skip := False;
   Result.Edited := False;
@@ -289,40 +300,48 @@ begin
   if not Assigned(Options.OnInterruptDecision) and not Assigned(Options.OnInterrupt) then
     raise EPraxoAgent.CreateCode('AGENT_INTERRUPT_UNHANDLED', 'agent: approval handler not configured: ' + Name);
   EmitToolData(Host, 'tool.interrupt', Name, CurrentArgs);
-  Interrupt.RunId := RunId;
-  Interrupt.SessionId := SessionId;
-  Interrupt.CallId := CallId;
-  Interrupt.Name := Name;
-  Interrupt.Arguments := CurrentArgs;
-  if Assigned(Options.OnInterruptDecision) then
-  begin
-    Decision := Options.OnInterruptDecision(Interrupt);
-    if Decision.Action = PraxoInterruptApprove then Exit;
-    if Decision.Action = PraxoInterruptEdit then
+  SnapshotJSON := PraxoEncodeJSON(CurrentArgs);
+  InterruptArgs := TJSONObject(CurrentArgs.Clone);
+  try
+    Interrupt.RunId := RunId;
+    Interrupt.SessionId := SessionId;
+    Interrupt.CallId := CallId;
+    Interrupt.Name := Name;
+    Interrupt.Arguments := InterruptArgs;
+    if Assigned(Options.OnInterruptDecision) then
     begin
-      if not Decision.HasArguments or (Decision.Arguments = nil) or (Decision.Arguments.JSONType <> jtObject) then
-        raise EPraxoAgent.CreateCode('AGENT_INTERRUPT_DECISION_INVALID', 'agent: edit requires arguments');
-      NewArgs := TJSONObject(Decision.Arguments.Clone);
-      Result.Edited := True;
-      Exit;
-    end;
-    if Decision.Action = PraxoInterruptReject then
-      raise EPraxoAgent.CreateCode('AGENT_APPROVAL_DENIED', 'agent: tool call denied by approval: ' + Name + ': ' + Decision.Reason);
-    if Decision.Action = PraxoInterruptRespond then
-    begin
-      StrData := TJSONString.Create(Decision.Response);
-      try
-        Result.Content := PraxoEncodeJSON(StrData);
-      finally
-        StrData.Free;
+      Decision := Options.OnInterruptDecision(Interrupt);
+      EnsureUnchanged;
+      if Decision.Action = PraxoInterruptApprove then Exit;
+      if Decision.Action = PraxoInterruptEdit then
+      begin
+        if not Decision.HasArguments or (Decision.Arguments = nil) or (Decision.Arguments.JSONType <> jtObject) then
+          raise EPraxoAgent.CreateCode('AGENT_INTERRUPT_DECISION_INVALID', 'agent: edit requires arguments');
+        NewArgs := TJSONObject(Decision.Arguments.Clone);
+        Result.Edited := True;
+        Exit;
       end;
-      Result.Skip := True;
-      Exit;
+      if Decision.Action = PraxoInterruptReject then
+        raise EPraxoAgent.CreateCode('AGENT_APPROVAL_DENIED', 'agent: tool call denied by approval: ' + Name + ': ' + Decision.Reason);
+      if Decision.Action = PraxoInterruptRespond then
+      begin
+        StrData := TJSONString.Create(Decision.Response);
+        try
+          Result.Content := PraxoEncodeJSON(StrData);
+        finally
+          StrData.Free;
+        end;
+        Result.Skip := True;
+        Exit;
+      end;
+      raise EPraxoAgent.CreateCode('AGENT_INTERRUPT_DECISION_INVALID', 'agent: invalid interrupt decision: ' + Decision.Action);
     end;
-    raise EPraxoAgent.CreateCode('AGENT_INTERRUPT_DECISION_INVALID', 'agent: invalid interrupt decision: ' + Decision.Action);
+    if not Options.OnInterrupt(Interrupt) then
+      raise EPraxoAgent.CreateCode('AGENT_APPROVAL_DENIED', 'agent: tool call denied by approval: ' + Name);
+    EnsureUnchanged;
+  finally
+    InterruptArgs.Free;
   end;
-  if not Options.OnInterrupt(Interrupt) then
-    raise EPraxoAgent.CreateCode('AGENT_APPROVAL_DENIED', 'agent: tool call denied by approval: ' + Name);
 end;
 
 procedure CheckAgentDeadline;

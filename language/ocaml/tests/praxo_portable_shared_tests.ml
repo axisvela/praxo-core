@@ -70,29 +70,38 @@ let expect_error thunk expected =
       ("expected " ^ expected ^ ", got " ^ first_code diagnostics)
 
 let test_fixture_manifest () =
-  let manifest = parse_json (read_file (proposal_root ^ "/fixtures/manifest.json")) in
   List.iter
-    (fun entry ->
-      let file = text_at "file" entry in
-      let text = read_file (proposal_root ^ "/" ^ file) in
-      let allow_no_policy =
-        match field_bool "hostAllowNoPolicy" entry with Some value -> value | None -> false
+    (fun manifest_name ->
+      let manifest =
+        parse_json (read_file (proposal_root ^ "/fixtures/" ^ manifest_name))
       in
-      let diagnostics = validate_text text allow_no_policy in
-      if field_bool "valid" entry = Some true then
-        check (diagnostics = []) (file ^ " should be valid")
-      else begin
-        check (diagnostics <> []) (file ^ " should be invalid");
-        List.iter
-          (fun expected ->
-            let stage = text_at "stage" expected in
-            let code = text_at "code" expected in
-            check
-              (List.exists (fun item -> item.stage = stage && item.code = code) diagnostics)
-              (file ^ " missing " ^ stage ^ "/" ^ code))
-          (field_array "expect" entry)
-      end)
-    (field_array "cases" manifest)
+      List.iter
+        (fun entry ->
+          let file = text_at "file" entry in
+          let text = read_file (proposal_root ^ "/" ^ file) in
+          let allow_no_policy =
+            match field_bool "hostAllowNoPolicy" entry with
+            | Some value -> value
+            | None -> false
+          in
+          let diagnostics = validate_text text allow_no_policy in
+          if field_bool "valid" entry = Some true then
+            check (diagnostics = []) (file ^ " should be valid")
+          else begin
+            check (diagnostics <> []) (file ^ " should be invalid");
+            List.iter
+              (fun expected ->
+                let stage = text_at "stage" expected in
+                let code = text_at "code" expected in
+                check
+                  (List.exists
+                     (fun item -> item.stage = stage && item.code = code)
+                     diagnostics)
+                  (file ^ " missing " ^ stage ^ "/" ^ code))
+              (field_array "expect" entry)
+          end)
+        (field_array "cases" manifest))
+    ["manifest.json"; "mcp-manifest.json"]
 
 let make_bindings ~model_factory ~tool_factory ~policy_factory ~capabilities =
   { model_factory;
@@ -105,7 +114,8 @@ let make_bindings ~model_factory ~tool_factory ~policy_factory ~capabilities =
     extension_plan = None;
     extension_install = None;
     extension_activate = None;
-    extension_cleanup = None }
+    extension_cleanup = None;
+    mcp_server = None }
 
 let example_bindings policy calls =
   let call = tool_invocation_make "call-1" "catalog.lookup" (Object [("id", String "x")]) in
@@ -315,8 +325,37 @@ let test_extension_required_optional () =
   in
   ignore (load text resolved default_options)
 
+let test_mcp_binding () =
+  let text = read_file (proposal_root ^ "/valid/with-mcp-servers.json") in
+  let base_bindings =
+    make_bindings
+      ~model_factory:(fun _ _ -> static_model "unused")
+      ~tool_factory:(fun _ _ -> tool_make "catalog.lookup" "lookup" (fun value -> value))
+      ~policy_factory:(fun _ -> fun _ -> decision_make true "")
+      ~capabilities:["final-tool-reauthorization"]
+  in
+  expect_error
+    (fun () -> load text base_bindings default_options)
+    "CONFIG_BINDING_UNRESOLVED";
+  let resolved =
+    { base_bindings with
+      mcp_server =
+        Some
+          (fun identifier binding ->
+            if identifier = "calendar.calendar-read.v1"
+               && binding = "calendar.remote.v1"
+            then
+              Some
+                { mcp_id = identifier;
+                  mcp_binding = binding;
+                  mcp_capabilities = ["tools.list"; "tools.call"] }
+            else None) }
+  in
+  ignore (load text resolved default_options)
+
 let () =
   test_fixture_manifest ();
+  test_mcp_binding ();
   test_load_and_run ();
   test_policy_denial ();
   test_invalid_does_not_bind ();

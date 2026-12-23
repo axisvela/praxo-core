@@ -12,13 +12,34 @@ struct PortableSharedModelHints: Equatable {
     }
 }
 
+struct PortableSharedMCPServerBinding: Equatable {
+    var id: String
+    var binding: String
+    var capabilities: Set<String>
+
+    init(id: String, binding: String, capabilities: Set<String> = []) {
+        self.id = id
+        self.binding = binding
+        self.capabilities = capabilities
+    }
+}
+
 struct PortableSharedAssemblyReport: Equatable {
     var extensions: [String]
     var skippedExtensions: [String]
+    var mcpServers: [String]
+    var skippedMcpServers: [String]
 
-    init(extensions: [String] = [], skippedExtensions: [String] = []) {
+    init(
+        extensions: [String] = [],
+        skippedExtensions: [String] = [],
+        mcpServers: [String] = [],
+        skippedMcpServers: [String] = []
+    ) {
         self.extensions = extensions
         self.skippedExtensions = skippedExtensions
+        self.mcpServers = mcpServers
+        self.skippedMcpServers = skippedMcpServers
     }
 }
 
@@ -36,6 +57,7 @@ struct PortableSharedBindings {
     var capabilities: Set<String>
     var extensions: [String: ExtensionResolver]
     var extensionInstaller: PortableSharedExtensionInstaller?
+    var mcpServers: [String: PortableSharedMCPServerBinding]
 
     init(
         model: @escaping ModelFactory,
@@ -44,7 +66,8 @@ struct PortableSharedBindings {
         policy: PolicyFactory? = nil,
         capabilities: Set<String> = [],
         extensions: [String: ExtensionResolver] = [:],
-        extensionInstaller: PortableSharedExtensionInstaller? = nil
+        extensionInstaller: PortableSharedExtensionInstaller? = nil,
+        mcpServers: [String: PortableSharedMCPServerBinding] = [:]
     ) {
         self.model = model
         self.modelWithHints = modelWithHints
@@ -53,6 +76,7 @@ struct PortableSharedBindings {
         self.capabilities = capabilities
         self.extensions = extensions
         self.extensionInstaller = extensionInstaller
+        self.mcpServers = mcpServers
     }
 }
 
@@ -150,6 +174,42 @@ extension PortableSharedConfig {
                 ])
             }
         }
+        var report = PortableSharedAssemblyReport()
+        let mcpServers = document["mcpServers"] as? [Any] ?? []
+        for (index, item) in mcpServers.enumerated() {
+            guard let server = item as? [String: Any],
+                  let identifier = server["id"] as? String,
+                  let binding = server["binding"] as? String else { continue }
+            let required = portableSharedRequiredValue(server["required"]) ?? true
+            let instance = bindings.mcpServers[binding]
+            guard let instance = instance,
+                  instance.id == identifier,
+                  instance.binding == binding else {
+                if required {
+                    throw PortableSharedConfigError([
+                        Diagnostic(stage: .binding, code: "CONFIG_BINDING_UNRESOLVED",
+                                   path: ["mcpServers", String(index)],
+                                   message: "MCP server binding is not supplied by the host")
+                    ])
+                }
+                report.skippedMcpServers.append(identifier)
+                continue
+            }
+            let requested = (server["capabilities"] as? [Any] ?? []).compactMap { $0 as? String }
+            if requested.contains(where: { !instance.capabilities.contains($0) }) {
+                if required {
+                    throw PortableSharedConfigError([
+                        Diagnostic(stage: .binding, code: "CONFIG_BINDING_UNRESOLVED",
+                                   path: ["mcpServers", String(index), "capabilities"],
+                                   message: "MCP server capability is not supplied by the host")
+                    ])
+                }
+                report.skippedMcpServers.append(identifier)
+                continue
+            }
+            report.mcpServers.append(identifier)
+        }
+
         let requirements = agentSpec["requirements"] as? [Any] ?? []
         for requirement in requirements {
             guard let identifier = requirement as? String,
@@ -161,8 +221,6 @@ extension PortableSharedConfig {
                 ])
             }
         }
-
-        var report = PortableSharedAssemblyReport()
         struct PendingExtension {
             let id: String
             let config: [String: Any]

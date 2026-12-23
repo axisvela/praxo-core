@@ -1121,4 +1121,33 @@ end
     @test error isa PraxoError
     @test error.code == "AGENT_APPROVAL_DENIED"
     @test isempty(calls)
+
+    agent, calls = hitl_agent(interrupt -> begin
+        interrupt.call.arguments["value"] = "blocked"
+        InterruptDecision(INTERRUPT_APPROVE)
+    end)
+    error = try
+        run_agent(agent, Session("hitl-mutate"), "go")
+        nothing
+    catch caught
+        caught
+    end
+    @test error isa PraxoError
+    @test error.code == "AGENT_APPROVAL_DENIED"
+    @test occursin("changed after approval", error.message)
+    @test isempty(calls)
+
+    agent, calls = hitl_agent(nothing; approval = interrupt -> begin
+        interrupt.call.arguments["value"] = "blocked"
+        true
+    end)
+    error = try
+        run_agent(agent, Session("hitl-boolean-mutate"), "go")
+        nothing
+    catch caught
+        caught
+    end
+    @test error isa PraxoError
+    @test error.code == "AGENT_APPROVAL_DENIED"
+    @test isempty(calls)
 end

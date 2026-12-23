@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-23
+
+Source tag `ocaml/v0.22.0`.
+
+- Add optional `mcpServers` declaration validation and host-bound binding resolution to the experimental portable-configuration loader, including required/optional server skip behavior.
+
 ## 0.21.0 - 2026-12-21
 
 Source tag `ocaml/v0.21.0`.

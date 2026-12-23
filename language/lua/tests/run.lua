@@ -1091,7 +1091,7 @@ local function securityAuthorizationTests()
   local ok_approval, err_approval = pcall(
     agent.run_agent, approval_options, models.session({ id = "s1" }), "go"
   )
-  check(not ok_approval and errors.code(err_approval) == "AGENT_TOOL_NOT_ALLOWED"
+  check(not ok_approval and errors.code(err_approval) == "AGENT_APPROVAL_DENIED"
     and #approval_invoked == 0, "lua approval rename allowlist")
 end
 securityAuthorizationTests()

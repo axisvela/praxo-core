@@ -34,16 +34,31 @@ final class PortableConfigException extends \RuntimeException
     }
 }
 
+final class PortableConfigMCPServerBinding
+{
+    /** @param list<string> $capabilities */
+    public function __construct(
+        public readonly string $id,
+        public readonly string $binding,
+        public readonly array $capabilities = [],
+    ) {
+    }
+}
+
 final class PortableConfigLoadResult
 {
     /**
      * @param list<string> $extensions
      * @param list<string> $skippedExtensions
+     * @param list<string> $mcpServers
+     * @param list<string> $skippedMcpServers
      */
     public function __construct(
         public readonly Agent $agent,
         public readonly array $extensions,
         public readonly array $skippedExtensions,
+        public readonly array $mcpServers = [],
+        public readonly array $skippedMcpServers = [],
     ) {
     }
 }
@@ -128,6 +143,46 @@ final class PortableConfig
         $extensions = [];
         $skippedExtensions = [];
         $pendingExtensions = [];
+        $mcpServers = [];
+        $skippedMcpServers = [];
+
+        foreach (self::field($document, 'mcpServers', []) as $index => $server) {
+            $id = self::string(self::field($server, 'id'));
+            $binding = self::string(self::field($server, 'binding'));
+            $required = self::bool(self::field($server, 'required'), true);
+            $instance = method_exists($bindings, 'mcpServer')
+                ? $bindings->mcpServer($id ?? '', $binding ?? '')
+                : null;
+            $matched = $instance instanceof PortableConfigMCPServerBinding
+                && $instance->id === $id
+                && $instance->binding === $binding;
+            if (!$matched) {
+                if ($required) {
+                    throw self::bindingFailure('CONFIG_BINDING_UNRESOLVED',
+                        ['mcpServers', (string) $index],
+                        'MCP server binding is not supplied by the host');
+                }
+                $skippedMcpServers[] = $id;
+                continue;
+            }
+            $missingCapability = null;
+            foreach (self::field($server, 'capabilities', []) as $capability) {
+                if (!in_array($capability, $instance->capabilities, true)) {
+                    $missingCapability = $capability;
+                    break;
+                }
+            }
+            if ($missingCapability !== null) {
+                if ($required) {
+                    throw self::bindingFailure('CONFIG_BINDING_UNRESOLVED',
+                        ['mcpServers', (string) $index, 'capabilities'],
+                        'MCP server capability is not supplied by the host');
+                }
+                $skippedMcpServers[] = $id;
+                continue;
+            }
+            $mcpServers[] = $id;
+        }
 
         foreach (self::field($agentSpec, 'requirements', []) as $requirement) {
             if (!is_string($requirement) || !$bindings->supportsCapability($requirement)) {
@@ -219,7 +274,13 @@ final class PortableConfig
             }
             $extensions[] = $id;
         }
-        return new PortableConfigLoadResult($agent, $extensions, $skippedExtensions);
+        return new PortableConfigLoadResult(
+            $agent,
+            $extensions,
+            $skippedExtensions,
+            $mcpServers,
+            $skippedMcpServers,
+        );
     }
 
     private static function parse(string $data): \stdClass
@@ -335,7 +396,7 @@ final class PortableConfig
     private static function schema(\stdClass $document): array
     {
         $out = [];
-        self::unknown($document, ['apiVersion', 'contractVersion', 'agent', 'extensions'], [], $out);
+        self::unknown($document, ['apiVersion', 'contractVersion', 'agent', 'extensions', 'mcpServers'], [], $out);
         if (self::hasNull($document)) {
             self::add($out, [], 'null is not a supported value');
         }
@@ -531,6 +592,57 @@ final class PortableConfig
                 }
             }
         }
+        if (property_exists($document, 'mcpServers')) {
+            $servers = $document->mcpServers;
+            if (!is_array($servers)) {
+                self::add($out, ['mcpServers'], 'mcpServers must be an array');
+            } else {
+                $allowedCapabilities = ['tools.list', 'tools.call', 'tools.read'];
+                foreach ($servers as $index => $server) {
+                    $path = ['mcpServers', (string) $index];
+                    if (!$server instanceof \stdClass) {
+                        self::add($out, $path, 'MCP server entry must be an object');
+                        continue;
+                    }
+                    self::unknown($server, ['id', 'transport', 'required', 'capabilities', 'binding'], $path, $out);
+                    $id = self::string(self::field($server, 'id'));
+                    if ($id === null || preg_match(self::extensionId(), $id) !== 1) {
+                        self::add($out, array_merge($path, ['id']),
+                            'MCP server id must be a versioned stable identifier');
+                    }
+                    if (self::string(self::field($server, 'transport')) !== 'host-bound') {
+                        self::add($out, array_merge($path, ['transport']),
+                            'only host-bound MCP transport is supported');
+                    }
+                    if (property_exists($server, 'required') && !is_bool($server->required)) {
+                        self::add($out, array_merge($path, ['required']), 'required must be a boolean');
+                    }
+                    if (!self::nonEmpty(self::string(self::field($server, 'binding')))) {
+                        self::add($out, array_merge($path, ['binding']), 'MCP server binding is required');
+                    }
+                    if (property_exists($server, 'capabilities')) {
+                        $capabilities = $server->capabilities;
+                        if (!is_array($capabilities)) {
+                            self::add($out, array_merge($path, ['capabilities']),
+                                'capabilities must be an array');
+                        } else {
+                            $seen = [];
+                            foreach ($capabilities as $capIndex => $capability) {
+                                $capPath = array_merge($path, ['capabilities', (string) $capIndex]);
+                                if (!is_string($capability) || !in_array($capability, $allowedCapabilities, true)) {
+                                    self::add($out, $capPath, 'unsupported MCP capability');
+                                } elseif (isset($seen[$capability])) {
+                                    self::add($out, $capPath, 'duplicate MCP capability');
+                                }
+                                if (is_string($capability)) {
+                                    $seen[$capability] = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         return $out;
     }
 
@@ -621,6 +733,32 @@ final class PortableConfig
         if ($duplicateExtension) {
             self::semantic($out, 'CONFIG_DUPLICATE_EXTENSION', ['extensions'], 'duplicate extension id');
         }
+        $declaredServers = [];
+        $duplicateServer = false;
+        $servers = self::field($document, 'mcpServers');
+        if (is_array($servers)) {
+            foreach ($servers as $index => $server) {
+                if (!$server instanceof \stdClass) {
+                    continue;
+                }
+                $id = self::string(self::field($server, 'id'));
+                if ($id !== null) {
+                    if (isset($declaredServers[$id])) {
+                        $duplicateServer = true;
+                    }
+                    $declaredServers[$id] = true;
+                }
+                $binding = self::string(self::field($server, 'binding'));
+                if (self::nonEmpty($binding) && !self::bindingSafe($binding)) {
+                    self::semantic($out, 'CONFIG_BINDING_INVALID',
+                        ['mcpServers', (string) $index, 'binding'],
+                        'binding must be a stable identifier, not a URL or path');
+                }
+            }
+        }
+        if ($duplicateServer) {
+            self::semantic($out, 'CONFIG_DUPLICATE_MCP_SERVER', ['mcpServers'], 'duplicate MCP server id');
+        }
         return $out;
     }
 
@@ -665,6 +803,13 @@ final class PortableConfig
     {
         return new PortableConfigException([
             ['stage' => 'semantics', 'code' => $code, 'path' => $path, 'message' => $message],
+        ]);
+    }
+
+    private static function bindingFailure(string $code, array $path, string $message): PortableConfigException
+    {
+        return new PortableConfigException([
+            ['stage' => 'binding', 'code' => $code, 'path' => $path, 'message' => $message],
         ]);
     }
 

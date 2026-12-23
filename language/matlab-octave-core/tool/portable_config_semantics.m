@@ -95,6 +95,38 @@ if numel(unique(ids)) ~= numel(ids)
     diagnostics = portable_config_append(diagnostics, 'semantics', ...
         'CONFIG_DUPLICATE_EXTENSION', {'extensions'}, 'duplicate extension id');
 end
+server_ids = {};
+server_list = {};
+if isfield(document, 'mcpServers')
+    server_list = document.mcpServers;
+    if isstruct(server_list)
+        server_list = num2cell(server_list);
+    end
+end
+if iscell(server_list)
+    for index = 1:numel(server_list)
+        item = server_list{index};
+        if ~isstruct(item)
+            continue;
+        end
+        if isfield(item, 'id') && ischar(item.id) && ...
+                portable_config_nonempty(item.id)
+            server_ids{end + 1} = item.id;
+        end
+        if isfield(item, 'binding') && ischar(item.binding) && ...
+                portable_config_nonempty(item.binding) && ...
+                ~binding_safe(item.binding)
+            diagnostics = portable_config_append(diagnostics, 'semantics', ...
+                'CONFIG_BINDING_INVALID', ...
+                {'mcpServers', num2str(index - 1), 'binding'}, ...
+                'binding must be a stable identifier, not a URL or path');
+        end
+    end
+end
+if numel(unique(server_ids)) ~= numel(server_ids)
+    diagnostics = portable_config_append(diagnostics, 'semantics', ...
+        'CONFIG_DUPLICATE_MCP_SERVER', {'mcpServers'}, 'duplicate MCP server id');
+end
 end
 
 function tf = binding_safe(value)

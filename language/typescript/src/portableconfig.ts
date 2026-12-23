@@ -23,6 +23,8 @@ export class PortableConfigError extends Error {
 export interface AssemblyReport {
   extensions: string[];
   skippedExtensions: string[];
+  mcpServers: string[];
+  skippedMcpServers: string[];
 }
 
 export interface LoadResult {
@@ -50,6 +52,13 @@ export interface ExtensionInstaller {
   cleanup?(installed: unknown): void;
 }
 
+export interface MCPServerBinding {
+  id: string;
+  binding: string;
+  capabilities?: readonly string[];
+  value?: unknown;
+}
+
 export interface Bindings {
   model(adapter: string, name: string): Model;
   modelWithHints?(adapter: string, name: string, hints: ModelHints): Model;
@@ -58,6 +67,7 @@ export interface Bindings {
   capabilities?: readonly string[];
   extensions?: Record<string, (config: Record<string, unknown>) => unknown>;
   extensionInstaller?: ExtensionInstaller;
+  mcpServers?: Record<string, MCPServerBinding>;
 }
 
 export function loadWithReport(
@@ -89,7 +99,43 @@ export function loadWithReport(
       message: "maxSteps exceeds the host ceiling",
     }]);
   }
-  const report: AssemblyReport = { extensions: [], skippedExtensions: [] };
+  const report: AssemblyReport = {
+    extensions: [], skippedExtensions: [], mcpServers: [], skippedMcpServers: [],
+  };
+  const mcpServers = options.bindings.mcpServers ?? {};
+  for (const [index, entry] of ((document.mcpServers as Record<string, unknown>[] | undefined) ?? []).entries()) {
+    const required = entry.required !== false;
+    const instance = mcpServers[entry.binding as string];
+    if (
+      instance === undefined ||
+      instance.id !== entry.id ||
+      instance.binding !== entry.binding
+    ) {
+      if (required) {
+        throw new PortableConfigError([{
+          stage: "binding", code: "CONFIG_BINDING_UNRESOLVED", path: ["mcpServers", index],
+          message: "MCP server binding is not supplied by the host",
+        }]);
+      }
+      report.skippedMcpServers.push(entry.id as string);
+      continue;
+    }
+    const suppliedCapabilities = new Set(instance.capabilities ?? []);
+    const missingCapability = ((entry.capabilities as string[] | undefined) ?? [])
+      .find((capability) => !suppliedCapabilities.has(capability));
+    if (missingCapability !== undefined) {
+      if (required) {
+        throw new PortableConfigError([{
+          stage: "binding", code: "CONFIG_BINDING_UNRESOLVED",
+          path: ["mcpServers", index, "capabilities"],
+          message: "MCP server capability is not supplied by the host",
+        }]);
+      }
+      report.skippedMcpServers.push(entry.id as string);
+      continue;
+    }
+    report.mcpServers.push(entry.id as string);
+  }
   const capabilities = new Set(options.bindings.capabilities ?? []);
   for (const requirement of (agent.requirements as string[] | undefined) ?? []) {
     if (!capabilities.has(requirement)) {

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-23
+
+Source tag `elixir/v0.24.0`.
+
+- Add optional `mcpServers` declaration validation and host-bound binding resolution to the experimental portable-configuration loader, including required/optional server skip behavior.
+
 ## 0.23.0 - 2026-12-22
 
 Source tag `elixir/v0.23.0`.

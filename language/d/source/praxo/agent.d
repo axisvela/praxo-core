@@ -294,21 +294,24 @@ class Agent {
         data["name"] = JSONValue(call.name);
         data["arguments"] = cloneJson(call.arguments);
         emit("tool.interrupt", sessionId, runId, JSONValue(data));
-        auto interrupt = Interrupt(runId, sessionId, call);
+        auto snapshot = ToolCall(call.id, call.name, cloneJson(call.arguments));
+        auto interruptCall = ToolCall(call.id, call.name, cloneJson(call.arguments));
+        auto interrupt = Interrupt(runId, sessionId, interruptCall);
         if (options.onInterruptDecision !is null) {
             auto decision = options.onInterruptDecision(interrupt);
+            ensureApprovalCallUnchanged(call, snapshot, interrupt.call, snapshot);
             if (decision.action == INTERRUPT_APPROVE) return outcome;
             if (decision.action == INTERRUPT_EDIT) {
                 if (decision.arguments.type == JSONType.null_) {
                     throw new InterruptDecisionInvalidError("agent: edit requires arguments");
                 }
-                call.arguments = decision.arguments;
+                call.arguments = cloneJson(decision.arguments);
                 outcome.edited = true;
                 return outcome;
             }
             if (decision.action == INTERRUPT_REJECT) {
                 throw new ApprovalDeniedError(
-                    "agent: tool call denied by approval: " ~ call.name ~ ": "
+                    "agent: tool call denied by approval: " ~ snapshot.name ~ ": "
                     ~ decision.reason);
             }
             if (decision.action == INTERRUPT_RESPOND) {
@@ -319,11 +322,28 @@ class Agent {
             throw new InterruptDecisionInvalidError(
                 "agent: invalid interrupt decision: " ~ decision.action);
         }
-        if (!options.onInterrupt(interrupt)) {
+        auto approved = options.onInterrupt(interrupt);
+        ensureApprovalCallUnchanged(call, snapshot, interrupt.call, snapshot);
+        if (!approved) {
             throw new ApprovalDeniedError(
-                "agent: tool call denied by approval: " ~ call.name);
+                "agent: tool call denied by approval: " ~ snapshot.name);
         }
         return outcome;
+    }
+
+    private static void ensureApprovalCallUnchanged(
+        ToolCall call, ToolCall snapshot,
+        ToolCall interruptCall, ToolCall interruptSnapshot) {
+        auto same = call.id == snapshot.id && call.name == snapshot.name
+            && equals(call.arguments, snapshot.arguments)
+            && interruptCall.id == interruptSnapshot.id
+            && interruptCall.name == interruptSnapshot.name
+            && equals(interruptCall.arguments, interruptSnapshot.arguments);
+        if (!same) {
+            throw new ApprovalDeniedError(
+                "agent: tool call denied by approval: " ~ snapshot.name
+                ~ ": arguments changed after approval");
+        }
     }
 
     private ToolSpec[] advertisedTools() {

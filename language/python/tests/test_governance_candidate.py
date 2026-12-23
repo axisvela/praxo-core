@@ -24,6 +24,7 @@ from praxo.tool import Registry
 
 ROOT = Path(__file__).resolve().parents[3]
 VECTORS = ROOT / "spec/testdata/governance-candidate.json"
+PROPOSAL = ROOT / "spec/proposals/governance/v1.json"
 SUPPORTED_SEAMS: set[str] = set()
 SEAM_REASON = {
     "on-tool-call": "python has no post-approval tool-call hook seam; HITL edit covers argument-change reauthorization",
@@ -117,6 +118,20 @@ class GovernanceCandidateTest(unittest.IsolatedAsyncioTestCase):
                     self.skipTest(SEAM_REASON[seam])
                 await self._run(vector)
 
+    async def test_proposal_common_vectors(self):
+        proposal = json.loads(PROPOSAL.read_text(encoding="utf-8"))
+        self.assertEqual(proposal["status"], "proposed")
+        common = [
+            vector
+            for vector in proposal["vectors"]
+            if vector.get("scope") == "common"
+        ]
+        self.assertTrue(common)
+        for vector in common:
+            with self.subTest(vector=vector["id"]):
+                self.assertNotIn("requiresSeam", vector)
+                await self._run(vector)
+
     async def _run(self, vector):
         invocations: list = []
         registry = Registry()
@@ -139,7 +154,15 @@ class GovernanceCandidateTest(unittest.IsolatedAsyncioTestCase):
         if vector.get("interrupt"):
             tool_name = vector.get("interruptTool") or vector["tools"][0]
             options.interrupt_on = {tool_name}
-            options.on_interrupt_decision = self._decision(vector)
+            approval_patch = vector.get("approvalCallbackPatch")
+            base_decision = self._decision(vector)
+
+            def decide(interrupt):
+                if approval_patch is not None:
+                    interrupt.call.arguments.update(approval_patch)
+                return base_decision(interrupt)
+
+            options.on_interrupt_decision = decide
 
         result = None
         error = None
@@ -149,19 +172,65 @@ class GovernanceCandidateTest(unittest.IsolatedAsyncioTestCase):
             error = exc
 
         expect = vector["expect"]
+        events = [event.type for event in sink.events]
+        accepted = expect.get("acceptedOutcomes")
+        if accepted:
+            problems = []
+            for outcome in accepted:
+                problem = self._outcome_problem(
+                    outcome, error, result, invocations, events
+                )
+                if problem is None:
+                    return
+                problems.append(f"{outcome.get('name')}: {problem}")
+            self.fail("no accepted outcome matched: " + "; ".join(problems))
         if expect.get("error"):
             self.assertIsNotNone(error, "expected an error")
             contains = expect.get("errorContains")
             if contains:
                 self.assertIn(contains, str(error))
+            if expect.get("errorCode"):
+                self.assertEqual(
+                    getattr(error, "code", None), expect["errorCode"], str(error)
+                )
         else:
             self.assertIsNone(error)
         if expect.get("output") is not None:
             self.assertIsNotNone(result)
             self.assertEqual(result.output, expect["output"])
         self.assertEqual(len(invocations), expect.get("toolInvocations", 0))
+        if expect.get("invokedArguments") is not None:
+            self.assertEqual(
+                [args for _, args in invocations], expect["invokedArguments"]
+            )
         if expect.get("events") is not None:
-            self.assertEqual([event.type for event in sink.events], expect["events"])
+            self.assertEqual(events, expect["events"])
+
+    @staticmethod
+    def _outcome_problem(outcome, error, result, invocations, events):
+        if outcome.get("error"):
+            if error is None:
+                return "expected an error"
+            contains = outcome.get("errorContains")
+            if contains and contains not in str(error):
+                return f"error {error} lacks {contains}"
+            code = outcome.get("errorCode")
+            if code and getattr(error, "code", None) != code:
+                return f"error code {getattr(error, 'code', None)} != {code}"
+        elif error is not None:
+            return f"unexpected error {error}"
+        if outcome.get("output") is not None:
+            if result is None or result.output != outcome["output"]:
+                return f"output mismatch: {result}"
+        if len(invocations) != outcome.get("toolInvocations", 0):
+            return f"invocations {len(invocations)} != {outcome.get('toolInvocations', 0)}"
+        if outcome.get("invokedArguments") is not None:
+            args = [item for _, item in invocations]
+            if args != outcome["invokedArguments"]:
+                return f"invoked arguments {args} != {outcome['invokedArguments']}"
+        if outcome.get("events") is not None and events != outcome["events"]:
+            return f"events {events} != {outcome['events']}"
+        return None
 
     @staticmethod
     def _decision(vector):

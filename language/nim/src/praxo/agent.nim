@@ -187,6 +187,21 @@ proc authorize(options: AgentOptions, action: Action) =
     message = message & ": " & decision.reason
   raisePraxo("AGENT_POLICY_DENIED", message)
 
+proc copyApprovalCall(source: ToolCall): ToolCall =
+  newToolCall(source.id, source.name, parseJson(encodeJson(source.arguments)))
+
+proc ensureApprovalCallUnchanged(
+    call, snapshot: ToolCall, interruptCall, interruptSnapshot: ToolCall) =
+  let same = call.id == snapshot.id and call.name == snapshot.name and
+             jsonEquals(call.arguments, snapshot.arguments) and
+             interruptCall.id == interruptSnapshot.id and
+             interruptCall.name == interruptSnapshot.name and
+             jsonEquals(interruptCall.arguments, interruptSnapshot.arguments)
+  if not same:
+    raisePraxo("AGENT_APPROVAL_DENIED",
+               "agent: tool call denied by approval: " & snapshot.name &
+               ": arguments changed after approval")
+
 proc applyInterrupt(options: AgentOptions, call: var ToolCall, runId: string,
                     sessionId: string): tuple[skip: bool, response: string] =
   if call.name notin options.interruptOn:
@@ -198,9 +213,12 @@ proc applyInterrupt(options: AgentOptions, call: var ToolCall, runId: string,
   data["name"] = %call.name
   data["arguments"] = if call.arguments.isNil: newJObject() else: call.arguments
   emitEvent(options.events, "tool.interrupt", sessionId, runId, data)
-  let interrupt = newInterrupt(runId, sessionId, call)
+  let snapshot = copyApprovalCall(call)
+  let interruptCall = copyApprovalCall(call)
+  let interrupt = newInterrupt(runId, sessionId, interruptCall)
   if not options.onInterruptDecision.isNil:
     let decision = options.onInterruptDecision(interrupt)
+    ensureApprovalCallUnchanged(call, snapshot, interrupt.call, snapshot)
     case decision.action
     of INTERRUPT_APPROVE:
       return (false, "")
@@ -208,20 +226,22 @@ proc applyInterrupt(options: AgentOptions, call: var ToolCall, runId: string,
       if decision.arguments.isNil:
         raisePraxo("AGENT_INTERRUPT_DECISION_INVALID",
                    "agent: edit requires arguments")
-      call.arguments = decision.arguments
+      call.arguments = parseJson(encodeJson(decision.arguments))
       return (false, "")
     of INTERRUPT_REJECT:
       raisePraxo("AGENT_APPROVAL_DENIED",
-                 "agent: tool call denied by approval: " & call.name & ": " &
+                 "agent: tool call denied by approval: " & snapshot.name & ": " &
                  decision.reason)
     of INTERRUPT_RESPOND:
       return (true, decision.response)
     else:
       raisePraxo("AGENT_INTERRUPT_DECISION_INVALID",
                  "agent: invalid interrupt decision: " & decision.action)
-  if not options.onInterrupt(interrupt):
+  let approved = options.onInterrupt(interrupt)
+  ensureApprovalCallUnchanged(call, snapshot, interrupt.call, snapshot)
+  if not approved:
     raisePraxo("AGENT_APPROVAL_DENIED",
-               "agent: tool call denied by approval: " & call.name)
+               "agent: tool call denied by approval: " & snapshot.name)
   return (false, "")
 
 var runSequence = 0

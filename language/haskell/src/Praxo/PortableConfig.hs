@@ -53,6 +53,7 @@ data PortableConfig = PortableConfig
   , portableContractVersion :: String
   , portableAgent :: AgentSpec
   , portableExtensions :: [ExtensionSpec]
+  , portableMcpServers :: [(String, Bool, [String], String)]
   } deriving (Eq, Show)
 
 data AgentSpec = AgentSpec
@@ -313,6 +314,24 @@ isRequirement (first:rest) =
   (isAsciiLower first || isDigit first)
     && all (\c -> isAsciiLower c || isDigit c || c == '.' || c == '-') rest
 
+isMcpServerId :: String -> Bool
+isMcpServerId text = case splitOn '.' text of
+  parts | length parts >= 2 ->
+    let firstPart = head parts
+        middleParts = init (tail parts)
+        lastPart = last parts
+    in validFirst firstPart
+         && all validMiddle middleParts
+         && validLast lastPart
+  _ -> False
+  where
+    validFirst [] = False
+    validFirst (c:rest) = isAsciiLower c && all (\x -> isAsciiLower x || isDigit x || x == '-') rest
+    validMiddle [] = False
+    validMiddle (c:rest) = (isAsciiLower c || isDigit c) && all (\x -> isAsciiLower x || isDigit x || x == '-') rest
+    validLast ('v':digits) = not (null digits) && all isDigit digits
+    validLast _ = False
+
 isExtensionId :: String -> Bool
 isExtensionId text = case splitOn '.' text of
   parts | length parts >= 3 ->
@@ -352,7 +371,7 @@ bindingSafe value =
 
 schemaDiagnostics :: Json -> [Diagnostic]
 schemaDiagnostics document = concat
-  [ unknownFields document ["apiVersion", "contractVersion", "agent", "extensions"] []
+  [ unknownFields document ["apiVersion", "contractVersion", "agent", "extensions", "mcpServers"] []
   , if hasNull document then [schemaDiag [] "null is not a supported value"] else []
   , case lookupField "apiVersion" document of
       Just (JString value) | value == apiVersionValue -> []
@@ -364,6 +383,7 @@ schemaDiagnostics document = concat
       Just agent@(JObject _) -> agentDiagnostics agent
       _ -> [schemaDiag ["agent"] "agent is required"]
   , extensionDiagnostics document
+  , mcpServerDiagnostics document
   ]
 
 agentDiagnostics :: Json -> [Diagnostic]
@@ -538,12 +558,53 @@ extensionDiagnostics document =
       ]
     entry (index, _) = [schemaDiag ["extensions", show index] "extension entry must be an object"]
 
+mcpServerDiagnostics :: Json -> [Diagnostic]
+mcpServerDiagnostics document =
+  case lookupField "mcpServers" document of
+    Nothing -> []
+    Just (JArray items) -> concatMap entry (zip [0..] items)
+    Just _ -> [schemaDiag ["mcpServers"] "mcpServers must be an array"]
+  where
+    allowedCapabilities = ["tools.list", "tools.call", "tools.read"]
+    entry (index, item@(JObject _)) = concat
+      [ unknownFields item ["id", "transport", "required", "capabilities", "binding"] ["mcpServers", show index]
+      , case lookupField "id" item of
+          Just (JString value) | isMcpServerId value -> []
+          _ -> [schemaDiag ["mcpServers", show index, "id"] "MCP server id must be a versioned stable identifier"]
+      , case lookupField "transport" item of
+          Just (JString "host-bound") -> []
+          _ -> [schemaDiag ["mcpServers", show index, "transport"] "only host-bound MCP transport is supported"]
+      , case lookupField "required" item of
+          Nothing -> []
+          Just (JBool _) -> []
+          _ -> [schemaDiag ["mcpServers", show index, "required"] "required must be a boolean"]
+      , case lookupField "binding" item of
+          Just (JString value) | not (null value) -> []
+          _ -> [schemaDiag ["mcpServers", show index, "binding"] "MCP server binding is required"]
+      , case lookupField "capabilities" item of
+          Nothing -> []
+          Just (JArray caps) ->
+            let go _ _ [] = []
+                go capIndex seen (cap:rest) = case cap of
+                  JString value
+                    | value `notElem` allowedCapabilities ->
+                        schemaDiag ["mcpServers", show index, "capabilities", show capIndex] "unsupported MCP capability" : go (capIndex + 1) seen rest
+                    | value `elem` seen ->
+                        schemaDiag ["mcpServers", show index, "capabilities", show capIndex] "duplicate MCP capability" : go (capIndex + 1) seen rest
+                    | otherwise -> go (capIndex + 1) (value:seen) rest
+                  _ -> schemaDiag ["mcpServers", show index, "capabilities", show capIndex] "unsupported MCP capability" : go (capIndex + 1) seen rest
+            in go (0 :: Int) [] caps
+          Just _ -> [schemaDiag ["mcpServers", show index, "capabilities"] "capabilities must be an array"]
+      ]
+    entry (index, _) = [schemaDiag ["mcpServers", show index] "MCP server entry must be an object"]
+
 semanticDiagnostics :: Bool -> Json -> [Diagnostic]
 semanticDiagnostics allowNoPolicy document = concat
   [ policySemantics allowNoPolicy document
   , toolSemantics document
   , scopeSemantics document
   , extensionSemantics document
+  , mcpServerSemantics document
   ]
 
 policySemantics :: Bool -> Json -> [Diagnostic]
@@ -605,6 +666,22 @@ extensionSemantics document =
        then []
        else [semanticDiag "CONFIG_DUPLICATE_EXTENSION" ["extensions"] "duplicate extension id"]
 
+mcpServerSemantics :: Json -> [Diagnostic]
+mcpServerSemantics document =
+  let servers = asArray (field "mcpServers" document)
+      ids = [ asString (field "id" item) | item <- servers, isString (field "id" item) ]
+      duplicates = [ value | value <- uniqueList ids, count value ids > 1 ]
+      bindingErrors = concat
+        [ if not (null binding) && not (bindingSafe binding)
+            then [semanticDiag "CONFIG_BINDING_INVALID" ["mcpServers", show index, "binding"] "binding must be a stable identifier, not a URL or path"]
+            else []
+        | (index, item) <- zip [0..] servers
+        , let binding = asString (field "binding" item)
+        ]
+  in bindingErrors
+       ++ [ semanticDiag "CONFIG_DUPLICATE_MCP_SERVER" ["mcpServers"] "duplicate MCP server id"
+          | _ <- duplicates ]
+
 uniqueList :: Eq a => [a] -> [a]
 uniqueList [] = []
 uniqueList (item:rest) = item : uniqueList (filter (/= item) rest)
@@ -657,6 +734,16 @@ configFrom document =
                  _ -> True)
               (fromMaybe (JObject []) (lookupField "config" item))
           | item <- asArray (field "extensions" document)
+          ]
+      , portableMcpServers =
+          [ ( asString (field "id" item)
+            , case lookupField "required" item of
+                Just (JBool flag) -> flag
+                _ -> True
+            , map asString (asArray (field "capabilities" item))
+            , asString (field "binding" item)
+            )
+          | item <- asArray (field "mcpServers" document)
           ]
       }
 

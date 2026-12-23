@@ -34,6 +34,9 @@ copy "execution.cpy".
 01 original-tool-name pic x(64).
 01 original-tool-input pic x(2048).
 01 original-tool-input-length binary-long.
+01 approval-tool-name pic x(64).
+01 approval-tool-input pic x(2048).
+01 approval-tool-input-length binary-long.
 01 tool-allowed-flag pic 9.
 01 skip-tool-flag pic 9.
 linkage section.

@@ -74,40 +74,44 @@ static BOOL PSHasDiagnostic(NSArray<PXRPortableSharedDiagnostic *> *diagnostics,
 
 static void PSTestManifest(NSString *root, void (*check)(BOOL, NSString *)) {
     NSString *proposal = PSProposal(root);
-    NSDictionary *manifest = PSReadJSON(
-        [proposal stringByAppendingPathComponent:@"fixtures/manifest.json"]);
-    check(manifest != nil, @"portable shared manifest loads");
-    NSArray *cases = manifest[@"cases"];
-    check([cases isKindOfClass:[NSArray class]] && cases.count > 0,
-          @"portable shared manifest has cases");
-    for (NSDictionary *entry in cases) {
-        NSString *file = entry[@"file"];
-        BOOL valid = [entry[@"valid"] boolValue];
-        BOOL allow = [entry[@"hostAllowNoPolicy"] boolValue];
-        NSData *data = PSReadData([proposal stringByAppendingPathComponent:file]);
-        check(data != nil,
-              [@"portable shared fixture readable: " stringByAppendingString:file]);
-        NSArray<PXRPortableSharedDiagnostic *> *diagnostics =
-            PXRPortableSharedValidateData(data, allow);
-        if (valid) {
-            check(diagnostics.count == 0,
-                  [@"portable shared valid fixture: "
+    NSArray *names = @[@"manifest.json", @"mcp-manifest.json"];
+    for (NSString *name in names) {
+        NSDictionary *manifest = PSReadJSON(
+            [proposal stringByAppendingPathComponent:
+                [@"fixtures/" stringByAppendingString:name]]);
+        check(manifest != nil, @"portable shared manifest loads");
+        NSArray *cases = manifest[@"cases"];
+        check([cases isKindOfClass:[NSArray class]] && cases.count > 0,
+              @"portable shared manifest has cases");
+        for (NSDictionary *entry in cases) {
+            NSString *file = entry[@"file"];
+            BOOL valid = [entry[@"valid"] boolValue];
+            BOOL allow = [entry[@"hostAllowNoPolicy"] boolValue];
+            NSData *data = PSReadData([proposal stringByAppendingPathComponent:file]);
+            check(data != nil,
+                  [@"portable shared fixture readable: " stringByAppendingString:file]);
+            NSArray<PXRPortableSharedDiagnostic *> *diagnostics =
+                PXRPortableSharedValidateData(data, allow);
+            if (valid) {
+                check(diagnostics.count == 0,
+                      [@"portable shared valid fixture: "
+                          stringByAppendingString:file]);
+                continue;
+            }
+            check(diagnostics.count > 0,
+                  [@"portable shared rejected fixture: "
                       stringByAppendingString:file]);
-            continue;
-        }
-        check(diagnostics.count > 0,
-              [@"portable shared rejected fixture: "
-                  stringByAppendingString:file]);
-        for (PXRPortableSharedDiagnostic *diagnostic in diagnostics) {
-            check(diagnostic.stage.length > 0 && diagnostic.code.length > 0
-                      && diagnostic.path.length > 0,
-                  [@"portable shared diagnostic fields: "
-                      stringByAppendingString:file]);
-        }
-        for (NSDictionary *expect in entry[@"expect"]) {
-            check(PSHasDiagnostic(diagnostics, expect[@"stage"], expect[@"code"]),
-                  [NSString stringWithFormat:@"%@ expects %@/%@", file,
-                   expect[@"stage"], expect[@"code"]]);
+            for (PXRPortableSharedDiagnostic *diagnostic in diagnostics) {
+                check(diagnostic.stage.length > 0 && diagnostic.code.length > 0
+                          && diagnostic.path.length > 0,
+                      [@"portable shared diagnostic fields: "
+                          stringByAppendingString:file]);
+            }
+            for (NSDictionary *expect in entry[@"expect"]) {
+                check(PSHasDiagnostic(diagnostics, expect[@"stage"], expect[@"code"]),
+                      [NSString stringWithFormat:@"%@ expects %@/%@", file,
+                       expect[@"stage"], expect[@"code"]]);
+            }
         }
     }
 }

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from typing import Any
 
-PROTOCOL_VERSION = "2024-11-05"
+PROTOCOL_VERSION = "2025-03-26"
 
 TOOLS: dict[str, dict[str, Any]] = {
     "echo": {
@@ -21,10 +22,7 @@ TOOLS: dict[str, dict[str, Any]] = {
         "description": "Add two integers",
         "inputSchema": {
             "type": "object",
-            "properties": {
-                "a": {"type": "integer"},
-                "b": {"type": "integer"},
-            },
+            "properties": {"a": {"type": "integer"}, "b": {"type": "integer"}},
             "required": ["a", "b"],
         },
     },
@@ -36,6 +34,11 @@ TOOLS: dict[str, dict[str, Any]] = {
     "multi": {
         "name": "multi",
         "description": "Return two text blocks",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    "slow": {
+        "name": "slow",
+        "description": "Never responds in slow mode",
         "inputSchema": {"type": "object", "properties": {}},
     },
 }
@@ -56,16 +59,18 @@ def main() -> int:
             continue
         method = message.get("method")
         request_id = message.get("id")
+        _log(mode, message)
         if method == "initialize":
+            requested = (message.get("params") or {}).get(
+                "protocolVersion", PROTOCOL_VERSION
+            )
+            version = requested if isinstance(requested, str) and requested else PROTOCOL_VERSION
             _respond(
                 request_id,
                 {
-                    "protocolVersion": PROTOCOL_VERSION,
+                    "protocolVersion": version,
                     "capabilities": {"tools": {}},
-                    "serverInfo": {
-                        "name": "fake-mcp",
-                        "version": "1.0.0",
-                    },
+                    "serverInfo": {"name": "fake-mcp", "version": "1.0.0"},
                 },
             )
         elif method == "notifications/initialized":
@@ -83,6 +88,8 @@ def main() -> int:
                 _error(request_id, -32002, "not initialized")
                 continue
             params = message.get("params") or {}
+            if mode == "slow" and params.get("name") == "slow":
+                continue
             _respond(request_id, _call_tool(params))
         elif request_id is not None:
             _error(request_id, -32601, "method not found")
@@ -95,14 +102,29 @@ def _mode(args: list[str]) -> str:
     return "default"
 
 
+def _log(mode: str, message: dict[str, Any]) -> None:
+    path = os.environ.get("PRAXO_FAKE_MCP_LOG")
+    if not path:
+        return
+    entry = {
+        "mode": mode,
+        "method": message.get("method"),
+        "id": message.get("id"),
+        "params": message.get("params"),
+    }
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write(json.dumps(entry, separators=(",", ":")) + "\n")
+
+
 def _list_tools(mode: str, params: dict[str, Any]) -> dict[str, Any]:
+    if mode == "contract":
+        return {"tools": [TOOLS["echo"], TOOLS["add"], TOOLS["fail"], TOOLS["multi"]]}
+    if mode == "slow":
+        return {"tools": [TOOLS["echo"], TOOLS["slow"]]}
     cursor = params.get("cursor")
     if mode == "repeated-cursor":
         label = "start" if not cursor else cursor
-        return {
-            "tools": [_generic_tool(f"loop-{label}")],
-            "nextCursor": "loop",
-        }
+        return {"tools": [_generic_tool(f"loop-{label}")], "nextCursor": "loop"}
     if mode == "endless-cursor":
         current = 0 if not cursor else int(cursor)
         return {
@@ -111,10 +133,7 @@ def _list_tools(mode: str, params: dict[str, Any]) -> dict[str, Any]:
         }
     if mode == "duplicate-name":
         if not cursor:
-            return {
-                "tools": [_generic_tool("dup")],
-                "nextCursor": "page-2",
-            }
+            return {"tools": [_generic_tool("dup")], "nextCursor": "page-2"}
         return {"tools": [_generic_tool("dup")]}
     if not cursor:
         return {
@@ -146,12 +165,7 @@ def _call_tool(params: dict[str, Any]) -> dict[str, Any]:
         }
     if name == "echo":
         return {
-            "content": [
-                {
-                    "type": "text",
-                    "text": str(arguments.get("text", "")),
-                }
-            ],
+            "content": [{"type": "text", "text": str(arguments.get("text", ""))}],
             "isError": False,
         }
     if name == "multi":
@@ -168,21 +182,13 @@ def _call_tool(params: dict[str, Any]) -> dict[str, Any]:
             "isError": True,
         }
     return {
-        "content": [
-            {"type": "text", "text": f"unknown tool {name}"}
-        ],
+        "content": [{"type": "text", "text": f"unknown tool {name}"}],
         "isError": True,
     }
 
 
 def _respond(request_id: Any, result: Any) -> None:
-    _write(
-        {
-            "jsonrpc": "2.0",
-            "id": request_id,
-            "result": result,
-        }
-    )
+    _write({"jsonrpc": "2.0", "id": request_id, "result": result})
 
 
 def _error(request_id: Any, code: int, message: str) -> None:
@@ -196,10 +202,7 @@ def _error(request_id: Any, code: int, message: str) -> None:
 
 
 def _write(message: dict[str, Any]) -> None:
-    sys.stdout.write(
-        json.dumps(message, ensure_ascii=False, separators=(",", ":"))
-        + "\n"
-    )
+    sys.stdout.write(json.dumps(message, ensure_ascii=False, separators=(",", ":")) + "\n")
     sys.stdout.flush()
 
 

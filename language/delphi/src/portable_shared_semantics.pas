@@ -24,10 +24,11 @@ function PraxoPortableSharedValidateSemantics(Root: TJSONObject;
 var
   Agent, Governance, Policy, Scope: TJSONObject;
   Data: TJSONData;
-  Tools, Names, Extensions: TJSONArray;
-  ToolNames, ExtensionIds: TPraxoStringArray;
+  Tools, Names, Extensions, Servers: TJSONArray;
+  ToolNames, ExtensionIds, ServerIds: TPraxoStringArray;
   Index, Previous: Integer;
   Mode, Name, Binding: UTF8String;
+  DuplicateMcp: Boolean;
 begin
   Agent := PraxoPortableSharedFieldObject(Root, 'agent');
   Governance := PraxoPortableSharedFieldObject(Agent, 'governance');
@@ -90,6 +91,26 @@ begin
       SetLength(ExtensionIds, Length(ExtensionIds) + 1);
       ExtensionIds[High(ExtensionIds)] := Name;
     end;
+  end;
+  Servers := PraxoPortableSharedFieldArray(Root, 'mcpServers');
+  if Servers <> nil then
+  begin
+    SetLength(ServerIds, 0);
+    DuplicateMcp := False;
+    for Index := 0 to Servers.Count - 1 do
+    begin
+      Name := PraxoPortableSharedFieldText(TJSONObject(Servers.Items[Index]), 'id');
+      for Previous := 0 to High(ServerIds) do
+        if ServerIds[Previous] = Name then
+          DuplicateMcp := True;
+      SetLength(ServerIds, Length(ServerIds) + 1);
+      ServerIds[High(ServerIds)] := Name;
+      Binding := PraxoPortableSharedFieldText(TJSONObject(Servers.Items[Index]), 'binding');
+      if (Binding <> '') and not PraxoPortableSharedBindingSafe(Binding) then
+        AddSemantic(Diagnostics, 'CONFIG_BINDING_INVALID', 'mcpServers');
+    end;
+    if DuplicateMcp then
+      AddSemantic(Diagnostics, 'CONFIG_DUPLICATE_MCP_SERVER', 'mcpServers');
   end;
   Result := Length(Diagnostics) = 0;
 end;

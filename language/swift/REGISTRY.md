@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Swift, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on Swift Package Index. Current version `0.21.0`, source
-tag `swift/v0.21.0`. Registry pages are release snapshots; verify
+**Status:** published on Swift Package Index. Current version `0.22.0`, source
+tag `swift/v0.22.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core-swift` |
 | Registry | [Swift Package Index](https://swiftpackageindex.com/axisvela/praxo-core-swift) |
-| Version | `0.21.0` |
-| Install | `.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.21.0")` |
+| Version | `0.22.0` |
+| Install | `.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.22.0")` |
 | Install (source/release prepared) | `.package(path: "language/swift")` |
-| Source tag | `swift/v0.21.0` |
+| Source tag | `swift/v0.22.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.3.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/swift/ |

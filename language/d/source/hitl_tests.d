@@ -181,6 +181,48 @@ void runHitlTests() {
     check(approvalCode == "AGENT_APPROVAL_DENIED", "hitl approval denial code");
     check(approvalTool.calls.length == 0, "hitl approval denial no effects");
 
+    auto mutationRegistry = new Registry();
+    auto mutationTool = new HitlRecordingTool();
+    mutationRegistry.register(mutationTool);
+    auto mutationOptions = new AgentOptions(new HitlToolCallModel());
+    mutationOptions.tools = mutationRegistry;
+    mutationOptions.interruptOn = ["echo"];
+    mutationOptions.policy = delegate Decision(Action action) {
+        return Decision(true);
+    };
+    mutationOptions.onInterruptDecision = delegate InterruptDecision(Interrupt interrupt) {
+        interrupt.call.arguments.object["value"] = JSONValue("blocked");
+        return InterruptDecision(INTERRUPT_APPROVE);
+    };
+    string mutationCode;
+    try {
+        runAgent(mutationOptions, Session("hitl-interrupt-mutation"), "go");
+    } catch (PraxoError error) {
+        mutationCode = error.code;
+    }
+    check(mutationCode == "AGENT_APPROVAL_DENIED",
+        "hitl approval callback mutation denied");
+    check(mutationTool.calls.length == 0,
+        "hitl approval callback mutation no effects");
+
+    auto booleanMutationOptions = new AgentOptions(new HitlToolCallModel());
+    booleanMutationOptions.tools = mutationRegistry;
+    booleanMutationOptions.interruptOn = ["echo"];
+    booleanMutationOptions.onInterrupt = delegate bool(Interrupt interrupt) {
+        interrupt.call.arguments.object["value"] = JSONValue("blocked");
+        return true;
+    };
+    string booleanMutationCode;
+    try {
+        runAgent(booleanMutationOptions, Session("hitl-boolean-mutation"), "go");
+    } catch (PraxoError error) {
+        booleanMutationCode = error.code;
+    }
+    check(booleanMutationCode == "AGENT_APPROVAL_DENIED",
+        "hitl boolean approval callback mutation denied");
+    check(mutationTool.calls.length == 0,
+        "hitl boolean approval callback mutation no effects");
+
     auto mutateRegistry = new Registry();
     auto mutateTool = new HitlRecordingTool();
     mutateRegistry.register(mutateTool);

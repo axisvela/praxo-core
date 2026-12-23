@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.3.0
 
-Released source tag `nim/v0.19.0` ships the core loop with the released governed
+Released source tag `nim/v0.20.0` ships the core loop with the released governed
 execution contract 0.3.0. The Core passes all eleven vector groups at
 `SPEC_VERSION` 0.3.0, its tests, the execution-contract tests, and its public API
 snapshot, which now includes the previously candidate-only governance and

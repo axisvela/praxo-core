@@ -30,23 +30,30 @@ Base.showerror(io::IO, error::ConfigError) =
 struct AssemblyReport
     extensions::Vector{String}
     skipped_extensions::Vector{String}
+    mcp_servers::Vector{String}
+    skipped_mcp_servers::Vector{String}
 end
 
-AssemblyReport() = AssemblyReport(String[], String[])
+AssemblyReport() = AssemblyReport(String[], String[], String[], String[])
 
 struct LoadResult
     runner::Runner
     report::AssemblyReport
 end
 
-struct Bindings{FM,FT,FP,FC,FE,FX}
+struct Bindings{FM,FT,FP,FC,FE,FX,FMCP}
     model::FM
     tool::FT
     policy::FP
     supports_capability::FC
     supports_extension::FE
     extension::FX
+    mcp_server::FMCP
 end
+
+Bindings(model, tool, policy, supports_capability, supports_extension, extension) =
+    Bindings(model, tool, policy, supports_capability, supports_extension, extension,
+             (id, binding) -> nothing)
 
 function validate(data::AbstractString; allow_no_policy::Bool=false)
     document = try
@@ -73,6 +80,35 @@ function load(data::AbstractString, bindings::Bindings;
     document = parse_document(data)
     agent = document["agent"]
     report = AssemblyReport()
+
+    for (index, server) in enumerate(get(document, "mcpServers", Any[]))
+        id = String(server["id"])
+        server_binding = String(server["binding"])
+        required = get(server, "required", true)
+        instance = bindings.mcp_server(id, server_binding)
+        matched = instance !== nothing &&
+                  hasproperty(instance, :id) && instance.id == id &&
+                  hasproperty(instance, :binding) && instance.binding == server_binding
+        if !matched
+            required && throw(binding_failure("CONFIG_BINDING_UNRESOLVED",
+                ["mcpServers", string(index - 1)],
+                "MCP server binding is not supplied by the host"))
+            push!(report.skipped_mcp_servers, id)
+            continue
+        end
+        supplied = Set(String[String(capability) for capability in
+            get(instance, :capabilities, String[])])
+        requested = String[String(capability) for capability in get(server, "capabilities", Any[])]
+        missing = any(capability -> !(capability in supplied), requested)
+        if missing
+            required && throw(binding_failure("CONFIG_BINDING_UNRESOLVED",
+                ["mcpServers", string(index - 1), "capabilities"],
+                "MCP server capability is not supplied by the host"))
+            push!(report.skipped_mcp_servers, id)
+            continue
+        end
+        push!(report.mcp_servers, id)
+    end
 
     for requirement in get(agent, "requirements", Any[])
         bindings.supports_capability(String(requirement)) ||
@@ -251,7 +287,7 @@ function schema(document::AbstractDict)
     unknown!(value, allowed, path) = value isa AbstractDict && foreach(keys(value)) do key
         key in allowed || add(vcat(path, [String(key)]), "unknown field")
     end
-    unknown!(document, ["apiVersion", "contractVersion", "agent", "extensions"], String[])
+    unknown!(document, ["apiVersion", "contractVersion", "agent", "extensions", "mcpServers"], String[])
     has_null(document) && add(String[], "null is not a supported value")
     get(document, "apiVersion", nothing) == API_VERSION ||
         add(["apiVersion"], "unsupported apiVersion")
@@ -403,6 +439,49 @@ function schema(document::AbstractDict)
             end
         end
     end
+    if haskey(document, "mcpServers")
+        servers = document["mcpServers"]
+        if !(servers isa AbstractVector)
+            add(["mcpServers"], "mcpServers must be an array")
+        else
+            allowed = Set(["tools.list", "tools.call", "tools.read"])
+            for (index, server) in enumerate(servers)
+                path = ["mcpServers", string(index - 1)]
+                if !(server isa AbstractDict)
+                    add(path, "MCP server entry must be an object")
+                    continue
+                end
+                unknown!(server, ["id", "transport", "required", "capabilities", "binding"], path)
+                id = get(server, "id", nothing)
+                (id isa AbstractString && occursin(EXTENSION_ID, id)) ||
+                    add(vcat(path, ["id"]), "MCP server id must be a versioned stable identifier")
+                get(server, "transport", nothing) == "host-bound" ||
+                    add(vcat(path, ["transport"]), "only host-bound MCP transport is supported")
+                haskey(server, "required") && !(server["required"] isa Bool) &&
+                    add(vcat(path, ["required"]), "required must be a boolean")
+                nonempty_string(get(server, "binding", nothing)) ||
+                    add(vcat(path, ["binding"]), "MCP server binding is required")
+                if haskey(server, "capabilities")
+                    capabilities = server["capabilities"]
+                    if !(capabilities isa AbstractVector)
+                        add(vcat(path, ["capabilities"]), "capabilities must be an array")
+                    else
+                        seen = Set{String}()
+                        for (cap_index, capability) in enumerate(capabilities)
+                            cap_path = vcat(path, ["capabilities", string(cap_index - 1)])
+                            if !(capability isa AbstractString) || !(String(capability) in allowed)
+                                add(cap_path, "unsupported MCP capability")
+                            elseif String(capability) in seen
+                                add(cap_path, "duplicate MCP capability")
+                            else
+                                push!(seen, String(capability))
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
     out
 end
 
@@ -471,6 +550,25 @@ function semantics(document::AbstractDict, allow_no_policy::Bool)
     end
     duplicate_extension &&
         add("CONFIG_DUPLICATE_EXTENSION", ["extensions"], "duplicate extension id")
+    declared_servers = Set{String}()
+    duplicate_server = false
+    servers = get(document, "mcpServers", Any[])
+    if servers isa AbstractVector
+        for (index, item) in enumerate(servers)
+            item isa AbstractDict || continue
+            id = get(item, "id", nothing)
+            if id isa AbstractString
+                id in declared_servers ? (duplicate_server = true) : push!(declared_servers, id)
+            end
+            binding = get(item, "binding", nothing)
+            nonempty_string(binding) && !binding_safe(binding) &&
+                add("CONFIG_BINDING_INVALID",
+                    ["mcpServers", string(index - 1), "binding"],
+                    "binding must be a stable identifier, not a URL or path")
+        end
+    end
+    duplicate_server &&
+        add("CONFIG_DUPLICATE_MCP_SERVER", ["mcpServers"], "duplicate MCP server id")
     out
 end
 
@@ -498,6 +596,10 @@ end
 
 function failure(code, path, message)
     ConfigError([Diagnostic("semantics", code, path, message)])
+end
+
+function binding_failure(code, path, message)
+    ConfigError([Diagnostic("binding", code, path, message)])
 end
 
 end

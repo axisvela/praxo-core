@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/axisvela/praxo-core-go/v2/pkg/agent"
+
 	"github.com/axisvela/praxo-core-go/v2/pkg/model"
 	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
 	"github.com/axisvela/praxo-core-go/v2/pkg/tool"
@@ -64,14 +65,23 @@ func codes(diagnostics []Diagnostic) map[string]bool {
 }
 
 func TestValidateMatchesSharedManifest(t *testing.T) {
+	runSharedManifest(t, "fixtures/manifest.json")
+}
+
+func TestValidateMatchesSharedMCPManifest(t *testing.T) {
+	runSharedManifest(t, "fixtures/mcp-manifest.json")
+}
+
+func runSharedManifest(t *testing.T, path string) {
+	t.Helper()
 	var fixture struct {
 		Cases []manifestCase `json:"cases"`
 	}
-	if err := json.Unmarshal(readProposal(t, "fixtures/manifest.json"), &fixture); err != nil {
+	if err := json.Unmarshal(readProposal(t, path), &fixture); err != nil {
 		t.Fatal(err)
 	}
 	if len(fixture.Cases) == 0 {
-		t.Fatal("manifest has no cases")
+		t.Fatalf("%s has no cases", path)
 	}
 	for _, test := range fixture.Cases {
 		t.Run(test.File, func(t *testing.T) {
@@ -439,6 +449,104 @@ func (b *hintBinder) ModelWithHints(adapter, name string, hints ModelHints) (mod
 	b.hints = hints
 	b.calls++
 	return b.Binder.Model(adapter, name)
+}
+
+type mcpTestBinder struct {
+	staticBinder
+	servers map[string]MCPServerBinding
+}
+
+func (b mcpTestBinder) MCPServer(id, binding string) (MCPServerBinding, error) {
+	instance, ok := b.servers[binding]
+	if !ok || instance.ID != id || instance.Binding != binding {
+		return MCPServerBinding{}, fmt.Errorf("unknown MCP server binding")
+	}
+	return instance, nil
+}
+
+func TestValidateAndBindMCPServers(t *testing.T) {
+	valid := readProposal(t, "valid/with-mcp-servers.json")
+	config, diagnostics := Validate(valid, false)
+	if len(diagnostics) != 0 {
+		t.Fatalf("valid MCP config diagnostics = %+v", diagnostics)
+	}
+	if len(config.MCPServers) != 1 || config.MCPServers[0].Binding != "calendar.remote.v1" {
+		t.Fatalf("servers = %+v", config.MCPServers)
+	}
+	_, _, bindDiagnostics := AssembleConfigWithReport(config, nil, false, 0)
+	if !codes(bindDiagnostics)["binding/CONFIG_BINDING_UNRESOLVED"] {
+		t.Fatalf("missing MCP binding diagnostics = %+v", bindDiagnostics)
+	}
+	base := staticBinder{deps: Dependencies{
+		Model:        toolCallModel("catalog.lookup"),
+		Tools:        registry(&countTool{name: "catalog.lookup"}),
+		Policy:       allowPolicy{},
+		Capabilities: []string{"final-tool-reauthorization"},
+	}}
+	binder := mcpTestBinder{staticBinder: base, servers: map[string]MCPServerBinding{
+		"calendar.remote.v1": {
+			ID:           "calendar.calendar-read.v1",
+			Binding:      "calendar.remote.v1",
+			Capabilities: []string{"tools.list", "tools.call"},
+		},
+	}}
+	_, report, bindDiagnostics := AssembleConfigWithReport(config, binder, false, 0)
+	if len(bindDiagnostics) != 0 || len(report.MCPServers) != 1 || report.MCPServers[0] != "calendar.calendar-read.v1" {
+		t.Fatalf("bound MCP report = %+v, diagnostics = %+v", report, bindDiagnostics)
+	}
+	binder.servers["calendar.remote.v1"] = MCPServerBinding{
+		ID: "calendar.calendar-read.v1", Binding: "calendar.remote.v1",
+		Capabilities: []string{"tools.list"},
+	}
+	_, _, bindDiagnostics = AssembleConfigWithReport(config, binder, false, 0)
+	if !codes(bindDiagnostics)["binding/CONFIG_BINDING_UNRESOLVED"] {
+		t.Fatalf("missing MCP capability diagnostics = %+v", bindDiagnostics)
+	}
+	var optional map[string]any
+	if err := json.Unmarshal(valid, &optional); err != nil {
+		t.Fatal(err)
+	}
+	optionalServers := optional["mcpServers"].([]any)
+	optionalServers[0].(map[string]any)["required"] = false
+	optionalJSON, _ := json.Marshal(optional)
+	optionalConfig, diagnostics := Validate(optionalJSON, false)
+	if len(diagnostics) != 0 {
+		t.Fatalf("optional MCP diagnostics = %+v", diagnostics)
+	}
+	_, report, bindDiagnostics = AssembleConfigWithReport(optionalConfig, base, false, 0)
+	if len(bindDiagnostics) != 0 || len(report.SkippedMCPServers) != 1 || report.SkippedMCPServers[0] != "calendar.calendar-read.v1" {
+		t.Fatalf("optional MCP report = %+v, diagnostics = %+v", report, bindDiagnostics)
+	}
+	for name, replacement := range map[string]string{
+		"transport": `"transport": "host-bound"`,
+		"binding":   `"binding": "calendar.remote.v1"`,
+	} {
+		mutated := string(valid)
+		switch name {
+		case "transport":
+			mutated = strings.Replace(mutated, replacement, `"transport": "stdio"`, 1)
+		case "binding":
+			mutated = strings.Replace(mutated, replacement, `"binding": "https://example.test/mcp"`, 1)
+		}
+		_, diagnostics := Validate([]byte(mutated), false)
+		if len(diagnostics) == 0 {
+			t.Fatalf("%s mutation accepted", name)
+		}
+	}
+	var document map[string]any
+	if err := json.Unmarshal(valid, &document); err != nil {
+		t.Fatal(err)
+	}
+	servers := document["mcpServers"].([]any)
+	document["mcpServers"] = append(servers, servers[0])
+	duplicate, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, diagnostics = Validate(duplicate, false)
+	if !codes(diagnostics)["semantics/CONFIG_DUPLICATE_MCP_SERVER"] {
+		t.Fatalf("duplicate MCP diagnostics = %+v", diagnostics)
+	}
 }
 
 func TestAssemblePassesModelHints(t *testing.T) {

@@ -19,6 +19,16 @@ SUPPORTED_CONTRACT = "0.3.0"
 class AssemblyReport:
     extensions: list[str] = field(default_factory=list)
     skipped_extensions: list[str] = field(default_factory=list)
+    mcp_servers: list[str] = field(default_factory=list)
+    skipped_mcp_servers: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class MCPServerBinding:
+    id: str
+    binding: str
+    capabilities: frozenset[str] = frozenset()
+    value: Any = None
 
 
 @dataclass(frozen=True)
@@ -60,6 +70,7 @@ class Bindings:
     extensions: Mapping[str, Callable[[dict], Any]] = field(default_factory=dict)
     model_with_hints: Callable[[str, str, ModelHints], Model] | None = None
     extension_installer: ExtensionInstaller | None = None
+    mcp_servers: Mapping[str, MCPServerBinding] = field(default_factory=dict)
 
 
 def load_with_report(
@@ -83,6 +94,24 @@ def load_with_report(
         if limit > max_steps_ceiling:
             raise PortableConfigError([Diagnostic("semantics", "CONFIG_LIMIT_EXCEEDS_CEILING", ("agent", "limits", "maxSteps"), "maxSteps exceeds the host ceiling")])
     report = AssemblyReport()
+    for index, server in enumerate(config.get("mcpServers", [])):
+        required = server.get("required", True)
+        instance = bindings.mcp_servers.get(server["binding"])
+        if (
+            instance is None
+            or instance.id != server["id"]
+            or instance.binding != server["binding"]
+        ):
+            if required:
+                raise PortableConfigError([Diagnostic("binding", "CONFIG_BINDING_UNRESOLVED", ("mcpServers", index), "MCP server binding is not supplied by the host")])
+            report.skipped_mcp_servers.append(server["id"])
+            continue
+        if not set(server.get("capabilities", [])).issubset(instance.capabilities):
+            if required:
+                raise PortableConfigError([Diagnostic("binding", "CONFIG_BINDING_UNRESOLVED", ("mcpServers", index, "capabilities"), "MCP server capability is not supplied by the host")])
+            report.skipped_mcp_servers.append(server["id"])
+            continue
+        report.mcp_servers.append(server["id"])
     installer = bindings.extension_installer
     extension_plans: list[ExtensionPlan] = []
     extension_resolvers: list[tuple[str, Callable[[dict], Any], dict]] = []

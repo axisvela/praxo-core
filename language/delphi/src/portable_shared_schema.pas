@@ -213,6 +213,63 @@ begin
   Result := True;
 end;
 
+function SchemaMCPServers(Servers: TJSONArray;
+  var Diagnostics: TPraxoPortableSharedDiagnostics): Boolean;
+var
+  Index, CapIndex, Previous: Integer;
+  Server: TJSONObject;
+  Data: TJSONData;
+  Capabilities: TJSONArray;
+  Value: UTF8String;
+begin
+  Result := False;
+  for Index := 0 to Servers.Count - 1 do
+  begin
+    if Servers.Items[Index].JSONType <> jtObject then
+      Exit(SchemaFail(Diagnostics, 'mcpServers'));
+    Server := TJSONObject(Servers.Items[Index]);
+    if not PraxoPortableSharedOnlyKeys(Server,
+      ['id', 'transport', 'required', 'capabilities', 'binding']) then
+      Exit(SchemaFail(Diagnostics, 'mcpServers'));
+    Data := PraxoPortableSharedFieldOf(Server, 'id');
+    if (Data = nil) or (Data.JSONType <> jtString) or
+      not PraxoPortableSharedIsExtensionId(Data.AsString) then
+      Exit(SchemaFail(Diagnostics, 'mcpServers[].id'));
+    Data := PraxoPortableSharedFieldOf(Server, 'transport');
+    if (Data = nil) or (Data.JSONType <> jtString) or
+      (Data.AsString <> 'host-bound') then
+      Exit(SchemaFail(Diagnostics, 'mcpServers[].transport'));
+    Data := PraxoPortableSharedFieldOf(Server, 'required');
+    if (Data <> nil) and (Data.JSONType <> jtBoolean) then
+      Exit(SchemaFail(Diagnostics, 'mcpServers[].required'));
+    Data := PraxoPortableSharedFieldOf(Server, 'binding');
+    if (Data = nil) or (Data.JSONType <> jtString) or
+      (Length(Data.AsString) = 0) then
+      Exit(SchemaFail(Diagnostics, 'mcpServers[].binding'));
+    Data := PraxoPortableSharedFieldOf(Server, 'capabilities');
+    if Data <> nil then
+    begin
+      if Data.JSONType <> jtArray then
+        Exit(SchemaFail(Diagnostics, 'mcpServers[].capabilities'));
+      Capabilities := TJSONArray(Data);
+      for CapIndex := 0 to Capabilities.Count - 1 do
+      begin
+        if Capabilities.Items[CapIndex].JSONType <> jtString then
+          Exit(SchemaFail(Diagnostics, 'mcpServers[].capabilities'));
+        Value := Capabilities.Items[CapIndex].AsString;
+        if (Value <> 'tools.list') and (Value <> 'tools.call') and
+          (Value <> 'tools.read') then
+          Exit(SchemaFail(Diagnostics, 'mcpServers[].capabilities'));
+        for Previous := 0 to CapIndex - 1 do
+          if (Capabilities.Items[Previous].JSONType = jtString) and
+            (Capabilities.Items[Previous].AsString = Value) then
+            Exit(SchemaFail(Diagnostics, 'mcpServers[].capabilities'));
+      end;
+    end;
+  end;
+  Result := True;
+end;
+
 function SchemaGovernance(Governance: TJSONObject;
   var Diagnostics: TPraxoPortableSharedDiagnostics): Boolean;
 var
@@ -288,7 +345,7 @@ var
 begin
   Result := False;
   if not PraxoPortableSharedOnlyKeys(Root,
-    ['apiVersion', 'contractVersion', 'agent', 'extensions']) then
+    ['apiVersion', 'contractVersion', 'agent', 'extensions', 'mcpServers']) then
     Exit(SchemaFail(Diagnostics, 'config'));
   if PraxoPortableSharedFieldText(Root, 'apiVersion') <>
     PraxoPortableSharedApiVersion then
@@ -307,6 +364,14 @@ begin
     if Data.JSONType <> jtArray then
       Exit(SchemaFail(Diagnostics, 'extensions'));
     if not SchemaExtensions(TJSONArray(Data), Diagnostics) then
+      Exit;
+  end;
+  Data := PraxoPortableSharedFieldOf(Root, 'mcpServers');
+  if Data <> nil then
+  begin
+    if Data.JSONType <> jtArray then
+      Exit(SchemaFail(Diagnostics, 'mcpServers'));
+    if not SchemaMCPServers(TJSONArray(Data), Diagnostics) then
       Exit;
   end;
   Result := True;
