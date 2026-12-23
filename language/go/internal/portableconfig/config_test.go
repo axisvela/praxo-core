@@ -493,6 +493,21 @@ func TestValidateAndBindMCPServers(t *testing.T) {
 	if !codes(bindDiagnostics)["binding/CONFIG_BINDING_UNRESOLVED"] {
 		t.Fatalf("missing MCP capability diagnostics = %+v", bindDiagnostics)
 	}
+	var optional map[string]any
+	if err := json.Unmarshal(valid, &optional); err != nil {
+		t.Fatal(err)
+	}
+	optionalServers := optional["mcpServers"].([]any)
+	optionalServers[0].(map[string]any)["required"] = false
+	optionalJSON, _ := json.Marshal(optional)
+	optionalConfig, diagnostics := Validate(optionalJSON, false)
+	if len(diagnostics) != 0 {
+		t.Fatalf("optional MCP diagnostics = %+v", diagnostics)
+	}
+	_, report, bindDiagnostics = AssembleConfigWithReport(optionalConfig, base, false, 0)
+	if len(bindDiagnostics) != 0 || len(report.SkippedMCPServers) != 1 || report.SkippedMCPServers[0] != "calendar.calendar-read.v1" {
+		t.Fatalf("optional MCP report = %+v, diagnostics = %+v", report, bindDiagnostics)
+	}
 	for name, replacement := range map[string]string{
 		"transport": `"transport": "host-bound"`,
 		"binding":   `"binding": "calendar.remote.v1"`,

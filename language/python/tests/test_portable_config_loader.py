@@ -425,6 +425,19 @@ class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(PortableConfigError) as raised:
             load_with_report(data, bindings=insufficient)
         self.assertIn("CONFIG_BINDING_UNRESOLVED", {item.code for item in raised.exception.diagnostics})
+        optional = json.loads(data)
+        optional["mcpServers"][0]["required"] = False
+        _, optional_report = load_with_report(
+            json.dumps(optional),
+            bindings=make_bindings(
+                model=ScriptModel([content("done")]),
+                tools={"catalog.lookup": RecordingTool("catalog.lookup")},
+                policy=AllowPolicy(),
+                capabilities={"final-tool-reauthorization"},
+            ),
+        )
+        self.assertEqual(optional_report.skipped_mcp_servers, ["calendar.calendar-read.v1"])
+        self.assertEqual(optional_report.mcp_servers, [])
         document = json.loads(data)
         document["mcpServers"][0]["transport"] = "stdio"
         self.assertIn(("schema", "CONFIG_SCHEMA_INVALID"), codes(validate(json.dumps(document))))

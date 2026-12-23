@@ -20,6 +20,7 @@ class AssemblyReport:
     extensions: list[str] = field(default_factory=list)
     skipped_extensions: list[str] = field(default_factory=list)
     mcp_servers: list[str] = field(default_factory=list)
+    skipped_mcp_servers: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -94,15 +95,22 @@ def load_with_report(
             raise PortableConfigError([Diagnostic("semantics", "CONFIG_LIMIT_EXCEEDS_CEILING", ("agent", "limits", "maxSteps"), "maxSteps exceeds the host ceiling")])
     report = AssemblyReport()
     for index, server in enumerate(config.get("mcpServers", [])):
+        required = server.get("required", True)
         instance = bindings.mcp_servers.get(server["binding"])
         if (
             instance is None
             or instance.id != server["id"]
             or instance.binding != server["binding"]
         ):
-            raise PortableConfigError([Diagnostic("binding", "CONFIG_BINDING_UNRESOLVED", ("mcpServers", index), "MCP server binding is not supplied by the host")])
+            if required:
+                raise PortableConfigError([Diagnostic("binding", "CONFIG_BINDING_UNRESOLVED", ("mcpServers", index), "MCP server binding is not supplied by the host")])
+            report.skipped_mcp_servers.append(server["id"])
+            continue
         if not set(server.get("capabilities", [])).issubset(instance.capabilities):
-            raise PortableConfigError([Diagnostic("binding", "CONFIG_BINDING_UNRESOLVED", ("mcpServers", index, "capabilities"), "MCP server capability is not supplied by the host")])
+            if required:
+                raise PortableConfigError([Diagnostic("binding", "CONFIG_BINDING_UNRESOLVED", ("mcpServers", index, "capabilities"), "MCP server capability is not supplied by the host")])
+            report.skipped_mcp_servers.append(server["id"])
+            continue
         report.mcp_servers.append(server["id"])
     installer = bindings.extension_installer
     extension_plans: list[ExtensionPlan] = []
