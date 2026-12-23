@@ -195,12 +195,16 @@ static void hook_emit(const char *kind, void *ctx) {
 }
 
 static const PxInterruptDecision *hitl_decision_value;
+static int hitl_mutate;
 
 static const PxInterruptDecision *hitl_decision(const char *name,
         PxValue *arguments, void *ctx) {
     (void)name;
-    (void)arguments;
     (void)ctx;
+    if (hitl_mutate) {
+        arguments->type = PX_STR;
+        arguments->as.string = "mutated";
+    }
     return hitl_decision_value;
 }
 
@@ -942,6 +946,15 @@ int main(void) {
     assert(px_agent_run(&arena, &hitl_options, NULL, "go", &hitl_result) == NULL);
     assert(hitl.tool_calls == 1);
     assert(strcmp(hitl.events[1], "tool.interrupt") == 0);
+
+    AgentHookContext mutated = {0};
+    hitl_mutate = 1;
+    PxAgentOptions mutated_options = hitl_options;
+    mutated_options.ctx = &mutated;
+    assert(strcmp(px_agent_run(&arena, &mutated_options, NULL, "go", &hitl_result),
+        "AGENT_APPROVAL_DENIED") == 0);
+    assert(mutated.tool_calls == 0);
+    hitl_mutate = 0;
 
     AgentHookContext edit = {0};
     PxInterruptDecision edit_decision = {
