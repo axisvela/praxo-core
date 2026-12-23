@@ -60,6 +60,9 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 	if config.ContractVersion != supportedContract {
 		return nil, report, []Diagnostic{diag("semantics", "CONFIG_CONTRACT_UNSUPPORTED", []string{"contractVersion"}, "execution contract is not supported by this implementation")}
 	}
+	if len(config.MCPServers) > 0 {
+		return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"mcpServers"}, "MCP server bindings are not supplied by the host")}
+	}
 	limit := 8
 	if config.Agent.Limits.MaxSteps != nil {
 		limit = *config.Agent.Limits.MaxSteps

@@ -12,9 +12,29 @@
     "extensions": {
       "type": "array",
       "items": { "$ref": "#/$defs/extension" }
+    },
+    "mcpServers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/mcpServer" }
     }
   },
   "$defs": {
+    "mcpServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "transport", "binding"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\.v[0-9]+$" },
+        "transport": { "const": "host-bound" },
+        "required": { "type": "boolean" },
+        "capabilities": {
+          "type": "array",
+          "items": { "enum": ["tools.list", "tools.call", "tools.read"] },
+          "uniqueItems": true
+        },
+        "binding": { "type": "string", "minLength": 1 }
+      }
+    },
     "extension": {
       "type": "object",
       "additionalProperties": false,

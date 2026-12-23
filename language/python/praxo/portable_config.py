@@ -82,6 +82,8 @@ def load_with_report(
             raise PortableConfigError([Diagnostic("semantics", "CONFIG_HOST_LIMIT_INVALID", ("agent", "limits", "maxSteps"), "host ceiling is outside the supported range")])
         if limit > max_steps_ceiling:
             raise PortableConfigError([Diagnostic("semantics", "CONFIG_LIMIT_EXCEEDS_CEILING", ("agent", "limits", "maxSteps"), "maxSteps exceeds the host ceiling")])
+    if config.get("mcpServers"):
+        raise PortableConfigError([Diagnostic("binding", "CONFIG_BINDING_UNRESOLVED", ("mcpServers",), "MCP server bindings are not supplied by the host")])
     report = AssemblyReport()
     installer = bindings.extension_installer
     extension_plans: list[ExtensionPlan] = []

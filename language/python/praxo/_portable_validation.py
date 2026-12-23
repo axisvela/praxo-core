@@ -165,7 +165,7 @@ def _schema_diagnostics(document: dict) -> list[Diagnostic]:
                 if key not in allowed:
                     add(tuple(path) + (key,), "unknown field")
 
-    unknown(document, {"apiVersion", "contractVersion", "agent", "extensions"}, ())
+    unknown(document, {"apiVersion", "contractVersion", "agent", "extensions", "mcpServers"}, ())
     if _has_null(document):
         add((), "null is not a supported value")
     if document.get("apiVersion") != API_VERSION:
@@ -306,6 +306,40 @@ def _schema_diagnostics(document: dict) -> list[Diagnostic]:
                 config = extension.get("config")
                 if "config" in extension and not isinstance(config, dict):
                     add(("extensions", index, "config"), "extension config must be a JSON object")
+
+    mcp_servers = document.get("mcpServers")
+    if mcp_servers is not None:
+        if not isinstance(mcp_servers, list):
+            add(("mcpServers",), "mcpServers must be an array")
+        else:
+            for index, server in enumerate(mcp_servers):
+                if not isinstance(server, dict):
+                    add(("mcpServers", index), "MCP server entry must be an object")
+                    continue
+                unknown(server, {"id", "transport", "required", "capabilities", "binding"}, ("mcpServers", index))
+                server_id = server.get("id")
+                if not isinstance(server_id, str) or not _EXTENSION_ID.match(server_id):
+                    add(("mcpServers", index, "id"), "MCP server id must be a versioned stable identifier")
+                if server.get("transport") != "host-bound":
+                    add(("mcpServers", index, "transport"), "only host-bound MCP transport is supported")
+                if "required" in server and not isinstance(server.get("required"), bool):
+                    add(("mcpServers", index, "required"), "required must be a boolean")
+                binding = server.get("binding")
+                if not isinstance(binding, str) or not binding:
+                    add(("mcpServers", index, "binding"), "MCP server binding is required")
+                if "capabilities" in server:
+                    capabilities = server.get("capabilities")
+                    if not isinstance(capabilities, list):
+                        add(("mcpServers", index, "capabilities"), "capabilities must be an array")
+                    else:
+                        seen_caps: set[str] = set()
+                        for cap_index, capability in enumerate(capabilities):
+                            if capability not in {"tools.list", "tools.call", "tools.read"}:
+                                add(("mcpServers", index, "capabilities", cap_index), "unsupported MCP capability")
+                            elif capability in seen_caps:
+                                add(("mcpServers", index, "capabilities", cap_index), "duplicate MCP capability")
+                            if isinstance(capability, str):
+                                seen_caps.add(capability)
     return out
 
 
@@ -363,6 +397,23 @@ def _semantic_diagnostics(document: dict, allow_no_policy: bool) -> list[Diagnos
                 declared_extensions.add(extension_id)
     if duplicate_extensions:
         add("CONFIG_DUPLICATE_EXTENSION", ("extensions",), "duplicate extension id")
+    declared_servers: set[str] = set()
+    duplicate_servers: set[str] = set()
+    servers = document.get("mcpServers") if isinstance(document.get("mcpServers"), list) else []
+    for index, server in enumerate(servers):
+        if not isinstance(server, dict):
+            continue
+        server_id = server.get("id")
+        if isinstance(server_id, str):
+            if server_id in declared_servers:
+                duplicate_servers.add(server_id)
+            else:
+                declared_servers.add(server_id)
+        binding = server.get("binding")
+        if isinstance(binding, str) and binding and not _binding_is_safe(binding):
+            add("CONFIG_BINDING_INVALID", ("mcpServers", index, "binding"), "binding must be a stable identifier, not a URL or path")
+    if duplicate_servers:
+        add("CONFIG_DUPLICATE_MCP_SERVER", ("mcpServers",), "duplicate MCP server id")
     return out
 
 

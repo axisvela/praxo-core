@@ -32,10 +32,23 @@ var (
 // Config is the proposed portable definition shape. It is internal to this
 // prototype and is not a public package API.
 type Config struct {
-	APIVersion      string      `json:"apiVersion"`
-	ContractVersion string      `json:"contractVersion"`
-	Agent           AgentConfig `json:"agent"`
-	Extensions      []Extension `json:"extensions"`
+	APIVersion      string        `json:"apiVersion"`
+	ContractVersion string        `json:"contractVersion"`
+	Agent           AgentConfig   `json:"agent"`
+	Extensions      []Extension   `json:"extensions"`
+	MCPServers      []MCPServer   `json:"mcpServers"`
+}
+
+type MCPServer struct {
+	ID           string   `json:"id"`
+	Transport    string   `json:"transport"`
+	Required     *bool    `json:"required"`
+	Capabilities []string `json:"capabilities"`
+	Binding      string   `json:"binding"`
+}
+
+func (m MCPServer) IsRequired() bool {
+	return m.Required == nil || *m.Required
 }
 
 type Extension struct {
@@ -315,6 +328,30 @@ func schemaDiagnostics(config Config) []Diagnostic {
 			}
 		}
 	}
+	for index, server := range config.MCPServers {
+		prefix := []string{"mcpServers", fmt.Sprint(index)}
+		if !extensionIDRE.MatchString(server.ID) {
+			add(append(append([]string(nil), prefix...), "id"), "MCP server id must be a versioned stable identifier")
+		}
+		if server.Transport != "host-bound" {
+			add(append(append([]string(nil), prefix...), "transport"), "only host-bound MCP transport is supported")
+		}
+		if server.Binding == "" {
+			add(append(append([]string(nil), prefix...), "binding"), "MCP server binding is required")
+		}
+		caps := map[string]struct{}{}
+		for capIndex, capability := range server.Capabilities {
+			switch capability {
+			case "tools.list", "tools.call", "tools.read":
+			default:
+				add(append(append([]string(nil), prefix...), "capabilities", fmt.Sprint(capIndex)), "unsupported MCP capability")
+			}
+			if _, duplicate := caps[capability]; duplicate {
+				add(append(append([]string(nil), prefix...), "capabilities", fmt.Sprint(capIndex)), "duplicate MCP capability")
+			}
+			caps[capability] = struct{}{}
+		}
+	}
 	return out
 }
 
@@ -366,6 +403,16 @@ func semanticDiagnostics(config Config, hostAllowNoPolicy bool) []Diagnostic {
 			add("CONFIG_DUPLICATE_EXTENSION", []string{"extensions"}, "duplicate extension id")
 		}
 		declaredExtensions[extension.ID] = struct{}{}
+	}
+	declaredServers := map[string]struct{}{}
+	for index, server := range config.MCPServers {
+		if _, ok := declaredServers[server.ID]; ok && server.ID != "" {
+			add("CONFIG_DUPLICATE_MCP_SERVER", []string{"mcpServers"}, "duplicate MCP server id")
+		}
+		declaredServers[server.ID] = struct{}{}
+		if server.Binding != "" && !bindingSafe(server.Binding) {
+			add("CONFIG_BINDING_INVALID", []string{"mcpServers", fmt.Sprint(index), "binding"}, "binding must be a stable identifier, not a URL or path")
+		}
 	}
 	return out
 }

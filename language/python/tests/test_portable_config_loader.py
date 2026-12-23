@@ -373,6 +373,33 @@ class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(effects, [])
                 self.assertFalse(any(event[0] in {"install", "activate"} for event in installer.events))
 
+    def test_mcp_server_declarations_and_binding_rejection(self):
+        data = (PROPOSAL / "valid/with-mcp-servers.json").read_bytes()
+        self.assertEqual(validate(data), [])
+        with self.assertRaises(PortableConfigError) as raised:
+            load(
+                data,
+                bindings=make_bindings(
+                    model=ScriptModel([content("done")]),
+                    tools={"catalog.lookup": RecordingTool("catalog.lookup")},
+                    policy=AllowPolicy(),
+                    capabilities={"final-tool-reauthorization"},
+                ),
+            )
+        self.assertIn("CONFIG_BINDING_UNRESOLVED", {item.code for item in raised.exception.diagnostics})
+        document = json.loads(data)
+        document["mcpServers"][0]["transport"] = "stdio"
+        self.assertIn(("schema", "CONFIG_SCHEMA_INVALID"), codes(validate(json.dumps(document))))
+        document = json.loads(data)
+        document["mcpServers"][0]["binding"] = "https://example.test/mcp"
+        self.assertIn(("semantics", "CONFIG_BINDING_INVALID"), codes(validate(json.dumps(document))))
+        document = json.loads(data)
+        document["mcpServers"].append(document["mcpServers"][0])
+        self.assertIn(("semantics", "CONFIG_DUPLICATE_MCP_SERVER"), codes(validate(json.dumps(document))))
+        document = json.loads(data)
+        document["mcpServers"][0]["capabilities"] = ["tools.call"]
+        self.assertEqual(validate(json.dumps(document)), [])
+
     def test_nested_nonfinite_numbers_reject_before_binding(self):
         document = json.loads((PROPOSAL / "valid/with-extensions.json").read_bytes())
         document["extensions"][0]["config"] = {"nested": [{"value": 1234567}]}

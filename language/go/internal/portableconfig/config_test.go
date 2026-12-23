@@ -441,6 +441,51 @@ func (b *hintBinder) ModelWithHints(adapter, name string, hints ModelHints) (mod
 	return b.Binder.Model(adapter, name)
 }
 
+func TestValidateAndBindMCPServers(t *testing.T) {
+	valid := readProposal(t, "valid/with-mcp-servers.json")
+	config, diagnostics := Validate(valid, false)
+	if len(diagnostics) != 0 {
+		t.Fatalf("valid MCP config diagnostics = %+v", diagnostics)
+	}
+	if len(config.MCPServers) != 1 || config.MCPServers[0].Binding != "calendar.remote.v1" {
+		t.Fatalf("servers = %+v", config.MCPServers)
+	}
+	_, _, bindDiagnostics := AssembleConfigWithReport(config, nil, false, 0)
+	if !codes(bindDiagnostics)["binding/CONFIG_BINDING_UNRESOLVED"] {
+		t.Fatalf("missing MCP binding diagnostics = %+v", bindDiagnostics)
+	}
+	for name, replacement := range map[string]string{
+		"transport": `"transport": "host-bound"`,
+		"binding":   `"binding": "calendar.remote.v1"`,
+	} {
+		mutated := string(valid)
+		switch name {
+		case "transport":
+			mutated = strings.Replace(mutated, replacement, `"transport": "stdio"`, 1)
+		case "binding":
+			mutated = strings.Replace(mutated, replacement, `"binding": "https://example.test/mcp"`, 1)
+		}
+		_, diagnostics := Validate([]byte(mutated), false)
+		if len(diagnostics) == 0 {
+			t.Fatalf("%s mutation accepted", name)
+		}
+	}
+	var document map[string]any
+	if err := json.Unmarshal(valid, &document); err != nil {
+		t.Fatal(err)
+	}
+	servers := document["mcpServers"].([]any)
+	document["mcpServers"] = append(servers, servers[0])
+	duplicate, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, diagnostics = Validate(duplicate, false)
+	if !codes(diagnostics)["semantics/CONFIG_DUPLICATE_MCP_SERVER"] {
+		t.Fatalf("duplicate MCP diagnostics = %+v", diagnostics)
+	}
+}
+
 func TestAssemblePassesModelHints(t *testing.T) {
 	base := staticBinder{deps: Dependencies{
 		Model:        toolCallModel("catalog.lookup"),
