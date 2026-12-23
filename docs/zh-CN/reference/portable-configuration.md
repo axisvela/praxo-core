@@ -249,6 +249,34 @@ launcher 可以把获准的 YAML 转成 JSON，避免要求 C 等原生 SDK 引�
 C0 不要求扩展。不支持任何扩展 profile 的加载器，遇到含必需扩展的定义必须拒绝，
 不能忽略。
 
+## MCP Server 声明（提案，host-bound）
+
+定义可以声明可选的 `mcpServers`，由受信宿主解析实现，配置本身不提供命令、
+URL、密钥或可执行引用：
+
+```json
+"mcpServers": [
+  {
+    "id": "calendar.calendar-read.v1",
+    "transport": "host-bound",
+    "required": true,
+    "capabilities": ["tools.list", "tools.call"],
+    "binding": "calendar.remote.v1"
+  }
+]
+```
+
+- `id` 为唯一、带版本稳定标识，形式 `<namespace>.<name>.v<major>`；`binding`
+  为宿主注册的标识。
+- 首版 proposal 仅允许 `host-bound` transport，不支持的类型拒绝。
+- `required` 默认 `true`；必需 server 缺少或不匹配宿主 binding/能力时，在模型或
+  工具效果前拒绝；可选 server 记录为跳过且零效果。
+- server 能力为封闭枚举（首版 `tools.list`、`tools.call`、`tools.read`），必须由
+  宿主 binding 提供。
+- Go（`internal/portableconfig`）与 Python（`praxo.portable_config`）原型仅实现
+  该 schema/semantics 与 binding 预检；shared fake-server 握手/list/call 契约测试、
+  真实传输、取消/清理和其他实现支持仍未完成，不作承诺。
+
 ## 验证与诊断
 
 | 阶段 | 职责与失败边界 |
