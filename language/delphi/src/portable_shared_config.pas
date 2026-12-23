@@ -40,6 +40,15 @@ type
   TPraxoPortableSharedExtensionCleanup = function(
     const Plan: TPraxoPortableSharedExtensionPlan): Boolean;
 
+  TPraxoPortableSharedMCPServerBinding = record
+    Id: UTF8String;
+    BindingName: UTF8String;
+    Capabilities: TPraxoStringArray;
+  end;
+
+  TPraxoPortableSharedMCPFactory = function(const Id,
+    BindingName: UTF8String): TPraxoPortableSharedMCPServerBinding;
+
   TPraxoPortableSharedBindings = record
     Model: TPraxoPortableSharedModelFactory;
     ModelWithHints: TPraxoPortableSharedModelFactory;
@@ -50,6 +59,7 @@ type
     ExtensionInstall: TPraxoPortableSharedExtensionInstall;
     ExtensionActivate: TPraxoPortableSharedExtensionActivate;
     ExtensionCleanup: TPraxoPortableSharedExtensionCleanup;
+    McpServer: TPraxoPortableSharedMCPFactory;
     Capabilities: TPraxoStringArray;
     Extensions: TPraxoStringArray;
     HostAllowNoPolicy: Boolean;
@@ -85,6 +95,8 @@ type
     Tools: TPraxoPortableSharedTools;
     Extensions: TPraxoPortableSharedExtensions;
     SkippedExtensions: TPraxoPortableSharedExtensions;
+    MCPServers: TPraxoStringArray;
+    SkippedMCPServers: TPraxoStringArray;
   end;
 
 function PraxoPortableSharedLoad(const Text: UTF8String;
@@ -133,6 +145,8 @@ begin
   SetLength(Loaded.Tools, 0);
   SetLength(Loaded.Extensions, 0);
   SetLength(Loaded.SkippedExtensions, 0);
+  SetLength(Loaded.MCPServers, 0);
+  SetLength(Loaded.SkippedMCPServers, 0);
 end;
 
 procedure AddAssembly(var Diagnostics: TPraxoPortableSharedDiagnostics;
@@ -213,7 +227,7 @@ function PraxoPortableSharedLoad(const Text: UTF8String;
   out Diagnostics: TPraxoPortableSharedDiagnostics): Boolean;
 var
   Root, Agent, ModelNode, Governance, PolicyNode, ScopeNode, LimitsNode: TJSONObject;
-  ToolsNode, NamesNode, ExtensionsNode: TJSONArray;
+  ToolsNode, NamesNode, ExtensionsNode, ServersNode, CapsNode: TJSONArray;
   Data: TJSONData;
   DeclaredNames, DeclaredBindings, Allowed, OptionTools: TPraxoStringArray;
   Hints: TPraxoPortableSharedModelHints;
@@ -221,9 +235,10 @@ var
   PolicyMode, ScopeMode, Name, Binding: UTF8String;
   PolicyHook: TPraxoAgentPolicyHook;
   Success: Boolean;
-  Index, Previous: Integer;
-  Extension: TJSONObject;
-  Required: Boolean;
+  Index, Previous, CapIndex: Integer;
+  Extension, Server: TJSONObject;
+  McpInstance: TPraxoPortableSharedMCPServerBinding;
+  McpMatched, McpMissing, Required: Boolean;
   Plan: TPraxoPortableSharedExtensionPlan;
   PlanFailed, InstallOk, ActivateOk: Boolean;
   PendingPlans: array of TPraxoPortableSharedExtensionPlan;
@@ -275,6 +290,58 @@ begin
           AddAssembly(Diagnostics, 'CONFIG_CAPABILITY_UNSUPPORTED', 'agent.requirements');
           Exit;
         end;
+    ServersNode := PraxoPortableSharedFieldArray(Root, 'mcpServers');
+    if ServersNode <> nil then
+      for Index := 0 to ServersNode.Count - 1 do
+      begin
+        Server := TJSONObject(ServersNode.Items[Index]);
+        Name := PraxoPortableSharedFieldText(Server, 'id');
+        Binding := PraxoPortableSharedFieldText(Server, 'binding');
+        Required := PraxoPortableSharedFieldBool(Server, 'required', True);
+        McpInstance.Id := '';
+        McpInstance.BindingName := '';
+        SetLength(McpInstance.Capabilities, 0);
+        if Assigned(Bindings.McpServer) then
+          McpInstance := Bindings.McpServer(Name, Binding);
+        McpMatched := (McpInstance.Id <> '') and (McpInstance.Id = Name) and
+          (McpInstance.BindingName = Binding);
+        if not McpMatched then
+        begin
+          if Required then
+          begin
+            AddBinding(Diagnostics, 'CONFIG_BINDING_UNRESOLVED', 'mcpServers');
+            Exit;
+          end;
+          SetLength(Loaded.SkippedMCPServers, Length(Loaded.SkippedMCPServers) + 1);
+          Loaded.SkippedMCPServers[High(Loaded.SkippedMCPServers)] := Name;
+          Continue;
+        end;
+        McpMissing := False;
+        CapsNode := PraxoPortableSharedFieldArray(Server, 'capabilities');
+        if CapsNode <> nil then
+          for CapIndex := 0 to CapsNode.Count - 1 do
+            if (CapsNode.Items[CapIndex].JSONType <> jtString) or
+              not PraxoPortableSharedStringIn(McpInstance.Capabilities,
+                CapsNode.Items[CapIndex].AsString) then
+            begin
+              McpMissing := True;
+              Break;
+            end;
+        if McpMissing then
+        begin
+          if Required then
+          begin
+            AddBinding(Diagnostics, 'CONFIG_BINDING_UNRESOLVED',
+              'mcpServers.capabilities');
+            Exit;
+          end;
+          SetLength(Loaded.SkippedMCPServers, Length(Loaded.SkippedMCPServers) + 1);
+          Loaded.SkippedMCPServers[High(Loaded.SkippedMCPServers)] := Name;
+          Continue;
+        end;
+        SetLength(Loaded.MCPServers, Length(Loaded.MCPServers) + 1);
+        Loaded.MCPServers[High(Loaded.MCPServers)] := Name;
+      end;
     ExtensionsNode := PraxoPortableSharedFieldArray(Root, 'extensions');
     if ExtensionsNode <> nil then
       for Index := 0 to ExtensionsNode.Count - 1 do
@@ -535,6 +602,8 @@ begin
       DropToolInstances(Loaded.Tools);
       SetLength(Loaded.Extensions, 0);
       SetLength(Loaded.SkippedExtensions, 0);
+      SetLength(Loaded.MCPServers, 0);
+      SetLength(Loaded.SkippedMCPServers, 0);
     end;
     Root.Free;
   end;

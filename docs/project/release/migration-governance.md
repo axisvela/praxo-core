@@ -20,6 +20,23 @@ design.
 - Directly constructed `agent.Agent` values are rejected at run entry.
 - `internal/governance.ClassifyError` is an internal reference classifier, not a
   public API.
+- `agent.ErrPolicyDenied` identifies Policy deny decisions and classifies as
+  `AGENT_POLICY_DENIED` through `agent.ClassifyError`.
+
+### Skill trust (Go source, unreleased)
+
+- Provider `Skills` are untrusted by default. Unapproved skills are emitted as
+  user data with `praxo.skill-data/v1` provenance (`trust: untrusted`, source
+  `skills-provider`, id/name) and never enter system instructions.
+- `agent.SkillTrust.Approvals` binds exact `agent.Skill` content by
+  `Name` + `Principal` + `Source` + `agent.SkillDigest(skill)` (SHA-256 over
+  length-prefixed UTF-8 Name/Description/Content). Only matching non-empty
+  bindings enter a system block.
+- `LegacyPromoteUnapproved: true` is the explicit migration switch for the old
+  system-prompt promotion behavior; it does not change tool scope or Policy.
+- Approval entries are snapshotted per run; removing `Agent.SkillTrust`
+  approvals affects the next run. Other Framework Implementations remain on
+  their existing Skill paths until mapped.
 
 ## Python
 

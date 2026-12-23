@@ -17,7 +17,8 @@ module Praxo
     }.freeze
 
     Diagnostic = Struct.new(:stage, :code, :path, :message)
-    AssemblyReport = Struct.new(:extensions, :skipped_extensions)
+    AssemblyReport = Struct.new(:extensions, :skipped_extensions, :mcp_servers, :skipped_mcp_servers)
+    MCPServerBinding = Struct.new(:id, :binding, :capabilities, keyword_init: true)
 
     class ConfigError < StandardError
       attr_reader :diagnostics
@@ -63,7 +64,39 @@ module Praxo
 
       document = parse_document(data)
       agent = document['agent']
-      report = AssemblyReport.new([], [])
+      report = AssemblyReport.new([], [], [], [])
+
+      Array(document['mcpServers']).each_with_index do |server, index|
+        required = server.key?('required') ? server['required'] : true
+        instance = bindings.respond_to?(:mcp_server) ? bindings.mcp_server(server['binding']) : nil
+        matched = instance &&
+                  instance.respond_to?(:id) && instance.id == server['id'] &&
+                  instance.respond_to?(:binding) && instance.binding == server['binding']
+        unless matched
+          if required
+            raise ConfigError.new([
+              binding_diagnostic('CONFIG_BINDING_UNRESOLVED', ['mcpServers', index.to_s],
+                                 'MCP server binding is not supplied by the host')
+            ])
+          end
+          report.skipped_mcp_servers << server['id']
+          next
+        end
+        supplied = Array(instance.respond_to?(:capabilities) ? instance.capabilities : [])
+        missing = Array(server['capabilities']).find { |capability| !supplied.include?(capability) }
+        if missing
+          if required
+            raise ConfigError.new([
+              binding_diagnostic('CONFIG_BINDING_UNRESOLVED',
+                                 ['mcpServers', index.to_s, 'capabilities'],
+                                 'MCP server capability is not supplied by the host')
+            ])
+          end
+          report.skipped_mcp_servers << server['id']
+          next
+        end
+        report.mcp_servers << server['id']
+      end
 
       Array(agent['requirements']).each do |requirement|
         next if bindings.supports_capability?(requirement)
@@ -259,7 +292,7 @@ module Praxo
         end
       end
 
-      unknown.call(document, %w[apiVersion contractVersion agent extensions], [])
+      unknown.call(document, %w[apiVersion contractVersion agent extensions mcpServers], [])
       add.call([], 'null is not a supported value') if has_null?(document)
       add.call(['apiVersion'], 'unsupported apiVersion') unless document['apiVersion'] == API_VERSION
       unless document['contractVersion'].is_a?(String) && SEMVER.match?(document['contractVersion'])
@@ -408,6 +441,53 @@ module Praxo
           end
         end
       end
+      if document.key?('mcpServers')
+        servers = document['mcpServers']
+        if !servers.is_a?(Array)
+          add.call(['mcpServers'], 'mcpServers must be an array')
+        else
+          allowed_capabilities = %w[tools.list tools.call tools.read]
+          servers.each_with_index do |server, index|
+            unless server.is_a?(Hash)
+              add.call(['mcpServers', index.to_s], 'MCP server entry must be an object')
+              next
+            end
+            unknown.call(server, %w[id transport required capabilities binding], ['mcpServers', index.to_s])
+            unless server['id'].is_a?(String) && EXTENSION_ID.match?(server['id'])
+              add.call(['mcpServers', index.to_s, 'id'],
+                       'MCP server id must be a versioned stable identifier')
+            end
+            unless server['transport'] == 'host-bound'
+              add.call(['mcpServers', index.to_s, 'transport'],
+                       'only host-bound MCP transport is supported')
+            end
+            if server.key?('required') && ![true, false].include?(server['required'])
+              add.call(['mcpServers', index.to_s, 'required'], 'required must be a boolean')
+            end
+            unless non_empty_string?(server['binding'])
+              add.call(['mcpServers', index.to_s, 'binding'], 'MCP server binding is required')
+            end
+            next unless server.key?('capabilities')
+
+            capabilities = server['capabilities']
+            if !capabilities.is_a?(Array)
+              add.call(['mcpServers', index.to_s, 'capabilities'], 'capabilities must be an array')
+            else
+              seen_caps = {}
+              capabilities.each_with_index do |capability, cap_index|
+                if !allowed_capabilities.include?(capability)
+                  add.call(['mcpServers', index.to_s, 'capabilities', cap_index.to_s],
+                           'unsupported MCP capability')
+                elsif seen_caps[capability]
+                  add.call(['mcpServers', index.to_s, 'capabilities', cap_index.to_s],
+                           'duplicate MCP capability')
+                end
+                seen_caps[capability] = true if capability.is_a?(String)
+              end
+            end
+          end
+        end
+      end
       out
     end
 
@@ -480,11 +560,36 @@ module Praxo
       if duplicate_extension
         add.call('CONFIG_DUPLICATE_EXTENSION', ['extensions'], 'duplicate extension id')
       end
+      declared_servers = {}
+      duplicate_server = false
+      Array(document['mcpServers']).each_with_index do |server, index|
+        next unless server.is_a?(Hash)
+
+        if server['id'].is_a?(String)
+          if declared_servers[server['id']]
+            duplicate_server = true
+          else
+            declared_servers[server['id']] = true
+          end
+        end
+        binding = server['binding']
+        if binding.is_a?(String) && !binding.empty? && !binding_safe?(binding)
+          add.call('CONFIG_BINDING_INVALID', ['mcpServers', index.to_s, 'binding'],
+                   'binding must be a stable identifier, not a URL or path')
+        end
+      end
+      if duplicate_server
+        add.call('CONFIG_DUPLICATE_MCP_SERVER', ['mcpServers'], 'duplicate MCP server id')
+      end
       out
     end
 
     def semantic(code, path, message)
       Diagnostic.new('semantics', code, path, message)
+    end
+
+    def binding_diagnostic(code, path, message)
+      Diagnostic.new('binding', code, path, message)
     end
 
     def non_empty_string?(value)

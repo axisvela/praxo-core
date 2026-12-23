@@ -20,6 +20,11 @@ PRAXO-CORE（praxo-core、praxocore）采用共同的治理语义形状：
 | Named | 仅暴露和调用指定名称，仍受 policy 与其他限制约束。 |
 | All registered | 装配时捕获已注册名称，包括空集；后续注册不能扩大该集合。 |
 
+Go 源码还会把 provider Skills 默认视为不可信 user 数据，除非宿主提供匹配的
+`agent.SkillTrust.Approvals`（`Name`/`Principal`/`Source`/`agent.SkillDigest`）；
+参见[治理迁移](../project/release/migration-governance.md)。
+批准 Skill 只改变指令上下文，不授予工具、不绕过 Policy 或审批。
+
 退出 policy 不会补足工具范围；选择全部已注册工具不会关闭 policy。两者都不会
 关闭审批、取消、调用上限等运行时检查。选择器或 legacy allowlist 只能缩小范围，
 不能扩大。要有意纳入新注册名称，请重新装配。

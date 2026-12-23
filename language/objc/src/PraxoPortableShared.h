@@ -19,6 +19,14 @@ FOUNDATION_EXPORT NSInteger const PXRPortableSharedDefaultMaxSteps;
 
 @end
 
+@interface PXRPortableSharedMCPServerBinding : NSObject
+
+@property (nonatomic, copy) NSString *identifier;
+@property (nonatomic, copy) NSString *binding;
+@property (nonatomic, copy) NSArray<NSString *> *capabilities;
+
+@end
+
 @interface PXRPortableSharedExtensionPlan : NSObject
 
 @property (nonatomic, copy) NSString *identifier;
@@ -48,6 +56,8 @@ typedef BOOL (^PXRPortableExtensionActivate)(
     PXRPortableSharedExtensionPlan *plan);
 typedef BOOL (^PXRPortableExtensionCleanup)(
     PXRPortableSharedExtensionPlan *plan);
+typedef PXRPortableSharedMCPServerBinding * _Nullable (^PXRPortableMCPFactory)(
+    NSString *identifier, NSString *binding);
 
 @interface PXRPortableSharedBindings : NSObject
 
@@ -62,6 +72,7 @@ typedef BOOL (^PXRPortableExtensionCleanup)(
 @property (nonatomic, copy, nullable) PXRPortableExtensionInstall extensionInstall;
 @property (nonatomic, copy, nullable) PXRPortableExtensionActivate extensionActivate;
 @property (nonatomic, copy, nullable) PXRPortableExtensionCleanup extensionCleanup;
+@property (nonatomic, copy, nullable) PXRPortableMCPFactory mcpServer;
 
 @end
 
@@ -90,6 +101,8 @@ typedef BOOL (^PXRPortableExtensionCleanup)(
     NSMutableDictionary<NSString *, id> *options;
 @property (nonatomic, copy) NSArray<NSString *> *extensions;
 @property (nonatomic, copy) NSArray<NSString *> *skippedExtensions;
+@property (nonatomic, copy) NSArray<NSString *> *mcpServers;
+@property (nonatomic, copy) NSArray<NSString *> *skippedMcpServers;
 @property (nonatomic, copy) NSArray<PXRPortableSharedDiagnostic *> *diagnostics;
 @property (nonatomic, readonly, getter=isOk) BOOL ok;
 

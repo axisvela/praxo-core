@@ -10,27 +10,31 @@ portable_read <- function(path) {
   rawToChar(readBin(path, "raw", n = size))
 }
 
-portable_manifest <- json_parse(portable_read(file.path(portable_root, "fixtures", "manifest.json")))
-for (case in portable_manifest$cases) {
-  diagnostics <- portable_validate_file(
-    file.path(portable_root, case$file),
-    isTRUE(case$hostAllowNoPolicy)
+for (manifest_name in c("manifest.json", "mcp-manifest.json")) {
+  portable_manifest <- json_parse(
+    portable_read(file.path(portable_root, "fixtures", manifest_name))
   )
-  keys <- vapply(diagnostics, function(item) {
-    paste(item$stage, item$code, sep = "/")
-  }, character(1))
-  details <- vapply(diagnostics, function(item) {
-    paste(item$stage, item$code, paste(item$path, collapse = "."), sep = "/")
-  }, character(1))
-  if (!identical(length(diagnostics) == 0L, isTRUE(case$valid))) {
-    stop(paste("portable config manifest", case$file,
-      "valid mismatch:", paste(details, collapse = ",")))
-  }
-  for (expected in case$expect %||% list()) {
-    key <- paste(expected$stage, expected$code, sep = "/")
-    if (!(key %in% keys)) {
-      stop(paste("portable config manifest", case$file, "missing", key,
-        "got", paste(keys, collapse = ",")))
+  for (case in portable_manifest$cases) {
+    diagnostics <- portable_validate_file(
+      file.path(portable_root, case$file),
+      isTRUE(case$hostAllowNoPolicy)
+    )
+    keys <- vapply(diagnostics, function(item) {
+      paste(item$stage, item$code, sep = "/")
+    }, character(1))
+    details <- vapply(diagnostics, function(item) {
+      paste(item$stage, item$code, paste(item$path, collapse = "."), sep = "/")
+    }, character(1))
+    if (!identical(length(diagnostics) == 0L, isTRUE(case$valid))) {
+      stop(paste("portable config manifest", case$file,
+        "valid mismatch:", paste(details, collapse = ",")))
+    }
+    for (expected in case$expect %||% list()) {
+      key <- paste(expected$stage, expected$code, sep = "/")
+      if (!(key %in% keys)) {
+        stop(paste("portable config manifest", case$file, "missing", key,
+          "got", paste(keys, collapse = ",")))
+      }
     }
   }
 }
@@ -196,3 +200,54 @@ stopifnot(inherits(portable_ceiling, "portable_config_error"))
 stopifnot(any(vapply(portable_ceiling$diagnostics, function(item) {
   identical(item$code, "CONFIG_LIMIT_EXCEEDS_CEILING")
 }, logical(1))))
+
+portable_mcp_data <- portable_read(portable_root |> file.path("valid", "with-mcp-servers.json"))
+portable_mcp_bindings <- function(resolver) {
+  list(
+    model = function(adapter, name) function(request) {
+      response(message(roles$assistant, "done"))
+    },
+    tool = function(name, binding) list(
+      name = "catalog.lookup",
+      description = "catalog.lookup",
+      invoke = function(arguments) arguments
+    ),
+    policy = function(binding) portable_allow,
+    supports_capability = function(id) identical(id, "final-tool-reauthorization"),
+    supports_extension = function(id) FALSE,
+    extension = function(id, config) NULL,
+    mcp_server = resolver
+  )
+}
+portable_mcp_missing <- tryCatch({
+  portable_load(portable_mcp_data,
+    portable_mcp_bindings(function(id, binding) NULL))
+  NULL
+}, error = function(error) error)
+stopifnot(inherits(portable_mcp_missing, "portable_config_error"))
+stopifnot(any(vapply(portable_mcp_missing$diagnostics, function(item) {
+  identical(item$stage, "binding") &&
+    identical(item$code, "CONFIG_BINDING_UNRESOLVED")
+}, logical(1))))
+portable_mcp_loaded <- portable_load(
+  portable_mcp_data,
+  portable_mcp_bindings(function(id, binding) {
+    if (identical(id, "calendar.calendar-read.v1") &&
+        identical(binding, "calendar.remote.v1")) {
+      list(id = id, binding = binding,
+        capabilities = list("tools.list", "tools.call"))
+    } else {
+      NULL
+    }
+  })
+)
+stopifnot(identical(portable_mcp_loaded$report$mcp_servers, "calendar.calendar-read.v1"))
+portable_optional_mcp_data <- gsub('"required": true', '"required": false',
+  portable_mcp_data, fixed = TRUE)
+portable_optional_mcp <- portable_load(
+  portable_optional_mcp_data,
+  portable_mcp_bindings(function(id, binding) NULL)
+)
+stopifnot(length(portable_optional_mcp$report$mcp_servers) == 0L)
+stopifnot(identical(portable_optional_mcp$report$skipped_mcp_servers,
+  "calendar.calendar-read.v1"))

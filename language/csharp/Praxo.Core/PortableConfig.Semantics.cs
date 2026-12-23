@@ -104,6 +104,34 @@ internal static partial class PortableConfig
         {
             Add("CONFIG_DUPLICATE_EXTENSION", new[] { "extensions" }, "duplicate extension id");
         }
+        var declaredServers = new HashSet<string>(StringComparer.Ordinal);
+        var duplicateServer = false;
+        if (document["mcpServers"] is JsonArray servers)
+        {
+            for (var index = 0; index < servers.Count; index++)
+            {
+                if (servers[index] is not JsonObject server)
+                {
+                    continue;
+                }
+                if (TryString(server["id"], out var serverId) && !declaredServers.Add(serverId))
+                {
+                    duplicateServer = true;
+                }
+                if (TryString(server["binding"], out var serverBinding)
+                    && serverBinding.Length > 0
+                    && !BindingSafe(serverBinding))
+                {
+                    Add("CONFIG_BINDING_INVALID",
+                        new[] { "mcpServers", index.ToString(), "binding" },
+                        "binding must be a stable identifier, not a URL or path");
+                }
+            }
+        }
+        if (duplicateServer)
+        {
+            Add("CONFIG_DUPLICATE_MCP_SERVER", new[] { "mcpServers" }, "duplicate MCP server id");
+        }
     }
 
     private static bool BindingSafe(string value)

@@ -1,7 +1,7 @@
 function diagnostics = portable_config_schema(document)
 diagnostics = [];
 diagnostics = unknown(diagnostics, document, ...
-    {'apiVersion', 'contractVersion', 'agent', 'extensions'}, {});
+    {'apiVersion', 'contractVersion', 'agent', 'extensions', 'mcpServers'}, {});
 if ~isfield(document, 'apiVersion') || ~strcmp(document.apiVersion, 'praxo.config/v1')
     diagnostics = portable_config_append(diagnostics, 'schema', ...
         'CONFIG_SCHEMA_INVALID', {'apiVersion'}, 'unsupported apiVersion');
@@ -26,6 +26,7 @@ diagnostics = tools_schema(diagnostics, agent);
 diagnostics = limits_schema(diagnostics, agent);
 diagnostics = requirements_schema(diagnostics, agent);
 diagnostics = extensions_schema(diagnostics, document);
+diagnostics = mcp_servers_schema(diagnostics, document);
 end
 
 function diagnostics = model_schema(diagnostics, agent)
@@ -301,6 +302,96 @@ for index = 1:numel(extensions)
         diagnostics = portable_config_append(diagnostics, 'schema', ...
             'CONFIG_SCHEMA_INVALID', [path, {'config'}], ...
             'extension config must be a JSON object');
+    end
+end
+end
+
+function diagnostics = mcp_servers_schema(diagnostics, document)
+if ~isfield(document, 'mcpServers')
+    return;
+end
+servers = document.mcpServers;
+if isstruct(servers)
+    servers = num2cell(servers);
+end
+if ~iscell(servers) && ~(isempty(servers) && isnumeric(servers))
+    diagnostics = portable_config_append(diagnostics, 'schema', ...
+        'CONFIG_SCHEMA_INVALID', {'mcpServers'}, ...
+        'mcpServers must be an array');
+    return;
+end
+for index = 1:numel(servers)
+    path = {'mcpServers', num2str(index - 1)};
+    if ~isstruct(servers{index})
+        diagnostics = portable_config_append(diagnostics, 'schema', ...
+            'CONFIG_SCHEMA_INVALID', path, 'MCP server entry must be an object');
+        continue;
+    end
+    item = servers{index};
+    diagnostics = unknown(diagnostics, item, ...
+        {'id', 'transport', 'required', 'capabilities', 'binding'}, path);
+    id = '';
+    if isfield(item, 'id')
+        id = item.id;
+    end
+    if ~matches( ...
+            '^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)*\.[v][0-9]+$', id)
+        diagnostics = portable_config_append(diagnostics, 'schema', ...
+            'CONFIG_SCHEMA_INVALID', [path, {'id'}], ...
+            'MCP server id must be a versioned stable identifier');
+    end
+    transport = '';
+    if isfield(item, 'transport')
+        transport = item.transport;
+    end
+    if ~strcmp(transport, 'host-bound')
+        diagnostics = portable_config_append(diagnostics, 'schema', ...
+            'CONFIG_SCHEMA_INVALID', [path, {'transport'}], ...
+            'only host-bound MCP transport is supported');
+    end
+    if isfield(item, 'required') && ~islogical(item.required)
+        diagnostics = portable_config_append(diagnostics, 'schema', ...
+            'CONFIG_SCHEMA_INVALID', [path, {'required'}], ...
+            'required must be a boolean');
+    end
+    binding = '';
+    if isfield(item, 'binding')
+        binding = item.binding;
+    end
+    if ~portable_config_nonempty(binding)
+        diagnostics = portable_config_append(diagnostics, 'schema', ...
+            'CONFIG_SCHEMA_INVALID', [path, {'binding'}], ...
+            'MCP server binding is required');
+    end
+    if isfield(item, 'capabilities')
+        capabilities = item.capabilities;
+        if ischar(capabilities)
+            capabilities = {capabilities};
+        end
+        if isstruct(capabilities)
+            capabilities = num2cell(capabilities);
+        end
+        if ~iscell(capabilities) && ~(isempty(capabilities) && isnumeric(capabilities))
+            diagnostics = portable_config_append(diagnostics, 'schema', ...
+                'CONFIG_SCHEMA_INVALID', [path, {'capabilities'}], ...
+                'capabilities must be an array');
+        else
+            seen = {};
+            for cap_index = 1:numel(capabilities)
+                capability = capabilities{cap_index};
+                valid = ischar(capability) && ...
+                    any(strcmp({'tools.list', 'tools.call', 'tools.read'}, capability)) && ...
+                    ~any(strcmp(seen, capability));
+                if ~valid
+                    diagnostics = portable_config_append(diagnostics, 'schema', ...
+                        'CONFIG_SCHEMA_INVALID', ...
+                        [path, {'capabilities', num2str(cap_index - 1)}], ...
+                        'unsupported or duplicate MCP capability');
+                else
+                    seen{end + 1} = capability;
+                end
+            end
+        end
     end
 end
 end

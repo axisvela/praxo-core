@@ -25,11 +25,24 @@ internal sealed class PortableConfigException : Exception
     }
 }
 
+internal sealed class PortableMcpServerBinding
+{
+    public string Id { get; init; } = "";
+
+    public string Binding { get; init; } = "";
+
+    public IReadOnlyList<string> Capabilities { get; init; } = Array.Empty<string>();
+}
+
 internal sealed class PortableAssemblyReport
 {
     public List<string> Extensions { get; } = new();
 
     public List<string> SkippedExtensions { get; } = new();
+
+    public List<string> McpServers { get; } = new();
+
+    public List<string> SkippedMcpServers { get; } = new();
 }
 
 internal sealed class PortableModelHints
@@ -81,6 +94,9 @@ internal interface IPortableBindings
     bool SupportsExtension(string id);
 
     void Extension(string id, JsonObject? config);
+
+    PortableMcpServerBinding? McpServer(string id, string binding)
+        => null;
 }
 
 internal static partial class PortableConfig

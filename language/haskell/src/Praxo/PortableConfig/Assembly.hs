@@ -68,11 +68,14 @@ data Bindings = Bindings
   , bindingCapabilities :: [String]
   , bindingExtensions :: [(String, Json -> IO (Either Diagnostic ()))]
   , bindingExtensionInstaller :: Maybe ExtensionInstaller
+  , bindingMcpServer :: Maybe (String -> String -> IO (Either Diagnostic (String, String, [String])))
   }
 
 data AssemblyReport = AssemblyReport
   { reportExtensions :: [String]
   , reportSkippedExtensions :: [String]
+  , reportMcpServers :: [String]
+  , reportSkippedMcpServers :: [String]
   } deriving (Eq, Show)
 
 tryAny :: forall a. IO a -> IO (Either String a)
@@ -89,34 +92,40 @@ assemble ceiling bindings config
       pure (Left [diagnostic "semantics" "CONFIG_CONTRACT_UNSUPPORTED" ["contractVersion"] "execution contract is not supported by this implementation"])
   | not (null ceilingErrors) = pure (Left ceilingErrors)
   | not (null capabilityErrors) = pure (Left capabilityErrors)
-  | otherwise = resolveExtensions bindings (portableExtensions config) >>= \resolved -> case resolved of
-      Left diagnostics -> pure (Left diagnostics)
-      Right (plans, resolvers, skipped) -> do
-        modelResult <- resolveModel bindings (agentModel (portableAgent config))
-        case modelResult of
-          Left diagnostics -> pure (Left diagnostics)
-          Right model -> do
-            toolsResult <- resolveTools bindings (agentTools (portableAgent config))
-            case toolsResult of
-              Left diagnostics -> pure (Left diagnostics)
-              Right toolMap -> do
-                policyResult <- resolvePolicy bindings (agentGovernance (portableAgent config))
-                case policyResult of
-                  Left diagnostics -> pure (Left diagnostics)
-                  Right policyHook -> do
-                    let installer = bindingExtensionInstaller bindings
-                    installedResult <- installPlans installer plans
-                    case installedResult of
-                      Left diagnostics -> pure (Left diagnostics)
-                      Right (installed, plannedIds) -> do
-                        resolverResult <- runResolvers bindings installer installed resolvers
-                        case resolverResult of
-                          Left diagnostics -> pure (Left diagnostics)
-                          Right resolverIds ->
-                            let options = buildOptions config model toolMap policyHook
-                                ids = plannedIds ++ resolverIds
-                                report = AssemblyReport ids skipped
-                            in pure (Right (options, report))
+  | otherwise = do
+      mcpResolved <- resolveMcpServers bindings (portableMcpServers config)
+      case mcpResolved of
+        Left diagnostics -> pure (Left diagnostics)
+        Right (mcpServers, skippedMcpServers) -> do
+          resolved <- resolveExtensions bindings (portableExtensions config)
+          case resolved of
+            Left diagnostics -> pure (Left diagnostics)
+            Right (plans, resolvers, skipped) -> do
+              modelResult <- resolveModel bindings (agentModel (portableAgent config))
+              case modelResult of
+                Left diagnostics -> pure (Left diagnostics)
+                Right model -> do
+                  toolsResult <- resolveTools bindings (agentTools (portableAgent config))
+                  case toolsResult of
+                    Left diagnostics -> pure (Left diagnostics)
+                    Right toolMap -> do
+                      policyResult <- resolvePolicy bindings (agentGovernance (portableAgent config))
+                      case policyResult of
+                        Left diagnostics -> pure (Left diagnostics)
+                        Right policyHook -> do
+                          let installer = bindingExtensionInstaller bindings
+                          installedResult <- installPlans installer plans
+                          case installedResult of
+                            Left diagnostics -> pure (Left diagnostics)
+                            Right (installed, plannedIds) -> do
+                              resolverResult <- runResolvers bindings installer installed resolvers
+                              case resolverResult of
+                                Left diagnostics -> pure (Left diagnostics)
+                                Right resolverIds ->
+                                  let options = buildOptions config model toolMap policyHook
+                                      ids = plannedIds ++ resolverIds
+                                      report = AssemblyReport ids skipped mcpServers skippedMcpServers
+                                  in pure (Right (options, report))
   where
     limit = fromMaybe 8 (agentMaxSteps (portableAgent config))
     ceilingErrors =
@@ -173,6 +182,36 @@ resolvePolicy bindings governance =
             _ -> pure (Left unresolved)
   where
     unresolved = [diagnostic "binding" "CONFIG_BINDING_UNRESOLVED" ["agent", "governance", "policy"] "policy binding is not supplied by the host"]
+
+resolveMcpServers
+  :: Bindings
+  -> [(String, Bool, [String], String)]
+  -> IO (Either [Diagnostic] ([String], [String]))
+resolveMcpServers bindings servers = go [] [] servers
+  where
+    go active skipped [] = pure (Right (reverse active, reverse skipped))
+    go active skipped ((identifier, required, capabilities, bindingName):rest) =
+      case bindingMcpServer bindings of
+        Nothing ->
+          if required
+            then pure (Left unresolved)
+            else go active (identifier : skipped) rest
+        Just factory -> do
+          result <- tryAny (factory identifier bindingName)
+          case result of
+            Right (Right (returnedId, returnedBinding, availableCapabilities))
+              | returnedId == identifier && returnedBinding == bindingName ->
+                  if all (`elem` availableCapabilities) capabilities
+                    then go (identifier : active) skipped rest
+                    else if required
+                      then pure (Left capabilityUnresolved)
+                      else go active (identifier : skipped) rest
+            _ ->
+              if required
+                then pure (Left unresolved)
+                else go active (identifier : skipped) rest
+    unresolved = [diagnostic "binding" "CONFIG_BINDING_UNRESOLVED" ["mcpServers"] "MCP server binding is not supplied by the host"]
+    capabilityUnresolved = [diagnostic "binding" "CONFIG_BINDING_UNRESOLVED" ["mcpServers", "capabilities"] "MCP server capability is not supplied by the host"]
 
 resolveExtensions
   :: Bindings

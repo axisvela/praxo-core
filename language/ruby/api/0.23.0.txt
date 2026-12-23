@@ -84,6 +84,7 @@ def emit
 def emit_stream
 def empty
 def end_branch
+def ensure_approval_call_unchanged
 def equals
 def error
 def error_code

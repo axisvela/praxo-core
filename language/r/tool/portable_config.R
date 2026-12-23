@@ -186,7 +186,7 @@ portable_schema_add <- function(out, path, message) {
 portable_schema <- function(document) {
   out <- list()
   out <- portable_unknown(out, document,
-    c("apiVersion", "contractVersion", "agent", "extensions"), character())
+    c("apiVersion", "contractVersion", "agent", "extensions", "mcpServers"), character())
   if (portable_has_null(document)) {
     out <- portable_schema_add(out, character(), "null is not a supported value")
   }
@@ -393,6 +393,60 @@ portable_schema <- function(document) {
       }
     }
   }
+  if ("mcpServers" %in% names(document)) {
+    servers <- document$mcpServers
+    if (!is.list(servers) || !is.null(names(servers))) {
+      out <- portable_schema_add(out, "mcpServers", "mcpServers must be an array")
+    } else {
+      allowed_caps <- c("tools.list", "tools.call", "tools.read")
+      for (index in seq_along(servers)) {
+        path <- c("mcpServers", as.character(index - 1L))
+        server <- servers[[index]]
+        if (!is.list(server) || is.null(names(server))) {
+          out <- portable_schema_add(out, path, "MCP server entry must be an object")
+          next
+        }
+        out <- portable_unknown(out, server,
+          c("id", "transport", "required", "capabilities", "binding"), path)
+        id <- server$id
+        if (!portable_nonempty(id) ||
+            !grepl("^[a-z][a-z0-9\\-]*(\\.[a-z0-9][a-z0-9\\-]*)+\\.[v][0-9]+$", id)) {
+          out <- portable_schema_add(out, c(path, "id"),
+            "MCP server id must be a versioned stable identifier")
+        }
+        if (!identical(server$transport, "host-bound")) {
+          out <- portable_schema_add(out, c(path, "transport"),
+            "only host-bound MCP transport is supported")
+        }
+        if ("required" %in% names(server) && !is.logical(server$required)) {
+          out <- portable_schema_add(out, c(path, "required"), "required must be a boolean")
+        }
+        if (!portable_nonempty(server$binding)) {
+          out <- portable_schema_add(out, c(path, "binding"), "MCP server binding is required")
+        }
+        if ("capabilities" %in% names(server)) {
+          caps <- server$capabilities
+          if (!is.list(caps) || !is.null(names(caps))) {
+            out <- portable_schema_add(out, c(path, "capabilities"),
+              "capabilities must be an array")
+          } else {
+            seen_caps <- character()
+            for (cap_index in seq_along(caps)) {
+              cap <- caps[[cap_index]]
+              cap_path <- c(path, "capabilities", as.character(cap_index - 1L))
+              if (!portable_nonempty(cap) || !(cap %in% allowed_caps)) {
+                out <- portable_schema_add(out, cap_path, "unsupported MCP capability")
+              } else if (cap %in% seen_caps) {
+                out <- portable_schema_add(out, cap_path, "duplicate MCP capability")
+              } else {
+                seen_caps <- c(seen_caps, cap)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
   out
 }
 
@@ -472,6 +526,24 @@ portable_semantics <- function(document, allow_no_policy) {
     out <- portable_semantic_add(out, "CONFIG_DUPLICATE_EXTENSION", "extensions",
       "duplicate extension id")
   }
+  servers <- if (is.list(document$mcpServers) && is.null(names(document$mcpServers))) {
+    document$mcpServers
+  } else list()
+  server_ids <- character()
+  for (index in seq_along(servers)) {
+    server <- servers[[index]]
+    if (!is.list(server) || is.null(names(server))) next
+    if (portable_nonempty(server$id)) server_ids <- c(server_ids, server$id)
+    if (portable_nonempty(server$binding) && !portable_binding_safe(server$binding)) {
+      out <- portable_semantic_add(out, "CONFIG_BINDING_INVALID",
+        c("mcpServers", as.character(index - 1L), "binding"),
+        "binding must be a stable identifier, not a URL or path")
+    }
+  }
+  if (anyDuplicated(server_ids)) {
+    out <- portable_semantic_add(out, "CONFIG_DUPLICATE_MCP_SERVER", "mcpServers",
+      "duplicate MCP server id")
+  }
   out
 }
 
@@ -508,6 +580,10 @@ portable_failure <- function(code, path, message) {
   portable_config_error(list(portable_diag("semantics", code, path, message)))
 }
 
+portable_binding_failure <- function(code, path, message) {
+  portable_config_error(list(portable_diag("binding", code, path, message)))
+}
+
 portable_load <- function(data, bindings, allow_no_policy = FALSE,
                           max_steps_ceiling = NULL) {
   diagnostics <- portable_validate(data, allow_no_policy)
@@ -515,7 +591,42 @@ portable_load <- function(data, bindings, allow_no_policy = FALSE,
   document <- tryCatch(portable_parse(data), error = function(error) error)
   if (inherits(document, "error")) stop(document)
   agent <- document$agent
-  report <- list(extensions = character(), skipped_extensions = character())
+  report <- list(
+    extensions = character(), skipped_extensions = character(),
+    mcp_servers = character(), skipped_mcp_servers = character()
+  )
+
+  resolver <- bindings$mcp_server
+  if (!is.function(resolver)) resolver <- function(id, binding) NULL
+  servers <- document$mcpServers %||% list()
+  for (index in seq_along(servers)) {
+    server <- servers[[index]]
+    required <- !("required" %in% names(server)) || isTRUE(server$required)
+    instance <- resolver(server$id, server$binding)
+    matched <- is.list(instance) && identical(instance$id, server$id) &&
+      identical(instance$binding, server$binding)
+    if (!matched) {
+      if (required) {
+        stop(portable_binding_failure("CONFIG_BINDING_UNRESOLVED",
+          c("mcpServers", as.character(index - 1L)),
+          "MCP server binding is not supplied by the host"))
+      }
+      report$skipped_mcp_servers <- c(report$skipped_mcp_servers, server$id)
+      next
+    }
+    supplied <- unlist(instance$capabilities %||% character(), use.names = FALSE)
+    requested <- unlist(server$capabilities %||% character(), use.names = FALSE)
+    if (!all(requested %in% supplied)) {
+      if (required) {
+        stop(portable_binding_failure("CONFIG_BINDING_UNRESOLVED",
+          c("mcpServers", as.character(index - 1L), "capabilities"),
+          "MCP server capability is not supplied by the host"))
+      }
+      report$skipped_mcp_servers <- c(report$skipped_mcp_servers, server$id)
+      next
+    }
+    report$mcp_servers <- c(report$mcp_servers, server$id)
+  }
 
   for (requirement in agent$requirements) {
     if (!bindings$supports_capability(requirement)) {

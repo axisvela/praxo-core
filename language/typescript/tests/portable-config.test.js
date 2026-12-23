@@ -91,6 +91,24 @@ test("package validator matches the shared manifest", () => {
   }
 });
 
+test("package validator matches the shared MCP manifest", () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(PROPOSAL, "fixtures", "mcp-manifest.json"), "utf8")
+  );
+  for (const item of manifest.cases) {
+    const diagnostics = portable.validateFile(path.join(PROPOSAL, item.file), {
+      allowNoPolicy: Boolean(item.hostAllowNoPolicy),
+    });
+    assert.equal(diagnostics.length === 0, item.valid, JSON.stringify(diagnostics));
+    for (const expected of item.expect ?? []) {
+      assert.ok(
+        codes(diagnostics).has(`${expected.stage}/${expected.code}`),
+        JSON.stringify(diagnostics)
+      );
+    }
+  }
+});
+
 test("strict numeric profile rejects nested overflow", () => {
   const manifest = JSON.parse(
     fs.readFileSync(path.join(PROPOSAL, "strict-numeric", "manifest.json"), "utf8")
@@ -374,6 +392,75 @@ test("later required extension rejects before any extension effects", () => {
     assert.throws(() => portable.load(JSON.stringify(document), { bindings }), portable.PortableConfigError);
     assert.deepEqual(effects, [], mode);
   }
+});
+
+test("MCP server binding resolves required and skips optional unresolved", () => {
+  const binding = {
+    id: "calendar.calendar-read.v1",
+    binding: "calendar.remote.v1",
+    capabilities: ["tools.list", "tools.call"],
+    value: { connected: true },
+  };
+  const { report } = portable.loadWithReport(read("valid/with-mcp-servers.json"), {
+    bindings: {
+      ...makeBindings({
+        model: new ScriptModel([content("done")]),
+        tools: { "catalog.lookup": new RecordingTool("catalog.lookup") },
+        policy: allowPolicy,
+        capabilities: ["final-tool-reauthorization"],
+      }),
+      mcpServers: { "calendar.remote.v1": binding },
+    },
+  });
+  assert.deepEqual(report.mcpServers, ["calendar.calendar-read.v1"]);
+  assert.deepEqual(report.skippedMcpServers, []);
+
+  assert.throws(
+    () => portable.load(read("valid/with-mcp-servers.json"), {
+      bindings: makeBindings({
+        model: new ScriptModel([content("done")]),
+        tools: { "catalog.lookup": new RecordingTool("catalog.lookup") },
+        policy: allowPolicy,
+        capabilities: ["final-tool-reauthorization"],
+      }),
+    }),
+    (error) => error instanceof portable.PortableConfigError &&
+      error.diagnostics.some((item) => item.code === "CONFIG_BINDING_UNRESOLVED")
+  );
+
+  const document = JSON.parse(read("valid/with-mcp-servers.json"));
+  document.mcpServers[0].required = false;
+  const optional = portable.loadWithReport(JSON.stringify(document), {
+    bindings: makeBindings({
+      model: new ScriptModel([content("done")]),
+      tools: { "catalog.lookup": new RecordingTool("catalog.lookup") },
+      policy: allowPolicy,
+      capabilities: ["final-tool-reauthorization"],
+    }),
+  });
+  assert.deepEqual(optional.report.mcpServers, []);
+  assert.deepEqual(optional.report.skippedMcpServers, ["calendar.calendar-read.v1"]);
+});
+
+test("MCP capability mismatch rejects required and skips optional", () => {
+  const base = {
+    model: new ScriptModel([content("done")]),
+    tools: { "catalog.lookup": new RecordingTool("catalog.lookup") },
+    policy: allowPolicy,
+    capabilities: ["final-tool-reauthorization"],
+  };
+  const binding = {
+    id: "calendar.calendar-read.v1",
+    binding: "calendar.remote.v1",
+    capabilities: ["tools.list"],
+  };
+  assert.throws(
+    () => portable.load(read("valid/with-mcp-servers.json"), {
+      bindings: { ...makeBindings(base), mcpServers: { "calendar.remote.v1": binding } },
+    }),
+    (error) => error instanceof portable.PortableConfigError &&
+      error.diagnostics.some((item) => item.code === "CONFIG_BINDING_UNRESOLVED")
+  );
 });
 
 test("nested nonfinite numbers reject before binding", () => {

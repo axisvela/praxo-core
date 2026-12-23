@@ -7,6 +7,7 @@ import com.axisvela.praxo.tool.Tool;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 record PortableDiagnostic(String stage, String code, List<String> path, String message) {
     PortableDiagnostic {
@@ -50,11 +51,23 @@ interface PortableBindings {
     boolean supportsExtension(String id);
 
     void extension(String id, Map<String, Object> config);
+
+    default Map<String, PortableMCPServerBinding> mcpServers() {
+        return Map.of();
+    }
+}
+
+record PortableMCPServerBinding(String id, String binding, Set<String> capabilities) {
+    PortableMCPServerBinding {
+        capabilities = capabilities == null ? Set.of() : Set.copyOf(capabilities);
+    }
 }
 
 final class PortableAssemblyReport {
     final List<String> extensions = new ArrayList<>();
     final List<String> skippedExtensions = new ArrayList<>();
+    final List<String> mcpServers = new ArrayList<>();
+    final List<String> skippedMcpServers = new ArrayList<>();
 }
 
 final class PortableConfigException extends RuntimeException {

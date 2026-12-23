@@ -34,27 +34,28 @@ proc expectLoadError(text: string; bindings: SharedBindings; code: string) =
 
 proc testFixtureManifest() =
   let root = proposalRoot()
-  let manifest = parseFile(root / "fixtures" / "manifest.json")
-  for entry in manifest["cases"].items:
-    let file = entry["file"].getStr
-    let text = readFile(root / file)
-    let allowNoPolicy = entry.hasKey("hostAllowNoPolicy") and
-      entry["hostAllowNoPolicy"].getBool
-    let diagnostics = validateText(text, allowNoPolicy)
-    if entry["valid"].getBool:
-      assert diagnostics.len == 0,
-        file & " should be valid, got " & diagnostics[0].code
-    else:
-      assert diagnostics.len > 0, file & " should be invalid"
-      for expected in entry["expect"].items:
-        let stage = expected["stage"].getStr
-        let code = expected["code"].getStr
-        var found = false
-        for diagnostic in diagnostics:
-          if diagnostic.stage == stage and diagnostic.code == code:
-            found = true
-        assert found, file & " missing " & stage & "/" & code &
-          ", got " & diagnostics[0].stage & "/" & diagnostics[0].code
+  for manifestName in ["manifest.json", "mcp-manifest.json"]:
+    let manifest = parseFile(root / "fixtures" / manifestName)
+    for entry in manifest["cases"].items:
+      let file = entry["file"].getStr
+      let text = readFile(root / file)
+      let allowNoPolicy = entry.hasKey("hostAllowNoPolicy") and
+        entry["hostAllowNoPolicy"].getBool
+      let diagnostics = validateText(text, allowNoPolicy)
+      if entry["valid"].getBool:
+        assert diagnostics.len == 0,
+          file & " should be valid, got " & diagnostics[0].code
+      else:
+        assert diagnostics.len > 0, file & " should be invalid"
+        for expected in entry["expect"].items:
+          let stage = expected["stage"].getStr
+          let code = expected["code"].getStr
+          var found = false
+          for diagnostic in diagnostics:
+            if diagnostic.stage == stage and diagnostic.code == code:
+              found = true
+          assert found, file & " missing " & stage & "/" & code &
+            ", got " & diagnostics[0].stage & "/" & diagnostics[0].code
 
 proc testLoadAndRun() =
   let text = readFile(proposalRoot() / "example.catalog-read.json")
@@ -258,8 +259,39 @@ proc testExtensionRequiredOptional() =
   discard load(text, fallback)
   assert resolved == @["middleware.pii-redaction.v1", "memory.vector.v1"]
 
+proc testMcpBinding() =
+  let text = readFile(proposalRoot() / "valid" / "with-mcp-servers.json")
+  let model = staticModel("unused")
+  let allowPolicy: Policy = proc(action: Action): Decision = newDecision(true)
+  let missing = SharedBindings(
+    model: proc(adapter, name: string): Model = model,
+    tool: proc(name, binding: string): Tool =
+      newTool(name, "lookup", proc(arguments: JsonNode): JsonNode = %*{"ok": true}),
+    policy: proc(binding: string): Policy = allowPolicy,
+    capabilities: @["final-tool-reauthorization"]
+  )
+  expectLoadError(text, missing, "CONFIG_BINDING_UNRESOLVED")
+  var matched = false
+  let resolved = SharedBindings(
+    model: proc(adapter, name: string): Model = model,
+    tool: proc(name, binding: string): Tool =
+      newTool(name, "lookup", proc(arguments: JsonNode): JsonNode = %*{"ok": true}),
+    policy: proc(binding: string): Policy = allowPolicy,
+    capabilities: @["final-tool-reauthorization"],
+    mcpServer: proc(id, binding: string): MCPServerBinding =
+      if id == "calendar.calendar-read.v1" and binding == "calendar.remote.v1":
+        matched = true
+        MCPServerBinding(id: id, binding: binding,
+          capabilities: @["tools.list", "tools.call"])
+      else:
+        nil
+  )
+  discard load(text, resolved)
+  assert matched, "MCP binding factory should be called"
+
 proc testPortableSharedConfig*() =
   testFixtureManifest()
+  testMcpBinding()
   testLoadAndRun()
   testPolicyDenialDoesNotCallTool()
   testInvalidDoesNotBind()

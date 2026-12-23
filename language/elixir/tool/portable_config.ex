@@ -41,9 +41,10 @@ defmodule Praxo.Experimental.PortableConfig do
 
   defp assemble(document, bindings, allow_no_policy, max_steps_ceiling) do
     agent = document["agent"]
-    report = %{extensions: [], skipped_extensions: []}
+    report = %{extensions: [], skipped_extensions: [], mcp_servers: [], skipped_mcp_servers: []}
 
-    with :ok <- check_capabilities(agent, bindings),
+    with {:ok, report} <- resolve_mcp_servers(document, bindings, report),
+         :ok <- check_capabilities(agent, bindings),
          {:ok, tools} <- resolve_tools(agent, bindings),
          {:ok, policy, allow_no_policy_value} <- resolve_policy(agent, bindings, allow_no_policy),
          {:ok, max_steps} <- resolve_max_steps(agent, max_steps_ceiling) do
@@ -75,6 +76,59 @@ defmodule Praxo.Experimental.PortableConfig do
     else
       {:error, diagnostics} -> {:error, diagnostics}
     end
+  end
+
+  defp resolve_mcp_servers(document, bindings, report) do
+    resolver =
+      case Map.get(bindings, :mcp_server) do
+        fun when is_function(fun, 2) -> fun
+        _ -> fn _id, _binding -> nil end
+      end
+
+    (document["mcpServers"] || [])
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, report}, fn {server, index}, {:ok, report} ->
+      id = server["id"]
+      binding = server["binding"]
+      required = get(server, "required", true)
+      instance = resolver.(id, binding)
+      path = ["mcpServers", Integer.to_string(index)]
+
+      matched =
+        is_map(instance) and instance[:id] == id and instance[:binding] == binding
+
+      if matched do
+        supplied = MapSet.new(instance[:capabilities] || [])
+
+        missing =
+          Enum.find(server["capabilities"] || [], fn cap ->
+            not MapSet.member?(supplied, cap)
+          end)
+
+        cond do
+          missing != nil and required ->
+            {:halt,
+             {:error,
+              [binding_failure("CONFIG_BINDING_UNRESOLVED", path ++ ["capabilities"],
+                 "MCP server capability is not supplied by the host")]}}
+
+          missing != nil ->
+            {:cont, {:ok, %{report | skipped_mcp_servers: report.skipped_mcp_servers ++ [id]}}}
+
+          true ->
+            {:cont, {:ok, %{report | mcp_servers: report.mcp_servers ++ [id]}}}
+        end
+      else
+        if required do
+          {:halt,
+           {:error,
+            [binding_failure("CONFIG_BINDING_UNRESOLVED", path,
+               "MCP server binding is not supplied by the host")]}}
+        else
+          {:cont, {:ok, %{report | skipped_mcp_servers: report.skipped_mcp_servers ++ [id]}}}
+        end
+      end
+    end)
   end
 
   defp check_capabilities(agent, bindings) do
@@ -320,7 +374,7 @@ defmodule Praxo.Experimental.PortableConfig do
 
   defp schema(document) do
     out = []
-    out = unknown(out, document, ["apiVersion", "contractVersion", "agent", "extensions"], [])
+    out = unknown(out, document, ["apiVersion", "contractVersion", "agent", "extensions", "mcpServers"], [])
     out = if has_null?(document), do: add(out, [], "null is not a supported value"), else: out
 
     out =
@@ -575,41 +629,112 @@ defmodule Praxo.Experimental.PortableConfig do
           add(out, ["agent", "requirements"], "requirements must be an array")
       end
 
-    case document["extensions"] do
+    out =
+      case document["extensions"] do
+        nil ->
+          out
+
+        extensions when is_list(extensions) ->
+          extensions
+          |> Enum.with_index()
+          |> Enum.reduce(out, fn {extension, index}, acc ->
+            path = ["extensions", Integer.to_string(index)]
+
+            if is_map(extension) do
+              acc = unknown(acc, extension, ["id", "required", "config"], path)
+
+              acc =
+                if is_binary(extension["id"]) and Regex.match?(@extension_id, extension["id"]),
+                  do: acc,
+                  else:
+                    add(acc, path ++ ["id"],
+                      "extension id must be a versioned stable identifier")
+
+              acc =
+                if Map.has_key?(extension, "required") and not is_boolean(extension["required"]),
+                  do: add(acc, path ++ ["required"], "required must be a boolean"),
+                  else: acc
+
+              if Map.has_key?(extension, "config") and not is_map(extension["config"]),
+                do: add(acc, path ++ ["config"], "extension config must be a JSON object"),
+                else: acc
+            else
+              add(acc, path, "extension entry must be an object")
+            end
+          end)
+
+        _ ->
+          add(out, ["extensions"], "extensions must be an array")
+      end
+
+    case document["mcpServers"] do
       nil ->
         out
 
-      extensions when is_list(extensions) ->
-        extensions
+      servers when is_list(servers) ->
+        allowed = ["tools.list", "tools.call", "tools.read"]
+
+        servers
         |> Enum.with_index()
-        |> Enum.reduce(out, fn {extension, index}, acc ->
-          path = ["extensions", Integer.to_string(index)]
+        |> Enum.reduce(out, fn {server, index}, acc ->
+          path = ["mcpServers", Integer.to_string(index)]
 
-          if is_map(extension) do
-            acc = unknown(acc, extension, ["id", "required", "config"], path)
+          if is_map(server) do
+            acc = unknown(acc, server, ["id", "transport", "required", "capabilities", "binding"], path)
 
             acc =
-              if is_binary(extension["id"]) and Regex.match?(@extension_id, extension["id"]),
+              if is_binary(server["id"]) and Regex.match?(@extension_id, server["id"]),
                 do: acc,
-                else:
-                  add(acc, path ++ ["id"],
-                    "extension id must be a versioned stable identifier")
+                else: add(acc, path ++ ["id"], "MCP server id must be a versioned stable identifier")
 
             acc =
-              if Map.has_key?(extension, "required") and not is_boolean(extension["required"]),
+              if server["transport"] == "host-bound",
+                do: acc,
+                else: add(acc, path ++ ["transport"], "only host-bound MCP transport is supported")
+
+            acc =
+              if Map.has_key?(server, "required") and not is_boolean(server["required"]),
                 do: add(acc, path ++ ["required"], "required must be a boolean"),
                 else: acc
 
-            if Map.has_key?(extension, "config") and not is_map(extension["config"]),
-              do: add(acc, path ++ ["config"], "extension config must be a JSON object"),
-              else: acc
+            acc =
+              if nonempty?(server["binding"]),
+                do: acc,
+                else: add(acc, path ++ ["binding"], "MCP server binding is required")
+
+            if Map.has_key?(server, "capabilities") do
+              case server["capabilities"] do
+                capabilities when is_list(capabilities) ->
+                  capabilities
+                  |> Enum.with_index()
+                  |> Enum.reduce(acc, fn {capability, cap_index}, cap_acc ->
+                    cap_path = path ++ ["capabilities", Integer.to_string(cap_index)]
+
+                    cond do
+                      not is_binary(capability) or capability not in allowed ->
+                        add(cap_acc, cap_path, "unsupported MCP capability")
+
+                      Enum.count(capabilities, &(&1 == capability)) > 1 ->
+                        add(cap_acc, cap_path, "duplicate MCP capability")
+
+                      true ->
+                        cap_acc
+                    end
+                  end)
+
+                _ ->
+                  add(acc, path ++ ["capabilities"], "capabilities must be an array")
+              end
+            else
+              acc
+            end
           else
-            add(acc, path, "extension entry must be an object")
+            add(acc, path, "MCP server entry must be an object")
           end
         end)
 
       _ ->
-        add(out, ["extensions"], "extensions must be an array")
+        add(out, ["mcpServers"], "mcpServers must be an array")
     end
   end
 
@@ -712,8 +837,41 @@ defmodule Praxo.Experimental.PortableConfig do
       |> Enum.frequencies()
       |> Enum.any?(fn {_id, count} -> count > 1 end)
 
-    if duplicate_extension do
-      semantic(out, "CONFIG_DUPLICATE_EXTENSION", ["extensions"], "duplicate extension id")
+    out =
+      if duplicate_extension do
+        semantic(out, "CONFIG_DUPLICATE_EXTENSION", ["extensions"], "duplicate extension id")
+      else
+        out
+      end
+
+    out =
+      list(document["mcpServers"])
+      |> Enum.with_index()
+      |> Enum.reduce(out, fn {server, index}, acc ->
+        if is_map(server) do
+          binding = server["binding"]
+
+          if is_binary(binding) and binding != "" and not binding_safe?(binding) do
+            semantic(acc, "CONFIG_BINDING_INVALID",
+              ["mcpServers", Integer.to_string(index), "binding"],
+              "binding must be a stable identifier, not a URL or path")
+          else
+            acc
+          end
+        else
+          acc
+        end
+      end)
+
+    duplicate_server =
+      list(document["mcpServers"])
+      |> Enum.map(fn server -> if is_map(server), do: server["id"], else: nil end)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.frequencies()
+      |> Enum.any?(fn {_id, count} -> count > 1 end)
+
+    if duplicate_server do
+      semantic(out, "CONFIG_DUPLICATE_MCP_SERVER", ["mcpServers"], "duplicate MCP server id")
     else
       out
     end
@@ -743,6 +901,10 @@ defmodule Praxo.Experimental.PortableConfig do
 
   defp failure(code, path, message) do
     %{stage: "semantics", code: code, path: path, message: message}
+  end
+
+  defp binding_failure(code, path, message) do
+    %{stage: "binding", code: code, path: path, message: message}
   end
 
   defp stage_order("parse"), do: 0

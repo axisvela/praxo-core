@@ -109,6 +109,63 @@ bool px_shared_config_load(PxArena *arena, const char *text,
             "agent.limits.maxSteps");
         goto done;
     }
+    const PxValue *mcp_servers = px_shared_obj_get(root, "mcpServers");
+    size_t mcp_count = px_shared_is_arr(mcp_servers) ? mcp_servers->as.array.len : 0;
+    const char **mcp_active = mcp_count > 0
+        ? px_arena_alloc(arena, mcp_count * sizeof(*mcp_active)) : NULL;
+    const char **mcp_skipped = mcp_count > 0
+        ? px_arena_alloc(arena, mcp_count * sizeof(*mcp_skipped)) : NULL;
+    size_t mcp_active_count = 0;
+    size_t mcp_skipped_count = 0;
+    if (mcp_count > 0 && (mcp_active == NULL || mcp_skipped == NULL)) {
+        px_shared_diag_add(&diag, "binding", "CONFIG_BINDING_UNRESOLVED", "mcpServers");
+        goto done;
+    }
+    for (size_t index = 0; index < mcp_count; index++) {
+        const PxValue *server = mcp_servers->as.array.items[index];
+        const char *id = px_shared_text_at(server, "id");
+        const char *binding = px_shared_text_at(server, "binding");
+        const PxValue *required_value = px_shared_obj_get(server, "required");
+        bool required = required_value == NULL || required_value->as.boolean;
+        PxSharedMCPServerBinding instance;
+        memset(&instance, 0, sizeof(instance));
+        bool matched = bindings != NULL && bindings->mcp_server != NULL
+            && bindings->mcp_server(id, binding, &instance, bindings->ctx)
+            && instance.id != NULL && instance.binding != NULL
+            && strcmp(instance.id, id) == 0 && strcmp(instance.binding, binding) == 0;
+        if (!matched) {
+            if (required) {
+                px_shared_diag_add(&diag, "binding", "CONFIG_BINDING_UNRESOLVED", "mcpServers");
+                goto done;
+            }
+            mcp_skipped[mcp_skipped_count++] = id;
+            continue;
+        }
+        const PxValue *requested_caps = px_shared_obj_get(server, "capabilities");
+        bool missing = false;
+        if (px_shared_is_arr(requested_caps)) {
+            for (size_t cap = 0; cap < requested_caps->as.array.len; cap++) {
+                const char *wanted = requested_caps->as.array.items[cap]->as.string;
+                bool found = false;
+                for (size_t have = 0; have < instance.capability_count; have++) {
+                    if (strcmp(instance.capabilities[have], wanted) == 0) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) { missing = true; break; }
+            }
+        }
+        if (missing) {
+            if (required) {
+                px_shared_diag_add(&diag, "binding", "CONFIG_BINDING_UNRESOLVED", "mcpServers.capabilities");
+                goto done;
+            }
+            mcp_skipped[mcp_skipped_count++] = id;
+            continue;
+        }
+        mcp_active[mcp_active_count++] = id;
+    }
     const PxValue *requirements = px_shared_obj_get(agent, "requirements");
     if (px_shared_is_arr(requirements)) {
         for (size_t index = 0; index < requirements->as.array.len; index++) {
@@ -354,6 +411,10 @@ bool px_shared_config_load(PxArena *arena, const char *text,
         out_report->extension_count = active_count;
         out_report->skipped_extensions = (const char *const *)skipped;
         out_report->skipped_extension_count = skipped_count;
+        out_report->mcp_servers = (const char *const *)mcp_active;
+        out_report->mcp_server_count = mcp_active_count;
+        out_report->skipped_mcp_servers = (const char *const *)mcp_skipped;
+        out_report->skipped_mcp_server_count = mcp_skipped_count;
     }
     ok = true;
 done:

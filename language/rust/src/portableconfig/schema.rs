@@ -2,7 +2,9 @@ use regex::Regex;
 use serde_json::{Map, Value};
 
 use super::diagnostics::{diag, Diagnostic, API_VERSION, MAX_PORTABLE_INT};
-use super::schema_agent::{agent_schema_diagnostics, extensions_schema_diagnostics};
+use super::schema_agent::{
+    agent_schema_diagnostics, extensions_schema_diagnostics, mcp_servers_schema_diagnostics,
+};
 
 pub(super) fn regexes() -> (Regex, Regex, Regex, Regex) {
     (
@@ -38,7 +40,12 @@ pub(crate) fn schema_diagnostics(document: &Value) -> Vec<Diagnostic> {
         Some(root) => root,
         None => return out,
     };
-    unknown(root, &["apiVersion", "contractVersion", "agent", "extensions"], &[], &mut out);
+    unknown(
+        root,
+        &["apiVersion", "contractVersion", "agent", "extensions", "mcpServers"],
+        &[],
+        &mut out,
+    );
     if super::parsing::has_null(document) {
         add(&mut out, Vec::new(), "null is not a supported value");
     }
@@ -315,5 +322,6 @@ pub(crate) fn schema_diagnostics(document: &Value) -> Vec<Diagnostic> {
     }
     agent_schema_diagnostics(agent, &mut out);
     extensions_schema_diagnostics(root, &mut out);
+    mcp_servers_schema_diagnostics(root, &mut out);
     out
 }

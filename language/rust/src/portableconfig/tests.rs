@@ -94,6 +94,7 @@ struct TestBindings {
     policy: Option<Arc<dyn Hook>>,
     capabilities: HashSet<String>,
     extensions: HashSet<String>,
+    mcp_servers: HashMap<String, MCPServerBinding>,
     hints: RefCell<Option<ModelHints>>,
     use_installer: bool,
     fail_install: Option<String>,
@@ -142,6 +143,10 @@ impl Bindings for TestBindings {
         } else {
             None
         }
+    }
+
+    fn mcp_server(&self, _id: &str, binding: &str) -> PraxoResult<Option<MCPServerBinding>> {
+        Ok(self.mcp_servers.get(binding).cloned())
     }
 }
 
@@ -225,6 +230,7 @@ fn bindings(
         policy: Some(policy),
         capabilities: capabilities.iter().map(|item| item.to_string()).collect(),
         extensions: extensions.iter().map(|item| item.to_string()).collect(),
+        mcp_servers: HashMap::new(),
         hints: RefCell::new(None),
         use_installer: false,
         fail_install: None,
@@ -283,6 +289,90 @@ fn validator_matches_shared_manifest() {
             }
         }
     }
+}
+
+#[test]
+fn validator_matches_shared_mcp_manifest() {
+    let manifest: Value =
+        serde_json::from_slice(&read("fixtures/mcp-manifest.json")).expect("manifest");
+    for case in manifest["cases"].as_array().expect("cases") {
+        let file = case["file"].as_str().expect("file");
+        let valid = case["valid"].as_bool().expect("valid");
+        let allow = case["hostAllowNoPolicy"].as_bool().unwrap_or(false);
+        let result = validate(&read(file), allow);
+        assert_eq!(result.is_ok(), valid, "{file}: {result:?}");
+        if let Err(diagnostics) = result {
+            let found = codes(&diagnostics);
+            for expected in case["expect"].as_array().into_iter().flatten() {
+                let key = format!(
+                    "{}/{}",
+                    expected["stage"].as_str().unwrap(),
+                    expected["code"].as_str().unwrap()
+                );
+                assert!(found.contains(&key), "{file}: {diagnostics:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn mcp_binding_resolves_required_and_skips_optional() {
+    let mut tools: HashMap<String, Arc<dyn Tool>> = HashMap::new();
+    tools.insert(
+        "catalog.lookup".into(),
+        Arc::new(RecordingTool {
+            name: "catalog.lookup".into(),
+            description: "catalog.lookup".into(),
+            calls: Arc::new(Mutex::new(0)),
+        }),
+    );
+    let mut test_bindings = bindings(
+        vec![content("done")],
+        tools,
+        Arc::new(AllowPolicy),
+        &["final-tool-reauthorization"],
+        &[],
+    );
+    let diagnostics = match load_with_report(&read("valid/with-mcp-servers.json"), &test_bindings, false, None) {
+        Ok(_) => panic!("expected missing required MCP binding"),
+        Err(diagnostics) => diagnostics,
+    };
+    assert!(codes(&diagnostics).contains("binding/CONFIG_BINDING_UNRESOLVED"));
+    test_bindings.mcp_servers.insert(
+        "calendar.remote.v1".into(),
+        MCPServerBinding {
+            id: "calendar.calendar-read.v1".into(),
+            binding: "calendar.remote.v1".into(),
+            capabilities: vec!["tools.list".into(), "tools.call".into()],
+        },
+    );
+    let (_, report) = load_with_report(&read("valid/with-mcp-servers.json"), &test_bindings, false, None)
+        .expect("required MCP binding");
+    assert_eq!(report.mcp_servers, vec!["calendar.calendar-read.v1"]);
+    assert!(report.skipped_mcp_servers.is_empty());
+
+    let mut document: Value = serde_json::from_slice(&read("valid/with-mcp-servers.json")).expect("config");
+    document["mcpServers"][0]["required"] = Value::Bool(false);
+    let optional = serde_json::to_vec(&document).expect("encode");
+    let mut optional_tools: HashMap<String, Arc<dyn Tool>> = HashMap::new();
+    optional_tools.insert(
+        "catalog.lookup".into(),
+        Arc::new(RecordingTool {
+            name: "catalog.lookup".into(),
+            description: "catalog.lookup".into(),
+            calls: Arc::new(Mutex::new(0)),
+        }),
+    );
+    let unknown_bindings = bindings(
+        vec![content("done")],
+        optional_tools,
+        Arc::new(AllowPolicy),
+        &["final-tool-reauthorization"],
+        &[],
+    );
+    let (_, report) = load_with_report(&optional, &unknown_bindings, false, None)
+        .expect("optional MCP skip");
+    assert_eq!(report.skipped_mcp_servers, vec!["calendar.calendar-read.v1"]);
 }
 
 #[test]

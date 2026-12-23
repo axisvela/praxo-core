@@ -24,8 +24,12 @@ type
 
 var
   ModelFactoryCalls, ToolFactoryCalls, PolicyFactoryCalls, ExtensionFactoryCalls: Integer;
+  McpFactoryCalls: Integer;
   GlobalPolicyHook: TPraxoAgentPolicyHook;
+  ResolvedMcp: TPraxoPortableSharedMCPServerBinding;
 
+function McpFactory(const Id,
+  BindingName: UTF8String): TPraxoPortableSharedMCPServerBinding;
 function AllowAll(const Kind: UTF8String): Boolean;
 function DenyTool(const Kind: UTF8String): Boolean;
 procedure Check(Condition: Boolean; const Detail: String);
@@ -94,6 +98,13 @@ begin
   Result := True;
 end;
 
+function McpFactory(const Id,
+  BindingName: UTF8String): TPraxoPortableSharedMCPServerBinding;
+begin
+  Inc(McpFactoryCalls);
+  Result := ResolvedMcp;
+end;
+
 function AllowAll(const Kind: UTF8String): Boolean;
 begin
   Result := True;
@@ -141,6 +152,8 @@ begin
   Bindings.ExtensionPlan := nil;
   Bindings.ExtensionInstall := nil;
   Bindings.ExtensionActivate := nil;
+  Bindings.ExtensionCleanup := nil;
+  Bindings.McpServer := nil;
   SetLength(Bindings.Capabilities, 0);
   SetLength(Bindings.Extensions, 0);
   Bindings.HostAllowNoPolicy := AllowNoPolicy;
@@ -153,6 +166,7 @@ begin
   ToolFactoryCalls := 0;
   PolicyFactoryCalls := 0;
   ExtensionFactoryCalls := 0;
+  McpFactoryCalls := 0;
 end;
 
 procedure ReleaseLoaded(var Loaded: TPraxoPortableSharedLoadResult);

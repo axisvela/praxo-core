@@ -30,24 +30,26 @@ local function read_file(path)
   return data
 end
 
-local manifest = json.parse(read_file(ROOT .. "/fixtures/manifest.json"))
-for _, case in ipairs(manifest.cases) do
-  local diagnostics = portable.validate_file(ROOT .. "/" .. case.file, {
-    allow_no_policy = case.hostAllowNoPolicy == true,
-  })
-  local keys = {}
-  for _, item in ipairs(diagnostics) do
-    keys[item.stage .. "/" .. item.code] = true
-  end
-  local detail = {}
-  for _, item in ipairs(diagnostics) do
-    detail[#detail + 1] = item.stage .. "/" .. item.code .. ":" .. table.concat(item.path, ".")
-  end
-  check((#diagnostics == 0) == (case.valid == true),
-    "portable config manifest " .. case.file .. " " .. table.concat(detail, ","))
-  for _, expected in ipairs(case.expect or {}) do
-    local key = expected.stage .. "/" .. expected.code
-    check(keys[key], "portable config manifest " .. case.file .. " missing " .. key)
+for _, manifest_name in ipairs({ "manifest.json", "mcp-manifest.json" }) do
+  local manifest = json.parse(read_file(ROOT .. "/fixtures/" .. manifest_name))
+  for _, case in ipairs(manifest.cases) do
+    local diagnostics = portable.validate_file(ROOT .. "/" .. case.file, {
+      allow_no_policy = case.hostAllowNoPolicy == true,
+    })
+    local keys = {}
+    for _, item in ipairs(diagnostics) do
+      keys[item.stage .. "/" .. item.code] = true
+    end
+    local detail = {}
+    for _, item in ipairs(diagnostics) do
+      detail[#detail + 1] = item.stage .. "/" .. item.code .. ":" .. table.concat(item.path, ".")
+    end
+    check((#diagnostics == 0) == (case.valid == true),
+      "portable config manifest " .. case.file .. " " .. table.concat(detail, ","))
+    for _, expected in ipairs(case.expect or {}) do
+      local key = expected.stage .. "/" .. expected.code
+      check(keys[key], "portable config manifest " .. case.file .. " missing " .. key)
+    end
   end
 end
 
@@ -209,3 +211,41 @@ if not ceiling_ok and type(ceiling_error) == "table" then
   end
 end
 check(ceiling_rejected, "portable config default maxSteps ceiling")
+
+local mcp_data = read_file(ROOT .. "/valid/with-mcp-servers.json")
+local function mcp_bindings(resolver)
+  local value = extension_bindings(function(_id) return false end)
+  value.supports_capability = function(id) return id == "final-tool-reauthorization" end
+  value.mcp_server = resolver
+  return value
+end
+local mcp_ok, mcp_error = pcall(portable.load, mcp_data,
+  mcp_bindings(function(_id, _binding) return nil end))
+local mcp_rejected = false
+if not mcp_ok and type(mcp_error) == "table" then
+  for _, item in ipairs(mcp_error.diagnostics or {}) do
+    if item.stage == "binding" and item.code == "CONFIG_BINDING_UNRESOLVED" then
+      mcp_rejected = true
+    end
+  end
+end
+check(mcp_rejected, "portable config required MCP binding")
+local mcp_loaded = portable.load(mcp_data, mcp_bindings(function(id, binding)
+  if id == "calendar.calendar-read.v1" and binding == "calendar.remote.v1" then
+    return {
+      id = id, binding = binding,
+      capabilities = { "tools.list", "tools.call" },
+    }
+  end
+  return nil
+end))
+check(mcp_loaded.report.mcp_servers[1] == "calendar.calendar-read.v1",
+  "portable config MCP binding resolved")
+local optional_mcp = json.parse(mcp_data)
+optional_mcp.mcpServers[1].required = false
+local optional_mcp_loaded = portable.load(json.encode(optional_mcp),
+  mcp_bindings(function(_id, _binding) return nil end))
+check(#optional_mcp_loaded.report.mcp_servers == 0,
+  "portable config optional MCP skipped")
+check(optional_mcp_loaded.report.skipped_mcp_servers[1] == "calendar.calendar-read.v1",
+  "portable config optional MCP reported")

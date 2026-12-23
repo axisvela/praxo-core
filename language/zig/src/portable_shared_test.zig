@@ -17,32 +17,34 @@ fn proposalPath(allocator: std.mem.Allocator, file: []const u8) ![]u8 {
 }
 
 fn testFixtureManifest(allocator: std.mem.Allocator) !void {
-    const manifest_path = try proposalPath(allocator, "fixtures/manifest.json");
-    const manifest = try json.parse(allocator, try readFile(allocator, manifest_path));
-    for (json.array(manifest, "cases")) |entry| {
-        const file = validation.textAt(entry, "file");
-        const path = try proposalPath(allocator, file);
-        const text = try readFile(allocator, path);
-        const allow = json.boolean(entry, "hostAllowNoPolicy", false);
-        const diagnostics = try validation.validateText(allocator, text, allow);
-        if (json.boolean(entry, "valid", false)) {
-            if (diagnostics.len != 0) {
-                std.debug.print("valid {s}: {s}/{s}\n", .{
-                    file, diagnostics[0].stage, diagnostics[0].code,
-                });
-            }
-            try std.testing.expectEqual(@as(usize, 0), diagnostics.len);
-        } else {
-            try std.testing.expect(diagnostics.len > 0);
-            for (json.array(entry, "expect")) |expected| {
-                const stage = validation.textAt(expected, "stage");
-                const code = validation.textAt(expected, "code");
-                var found = false;
-                for (diagnostics) |diagnostic| {
-                    if (std.mem.eql(u8, diagnostic.stage, stage) and
-                        std.mem.eql(u8, diagnostic.code, code)) found = true;
+    for ([_][]const u8{ "fixtures/manifest.json", "fixtures/mcp-manifest.json" }) |manifest_file| {
+        const manifest_path = try proposalPath(allocator, manifest_file);
+        const manifest = try json.parse(allocator, try readFile(allocator, manifest_path));
+        for (json.array(manifest, "cases")) |entry| {
+            const file = validation.textAt(entry, "file");
+            const path = try proposalPath(allocator, file);
+            const text = try readFile(allocator, path);
+            const allow = json.boolean(entry, "hostAllowNoPolicy", false);
+            const diagnostics = try validation.validateText(allocator, text, allow);
+            if (json.boolean(entry, "valid", false)) {
+                if (diagnostics.len != 0) {
+                    std.debug.print("valid {s}: {s}/{s}\n", .{
+                        file, diagnostics[0].stage, diagnostics[0].code,
+                    });
                 }
-                try std.testing.expect(found);
+                try std.testing.expectEqual(@as(usize, 0), diagnostics.len);
+            } else {
+                try std.testing.expect(diagnostics.len > 0);
+                for (json.array(entry, "expect")) |expected| {
+                    const stage = validation.textAt(expected, "stage");
+                    const code = validation.textAt(expected, "code");
+                    var found = false;
+                    for (diagnostics) |diagnostic| {
+                        if (std.mem.eql(u8, diagnostic.stage, stage) and
+                            std.mem.eql(u8, diagnostic.code, code)) found = true;
+                    }
+                    try std.testing.expect(found);
+                }
             }
         }
     }
@@ -448,11 +450,61 @@ fn testExtensionFallback(allocator: std.mem.Allocator) !void {
     try std.testing.expectEqual(@as(usize, 2), state.resolved);
 }
 
+const McpResolver = struct {
+    matched: bool = false,
+
+    fn resolve(ctx: *anyopaque, id: []const u8,
+        binding: []const u8) anyerror!config.MCPServerBinding {
+        const self: *McpResolver = @ptrCast(@alignCast(ctx));
+        if (std.mem.eql(u8, id, "calendar.calendar-read.v1") and
+            std.mem.eql(u8, binding, "calendar.remote.v1"))
+        {
+            self.matched = true;
+            return .{
+                .id = id,
+                .binding = binding,
+                .capabilities = &.{ "tools.list", "tools.call" },
+            };
+        }
+        return .{};
+    }
+};
+
+fn testMcpBinding(allocator: std.mem.Allocator) !void {
+    const text = try readFile(allocator,
+        try proposalPath(allocator, "valid/with-mcp-servers.json"));
+    const model = try exampleModel(allocator);
+    var tool = CountTool{};
+    const missing = exampleBindings(model, &tool, policyFactory);
+    try expectDiagnosticCode(try config.load(allocator, text, missing, .{}),
+        "CONFIG_BINDING_UNRESOLVED");
+
+    var resolver = McpResolver{};
+    var resolved = exampleBindings(model, &tool, policyFactory);
+    resolved.mcp_ctx = &resolver;
+    resolved.mcp_fn = McpResolver.resolve;
+    _ = switch (try config.load(allocator, text, resolved, .{})) {
+        .ok => |value| value,
+        .diagnostics => return error.UnexpectedDiagnostics,
+    };
+    try std.testing.expect(resolver.matched);
+
+    const optional = try std.mem.replaceOwned(u8, allocator, text,
+        "\"required\": true", "\"required\": false");
+    var optional_tool = CountTool{};
+    const optional_bindings = exampleBindings(model, &optional_tool, policyFactory);
+    _ = switch (try config.load(allocator, optional, optional_bindings, .{})) {
+        .ok => |value| value,
+        .diagnostics => return error.UnexpectedDiagnostics,
+    };
+}
+
 test "portable shared config" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     const allocator = arena.allocator();
     try testFixtureManifest(allocator);
+    try testMcpBinding(allocator);
     try testLoadAndRun(allocator);
     try testPolicyDenial(allocator);
     try testInvalidDoesNotBind(allocator);

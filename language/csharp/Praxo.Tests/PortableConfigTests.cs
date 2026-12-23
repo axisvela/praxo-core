@@ -19,25 +19,28 @@ internal static class PortableConfigTests
         }
 
         var root = ProposalRoot();
-        var manifest = JsonNode.Parse(
-            File.ReadAllText(Path.Combine(root, "fixtures", "manifest.json")))!.AsObject();
-        foreach (var node in manifest["cases"]!.AsArray())
+        foreach (var manifestName in new[] { "manifest.json", "mcp-manifest.json" })
         {
-            var item = node!.AsObject();
-            var file = item["file"]!.GetValue<string>();
-            var valid = item["valid"]!.GetValue<bool>();
-            var allowNoPolicy = item["hostAllowNoPolicy"]?.GetValue<bool>() ?? false;
-            var diagnostics = PortableConfig.Validate(
-                File.ReadAllBytes(Path.Combine(root, file)), allowNoPolicy);
-            Check((diagnostics.Count == 0) == valid,
-                $"portable config manifest {file}: {string.Join(",", diagnostics.Select(d => d.Code))}");
-            if (item["expect"] is JsonArray expects)
+            var manifest = JsonNode.Parse(
+                File.ReadAllText(Path.Combine(root, "fixtures", manifestName)))!.AsObject();
+            foreach (var node in manifest["cases"]!.AsArray())
             {
-                foreach (var expected in expects)
+                var item = node!.AsObject();
+                var file = item["file"]!.GetValue<string>();
+                var valid = item["valid"]!.GetValue<bool>();
+                var allowNoPolicy = item["hostAllowNoPolicy"]?.GetValue<bool>() ?? false;
+                var diagnostics = PortableConfig.Validate(
+                    File.ReadAllBytes(Path.Combine(root, file)), allowNoPolicy);
+                Check((diagnostics.Count == 0) == valid,
+                    $"portable config manifest {file}: {string.Join(",", diagnostics.Select(d => d.Code))}");
+                if (item["expect"] is JsonArray expects)
                 {
-                    var key = $"{expected!["stage"]!.GetValue<string>()}/{expected["code"]!.GetValue<string>()}";
-                    Check(diagnostics.Any(d => $"{d.Stage}/{d.Code}" == key),
-                        $"portable config manifest {file} missing {key}");
+                    foreach (var expected in expects)
+                    {
+                        var key = $"{expected!["stage"]!.GetValue<string>()}/{expected["code"]!.GetValue<string>()}";
+                        Check(diagnostics.Any(d => $"{d.Stage}/{d.Code}" == key),
+                            $"portable config manifest {file} missing {key}");
+                    }
                 }
             }
         }
@@ -175,6 +178,50 @@ internal static class PortableConfigTests
                 "activate:memory.vector.v1",
             }),
             "portable config extension installer order");
+
+        var mcpData = File.ReadAllBytes(Path.Combine(root, "valid/with-mcp-servers.json"));
+        var mcpMissing = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        mcpMissing.Tools["catalog.lookup"] = new RecordingTool("catalog.lookup");
+        mcpMissing.Capabilities.Add("final-tool-reauthorization");
+        var mcpRejected = false;
+        try
+        {
+            PortableConfig.Load(mcpData, mcpMissing, false, null);
+        }
+        catch (PortableConfigException error)
+        {
+            mcpRejected = error.Diagnostics.Any(d => d.Code == "CONFIG_BINDING_UNRESOLVED");
+        }
+        Check(mcpRejected, "portable config required MCP binding");
+        mcpMissing.McpServers["calendar.remote.v1"] = new PortableMcpServerBinding
+        {
+            Id = "calendar.calendar-read.v1",
+            Binding = "calendar.remote.v1",
+            Capabilities = new[] { "tools.list", "tools.call" },
+        };
+        var (_, mcpReport) = PortableConfig.Load(mcpData, mcpMissing, false, null);
+        Check(mcpReport.McpServers.SequenceEqual(new[] { "calendar.calendar-read.v1" })
+            && mcpReport.SkippedMcpServers.Count == 0,
+            "portable config MCP binding resolved");
+        var optionalMcpDocument = JsonNode.Parse(File.ReadAllText(
+            Path.Combine(root, "valid/with-mcp-servers.json")))!.AsObject();
+        optionalMcpDocument["mcpServers"]![0]!["required"] = false;
+        var optionalMcp = new TestBindings
+        {
+            ModelInstance = new ScriptModel(ContentResponse("done")),
+            PolicyHook = new AllowPolicy(),
+        };
+        optionalMcp.Tools["catalog.lookup"] = new RecordingTool("catalog.lookup");
+        optionalMcp.Capabilities.Add("final-tool-reauthorization");
+        var (_, optionalMcpReport) = PortableConfig.Load(
+            Encoding.UTF8.GetBytes(optionalMcpDocument.ToJsonString()), optionalMcp, false, null);
+        Check(optionalMcpReport.McpServers.Count == 0
+            && optionalMcpReport.SkippedMcpServers.SequenceEqual(new[] { "calendar.calendar-read.v1" }),
+            "portable config optional MCP skipped");
 
         foreach (var mode in new[] { "install", "activate" })
         {
@@ -330,6 +377,8 @@ internal static class PortableConfigTests
 
         public HashSet<string> Extensions { get; } = new(StringComparer.Ordinal);
 
+        public Dictionary<string, PortableMcpServerBinding> McpServers { get; } = new(StringComparer.Ordinal);
+
         public PortableModelHints? Hints { get; private set; }
 
         public IModel Model(string adapter, string name) => ModelInstance;
@@ -351,5 +400,8 @@ internal static class PortableConfigTests
         public void Extension(string id, JsonObject? config)
         {
         }
+
+        public PortableMcpServerBinding? McpServer(string id, string binding)
+            => McpServers.TryGetValue(binding, out var value) ? value : null;
     }
 }

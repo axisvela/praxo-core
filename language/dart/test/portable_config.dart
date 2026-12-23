@@ -10,24 +10,26 @@ void portableConfigTests() {
   }
 
   final root = _proposalRoot();
-  final manifest = jsonDecode(
-    File('${root.path}/fixtures/manifest.json').readAsStringSync(),
-  ) as Map<String, dynamic>;
-  for (final node in manifest['cases'] as List<dynamic>) {
-    final item = node as Map<String, dynamic>;
-    final file = item['file'] as String;
-    final diagnostics = PortableConfig.validateBytes(
-      File('${root.path}/$file').readAsBytesSync(),
-      allowNoPolicy: item['hostAllowNoPolicy'] as bool? ?? false,
-    );
-    final keys = diagnostics.map((item) => '${item.stage}/${item.code}').toSet();
-    check((diagnostics.isEmpty) == item['valid'],
-        'portable config manifest $file: $keys');
-    for (final expected
-        in (item['expect'] as List<dynamic>? ?? const <dynamic>[])) {
-      final entry = expected as Map<String, dynamic>;
-      final key = '${entry['stage']}/${entry['code']}';
-      check(keys.contains(key), 'portable config manifest $file missing $key');
+  for (final manifestName in ['manifest.json', 'mcp-manifest.json']) {
+    final manifest = jsonDecode(
+      File('${root.path}/fixtures/$manifestName').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    for (final node in manifest['cases'] as List<dynamic>) {
+      final item = node as Map<String, dynamic>;
+      final file = item['file'] as String;
+      final diagnostics = PortableConfig.validateBytes(
+        File('${root.path}/$file').readAsBytesSync(),
+        allowNoPolicy: item['hostAllowNoPolicy'] as bool? ?? false,
+      );
+      final keys = diagnostics.map((item) => '${item.stage}/${item.code}').toSet();
+      check((diagnostics.isEmpty) == item['valid'],
+          'portable config manifest $file: $keys');
+      for (final expected
+          in (item['expect'] as List<dynamic>? ?? const <dynamic>[])) {
+        final entry = expected as Map<String, dynamic>;
+        final key = '${entry['stage']}/${entry['code']}';
+        check(keys.contains(key), 'portable config manifest $file missing $key');
+      }
     }
   }
 
@@ -140,6 +142,52 @@ void portableConfigTests() {
         .any((item) => item.code == 'CONFIG_LIMIT_EXCEEDS_CEILING');
   }
   check(ceilingRejected, 'portable config default maxSteps ceiling');
+
+  final mcpData =
+      File('${root.path}/valid/with-mcp-servers.json').readAsStringSync();
+  final mcpMissing = _TestBindings()
+    ..modelInstance = _ScriptModel([Response(message: Message.assistant('done'))])
+    ..policyHook = _allow;
+  mcpMissing.tools['catalog.lookup'] = _RecordingTool('catalog.lookup');
+  mcpMissing.capabilities.add('final-tool-reauthorization');
+  var mcpRejected = false;
+  try {
+    PortableConfig.load(mcpData, mcpMissing);
+  } on PortableConfigException catch (error) {
+    mcpRejected = error.diagnostics.any((item) =>
+        item.stage == 'binding' && item.code == 'CONFIG_BINDING_UNRESOLVED');
+  }
+  check(mcpRejected, 'portable config required MCP binding');
+  mcpMissing.mcpServers['calendar.remote.v1'] = const PortableMCPServerBinding(
+    'calendar.calendar-read.v1',
+    'calendar.remote.v1',
+    capabilities: {'tools.list', 'tools.call'},
+  );
+  final mcpLoaded = PortableConfig.load(mcpData, mcpMissing);
+  check(
+    mcpLoaded.report.mcpServers.length == 1 &&
+        mcpLoaded.report.mcpServers.first == 'calendar.calendar-read.v1' &&
+        mcpLoaded.report.skippedMcpServers.isEmpty,
+    'portable config MCP binding resolved',
+  );
+  final optionalMcpDocument =
+      jsonDecode(mcpData) as Map<String, dynamic>;
+  final optionalServers = optionalMcpDocument['mcpServers'] as List<dynamic>;
+  (optionalServers[0] as Map<String, dynamic>)['required'] = false;
+  final optionalMcp = _TestBindings()
+    ..modelInstance = _ScriptModel([Response(message: Message.assistant('done'))])
+    ..policyHook = _allow;
+  optionalMcp.tools['catalog.lookup'] = _RecordingTool('catalog.lookup');
+  optionalMcp.capabilities.add('final-tool-reauthorization');
+  final optionalMcpLoaded =
+      PortableConfig.load(jsonEncode(optionalMcpDocument), optionalMcp);
+  check(
+    optionalMcpLoaded.report.mcpServers.isEmpty &&
+        optionalMcpLoaded.report.skippedMcpServers.length == 1 &&
+        optionalMcpLoaded.report.skippedMcpServers.first ==
+            'calendar.calendar-read.v1',
+    'portable config optional MCP skipped',
+  );
 }
 
 Decision _allow(Action action) => const Decision(allowed: true, reason: 'ok');
@@ -188,12 +236,13 @@ class _RecordingTool implements Tool {
   }
 }
 
-class _TestBindings implements PortableBindings {
+class _TestBindings implements PortableBindings, PortableMCPBindings {
   Model? modelInstance;
   final Map<String, Tool> tools = {};
   Decision Function(Action action)? policyHook;
   final Set<String> capabilities = {};
   final Map<String, void Function(Map<String, dynamic>)> extensions = {};
+  final Map<String, PortableMCPServerBinding> mcpServers = {};
 
   @override
   Model model(String adapter, String name) => modelInstance!;
@@ -213,4 +262,8 @@ class _TestBindings implements PortableBindings {
   @override
   void extension(String id, Map<String, dynamic> config) =>
       extensions[id]!(config);
+
+  @override
+  PortableMCPServerBinding? mcpServer(String id, String binding) =>
+      mcpServers[binding];
 }

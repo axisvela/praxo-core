@@ -94,6 +94,7 @@ type Options struct {
 	Memory                memory.Store
 	Skills                SkillProvider
 	SkillsLimit           int
+	SkillTrust            *SkillTrust
 	Events                event.Sink
 	Policy                policy.Hook
 	RequirePolicy         bool
@@ -211,6 +212,7 @@ func newLegacy(opts Options) (*Agent, error) {
 		Memory:                opts.Memory,
 		Skills:                opts.Skills,
 		SkillsLimit:           opts.SkillsLimit,
+		SkillTrust:            cloneSkillTrust(opts.SkillTrust),
 		Events:                opts.Events,
 		Policy:                opts.Policy,
 		MaxSteps:              opts.MaxSteps,

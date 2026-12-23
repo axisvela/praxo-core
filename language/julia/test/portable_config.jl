@@ -21,16 +21,18 @@ function PraxoCore.AgentRuntime.authorize(::PortableDenyToolPolicy, action::Acti
 end
 
 @testset "portable config" begin
-    manifest = Json.parse_json(read(joinpath(PortableRoot, "fixtures", "manifest.json"), String))
-    for item in manifest["cases"]
-        diagnostics = PortableConfig.validate_bytes(
-            read(joinpath(PortableRoot, item["file"])),
-            allow_no_policy=get(item, "hostAllowNoPolicy", false),
-        )
-        @test isempty(diagnostics) == item["valid"]
-        keys = Set("$(entry.stage)/$(entry.code)" for entry in diagnostics)
-        for expected in get(item, "expect", Any[])
-            @test "$(expected["stage"])/$(expected["code"])" in keys
+    for manifest_name in ("manifest.json", "mcp-manifest.json")
+        manifest = Json.parse_json(read(joinpath(PortableRoot, "fixtures", manifest_name), String))
+        for item in manifest["cases"]
+            diagnostics = PortableConfig.validate_bytes(
+                read(joinpath(PortableRoot, item["file"])),
+                allow_no_policy=get(item, "hostAllowNoPolicy", false),
+            )
+            @test isempty(diagnostics) == item["valid"]
+            keys = Set("$(entry.stage)/$(entry.code)" for entry in diagnostics)
+            for expected in get(item, "expect", Any[])
+                @test "$(expected["stage"])/$(expected["code"])" in keys
+            end
         end
     end
 
@@ -156,4 +158,51 @@ end
     @test ceiling_error isa PortableConfig.ConfigError
     @test any(item -> item.code == "CONFIG_LIMIT_EXCEEDS_CEILING",
         ceiling_error.diagnostics)
+
+    mcp_data = read(joinpath(PortableRoot, "valid/with-mcp-servers.json"), String)
+    mcp_servers = Dict{String,Any}()
+    mcp_bindings = PortableConfig.Bindings(
+        (adapter, name) -> PortableScriptModel([Response(PraxoCore.message_assistant("done"))]),
+        (name, binding) -> tool,
+        binding -> PortableAllowPolicy(),
+        id -> id == "final-tool-reauthorization",
+        id -> false,
+        (id, config) -> nothing,
+        (id, binding) -> get(mcp_servers, binding, nothing),
+    )
+    mcp_error = try
+        PortableConfig.load(mcp_data, mcp_bindings)
+        nothing
+    catch caught
+        caught
+    end
+    @test mcp_error isa PortableConfig.ConfigError
+    @test any(item -> item.stage == "binding" && item.code == "CONFIG_BINDING_UNRESOLVED",
+        mcp_error.diagnostics)
+    mcp_servers["calendar.remote.v1"] = (
+        id="calendar.calendar-read.v1",
+        binding="calendar.remote.v1",
+        capabilities=["tools.list", "tools.call"],
+    )
+    mcp_loaded = PortableConfig.load(mcp_data, mcp_bindings)
+    @test mcp_loaded.report.mcp_servers == ["calendar.calendar-read.v1"]
+    @test isempty(mcp_loaded.report.skipped_mcp_servers)
+
+    optional_document = Json.parse_json(read(
+        joinpath(PortableRoot, "valid/with-mcp-servers.json"), String))
+    optional_document["mcpServers"][1]["required"] = false
+    optional_servers = Dict{String,Any}()
+    optional_mcp_bindings = PortableConfig.Bindings(
+        (adapter, name) -> PortableScriptModel([Response(PraxoCore.message_assistant("done"))]),
+        (name, binding) -> tool,
+        binding -> PortableAllowPolicy(),
+        id -> id == "final-tool-reauthorization",
+        id -> false,
+        (id, config) -> nothing,
+        (id, binding) -> get(optional_servers, binding, nothing),
+    )
+    optional_mcp_loaded = PortableConfig.load(
+        Json.stringify(optional_document), optional_mcp_bindings)
+    @test isempty(optional_mcp_loaded.report.mcp_servers)
+    @test optional_mcp_loaded.report.skipped_mcp_servers == ["calendar.calendar-read.v1"]
 end

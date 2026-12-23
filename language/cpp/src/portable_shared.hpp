@@ -40,6 +40,12 @@ struct ExtensionPlan {
     std::vector<std::string> permissions;
 };
 
+struct MCPServerBinding {
+    std::string id;
+    std::string binding;
+    std::vector<std::string> capabilities;
+};
+
 struct SharedBindings {
     std::function<std::shared_ptr<Model>(const std::string& adapter,
                                          const std::string& model)>
@@ -57,6 +63,9 @@ struct SharedBindings {
     std::function<bool(const ExtensionPlan& plan)> extension_install;
     std::function<bool(const ExtensionPlan& plan)> extension_activate;
     std::function<bool(const ExtensionPlan& plan)> extension_cleanup;
+    std::function<std::optional<MCPServerBinding>(
+        const std::string& id, const std::string& binding)>
+        mcp_server;
 };
 
 struct SharedLoadOptions {
@@ -67,6 +76,8 @@ struct SharedLoadOptions {
 struct AssemblyReport {
     std::vector<std::string> extensions;
     std::vector<std::string> skipped_extensions;
+    std::vector<std::string> mcp_servers;
+    std::vector<std::string> skipped_mcp_servers;
 };
 
 struct SharedLoadResult {

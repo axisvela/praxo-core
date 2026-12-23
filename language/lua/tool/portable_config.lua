@@ -203,6 +203,7 @@ local function schema(document)
   local out = {}
   unknown(out, document, {
     apiVersion = true, contractVersion = true, agent = true, extensions = true,
+    mcpServers = true,
   }, {})
   if has_null(document) then
     schema_add(out, {}, "null is not a supported value")
@@ -390,6 +391,56 @@ local function schema(document)
       end
     end
   end
+  if document.mcpServers ~= nil then
+    local servers = document.mcpServers
+    if type(servers) ~= "table" or not json.is_array(servers) then
+      schema_add(out, { "mcpServers" }, "mcpServers must be an array")
+    else
+      local allowed_caps = { ["tools.list"] = true, ["tools.call"] = true, ["tools.read"] = true }
+      for index, server in ipairs(servers) do
+        local path = { "mcpServers", tostring(index - 1) }
+        if type(server) ~= "table" or json.is_array(server) then
+          schema_add(out, path, "MCP server entry must be an object")
+        else
+          unknown(out, server, {
+            id = true, transport = true, required = true, capabilities = true, binding = true,
+          }, path)
+          if not extension_id(server.id) then
+            schema_add(out, { table.unpack(path), "id" },
+              "MCP server id must be a versioned stable identifier")
+          end
+          if server.transport ~= "host-bound" then
+            schema_add(out, { table.unpack(path), "transport" },
+              "only host-bound MCP transport is supported")
+          end
+          if server.required ~= nil and type(server.required) ~= "boolean" then
+            schema_add(out, { table.unpack(path), "required" }, "required must be a boolean")
+          end
+          if not nonempty(server.binding) then
+            schema_add(out, { table.unpack(path), "binding" }, "MCP server binding is required")
+          end
+          if server.capabilities ~= nil then
+            local caps = server.capabilities
+            if type(caps) ~= "table" or not json.is_array(caps) then
+              schema_add(out, { table.unpack(path), "capabilities" }, "capabilities must be an array")
+            else
+              local seen = {}
+              for cap_index, capability in ipairs(caps) do
+                local cap_path = { table.unpack(path), "capabilities", tostring(cap_index - 1) }
+                if type(capability) ~= "string" or not allowed_caps[capability] then
+                  schema_add(out, cap_path, "unsupported MCP capability")
+                elseif seen[capability] then
+                  schema_add(out, cap_path, "duplicate MCP capability")
+                else
+                  seen[capability] = true
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
   return out
 end
 
@@ -462,6 +513,25 @@ local function semantics(document, allow_no_policy)
       semantic_add(out, "CONFIG_DUPLICATE_EXTENSION", { "extensions" }, "duplicate extension id")
     end
   end
+  local server_counts = {}
+  local servers = type(document.mcpServers) == "table" and document.mcpServers or {}
+  for index, server in ipairs(servers) do
+    if type(server) == "table" then
+      if nonempty(server.id) then
+        server_counts[server.id] = (server_counts[server.id] or 0) + 1
+      end
+      if nonempty(server.binding) and not binding_safe(server.binding) then
+        semantic_add(out, "CONFIG_BINDING_INVALID",
+          { "mcpServers", tostring(index - 1), "binding" },
+          "binding must be a stable identifier, not a URL or path")
+      end
+    end
+  end
+  for _id, count in pairs(server_counts) do
+    if count > 1 then
+      semantic_add(out, "CONFIG_DUPLICATE_MCP_SERVER", { "mcpServers" }, "duplicate MCP server id")
+    end
+  end
   return out
 end
 
@@ -508,6 +578,10 @@ local function failure(code, path, message)
   return config_error({ diagnostic("semantics", code, path, message) })
 end
 
+local function binding_failure(code, path, message)
+  return config_error({ diagnostic("binding", code, path, message) })
+end
+
 function M.load(data, bindings, options)
   options = options or {}
   local diagnostics = M.validate(data, options)
@@ -515,7 +589,42 @@ function M.load(data, bindings, options)
   local ok, document = pcall(parse_document, data)
   if not ok then error(document) end
   local agent_spec = document.agent
-  local report = { extensions = {}, skipped_extensions = {} }
+  local report = {
+    extensions = {}, skipped_extensions = {}, mcp_servers = {}, skipped_mcp_servers = {},
+  }
+
+  local resolver = bindings.mcp_server or function(_id, _binding) return nil end
+  for index, server in ipairs(document.mcpServers or {}) do
+    local required = server.required ~= false
+    local instance = resolver(server.id, server.binding)
+    local matched = type(instance) == "table" and instance.id == server.id
+      and instance.binding == server.binding
+    if not matched then
+      if required then
+        error(binding_failure("CONFIG_BINDING_UNRESOLVED",
+          { "mcpServers", tostring(index - 1) },
+          "MCP server binding is not supplied by the host"))
+      end
+      report.skipped_mcp_servers[#report.skipped_mcp_servers + 1] = server.id
+    else
+      local supplied = {}
+      for _, capability in ipairs(instance.capabilities or {}) do supplied[capability] = true end
+      local missing = false
+      for _, capability in ipairs(server.capabilities or {}) do
+        if not supplied[capability] then missing = true end
+      end
+      if missing then
+        if required then
+          error(binding_failure("CONFIG_BINDING_UNRESOLVED",
+            { "mcpServers", tostring(index - 1), "capabilities" },
+            "MCP server capability is not supplied by the host"))
+        end
+        report.skipped_mcp_servers[#report.skipped_mcp_servers + 1] = server.id
+      else
+        report.mcp_servers[#report.mcp_servers + 1] = server.id
+      end
+    end
+  end
 
   for _, requirement in ipairs(agent_spec.requirements or {}) do
     if not bindings.supports_capability(requirement) then

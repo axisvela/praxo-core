@@ -112,25 +112,68 @@ final class PortableSharedConfigTests: XCTestCase {
     }
 
     func testManifestStagesAndCodes() throws {
-        let manifestData = try fixture("fixtures/manifest.json")
-        let manifest = try JSONSerialization.jsonObject(with: manifestData) as? [String: Any]
-        let cases = try XCTUnwrap(manifest?["cases"] as? [[String: Any]])
-        XCTAssertFalse(cases.isEmpty)
+        for manifestName in ["manifest.json", "mcp-manifest.json"] {
+            let manifestData = try fixture("fixtures/\(manifestName)")
+            let manifest = try JSONSerialization.jsonObject(with: manifestData) as? [String: Any]
+            let cases = try XCTUnwrap(manifest?["cases"] as? [[String: Any]])
+            XCTAssertFalse(cases.isEmpty)
 
-        for item in cases {
-            let file = try XCTUnwrap(item["file"] as? String)
-            let valid = try XCTUnwrap(item["valid"] as? Bool)
-            let allowNoPolicy = (item["hostAllowNoPolicy"] as? Bool) ?? false
-            let diagnostics = PortableSharedConfig.validate(try fixture(file), allowNoPolicy: allowNoPolicy)
-            let codes = Set(diagnostics.map { "\($0.stage.rawValue)/\($0.code)" })
-            XCTAssertEqual(diagnostics.isEmpty, valid, "\(file) got \(codes)")
-            for expected in (item["expect"] as? [[String: Any]]) ?? [] {
-                let stage = try XCTUnwrap(expected["stage"] as? String)
-                let code = try XCTUnwrap(expected["code"] as? String)
-                XCTAssertTrue(codes.contains("\(stage)/\(code)"),
-                              "\(file) missing \(stage)/\(code); got \(codes)")
+            for item in cases {
+                let file = try XCTUnwrap(item["file"] as? String)
+                let valid = try XCTUnwrap(item["valid"] as? Bool)
+                let allowNoPolicy = (item["hostAllowNoPolicy"] as? Bool) ?? false
+                let diagnostics = PortableSharedConfig.validate(try fixture(file), allowNoPolicy: allowNoPolicy)
+                let codes = Set(diagnostics.map { "\($0.stage.rawValue)/\($0.code)" })
+                XCTAssertEqual(diagnostics.isEmpty, valid, "\(file) got \(codes)")
+                for expected in (item["expect"] as? [[String: Any]]) ?? [] {
+                    let stage = try XCTUnwrap(expected["stage"] as? String)
+                    let code = try XCTUnwrap(expected["code"] as? String)
+                    XCTAssertTrue(codes.contains("\(stage)/\(code)"),
+                                  "\(file) missing \(stage)/\(code); got \(codes)")
+                }
             }
         }
+    }
+
+    func testMcpBindingRequiredOptionalAndCapabilities() throws {
+        let data = try fixture("valid/with-mcp-servers.json")
+        let model: PortableSharedBindings.ModelFactory = { _, _ in
+            PortableSharedScriptModel([Message.assistant("done")])
+        }
+        let tool: PortableSharedBindings.ToolFactory = { name, _ in
+            PortableSharedRecordingTool(name)
+        }
+        let policy: PortableSharedBindings.PolicyFactory = { _ in
+            PortableSharedAllowPolicy()
+        }
+        let base = PortableSharedBindings(
+            model: model,
+            tool: tool,
+            policy: policy,
+            capabilities: ["final-tool-reauthorization"]
+        )
+        XCTAssertThrowsError(try PortableSharedConfig.load(data, bindings: base)) { error in
+            XCTAssertTrue((error as? PortableSharedConfigError)?.diagnostics.contains {
+                $0.stage == .binding && $0.code == "CONFIG_BINDING_UNRESOLVED"
+            } ?? false)
+        }
+        var bound = base
+        bound.mcpServers["calendar.remote.v1"] = PortableSharedMCPServerBinding(
+            id: "calendar.calendar-read.v1",
+            binding: "calendar.remote.v1",
+            capabilities: ["tools.list", "tools.call"]
+        )
+        let result = try PortableSharedConfig.loadWithReport(data, bindings: bound)
+        XCTAssertEqual(result.report.mcpServers, ["calendar.calendar-read.v1"])
+        XCTAssertTrue(result.report.skippedMcpServers.isEmpty)
+
+        let optionalText = try fixtureText("valid/with-mcp-servers.json")
+            .replacingOccurrences(of: "\"required\": true", with: "\"required\": false")
+        let skipped = try PortableSharedConfig.loadWithReport(
+            optionalText, bindings: base
+        )
+        XCTAssertTrue(skipped.report.mcpServers.isEmpty)
+        XCTAssertEqual(skipped.report.skippedMcpServers, ["calendar.calendar-read.v1"])
     }
 
     func testValidLoadRunsOneToolCall() throws {

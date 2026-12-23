@@ -1879,6 +1879,7 @@ seamTests = do
 portableConfigTests :: IO ()
 portableConfigTests = do
     fixtureManifestTests
+    portableMcpBindingTest
     portableAssemblyTests
     portableAssemblyBindingTest
 
@@ -1886,29 +1887,70 @@ fixtureManifestTests :: IO ()
 fixtureManifestTests = do
     repositoryManifest <- doesFileExist "../../spec/proposals/portable-config/fixtures/manifest.json"
     let base = if repositoryManifest then "../../spec/proposals/portable-config/" else "tests/fixtures/portable-config/"
-    raw <- readFile (base ++ "fixtures/manifest.json")
-    let manifest = json raw
-        cases = asArray (field "cases" manifest)
-    forM_ cases $ \item -> do
-        let file = asString (field "file" item)
-            allow = case field "hostAllowNoPolicy" item of
-                JBool value -> value
-                _ -> False
-            expected = [ asString (field "code" entry) | entry <- asArray (field "expect" item) ]
-            valid = case field "valid" item of
-                JBool value -> value
-                _ -> False
-            fixturePath = base ++ file
-        diagnostics <- PC.validateFile allow fixturePath
-        if valid
-            then do
-                assert ("portable fixture valid " ++ file) (null diagnostics)
-                loaded <- PC.loadFile allow fixturePath
-                assert ("portable fixture load " ++ file) (isRight loaded)
-            else do
-                let codes = map PC.diagnosticCode diagnostics
-                assert ("portable fixture diagnostics " ++ file ++ " " ++ show expected)
-                    (all (`elem` codes) expected)
+    forM_ ["manifest.json", "mcp-manifest.json"] $ \manifestName -> do
+        raw <- readFile (base ++ "fixtures/" ++ manifestName)
+        let manifest = json raw
+            cases = asArray (field "cases" manifest)
+        forM_ cases $ \item -> do
+            let file = asString (field "file" item)
+                allow = case field "hostAllowNoPolicy" item of
+                    JBool value -> value
+                    _ -> False
+                expected = [ asString (field "code" entry) | entry <- asArray (field "expect" item) ]
+                valid = case field "valid" item of
+                    JBool value -> value
+                    _ -> False
+                fixturePath = base ++ file
+            diagnostics <- PC.validateFile allow fixturePath
+            if valid
+                then do
+                    assert ("portable fixture valid " ++ file) (null diagnostics)
+                    loaded <- PC.loadFile allow fixturePath
+                    assert ("portable fixture load " ++ file) (isRight loaded)
+                else do
+                    let codes = map PC.diagnosticCode diagnostics
+                    assert ("portable fixture diagnostics " ++ file ++ " " ++ show expected)
+                        (all (`elem` codes) expected)
+
+portableMcpBindingTest :: IO ()
+portableMcpBindingTest = do
+    repositoryManifest <- doesFileExist "../../spec/proposals/portable-config/fixtures/manifest.json"
+    let base = if repositoryManifest then "../../spec/proposals/portable-config/" else "tests/fixtures/portable-config/"
+    raw <- readFile (base ++ "valid/with-mcp-servers.json")
+    case PC.load False raw of
+        Left diagnostics -> fail ("MCP fixture load: " ++ show (map PC.diagnosticCode diagnostics))
+        Right config -> do
+            let model = PA.ModelBinding
+                    { PA.bindingGenerate = \_ -> pure (Right (A.Response "ok" [] 0 0))
+                    , PA.bindingGenerateStream = Nothing
+                    }
+                tool = PA.ToolBinding
+                    { PA.bindingToolInvoke = \_ -> pure (Right JNull)
+                    }
+                bindings resolved = PA.Bindings
+                    { PA.bindingModel = \_ _ _ -> pure (Right model)
+                    , PA.bindingTool = \_ _ -> pure (Right tool)
+                    , PA.bindingPolicy = Just (\_ -> pure (Right (\_ -> True)))
+                    , PA.bindingCapabilities = ["final-tool-reauthorization"]
+                    , PA.bindingExtensions = []
+                    , PA.bindingExtensionInstaller = Nothing
+                    , PA.bindingMcpServer = resolved
+                    }
+            missing <- PA.assemble Nothing (bindings Nothing) config
+            assert "portable MCP binding unresolved"
+                (case missing of
+                    Left diagnostics -> any ((== "CONFIG_BINDING_UNRESOLVED") . PC.diagnosticCode) diagnostics
+                    Right _ -> False)
+            bound <- PA.assemble Nothing
+                (bindings (Just (\identifier bindingName -> pure (Right
+                    (identifier, bindingName, ["tools.list", "tools.call"])))))
+                config
+            case bound of
+                Left diagnostics -> fail ("portable MCP assembly: " ++ show (map PC.diagnosticCode diagnostics))
+                Right (_, report) -> do
+                    assert "portable MCP server report"
+                        (PA.reportMcpServers report == ["calendar.calendar-read.v1"]
+                            && null (PA.reportSkippedMcpServers report))
 
 portableAssemblyTests :: IO ()
 portableAssemblyTests = do
@@ -1943,6 +1985,7 @@ portableAssemblyTests = do
                     , PA.bindingCapabilities = ["cap.test"]
                     , PA.bindingExtensions = []
                     , PA.bindingExtensionInstaller = Just installer
+                    , PA.bindingMcpServer = Nothing
                     }
             result <- PA.assemble (Just 5) bindings config
             case result of
@@ -2014,6 +2057,7 @@ portableAssemblyBindingTest = do
                     , PA.bindingCapabilities = []
                     , PA.bindingExtensions = []
                     , PA.bindingExtensionInstaller = Nothing
+                    , PA.bindingMcpServer = Nothing
                     }
             assembled <- PA.assemble Nothing bindings config
             case assembled of

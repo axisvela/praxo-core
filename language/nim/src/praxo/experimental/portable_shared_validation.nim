@@ -313,8 +313,42 @@ proc checkExtensions(extensions: JsonNode; diagnostics: var seq[Diagnostic]) =
     if extension.hasKey("config") and extension["config"].kind != JObject:
       schemaInvalid(diagnostics, "extensions[].config")
 
+proc checkMcpServers(servers: JsonNode; diagnostics: var seq[Diagnostic]) =
+  if servers.kind != JArray:
+    schemaInvalid(diagnostics, "mcpServers")
+    return
+  for server in servers.items:
+    if server.kind != JObject or
+        not onlyKeys(server, ["id", "transport", "required", "capabilities", "binding"]):
+      schemaInvalid(diagnostics, "mcpServers")
+      return
+    if not extensionId(textAt(server, "id")):
+      schemaInvalid(diagnostics, "mcpServers[].id")
+      return
+    if textAt(server, "transport") != "host-bound":
+      schemaInvalid(diagnostics, "mcpServers[].transport")
+    if server.hasKey("required") and server["required"].kind != JBool:
+      schemaInvalid(diagnostics, "mcpServers[].required")
+    if textAt(server, "binding").len == 0:
+      schemaInvalid(diagnostics, "mcpServers[].binding")
+    if server.hasKey("capabilities"):
+      let capabilities = server["capabilities"]
+      if capabilities.kind != JArray:
+        schemaInvalid(diagnostics, "mcpServers[].capabilities")
+      else:
+        var seen = initHashSet[string]()
+        for capability in capabilities.items:
+          if capability.kind != JString or
+              (capability.getStr != "tools.list" and
+               capability.getStr != "tools.call" and
+               capability.getStr != "tools.read") or
+              seen.contains(capability.getStr):
+            schemaInvalid(diagnostics, "mcpServers[].capabilities")
+          else:
+            seen.incl(capability.getStr)
+
 proc schemaDocument(root: JsonNode; diagnostics: var seq[Diagnostic]) =
-  if root.kind != JObject or not onlyKeys(root, ["apiVersion", "contractVersion", "agent", "extensions"]):
+  if root.kind != JObject or not onlyKeys(root, ["apiVersion", "contractVersion", "agent", "extensions", "mcpServers"]):
     schemaInvalid(diagnostics, "config")
     return
   if textAt(root, "apiVersion") != SharedApiVersion:
@@ -370,6 +404,8 @@ proc schemaDocument(root: JsonNode; diagnostics: var seq[Diagnostic]) =
           seen.incl(requirement.getStr)
   if root.hasKey("extensions"):
     checkExtensions(root["extensions"], diagnostics)
+  if root.hasKey("mcpServers"):
+    checkMcpServers(root["mcpServers"], diagnostics)
 
 proc semanticsDocument(root: JsonNode; hostAllowNoPolicy: bool;
                        diagnostics: var seq[Diagnostic]) =
@@ -411,6 +447,20 @@ proc semanticsDocument(root: JsonNode; hostAllowNoPolicy: bool;
       if identifiers.contains(identifier):
         diagnostics.add("semantics", "CONFIG_DUPLICATE_EXTENSION", "extensions")
       identifiers.incl(identifier)
+  if root.hasKey("mcpServers") and root["mcpServers"].kind == JArray:
+    var identifiers = initHashSet[string]()
+    var duplicate = false
+    for server in root["mcpServers"].items:
+      let identifier = textAt(server, "id")
+      if identifiers.contains(identifier):
+        duplicate = true
+      else:
+        identifiers.incl(identifier)
+      let binding = textAt(server, "binding")
+      if binding.len > 0 and not isBindingText(binding):
+        diagnostics.add("semantics", "CONFIG_BINDING_INVALID", "mcpServers")
+    if duplicate:
+      diagnostics.add("semantics", "CONFIG_DUPLICATE_MCP_SERVER", "mcpServers")
 
 proc validateDocument*(root: JsonNode; hostAllowNoPolicy: bool = false): seq[Diagnostic] =
   schemaDocument(root, result)

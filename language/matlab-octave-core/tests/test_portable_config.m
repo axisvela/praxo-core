@@ -6,6 +6,7 @@ test_portable_config_validation(proposal);
 test_tool_loop(proposal);
 test_policy_denial(proposal);
 test_extensions(proposal);
+test_mcp_binding(proposal);
 disp('test_portable_config passed');
 end
 
@@ -60,6 +61,52 @@ resolvedResult = portable_config.load(data, resolved);
 assert(resolvedResult.ok);
 assert(isempty(resolvedResult.skippedExtensions));
 assert(any(strcmp(resolvedResult.extensions, 'memory.vector.v1')));
+end
+
+function test_mcp_binding(proposal)
+data = fileread(fullfile(proposal, 'valid', 'with-mcp-servers.json'));
+missing = mcp_bindings([]);
+missingResult = portable_config.load(data, missing);
+assert(~missingResult.ok);
+codes = {};
+for index = 1:numel(missingResult.diagnostics)
+    codes{end + 1} = missingResult.diagnostics(index).code;
+end
+assert(any(strcmp(codes, 'CONFIG_BINDING_UNRESOLVED')));
+resolved = mcp_bindings(@mcp_resolver);
+resolvedResult = portable_config.load(data, resolved);
+assert(resolvedResult.ok);
+assert(numel(resolvedResult.mcpServers) == 1);
+assert(strcmp(resolvedResult.mcpServers{1}, 'calendar.calendar-read.v1'));
+assert(isempty(resolvedResult.skippedMcpServers));
+optionalData = strrep(data, '"required": true', '"required": false');
+optional = mcp_bindings([]);
+optionalResult = portable_config.load(optionalData, optional);
+assert(optionalResult.ok);
+assert(isempty(optionalResult.mcpServers));
+assert(numel(optionalResult.skippedMcpServers) == 1);
+assert(strcmp(optionalResult.skippedMcpServers{1}, 'calendar.calendar-read.v1'));
+end
+
+function value = mcp_resolver(id, binding)
+if strcmp(id, 'calendar.calendar-read.v1') && ...
+        strcmp(binding, 'calendar.remote.v1')
+    value = struct('id', id, 'binding', binding, ...
+        'capabilities', {{'tools.list', 'tools.call'}});
+else
+    value = [];
+end
+end
+
+function bindings = mcp_bindings(resolver)
+bindings = struct();
+bindings.model = @(adapter, name) static_model();
+bindings.tool = @(name, binding) catalog_tool();
+bindings.policy = @(binding) allow_policy();
+bindings.supportsCapability = @(id) strcmp(id, 'final-tool-reauthorization');
+bindings.supportsExtension = @(id) false;
+bindings.extension = @(id, config) [];
+bindings.mcpServer = resolver;
 end
 
 function model = static_model()

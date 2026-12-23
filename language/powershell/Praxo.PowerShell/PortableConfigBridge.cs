@@ -17,17 +17,28 @@ public sealed class PortableBridgeException : Exception
     }
 }
 
+public sealed record MCPServerBindingView(string Id, string Binding, string[] Capabilities);
+
 public sealed class LoadResult
 {
     public Agent Agent { get; }
     public string[] Extensions { get; }
     public string[] SkippedExtensions { get; }
+    public string[] McpServers { get; }
+    public string[] SkippedMcpServers { get; }
 
-    internal LoadResult(Agent agent, string[] extensions, string[] skippedExtensions)
+    internal LoadResult(
+        Agent agent,
+        string[] extensions,
+        string[] skippedExtensions,
+        string[] mcpServers,
+        string[] skippedMcpServers)
     {
         Agent = agent;
         Extensions = extensions;
         SkippedExtensions = skippedExtensions;
+        McpServers = mcpServers;
+        SkippedMcpServers = skippedMcpServers;
     }
 }
 
@@ -51,16 +62,32 @@ public static class PortableConfigBridge
         System.Action<string, JsonObject> extension,
         bool allowNoPolicy,
         int? maxStepsCeiling)
+        => Load(data, model, tool, policy, supportsCapability, supportsExtension,
+            extension, null, allowNoPolicy, maxStepsCeiling);
+
+    public static LoadResult Load(
+        byte[] data,
+        Func<string, string, Func<Request, Response>> model,
+        Func<string, string, Func<JsonObject, JsonNode>> tool,
+        Func<string, Func<CoreAction, Decision>> policy,
+        Func<string, bool> supportsCapability,
+        Func<string, bool> supportsExtension,
+        System.Action<string, JsonObject> extension,
+        Func<string, string, MCPServerBindingView?>? mcpServer,
+        bool allowNoPolicy,
+        int? maxStepsCeiling)
     {
         var bindings = new DelegateBindings(
-            model, tool, policy, supportsCapability, supportsExtension, extension);
+            model, tool, policy, supportsCapability, supportsExtension, extension, mcpServer);
         try
         {
             var result = PortableConfig.Load(data, bindings, allowNoPolicy, maxStepsCeiling);
             return new LoadResult(
                 result.Agent,
                 result.Report.Extensions.ToArray(),
-                result.Report.SkippedExtensions.ToArray());
+                result.Report.SkippedExtensions.ToArray(),
+                result.Report.McpServers.ToArray(),
+                result.Report.SkippedMcpServers.ToArray());
         }
         catch (PortableConfigException error)
         {
@@ -78,6 +105,7 @@ public static class PortableConfigBridge
         private readonly Func<string, bool> _supportsCapability;
         private readonly Func<string, bool> _supportsExtension;
         private readonly System.Action<string, JsonObject> _extension;
+        private readonly Func<string, string, MCPServerBindingView?>? _mcpServer;
 
         internal DelegateBindings(
             Func<string, string, Func<Request, Response>> model,
@@ -85,7 +113,8 @@ public static class PortableConfigBridge
             Func<string, Func<CoreAction, Decision>> policy,
             Func<string, bool> supportsCapability,
             Func<string, bool> supportsExtension,
-            System.Action<string, JsonObject> extension)
+            System.Action<string, JsonObject> extension,
+            Func<string, string, MCPServerBindingView?>? mcpServer)
         {
             _model = model;
             _tool = tool;
@@ -93,6 +122,7 @@ public static class PortableConfigBridge
             _supportsCapability = supportsCapability;
             _supportsExtension = supportsExtension;
             _extension = extension;
+            _mcpServer = mcpServer;
         }
 
         public IModel Model(string adapter, string name)
@@ -113,6 +143,19 @@ public static class PortableConfigBridge
 
         public void Extension(string id, JsonObject? config)
             => _extension(id, config ?? new JsonObject());
+
+        public PortableMcpServerBinding? McpServer(string id, string binding)
+        {
+            var value = _mcpServer?.Invoke(id, binding);
+            return value == null
+                ? null
+                : new PortableMcpServerBinding
+                {
+                    Id = value.Id,
+                    Binding = value.Binding,
+                    Capabilities = value.Capabilities,
+                };
+        }
     }
 
     private sealed class DelegateModel : IModel

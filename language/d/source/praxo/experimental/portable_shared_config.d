@@ -33,6 +33,12 @@ struct ExtensionPlan {
     string[] permissions;
 }
 
+struct MCPServerBinding {
+    string id;
+    string binding;
+    string[] capabilities;
+}
+
 struct SharedBindings {
     Model delegate(string adapter, string model) model;
     Model delegate(string adapter, string model, ModelHints hints) modelWithHints;
@@ -45,6 +51,7 @@ struct SharedBindings {
     bool delegate(ExtensionPlan plan) extensionInstall;
     bool delegate(ExtensionPlan plan) extensionActivate;
     bool delegate(ExtensionPlan plan) extensionCleanup;
+    MCPServerBinding delegate(string id, string binding) mcpServer;
 }
 
 struct SharedLoadOptions {
@@ -169,6 +176,42 @@ AgentOptions load(string text, SharedBindings bindings,
             if (!bindings.capabilities.canFind(requirement.str)) {
                 fail([configDiag("assembly", "CONFIG_CAPABILITY_UNSUPPORTED",
                     "agent.requirements")]);
+            }
+        }
+    }
+
+    if (hasKey(root, "mcpServers")) {
+        foreach (server; get(root, "mcpServers").array) {
+            const identifier = textAt(server, "id");
+            const serverBinding = textAt(server, "binding");
+            const required = getBool(server, "required", true);
+            MCPServerBinding instance;
+            if (bindings.mcpServer !is null) {
+                instance = bindings.mcpServer(identifier, serverBinding);
+            }
+            if (instance.id.length == 0 || instance.id != identifier ||
+                    instance.binding != serverBinding) {
+                if (required) {
+                    fail([configDiag("binding", "CONFIG_BINDING_UNRESOLVED",
+                        "mcpServers")]);
+                }
+                continue;
+            }
+            bool missing;
+            if (hasKey(server, "capabilities")) {
+                foreach (capability; get(server, "capabilities").array) {
+                    if (!instance.capabilities.canFind(capability.str)) {
+                        missing = true;
+                        break;
+                    }
+                }
+            }
+            if (missing) {
+                if (required) {
+                    fail([configDiag("binding", "CONFIG_BINDING_UNRESOLVED",
+                        "mcpServers.capabilities")]);
+                }
+                continue;
             }
         }
     }

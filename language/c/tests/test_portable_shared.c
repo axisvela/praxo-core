@@ -22,6 +22,7 @@ typedef struct {
     int hints_calls, hint_timeout_ms, event_count;
     const char *hint_base_url, *hint_credential_env, *plan_fail_id;
     const char *fail_install_id, *fail_activate_id;
+    bool mcp_resolved;
     char seq[16];
     const char *ids[16];
     bool plan_mismatch, install_fail, activate_fail;
@@ -121,6 +122,21 @@ static bool extension_resolve(const char *id, const PxValue *config, void *ctx) 
     return true;
 }
 
+static bool mcp_server_factory(const char *id, const char *binding,
+        PxSharedMCPServerBinding *out, void *ctx) {
+    Host *host = ctx;
+    if (!host->mcp_resolved || strcmp(id, "calendar.calendar-read.v1") != 0
+            || strcmp(binding, "calendar.remote.v1") != 0) {
+        return false;
+    }
+    static const char *const caps[] = {"tools.list", "tools.call"};
+    out->id = id;
+    out->binding = binding;
+    out->capabilities = caps;
+    out->capability_count = 2;
+    return true;
+}
+
 static void setup_bindings(PxSharedBindings *bindings, Host *host) {
     memset(bindings, 0, sizeof(*bindings));
     bindings->ctx = host;
@@ -130,6 +146,7 @@ static void setup_bindings(PxSharedBindings *bindings, Host *host) {
     bindings->capability = capability;
     bindings->extension_supported = extension_supported;
     bindings->extension_resolve = extension_resolve;
+    bindings->mcp_server = mcp_server_factory;
 }
 
 static void record_event(Host *host, char kind, const char *id) {
@@ -227,40 +244,64 @@ static char *read_fixture(const char *root, const char *relative) {
 }
 
 static void test_manifest(PxArena *arena, const char *root) {
-    char *manifest_text =
-        read_fixture(root, "fixtures/manifest.json");
-    PxValue *manifest = px_parse(arena, manifest_text);
-    free(manifest_text);
-    assert(manifest != NULL && manifest->type == PX_OBJ);
-    PxValue *cases = px_obj_get(manifest, "cases");
-    assert(cases != NULL && cases->type == PX_ARR);
-    for (size_t index = 0; index < cases->as.array.len; index++) {
-        PxValue *entry = cases->as.array.items[index];
-        const char *file = px_get_str(entry, "file");
-        bool valid = px_get_bool(entry, "valid", false);
-        bool allow = px_get_bool(entry, "hostAllowNoPolicy", false);
-        char *text = read_fixture(root, file);
-        PxSharedDiagnosticList diagnostics;
-        bool accepted =
-            px_shared_config_validate(arena, text, allow, &diagnostics);
-        free(text);
-        assert(accepted == valid);
-        if (valid) {
-            assert(diagnostics.len == 0);
-            continue;
-        }
-        assert(diagnostics.len > 0);
-        for (size_t item = 0; item < diagnostics.len; item++) {
-            assert(diagnostics.items[item].path != NULL);
-        }
-        PxValue *expected = px_obj_get(entry, "expect");
-        assert(expected != NULL && expected->type == PX_ARR);
-        for (size_t item = 0; item < expected->as.array.len; item++) {
-            PxValue *check = expected->as.array.items[item];
-            assert(has_diag(&diagnostics, px_get_str(check, "stage"),
-                px_get_str(check, "code")));
+    const char *manifests[] = {"fixtures/manifest.json", "fixtures/mcp-manifest.json"};
+    for (int which = 0; which < 2; which++) {
+        char *manifest_text = read_fixture(root, manifests[which]);
+        PxValue *manifest = px_parse(arena, manifest_text);
+        free(manifest_text);
+        assert(manifest != NULL && manifest->type == PX_OBJ);
+        PxValue *cases = px_obj_get(manifest, "cases");
+        assert(cases != NULL && cases->type == PX_ARR);
+        for (size_t index = 0; index < cases->as.array.len; index++) {
+            PxValue *entry = cases->as.array.items[index];
+            const char *file = px_get_str(entry, "file");
+            bool valid = px_get_bool(entry, "valid", false);
+            bool allow = px_get_bool(entry, "hostAllowNoPolicy", false);
+            char *text = read_fixture(root, file);
+            PxSharedDiagnosticList diagnostics;
+            bool accepted =
+                px_shared_config_validate(arena, text, allow, &diagnostics);
+            free(text);
+            assert(accepted == valid);
+            if (valid) {
+                assert(diagnostics.len == 0);
+                continue;
+            }
+            assert(diagnostics.len > 0);
+            for (size_t item = 0; item < diagnostics.len; item++) {
+                assert(diagnostics.items[item].path != NULL);
+            }
+            PxValue *expected = px_obj_get(entry, "expect");
+            assert(expected != NULL && expected->type == PX_ARR);
+            for (size_t item = 0; item < expected->as.array.len; item++) {
+                PxValue *check = expected->as.array.items[item];
+                assert(has_diag(&diagnostics, px_get_str(check, "stage"),
+                    px_get_str(check, "code")));
+            }
         }
     }
+}
+
+static void test_mcp_binding(PxArena *arena, const char *root) {
+    char *text = read_fixture(root, "valid/with-mcp-servers.json");
+    Host host;
+    memset(&host, 0, sizeof(host));
+    host.capability_ok = true;
+    PxSharedBindings bindings;
+    setup_bindings(&bindings, &host);
+    PxSharedLoadOptions options = {0};
+    PxAgentOptions agent;
+    PxSharedAssemblyReport report;
+    PxSharedDiagnosticList diagnostics;
+    assert(!px_shared_config_load(arena, text, &bindings, &options, &agent,
+        &report, &diagnostics));
+    assert(has_diag(&diagnostics, "binding", "CONFIG_BINDING_UNRESOLVED"));
+    host.mcp_resolved = true;
+    assert(px_shared_config_load(arena, text, &bindings, &options, &agent,
+        &report, &diagnostics));
+    assert(report.mcp_server_count == 1
+        && strcmp(report.mcp_servers[0], "calendar.calendar-read.v1") == 0);
+    free(text);
 }
 
 static void test_valid_run(PxArena *arena, const char *root) {
@@ -525,6 +566,7 @@ int main(void) {
     char *root = px_repo_root();
     assert(root != NULL);
     test_manifest(&arena, root);
+    test_mcp_binding(&arena, root);
     test_valid_run(&arena, root);
     test_policy_denial(&arena, root);
     test_reject_before_factories(&arena, root);

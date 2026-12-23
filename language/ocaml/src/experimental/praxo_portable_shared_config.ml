@@ -14,6 +14,12 @@ type extension_plan = {
   plan_permissions : string list;
 }
 
+type mcp_server_binding = {
+  mcp_id : string;
+  mcp_binding : string;
+  mcp_capabilities : string list;
+}
+
 type bindings = {
   model_factory : string -> string -> model;
   tool_factory : string -> string -> tool;
@@ -26,6 +32,7 @@ type bindings = {
   extension_install : (extension_plan -> unit) option;
   extension_activate : (extension_plan -> unit) option;
   extension_cleanup : (extension_plan -> unit) option;
+  mcp_server : (string -> string -> mcp_server_binding option) option;
 }
 
 type load_options = {
@@ -148,6 +155,44 @@ let load text bindings options =
            | String value when List.mem value bindings.capabilities -> ()
            | _ -> fail "assembly" "CONFIG_CAPABILITY_UNSUPPORTED" "agent.requirements")
          requirements
+   | _ -> ());
+  (match field "mcpServers" root with
+   | Some (Array servers) ->
+       List.iter
+         (fun server ->
+           let identifier = text_at "id" server in
+           let binding = text_at "binding" server in
+           let required =
+             match field "required" server with
+             | Some (Bool value) -> value
+             | _ -> true
+           in
+           let instance =
+             match bindings.mcp_server with
+             | Some factory -> factory identifier binding
+             | None -> None
+           in
+           match instance with
+           | Some value
+             when value.mcp_id = identifier && value.mcp_binding = binding ->
+               let missing =
+                 match field "capabilities" server with
+                 | Some (Array capabilities) ->
+                     List.exists
+                       (function
+                         | String capability ->
+                             not (List.mem capability value.mcp_capabilities)
+                         | _ -> true)
+                       capabilities
+                 | _ -> false
+               in
+               if missing && required then
+                 fail "binding" "CONFIG_BINDING_UNRESOLVED"
+                   "mcpServers.capabilities"
+           | _ ->
+               if required then
+                 fail "binding" "CONFIG_BINDING_UNRESOLVED" "mcpServers")
+         servers
    | _ -> ());
   let pending_extensions =
     match field "extensions" root with

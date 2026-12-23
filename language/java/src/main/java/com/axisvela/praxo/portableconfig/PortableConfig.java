@@ -46,6 +46,47 @@ final class PortableConfig {
         Map<String, Object> agentSpec = PortableValidator.map(document.get("agent"));
         PortableAssemblyReport report = new PortableAssemblyReport();
 
+        List<Object> mcpServers = PortableValidator.list(document.get("mcpServers"));
+        if (mcpServers != null) {
+            for (int index = 0; index < mcpServers.size(); index++) {
+                Map<String, Object> server = PortableValidator.map(mcpServers.get(index));
+                String id = PortableValidator.string(server.get("id"));
+                String binding = PortableValidator.string(server.get("binding"));
+                boolean required = !(server.get("required") instanceof Boolean flag) || flag;
+                PortableMCPServerBinding instance = bindings.mcpServers().get(binding);
+                if (instance == null || !id.equals(instance.id()) || !binding.equals(instance.binding())) {
+                    if (required) {
+                        throw bindingFailure("CONFIG_BINDING_UNRESOLVED",
+                                List.of("mcpServers", Integer.toString(index)),
+                                "MCP server binding is not supplied by the host");
+                    }
+                    report.skippedMcpServers.add(id);
+                    continue;
+                }
+                List<Object> capabilities = PortableValidator.list(server.get("capabilities"));
+                String missingCapability = null;
+                if (capabilities != null) {
+                    for (Object item : capabilities) {
+                        String capability = PortableValidator.string(item);
+                        if (!instance.capabilities().contains(capability)) {
+                            missingCapability = capability;
+                            break;
+                        }
+                    }
+                }
+                if (missingCapability != null) {
+                    if (required) {
+                        throw bindingFailure("CONFIG_BINDING_UNRESOLVED",
+                                List.of("mcpServers", Integer.toString(index), "capabilities"),
+                                "MCP server capability is not supplied by the host");
+                    }
+                    report.skippedMcpServers.add(id);
+                    continue;
+                }
+                report.mcpServers.add(id);
+            }
+        }
+
         List<Object> requirements = PortableValidator.list(agentSpec.get("requirements"));
         if (requirements != null) {
             for (Object requirement : requirements) {
@@ -241,5 +282,10 @@ final class PortableConfig {
     private static PortableConfigException failure(String code, List<String> path, String message) {
         return new PortableConfigException(List.of(
                 new PortableDiagnostic("semantics", code, path, message)));
+    }
+
+    private static PortableConfigException bindingFailure(String code, List<String> path, String message) {
+        return new PortableConfigException(List.of(
+                new PortableDiagnostic("binding", code, path, message)));
     }
 }

@@ -34,7 +34,8 @@ public final class PortableConfigSelfTest {
 
     public static void main(String[] args) throws Exception {
         Path root = proposalRoot();
-        manifest(root);
+        manifest(root, "fixtures/manifest.json");
+        manifest(root, "fixtures/mcp-manifest.json");
         inputLimits();
         defaultMaxStepsCeiling();
         loadAndRun(root);
@@ -42,12 +43,13 @@ public final class PortableConfigSelfTest {
         requiredExtension(root);
         optionalExtension(root);
         resolvedExtension(root);
+        mcpBinding(root);
         cleanupOnFailure(root);
         System.out.println("portable config self-test passed (" + passed + ")");
     }
 
-    private static void manifest(Path root) throws Exception {
-        Map<String, Object> document = Json.object(Files.readString(root.resolve("fixtures/manifest.json")));
+    private static void manifest(Path root, String manifestPath) throws Exception {
+        Map<String, Object> document = Json.object(Files.readString(root.resolve(manifestPath)));
         for (Object item : Json.asArray(document.get("cases"))) {
             Map<String, Object> testCase = Json.asObject(item);
             String file = Json.string(testCase.get("file"));
@@ -173,6 +175,48 @@ public final class PortableConfigSelfTest {
                 "portable config extension installer order");
     }
 
+    private static void mcpBinding(Path root) throws Exception {
+        TestBindings bindings = new TestBindings();
+        bindings.model = new ScriptModel(content("done"));
+        bindings.tools.put("catalog.lookup", new FuncTool("catalog.lookup", "catalog.lookup", arguments -> arguments));
+        bindings.policy = action -> Decision.allow("ok");
+        bindings.capabilities.add("final-tool-reauthorization");
+        boolean rejected = false;
+        try {
+            PortableConfig.load(
+                    Files.readAllBytes(root.resolve("valid/with-mcp-servers.json")),
+                    bindings, false, null);
+        } catch (PortableConfigException error) {
+            rejected = error.diagnostics().stream()
+                    .anyMatch(item -> item.stage().equals("binding")
+                            && item.code().equals("CONFIG_BINDING_UNRESOLVED"));
+        }
+        check(rejected, "portable config required MCP binding");
+
+        bindings.mcpServers.put("calendar.remote.v1", new PortableMCPServerBinding(
+                "calendar.calendar-read.v1", "calendar.remote.v1",
+                Set.of("tools.list", "tools.call")));
+        PortableConfig.LoadResult loaded = PortableConfig.load(
+                Files.readAllBytes(root.resolve("valid/with-mcp-servers.json")),
+                bindings, false, null);
+        check(loaded.report().mcpServers.equals(List.of("calendar.calendar-read.v1"))
+                        && loaded.report().skippedMcpServers.isEmpty(),
+                "portable config MCP binding resolved");
+
+        String optional = Files.readString(root.resolve("valid/with-mcp-servers.json"))
+                .replace("\"required\": true", "\"required\": false");
+        TestBindings skipBindings = new TestBindings();
+        skipBindings.model = new ScriptModel(content("done"));
+        skipBindings.tools.put("catalog.lookup", new FuncTool("catalog.lookup", "catalog.lookup", arguments -> arguments));
+        skipBindings.policy = action -> Decision.allow("ok");
+        skipBindings.capabilities.add("final-tool-reauthorization");
+        PortableConfig.LoadResult skipped = PortableConfig.load(
+                optional.getBytes(StandardCharsets.UTF_8), skipBindings, false, null);
+        check(skipped.report().mcpServers.isEmpty()
+                        && skipped.report().skippedMcpServers.equals(List.of("calendar.calendar-read.v1")),
+                "portable config optional MCP skipped");
+    }
+
     private static void cleanupOnFailure(Path root) throws Exception {
         for (String mode : List.of("install", "activate")) {
             InstallingBindings installer = new InstallingBindings();
@@ -277,6 +321,7 @@ public final class PortableConfigSelfTest {
         protected Hook policy;
         private final Set<String> capabilities = new HashSet<>();
         private final Set<String> extensions = new HashSet<>();
+        private final Map<String, PortableMCPServerBinding> mcpServers = new HashMap<>();
 
         @Override
         public Model model(String adapter, String name) {
@@ -311,6 +356,11 @@ public final class PortableConfigSelfTest {
 
         @Override
         public void extension(String id, Map<String, Object> config) {
+        }
+
+        @Override
+        public Map<String, PortableMCPServerBinding> mcpServers() {
+            return mcpServers;
         }
     }
 

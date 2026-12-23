@@ -43,27 +43,29 @@ private class ScriptedModel : Model {
 
 private void testFixtureManifest() {
     const root = proposalRoot();
-    auto manifest = parse(readBytes(root ~ "/fixtures/manifest.json"));
-    foreach (entry; getArray(manifest, "cases")) {
-        const file = getString(entry, "file");
-        const text = readBytes(root ~ "/" ~ file);
-        const allowNoPolicy = hasKey(entry, "hostAllowNoPolicy") &&
-            getBool(entry, "hostAllowNoPolicy");
-        auto diagnostics = validateText(text, allowNoPolicy);
-        if (getBool(entry, "valid")) {
-            check(diagnostics.length == 0, file ~ " should be valid, got " ~
-                (diagnostics.length > 0 ? diagnostics[0].code : ""));
-        } else {
-            check(diagnostics.length > 0, file ~ " should be invalid");
-            foreach (expected; getArray(entry, "expect")) {
-                const stage = getString(expected, "stage");
-                const code = getString(expected, "code");
-                bool found;
-                foreach (diagnostic; diagnostics) {
-                    if (diagnostic.stage == stage && diagnostic.code == code) found = true;
+    foreach (manifestName; ["manifest.json", "mcp-manifest.json"]) {
+        auto manifest = parse(readBytes(root ~ "/fixtures/" ~ manifestName));
+        foreach (entry; getArray(manifest, "cases")) {
+            const file = getString(entry, "file");
+            const text = readBytes(root ~ "/" ~ file);
+            const allowNoPolicy = hasKey(entry, "hostAllowNoPolicy") &&
+                getBool(entry, "hostAllowNoPolicy");
+            auto diagnostics = validateText(text, allowNoPolicy);
+            if (getBool(entry, "valid")) {
+                check(diagnostics.length == 0, file ~ " should be valid, got " ~
+                    (diagnostics.length > 0 ? diagnostics[0].code : ""));
+            } else {
+                check(diagnostics.length > 0, file ~ " should be invalid");
+                foreach (expected; getArray(entry, "expect")) {
+                    const stage = getString(expected, "stage");
+                    const code = getString(expected, "code");
+                    bool found;
+                    foreach (diagnostic; diagnostics) {
+                        if (diagnostic.stage == stage && diagnostic.code == code) found = true;
+                    }
+                    check(found, file ~ " missing " ~ stage ~ "/" ~ code ~ ", got " ~
+                        diagnostics[0].stage ~ "/" ~ diagnostics[0].code);
                 }
-                check(found, file ~ " missing " ~ stage ~ "/" ~ code ~ ", got " ~
-                    diagnostics[0].stage ~ "/" ~ diagnostics[0].code);
             }
         }
     }
@@ -344,8 +346,42 @@ private void testExtensionRequiredOptional() {
     }
 }
 
+private void testMcpBinding() {
+    const root = proposalRoot();
+    const text = readBytes(root ~ "/valid/with-mcp-servers.json");
+    auto model = new ScriptedModel([]);
+    Decision delegate(Action) allowPolicy = delegate Decision(Action action) {
+        return Decision(true, "");
+    };
+    SharedBindings bindings;
+    bindings.model = delegate Model(string adapter, string name) { return model; };
+    bindings.tool = delegate Tool(string name, string binding) {
+        return new FuncTool(name, "lookup",
+            delegate JSONValue(JSONValue arguments) { return parse(`{}`); });
+    };
+    bindings.policy = delegate Policy(string binding) { return allowPolicy; };
+    bindings.capabilities = ["final-tool-reauthorization"];
+    expectLoadError(text, bindings, "CONFIG_BINDING_UNRESOLVED");
+    bool matched;
+    bindings.mcpServer = delegate MCPServerBinding(string id, string binding) {
+        if (id == "calendar.calendar-read.v1" && binding == "calendar.remote.v1") {
+            matched = true;
+            return MCPServerBinding(id, binding, ["tools.list", "tools.call"]);
+        }
+        return MCPServerBinding.init;
+    };
+    load(text, bindings);
+    check(matched, "MCP binding factory should be called");
+    const optional = readBytes(root ~ "/valid/with-mcp-servers.json")
+        .replace("\"required\": true", "\"required\": false");
+    SharedBindings optionalBindings = bindings;
+    optionalBindings.mcpServer = null;
+    load(optional, optionalBindings);
+}
+
 void runPortableSharedConfigTests() {
     testFixtureManifest();
+    testMcpBinding();
     testLoadAndRun();
     testPolicyDenialDoesNotCallTool();
     testInvalidDoesNotBind();

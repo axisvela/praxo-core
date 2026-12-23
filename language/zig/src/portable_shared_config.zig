@@ -71,6 +71,18 @@ pub const ExtensionCleanup = *const fn (
     plan: ExtensionPlan,
 ) anyerror!void;
 
+pub const MCPServerBinding = struct {
+    id: []const u8 = "",
+    binding: []const u8 = "",
+    capabilities: []const []const u8 = &.{},
+};
+
+pub const MCPServerFactory = *const fn (
+    ctx: *anyopaque,
+    id: []const u8,
+    binding: []const u8,
+) anyerror!MCPServerBinding;
+
 pub const Bindings = struct {
     model_ctx: ?*anyopaque,
     model_fn: ModelFactory,
@@ -93,6 +105,8 @@ pub const Bindings = struct {
     extension_activate_fn: ?ExtensionActivate = null,
     extension_cleanup_ctx: ?*anyopaque = null,
     extension_cleanup_fn: ?ExtensionCleanup = null,
+    mcp_ctx: ?*anyopaque = null,
+    mcp_fn: ?MCPServerFactory = null,
 };
 
 pub const LoadOptions = struct {
@@ -259,6 +273,47 @@ pub fn load(allocator: Allocator, text: []const u8, bindings: Bindings,
                 !validation.containsValue(bindings.capabilities, requirement.string)) {
                 return fail(allocator, "assembly", "CONFIG_CAPABILITY_UNSUPPORTED",
                     "agent.requirements");
+            }
+        }
+    }
+    if (json.get(root, "mcpServers")) |servers| {
+        if (servers == .array) {
+            for (servers.array.items) |server| {
+                const identifier = validation.textAt(server, "id");
+                const server_binding = validation.textAt(server, "binding");
+                const required = json.boolean(server, "required", true);
+                var instance = MCPServerBinding{};
+                if (bindings.mcp_fn) |factory| {
+                    instance = factory(bindings.mcp_ctx orelse undefined,
+                        identifier, server_binding) catch MCPServerBinding{};
+                }
+                if (!std.mem.eql(u8, instance.id, identifier) or
+                    !std.mem.eql(u8, instance.binding, server_binding))
+                {
+                    if (required) {
+                        return fail(allocator, "binding", "CONFIG_BINDING_UNRESOLVED",
+                            "mcpServers");
+                    }
+                    continue;
+                }
+                var missing = false;
+                if (json.get(server, "capabilities")) |capabilities| {
+                    for (capabilities.array.items) |capability| {
+                        if (capability != .string or
+                            !validation.containsValue(instance.capabilities, capability.string))
+                        {
+                            missing = true;
+                            break;
+                        }
+                    }
+                }
+                if (missing) {
+                    if (required) {
+                        return fail(allocator, "binding", "CONFIG_BINDING_UNRESOLVED",
+                            "mcpServers.capabilities");
+                    }
+                    continue;
+                }
             }
         }
     }

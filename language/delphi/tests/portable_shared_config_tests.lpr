@@ -8,46 +8,53 @@ uses
 
 procedure TestManifest(const SpecRoot: UTF8String);
 var
-  ManifestPath: UTF8String;
+  ManifestPath, ManifestName: UTF8String;
   Data: TJSONData;
   Cases, Expects: TJSONArray;
   CaseObj, Expected: TJSONObject;
   Diagnostics: TPraxoPortableSharedDiagnostics;
   Text, FileName, Stage, Code: UTF8String;
-  Index, ExpectIndex: Integer;
+  Index, ExpectIndex, ManifestIndex: Integer;
+  ManifestNames: array[0..1] of UTF8String;
   Valid: Boolean;
 begin
-  ManifestPath := ProposalPath(SpecRoot, 'fixtures/manifest.json');
-  Data := PraxoParseJSON(ReadText(ManifestPath));
-  try
-    Cases := TJSONArray(TJSONObject(Data).Find('cases'));
-    Check((Cases <> nil) and (Cases.Count > 0), 'manifest cases');
-    for Index := 0 to Cases.Count - 1 do
-    begin
-      CaseObj := TJSONObject(Cases.Items[Index]);
-      FileName := CaseObj.Get('file', '');
-      Text := ReadText(ProposalPath(SpecRoot, FileName));
-      Valid := PraxoPortableSharedValidateText(Text,
-        CaseObj.Get('hostAllowNoPolicy', False), Diagnostics);
-      if CaseObj.Get('valid', False) then
-        Check(Valid and (Length(Diagnostics) = 0), 'manifest valid ' + FileName)
-      else
+  ManifestNames[0] := 'fixtures/manifest.json';
+  ManifestNames[1] := 'fixtures/mcp-manifest.json';
+  for ManifestIndex := 0 to 1 do
+  begin
+    ManifestName := ManifestNames[ManifestIndex];
+    ManifestPath := ProposalPath(SpecRoot, ManifestName);
+    Data := PraxoParseJSON(ReadText(ManifestPath));
+    try
+      Cases := TJSONArray(TJSONObject(Data).Find('cases'));
+      Check((Cases <> nil) and (Cases.Count > 0), 'manifest cases');
+      for Index := 0 to Cases.Count - 1 do
       begin
-        Check(not Valid, 'manifest invalid ' + FileName);
-        Expects := TJSONArray(CaseObj.Find('expect'));
-        Check(Expects <> nil, 'manifest expect ' + FileName);
-        for ExpectIndex := 0 to Expects.Count - 1 do
+        CaseObj := TJSONObject(Cases.Items[Index]);
+        FileName := CaseObj.Get('file', '');
+        Text := ReadText(ProposalPath(SpecRoot, FileName));
+        Valid := PraxoPortableSharedValidateText(Text,
+          CaseObj.Get('hostAllowNoPolicy', False), Diagnostics);
+        if CaseObj.Get('valid', False) then
+          Check(Valid and (Length(Diagnostics) = 0), 'manifest valid ' + FileName)
+        else
         begin
-          Expected := TJSONObject(Expects.Items[ExpectIndex]);
-          Stage := Expected.Get('stage', '');
-          Code := Expected.Get('code', '');
-          Check(PraxoPortableSharedHasDiagnostic(Diagnostics, Stage, Code),
-            'manifest ' + FileName + ' ' + Stage + '/' + Code);
+          Check(not Valid, 'manifest invalid ' + FileName);
+          Expects := TJSONArray(CaseObj.Find('expect'));
+          Check(Expects <> nil, 'manifest expect ' + FileName);
+          for ExpectIndex := 0 to Expects.Count - 1 do
+          begin
+            Expected := TJSONObject(Expects.Items[ExpectIndex]);
+            Stage := Expected.Get('stage', '');
+            Code := Expected.Get('code', '');
+            Check(PraxoPortableSharedHasDiagnostic(Diagnostics, Stage, Code),
+              'manifest ' + FileName + ' ' + Stage + '/' + Code);
+          end;
         end;
       end;
+    finally
+      Data.Free;
     end;
-  finally
-    Data.Free;
   end;
   WriteLn('manifest stage/code cases passed');
 end;
@@ -359,6 +366,60 @@ begin
   WriteLn('extension required and optional passed');
 end;
 
+procedure TestMcpBinding(const SpecRoot: UTF8String);
+var
+  Bindings: TPraxoPortableSharedBindings;
+  Loaded: TPraxoPortableSharedLoadResult;
+  Diagnostics: TPraxoPortableSharedDiagnostics;
+  Text, OptionalText: UTF8String;
+begin
+  Text := ReadText(ProposalPath(SpecRoot, 'valid/with-mcp-servers.json'));
+  FillBindings(Bindings, False, 0);
+  SetLength(Bindings.Capabilities, 1);
+  Bindings.Capabilities[0] := 'final-tool-reauthorization';
+  GlobalPolicyHook := @AllowAll;
+  ResetFactories;
+  Check(not PraxoPortableSharedLoad(Text, Bindings, Loaded, Diagnostics),
+    'mcp unresolved binding rejected');
+  Check(PraxoPortableSharedHasDiagnostic(Diagnostics, 'binding',
+    'CONFIG_BINDING_UNRESOLVED'), 'mcp unresolved diagnostic');
+
+  FillBindings(Bindings, False, 0);
+  SetLength(Bindings.Capabilities, 1);
+  Bindings.Capabilities[0] := 'final-tool-reauthorization';
+  Bindings.McpServer := @McpFactory;
+  ResolvedMcp.Id := 'calendar.calendar-read.v1';
+  ResolvedMcp.BindingName := 'calendar.remote.v1';
+  SetLength(ResolvedMcp.Capabilities, 2);
+  ResolvedMcp.Capabilities[0] := 'tools.list';
+  ResolvedMcp.Capabilities[1] := 'tools.call';
+  GlobalPolicyHook := @AllowAll;
+  ResetFactories;
+  Check(PraxoPortableSharedLoad(Text, Bindings, Loaded, Diagnostics),
+    'mcp resolved load');
+  Check((Length(Loaded.MCPServers) = 1) and
+    (Loaded.MCPServers[0] = 'calendar.calendar-read.v1'),
+    'mcp active report');
+  Check(Length(Loaded.SkippedMCPServers) = 0, 'mcp no skipped report');
+  ReleaseLoaded(Loaded);
+
+  OptionalText := StringReplace(Text, '"required": true',
+    '"required": false', [rfReplaceAll]);
+  FillBindings(Bindings, False, 0);
+  SetLength(Bindings.Capabilities, 1);
+  Bindings.Capabilities[0] := 'final-tool-reauthorization';
+  GlobalPolicyHook := @AllowAll;
+  ResetFactories;
+  Check(PraxoPortableSharedLoad(OptionalText, Bindings, Loaded, Diagnostics),
+    'mcp optional skip load');
+  Check(Length(Loaded.MCPServers) = 0, 'mcp optional not active');
+  Check((Length(Loaded.SkippedMCPServers) = 1) and
+    (Loaded.SkippedMCPServers[0] = 'calendar.calendar-read.v1'),
+    'mcp optional skipped report');
+  ReleaseLoaded(Loaded);
+  WriteLn('mcp binding passed');
+end;
+
 var
   SpecRoot: UTF8String;
 
@@ -367,6 +428,7 @@ begin
     raise Exception.Create('spec root is required');
   SpecRoot := ParamStr(1);
   TestManifest(SpecRoot);
+  TestMcpBinding(SpecRoot);
   TestValidLoadAndRun(SpecRoot);
   TestDefaultMaxSteps(SpecRoot);
   TestPolicyDenial(SpecRoot);

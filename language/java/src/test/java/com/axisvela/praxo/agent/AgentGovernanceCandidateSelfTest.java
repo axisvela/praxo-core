@@ -1,5 +1,6 @@
 package com.axisvela.praxo.agent;
 
+import com.axisvela.praxo.PraxoException;
 import com.axisvela.praxo.event.Event;
 import com.axisvela.praxo.hitl.InterruptAction;
 import com.axisvela.praxo.hitl.InterruptDecision;
@@ -67,8 +68,24 @@ public final class AgentGovernanceCandidateSelfTest {
             runVector(vector);
             passed++;
         }
+        Map<String, Object> proposal = Json.object(Files.readString(
+                root.resolve("spec/proposals/governance/v1.json")));
+        check("proposed".equals(proposal.get("status")), "proposal status");
+        check("0.3.0".equals(proposal.get("baseSpecVersion")), "proposal base");
+        check("0.4.0".equals(proposal.get("targetSpecVersion")), "proposal target");
+        int proposalPassed = 0;
+        for (Object node : Json.asArray(proposal.get("vectors"))) {
+            Map<String, Object> vector = Json.asObject(node);
+            if (!"common".equals(vector.get("scope"))) {
+                continue;
+            }
+            check(vector.get("requiresSeam") == null, "common vector has seam");
+            runVector(vector);
+            proposalPassed++;
+        }
         System.out.println("agent governance candidate ok ("
-                + passed + ", skipped " + (vectors.size() - passed) + ")");
+                + passed + ", skipped " + (vectors.size() - passed) + "); proposal common "
+                + proposalPassed);
     }
 
     private static void runVector(Map<String, Object> vector) throws Exception {
@@ -123,8 +140,16 @@ public final class AgentGovernanceCandidateSelfTest {
             Map<String, Object> arguments = vector.get("interruptArguments") == null
                     ? null
                     : Json.asObject(vector.get("interruptArguments"));
+            Map<String, Object> callbackPatch = vector.get("approvalCallbackPatch") == null
+                    ? null
+                    : Json.asObject(vector.get("approvalCallbackPatch"));
             options.interruptOn.add(toolName);
-            options.onInterruptDecision = ignored -> decisionFor(interrupt, arguments);
+            options.onInterruptDecision = item -> {
+                if (callbackPatch != null) {
+                    item.call.arguments().putAll(callbackPatch);
+                }
+                return decisionFor(interrupt, arguments);
+            };
         }
 
         Result result = null;
@@ -136,39 +161,81 @@ public final class AgentGovernanceCandidateSelfTest {
         }
 
         Map<String, Object> expect = Json.asObject(vector.get("expect"));
-        boolean wantsError = Boolean.TRUE.equals(expect.get("error"));
+        List<String> actualEvents = new ArrayList<>();
+        for (Event event : events) {
+            actualEvents.add(event.type());
+        }
+        if (expect.get("acceptedOutcomes") != null) {
+            List<String> problems = new ArrayList<>();
+            for (Object node : Json.asArray(expect.get("acceptedOutcomes"))) {
+                Map<String, Object> outcome = Json.asObject(node);
+                String problem = outcomeProblem(outcome, error, result, invocations, actualEvents);
+                if (problem == null) {
+                    return;
+                }
+                problems.add(outcome.get("name") + ": " + problem);
+            }
+            check(false, id + ": no accepted outcome matched: " + String.join("; ", problems));
+        }
+        String problem = outcomeProblem(expect, error, result, invocations, actualEvents);
+        if (problem != null) {
+            check(false, id + ": " + problem);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String outcomeProblem(
+            Map<String, Object> outcome,
+            Throwable error,
+            Result result,
+            List<Map<String, Object>> invocations,
+            List<String> events) {
+        boolean wantsError = Boolean.TRUE.equals(outcome.get("error"));
         if (wantsError) {
-            check(error != null, id + ": expected an error");
-            String contains = (String) expect.get("errorContains");
-            if (contains != null) {
-                check(error.getMessage().contains(contains),
-                        id + ": error " + error.getMessage() + " lacks " + contains);
+            if (error == null) {
+                return "expected an error";
             }
-        } else {
-            check(error == null, id + ": unexpected error "
-                    + (error == null ? "" : error.getMessage()));
+            String contains = (String) outcome.get("errorContains");
+            if (contains != null && !error.getMessage().contains(contains)) {
+                return "error " + error.getMessage() + " lacks " + contains;
+            }
+            String code = (String) outcome.get("errorCode");
+            if (code != null) {
+                String actual = error instanceof PraxoException praxo
+                        ? praxo.code
+                        : com.axisvela.praxo.ErrorClassifier.classify(error, "run.execute").code();
+                if (!code.equals(actual)) {
+                    return "error code " + actual + " != " + code;
+                }
+            }
+        } else if (error != null) {
+            return "unexpected error " + error.getMessage();
         }
-
-        String output = (String) expect.get("output");
-        if (output != null) {
-            check(result != null && output.equals(result.output), id + ": output");
+        String output = (String) outcome.get("output");
+        if (output != null && (result == null || !output.equals(result.output))) {
+            return "output";
         }
-        int wantedCalls = intValue(expect.get("toolInvocations"), 0);
-        check(invocations.size() == wantedCalls,
-                id + ": invocations " + invocations.size() + " != " + wantedCalls);
-
-        Object expectedEvents = expect.get("events");
+        int wantedCalls = intValue(outcome.get("toolInvocations"), 0);
+        if (invocations.size() != wantedCalls) {
+            return "invocations " + invocations.size() + " != " + wantedCalls;
+        }
+        Object expectedArguments = outcome.get("invokedArguments");
+        if (expectedArguments != null
+                && !Json.stringify(invocations).equals(Json.stringify(expectedArguments))) {
+            return "invoked arguments " + Json.stringify(invocations)
+                    + " != " + Json.stringify(expectedArguments);
+        }
+        Object expectedEvents = outcome.get("events");
         if (expectedEvents != null) {
-            List<String> actual = new ArrayList<>();
-            for (Event event : events) {
-                actual.add(event.type());
-            }
             List<String> wanted = new ArrayList<>();
             for (Object event : Json.asArray(expectedEvents)) {
                 wanted.add((String) event);
             }
-            check(actual.equals(wanted), id + ": events " + actual + " != " + wanted);
+            if (!events.equals(wanted)) {
+                return "events " + events + " != " + wanted;
+            }
         }
+        return null;
     }
 
     private static InterruptDecision decisionFor(

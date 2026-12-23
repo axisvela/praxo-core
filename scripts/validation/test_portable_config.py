@@ -58,11 +58,44 @@ class PortableConfigValidationTests(unittest.TestCase):
 
     def test_manifest_covers_every_fixture_file(self):
         referenced = {case["file"] for case in _manifest()["cases"]}
+        mcp_manifest = json.loads(
+            (PROPOSAL / "fixtures/mcp-manifest.json").read_text(encoding="utf-8")
+        )
+        mcp_referenced = {case["file"] for case in mcp_manifest["cases"]}
         files = {p.relative_to(PROPOSAL).as_posix()
                  for folder in ("parse", "valid", "invalid", "semantics")
                  for p in (PROPOSAL / folder).glob("*.json")}
         files.add(EXAMPLE.relative_to(PROPOSAL).as_posix())
-        self.assertEqual(files, referenced)
+        self.assertEqual(files, referenced | mcp_referenced)
+        self.assertFalse(referenced & mcp_referenced)
+
+    def test_mcp_manifest_cases_match_reference_validator(self):
+        manifest = json.loads(
+            (PROPOSAL / "fixtures/mcp-manifest.json").read_text(encoding="utf-8")
+        )
+        referenced = {case["file"] for case in manifest["cases"]}
+        for case in manifest["cases"]:
+            with self.subTest(file=case["file"]):
+                diagnostics = validate_file(
+                    PROPOSAL / case["file"],
+                    host_allow_no_policy=case.get("hostAllowNoPolicy", False),
+                )
+                self.assertEqual(not diagnostics, case["valid"], diagnostics)
+                for expected in case.get("expect", []):
+                    self.assertIn(
+                        (expected["stage"], expected["code"]), _codes(diagnostics)
+                    )
+        self.assertIn(
+            "valid/with-mcp-servers.json", referenced
+        )
+        for name in (
+            "semantics/duplicate-mcp-server.json",
+            "semantics/mcp-binding-looks-like-url.json",
+            "invalid/mcp-transport-stdio.json",
+            "invalid/mcp-unknown-capability.json",
+            "invalid/mcp-inline-command.json",
+        ):
+            self.assertIn(name, referenced)
 
     def test_strict_numeric_profile(self):
         manifest = json.loads(

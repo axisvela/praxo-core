@@ -23,6 +23,13 @@ Its config format and commands are not implemented by the source APIs below.
 | Named | Restrict exposure and invocation to the chosen names, subject to policy and other limits. |
 | All registered | Capture registered names at assembly, including an empty set. Later registration cannot widen this set. |
 
+Go source additionally treats provider Skills as untrusted user data unless the
+host supplies matching `agent.SkillTrust.Approvals`
+(`Name`/`Principal`/`Source`/`agent.SkillDigest`); see the
+[governance migration](../project/release/migration-governance.md#skill-trust-go-source-unreleased).
+Approving a Skill changes instruction context only; it never grants tools or
+bypasses Policy or approval.
+
 Opting out of policy does not supply a scope. Choosing all registered does not
 disable policy. Neither choice disables approval, cancellation, call limits, or
 other runtime checks. A selector or legacy allowlist can narrow a scope, not widen

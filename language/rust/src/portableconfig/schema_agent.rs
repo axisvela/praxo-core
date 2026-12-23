@@ -137,6 +137,146 @@ pub(super) fn agent_schema_diagnostics(agent: &Map<String, Value>, out: &mut Vec
     }
 }
 
+pub(super) fn mcp_servers_schema_diagnostics(root: &Map<String, Value>, out: &mut Vec<Diagnostic>) {
+    let add = |out: &mut Vec<Diagnostic>, path: Vec<String>, message: &str| {
+        out.push(diag("schema", "CONFIG_SCHEMA_INVALID", path, message));
+    };
+    let (_, _, _, extension_id) = regexes();
+    if let Some(servers) = root.get("mcpServers") {
+        match servers.as_array() {
+            None => add(
+                &mut *out,
+                vec!["mcpServers".into()],
+                "mcpServers must be an array",
+            ),
+            Some(servers) => {
+                for (index, item) in servers.iter().enumerate() {
+                    let index_text = index.to_string();
+                    let entry = match item.as_object() {
+                        Some(entry) => entry,
+                        None => {
+                            add(
+                                &mut *out,
+                                vec!["mcpServers".into(), index_text.clone()],
+                                "MCP server entry must be an object",
+                            );
+                            continue;
+                        }
+                    };
+                    unknown(
+                        entry,
+                        &["id", "transport", "required", "capabilities", "binding"],
+                        &["mcpServers", index_text.as_str()],
+                        &mut *out,
+                    );
+                    let valid_id = entry
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .map(|value| extension_id.is_match(value))
+                        .unwrap_or(false);
+                    if !valid_id {
+                        add(
+                            &mut *out,
+                            vec![
+                                "mcpServers".into(),
+                                index_text.clone(),
+                                "id".into(),
+                            ],
+                            "MCP server id must be a versioned stable identifier",
+                        );
+                    }
+                    if entry.get("transport").and_then(Value::as_str) != Some("host-bound") {
+                        add(
+                            &mut *out,
+                            vec![
+                                "mcpServers".into(),
+                                index_text.clone(),
+                                "transport".into(),
+                            ],
+                            "only host-bound MCP transport is supported",
+                        );
+                    }
+                    if let Some(required) = entry.get("required") {
+                        if !required.is_boolean() {
+                            add(
+                                &mut *out,
+                                vec![
+                                    "mcpServers".into(),
+                                    index_text.clone(),
+                                    "required".into(),
+                                ],
+                                "required must be a boolean",
+                            );
+                        }
+                    }
+                    if entry
+                        .get("binding")
+                        .and_then(Value::as_str)
+                        .map_or(true, str::is_empty)
+                    {
+                        add(
+                            &mut *out,
+                            vec![
+                                "mcpServers".into(),
+                                index_text.clone(),
+                                "binding".into(),
+                            ],
+                            "MCP server binding is required",
+                        );
+                    }
+                    if let Some(capabilities) = entry.get("capabilities") {
+                        match capabilities.as_array() {
+                            None => add(
+                                &mut *out,
+                                vec![
+                                    "mcpServers".into(),
+                                    index_text.clone(),
+                                    "capabilities".into(),
+                                ],
+                                "capabilities must be an array",
+                            ),
+                            Some(capabilities) => {
+                                let mut seen = HashSet::new();
+                                for (cap_index, capability) in capabilities.iter().enumerate() {
+                                    let value = capability.as_str();
+                                    if !matches!(
+                                        value,
+                                        Some("tools.list" | "tools.call" | "tools.read")
+                                    ) {
+                                        add(
+                                            &mut *out,
+                                            vec![
+                                                "mcpServers".into(),
+                                                index_text.clone(),
+                                                "capabilities".into(),
+                                                cap_index.to_string(),
+                                            ],
+                                            "unsupported MCP capability",
+                                        );
+                                    } else if let Some(value) = value {
+                                        if !seen.insert(value.to_string()) {
+                                            add(
+                                                &mut *out,
+                                                vec![
+                                                    "mcpServers".into(),
+                                                    index_text.clone(),
+                                                    "capabilities".into(),
+                                                    cap_index.to_string(),
+                                                ],
+                                                "duplicate MCP capability",
+                                            );
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub(super) fn extensions_schema_diagnostics(root: &Map<String, Value>, out: &mut Vec<Diagnostic>) {
     let add = |out: &mut Vec<Diagnostic>, path: Vec<String>, message: &str| {
         out.push(diag("schema", "CONFIG_SCHEMA_INVALID", path, message));

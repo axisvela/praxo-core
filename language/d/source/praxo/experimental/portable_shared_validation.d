@@ -451,9 +451,57 @@ private void checkExtensions(JSONValue extensions, ref Diagnostic[] diagnostics)
     }
 }
 
+private void checkMcpServers(JSONValue servers, ref Diagnostic[] diagnostics) {
+    if (servers.type != JSONType.array) {
+        schemaInvalid(diagnostics, "mcpServers");
+        return;
+    }
+    foreach (server; servers.array) {
+        if (server.type != JSONType.object ||
+                !onlyKeys(server, ["id", "transport", "required", "capabilities", "binding"])) {
+            schemaInvalid(diagnostics, "mcpServers");
+            return;
+        }
+        if (!extensionId(textAt(server, "id"))) {
+            schemaInvalid(diagnostics, "mcpServers[].id");
+            return;
+        }
+        if (textAt(server, "transport") != "host-bound") {
+            schemaInvalid(diagnostics, "mcpServers[].transport");
+        }
+        if (hasKey(server, "required") &&
+                get(server, "required").type != JSONType.true_ &&
+                get(server, "required").type != JSONType.false_) {
+            schemaInvalid(diagnostics, "mcpServers[].required");
+        }
+        if (textAt(server, "binding").length == 0) {
+            schemaInvalid(diagnostics, "mcpServers[].binding");
+        }
+        if (hasKey(server, "capabilities")) {
+            auto capabilities = get(server, "capabilities");
+            if (capabilities.type != JSONType.array) {
+                schemaInvalid(diagnostics, "mcpServers[].capabilities");
+            } else {
+                string[] seen;
+                foreach (capability; capabilities.array) {
+                    if (capability.type != JSONType.string ||
+                            (capability.str != "tools.list" &&
+                             capability.str != "tools.call" &&
+                             capability.str != "tools.read") ||
+                            seen.canFind(capability.str)) {
+                        schemaInvalid(diagnostics, "mcpServers[].capabilities");
+                    } else {
+                        seen ~= capability.str;
+                    }
+                }
+            }
+        }
+    }
+}
+
 private void schemaDocument(JSONValue root, ref Diagnostic[] diagnostics) {
     if (root.type != JSONType.object ||
-            !onlyKeys(root, ["apiVersion", "contractVersion", "agent", "extensions"])) {
+            !onlyKeys(root, ["apiVersion", "contractVersion", "agent", "extensions", "mcpServers"])) {
         schemaInvalid(diagnostics, "config");
         return;
     }
@@ -526,6 +574,7 @@ private void schemaDocument(JSONValue root, ref Diagnostic[] diagnostics) {
         }
     }
     if (hasKey(root, "extensions")) checkExtensions(get(root, "extensions"), diagnostics);
+    if (hasKey(root, "mcpServers")) checkMcpServers(get(root, "mcpServers"), diagnostics);
 }
 
 private void semanticsDocument(JSONValue root, bool hostAllowNoPolicy,
@@ -579,6 +628,25 @@ private void semanticsDocument(JSONValue root, bool hostAllowNoPolicy,
                 diagnostics ~= diag("semantics", "CONFIG_DUPLICATE_EXTENSION", "extensions");
             }
             identifiers ~= identifier;
+        }
+    }
+    if (hasKey(root, "mcpServers") && get(root, "mcpServers").type == JSONType.array) {
+        string[] identifiers;
+        bool duplicate;
+        foreach (server; get(root, "mcpServers").array) {
+            const identifier = textAt(server, "id");
+            if (identifiers.canFind(identifier)) {
+                duplicate = true;
+            } else {
+                identifiers ~= identifier;
+            }
+            const binding = textAt(server, "binding");
+            if (binding.length > 0 && !isBindingText(binding)) {
+                diagnostics ~= diag("semantics", "CONFIG_BINDING_INVALID", "mcpServers");
+            }
+        }
+        if (duplicate) {
+            diagnostics ~= diag("semantics", "CONFIG_DUPLICATE_MCP_SERVER", "mcpServers");
         }
     }
 }

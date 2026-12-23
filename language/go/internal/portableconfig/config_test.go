@@ -65,14 +65,23 @@ func codes(diagnostics []Diagnostic) map[string]bool {
 }
 
 func TestValidateMatchesSharedManifest(t *testing.T) {
+	runSharedManifest(t, "fixtures/manifest.json")
+}
+
+func TestValidateMatchesSharedMCPManifest(t *testing.T) {
+	runSharedManifest(t, "fixtures/mcp-manifest.json")
+}
+
+func runSharedManifest(t *testing.T, path string) {
+	t.Helper()
 	var fixture struct {
 		Cases []manifestCase `json:"cases"`
 	}
-	if err := json.Unmarshal(readProposal(t, "fixtures/manifest.json"), &fixture); err != nil {
+	if err := json.Unmarshal(readProposal(t, path), &fixture); err != nil {
 		t.Fatal(err)
 	}
 	if len(fixture.Cases) == 0 {
-		t.Fatal("manifest has no cases")
+		t.Fatalf("%s has no cases", path)
 	}
 	for _, test := range fixture.Cases {
 		t.Run(test.File, func(t *testing.T) {

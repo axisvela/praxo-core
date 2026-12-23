@@ -18,19 +18,21 @@ module PortableConfigTests
       directory = parent
     end
     root ||= File.expand_path('../../../spec/proposals/portable-config', __dir__)
-    manifest = JSON.parse(File.read(File.join(root, 'fixtures/manifest.json')))
+    %w[manifest.json mcp-manifest.json].each do |manifest_name|
+      manifest = JSON.parse(File.read(File.join(root, 'fixtures', manifest_name)))
 
-    manifest['cases'].each do |item|
-      diagnostics = Praxo::PortableConfig.validate_file(
-        File.join(root, item['file']),
-        allow_no_policy: item.fetch('hostAllowNoPolicy', false)
-      )
-      check.call(diagnostics.empty? == item['valid'],
-                 "portable config manifest #{item['file']}: #{diagnostics.map(&:code)}")
-      Array(item['expect']).each do |expected|
-        key = "#{expected['stage']}/#{expected['code']}"
-        found = diagnostics.any? { |item_diagnostic| "#{item_diagnostic.stage}/#{item_diagnostic.code}" == key }
-        check.call(found, "portable config manifest #{item['file']} missing #{key}")
+      manifest['cases'].each do |item|
+        diagnostics = Praxo::PortableConfig.validate_file(
+          File.join(root, item['file']),
+          allow_no_policy: item.fetch('hostAllowNoPolicy', false)
+        )
+        check.call(diagnostics.empty? == item['valid'],
+                   "portable config manifest #{item['file']}: #{diagnostics.map(&:code)}")
+        Array(item['expect']).each do |expected|
+          key = "#{expected['stage']}/#{expected['code']}"
+          found = diagnostics.any? { |item_diagnostic| "#{item_diagnostic.stage}/#{item_diagnostic.code}" == key }
+          check.call(found, "portable config manifest #{item['file']} missing #{key}")
+        end
       end
     end
 
@@ -149,6 +151,51 @@ module PortableConfigTests
     check.call(resolved_report.skipped_extensions.empty? &&
                resolved_report.extensions.include?('memory.vector.v1'),
                'portable config required extension resolved')
+
+    mcp_data = File.binread(File.join(root, 'valid/with-mcp-servers.json'))
+    mcp_missing = TestBindings.new
+    mcp_missing.model_instance = ScriptModel.new([content_response('done')])
+    mcp_missing.policy_hook = ->(_action) { Praxo::Models.decision(allowed: true) }
+    mcp_missing.tools = {
+      'catalog.lookup' => Praxo::Agent::FuncTool.new('catalog.lookup', 'catalog.lookup',
+                                                     ->(arguments) { arguments })
+    }
+    mcp_missing.capabilities = ['final-tool-reauthorization']
+    mcp_rejected = false
+    begin
+      Praxo::PortableConfig.load(mcp_data, mcp_missing)
+    rescue Praxo::PortableConfig::ConfigError => error
+      mcp_rejected = error.diagnostics.any? do |item|
+        item.stage == 'binding' && item.code == 'CONFIG_BINDING_UNRESOLVED'
+      end
+    end
+    check.call(mcp_rejected, 'portable config required MCP binding')
+    mcp_missing.mcp_servers = {
+      'calendar.remote.v1' => Praxo::PortableConfig::MCPServerBinding.new(
+        id: 'calendar.calendar-read.v1',
+        binding: 'calendar.remote.v1',
+        capabilities: %w[tools.list tools.call]
+      )
+    }
+    _, mcp_report = Praxo::PortableConfig.load(mcp_data, mcp_missing)
+    check.call(mcp_report.mcp_servers == ['calendar.calendar-read.v1'] &&
+               mcp_report.skipped_mcp_servers.empty?,
+               'portable config MCP binding resolved')
+
+    optional_mcp_document = JSON.parse(File.read(File.join(root, 'valid/with-mcp-servers.json')))
+    optional_mcp_document['mcpServers'][0]['required'] = false
+    optional_mcp = TestBindings.new
+    optional_mcp.model_instance = ScriptModel.new([content_response('done')])
+    optional_mcp.policy_hook = ->(_action) { Praxo::Models.decision(allowed: true) }
+    optional_mcp.tools = {
+      'catalog.lookup' => Praxo::Agent::FuncTool.new('catalog.lookup', 'catalog.lookup',
+                                                     ->(arguments) { arguments })
+    }
+    optional_mcp.capabilities = ['final-tool-reauthorization']
+    _, optional_mcp_report = Praxo::PortableConfig.load(JSON.generate(optional_mcp_document), optional_mcp)
+    check.call(optional_mcp_report.mcp_servers.empty? &&
+               optional_mcp_report.skipped_mcp_servers == ['calendar.calendar-read.v1'],
+               'portable config optional MCP skipped')
   end
 
   def content_response(text)
@@ -174,12 +221,13 @@ module PortableConfigTests
   end
 
   class TestBindings
-    attr_accessor :model_instance, :tools, :policy_hook, :capabilities, :extensions
+    attr_accessor :model_instance, :tools, :policy_hook, :capabilities, :extensions, :mcp_servers
 
     def initialize
       @tools = {}
       @capabilities = []
       @extensions = {}
+      @mcp_servers = {}
     end
 
     def model(_adapter, _name)
@@ -204,6 +252,10 @@ module PortableConfigTests
 
     def extension(id, config)
       @extensions.fetch(id).call(config)
+    end
+
+    def mcp_server(binding)
+      @mcp_servers[binding]
     end
   end
 end

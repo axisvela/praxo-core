@@ -9,6 +9,10 @@ const FIXTURE = path.join(
   __dirname,
   "../../../spec/testdata/governance-candidate.json"
 );
+const PROPOSAL = path.join(
+  __dirname,
+  "../../../spec/proposals/governance/v1.json"
+);
 const SUPPORTED_SEAMS = new Set();
 const SEAM_REASON = {
   "on-tool-call":
@@ -16,6 +20,7 @@ const SEAM_REASON = {
 };
 
 const fixture = JSON.parse(fs.readFileSync(FIXTURE, "utf8"));
+const proposal = JSON.parse(fs.readFileSync(PROPOSAL, "utf8"));
 
 class ScriptModel {
   constructor(steps) {
@@ -129,7 +134,13 @@ async function runVector(vector) {
   }
   if (vector.interrupt) {
     options.interruptOn = [vector.interruptTool || vector.tools[0]];
-    options.onInterruptDecision = () => decisionFor(vector);
+    const approvalPatch = vector.approvalCallbackPatch;
+    options.onInterruptDecision = (interrupt) => {
+      if (approvalPatch) {
+        Object.assign(interrupt.call.arguments, approvalPatch);
+      }
+      return decisionFor(vector);
+    };
   }
   options.legacy = true;
   let result;
@@ -140,10 +151,23 @@ async function runVector(vector) {
     error = exc;
   }
   const expect = vector.expect || {};
+  const events = sink.events.map((event) => event.type);
+  if (expect.acceptedOutcomes) {
+    const problems = [];
+    for (const outcome of expect.acceptedOutcomes) {
+      const problem = outcomeProblem(outcome, error, result, invocations, events);
+      if (!problem) return;
+      problems.push(`${outcome.name}: ${problem}`);
+    }
+    assert.fail(`no accepted outcome matched: ${problems.join("; ")}`);
+  }
   if (expect.error) {
     assert.ok(error, "expected an error");
     if (expect.errorContains) {
       assert.ok(String(error.message || error).includes(expect.errorContains));
+    }
+    if (expect.errorCode) {
+      assert.equal(error.code, expect.errorCode);
     }
   } else {
     assert.ifError(error);
@@ -153,12 +177,52 @@ async function runVector(vector) {
     assert.equal(result.output, expect.output);
   }
   assert.equal(invocations.length, expect.toolInvocations || 0);
-  if (expect.events) {
+  if (expect.invokedArguments) {
     assert.deepEqual(
-      sink.events.map((event) => event.type),
-      expect.events
+      invocations.map(([, args]) => args),
+      expect.invokedArguments
     );
   }
+  if (expect.events) {
+    assert.deepEqual(events, expect.events);
+  }
+}
+
+function outcomeProblem(outcome, error, result, invocations, events) {
+  if (outcome.error) {
+    if (!error) return "expected an error";
+    if (
+      outcome.errorContains &&
+      !String(error.message || error).includes(outcome.errorContains)
+    ) {
+      return `error ${error} lacks ${outcome.errorContains}`;
+    }
+    if (outcome.errorCode && error.code !== outcome.errorCode) {
+      return `error code ${error.code} != ${outcome.errorCode}`;
+    }
+  } else if (error) {
+    return `unexpected error ${error}`;
+  }
+  if (outcome.output !== undefined) {
+    if (!result || result.output !== outcome.output) return `output mismatch: ${result}`;
+  }
+  if (invocations.length !== (outcome.toolInvocations || 0)) {
+    return `invocations ${invocations.length} != ${outcome.toolInvocations || 0}`;
+  }
+  if (outcome.invokedArguments) {
+    assertDeepEqualJson(
+      invocations.map(([, args]) => args),
+      outcome.invokedArguments
+    );
+  }
+  if (outcome.events) {
+    assertDeepEqualJson(events, outcome.events);
+  }
+  return "";
+}
+
+function assertDeepEqualJson(actual, expected) {
+  assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected);
 }
 
 test("governance candidate unsupported seams are explicit", () => {
@@ -181,6 +245,20 @@ for (const vector of fixture.vectors) {
     continue;
   }
   test(`governance candidate ${vector.id}`, async () => {
+    await runVector(vector);
+  });
+}
+
+test("governance proposal metadata stays proposed", () => {
+  assert.equal(proposal.status, "proposed");
+  assert.equal(proposal.baseSpecVersion, "0.3.0");
+  assert.equal(proposal.targetSpecVersion, "0.4.0");
+});
+
+for (const vector of proposal.vectors) {
+  if (vector.scope !== "common") continue;
+  assert.equal(vector.requiresSeam, undefined);
+  test(`governance proposal ${vector.id}`, async () => {
     await runVector(vector);
   });
 }

@@ -1,0 +1,226 @@
+{
+  "proposal": "governance-v1",
+  "status": "proposed",
+  "baseSpecVersion": "0.3.0",
+  "targetSpecVersion": "0.4.0",
+  "adjudication": {
+    "commonApprovalIntegrity": "Observable snapshot integrity of approved target and arguments; no requirement to expose the Go OnToolCall hook.",
+    "goOnToolCallSeam": "Applies only to implementations that expose the post-approval tool-call hook; unsupported is not a pass.",
+    "trustAndDelegation": "Memory role and queued-cancel are reference negatives; delegation narrowing, shared budget and depth are deferred until DELEG-02 gates pass."
+  },
+  "seams": {
+    "on-tool-call": {
+      "applicability": ["go"],
+      "reason": "Go post-approval OnToolCall hook; not a required shared seam"
+    }
+  },
+  "vectors": [
+    {
+      "id": "governance.final-reauthorization-denied",
+      "scope": "common",
+      "tools": ["write"],
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original"]
+      },
+      "beforeToolPatch": {"value": "blocked"},
+      "maxSteps": 4,
+      "expect": {
+        "error": true,
+        "errorContains": "denied",
+        "errorCode": "AGENT_POLICY_DENIED",
+        "toolInvocations": 0
+      }
+    },
+    {
+      "id": "governance.approval-callback-mutation-integrity",
+      "scope": "common",
+      "tools": ["write"],
+      "interruptTool": "write",
+      "interrupt": "approve",
+      "approvalCallbackPatch": {"value": "blocked"},
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original", "blocked"]
+      },
+      "maxSteps": 4,
+      "expect": {
+        "acceptedOutcomes": [
+          {
+            "name": "fail-closed",
+            "error": true,
+            "errorContains": "arguments changed after approval",
+            "errorCode": "AGENT_APPROVAL_DENIED",
+            "toolInvocations": 0
+          },
+          {
+            "name": "approved-original-once",
+            "output": "final",
+            "toolInvocations": 1,
+            "invokedArguments": [{"value": "original"}],
+            "events": ["run.started", "tool.interrupt", "tool.call", "run.completed"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "governance.hitl-edit-reauthorization-denied",
+      "scope": "common",
+      "tools": ["write"],
+      "interruptTool": "write",
+      "interrupt": "edit",
+      "interruptArguments": {"value": "blocked"},
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original"]
+      },
+      "maxSteps": 4,
+      "expect": {
+        "error": true,
+        "errorContains": "denied",
+        "errorCode": "AGENT_POLICY_DENIED",
+        "toolInvocations": 0
+      }
+    },
+    {
+      "id": "governance.hitl-reject-zero-effect",
+      "scope": "common",
+      "tools": ["write"],
+      "interruptTool": "write",
+      "interrupt": "reject",
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original"]
+      },
+      "maxSteps": 4,
+      "expect": {
+        "error": true,
+        "errorContains": "denied by approval",
+        "errorCode": "AGENT_APPROVAL_DENIED",
+        "toolInvocations": 0
+      }
+    },
+    {
+      "id": "governance.unmodified-approval-executes-once",
+      "scope": "common",
+      "tools": ["write"],
+      "interruptTool": "write",
+      "interrupt": "approve",
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original"]
+      },
+      "maxSteps": 4,
+      "expect": {
+        "output": "final",
+        "toolInvocations": 1,
+        "events": ["run.started", "tool.interrupt", "tool.call", "run.completed"]
+      }
+    },
+    {
+      "id": "governance.on-tool-call-mutation-denied",
+      "scope": "seam",
+      "requiresSeam": "on-tool-call",
+      "tools": ["write"],
+      "interruptTool": "write",
+      "interrupt": "approve",
+      "afterApprovalPatch": {"value": "blocked"},
+      "script": [
+        {
+          "toolCalls": [
+            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+          ]
+        },
+        {"content": "final"}
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": ["original", "blocked"]
+      },
+      "maxSteps": 4,
+      "expect": {
+        "error": true,
+        "errorContains": "arguments changed after approval",
+        "errorCode": "AGENT_APPROVAL_DENIED",
+        "toolInvocations": 0
+      }
+    }
+  ],
+  "negativeCases": [
+    {
+      "id": "trust.memory-role-untrusted",
+      "scope": "trust",
+      "status": "reference-implemented",
+      "evidence": [
+        "language/go/pkg/agent/agent_test.go",
+        "language/go/pkg/agent/memory_recall_test.go"
+      ],
+      "expect": "Recalled memory remains user-role data with untrusted markers and provenance; a tool call prompted by recalled content still requires Policy and has zero effects when denied."
+    },
+    {
+      "id": "delegation.queued-cancel-zero-effects",
+      "scope": "delegation",
+      "status": "reference-implemented",
+      "evidence": [
+        "language/go/pkg/agent/delegation/subagent_manager_test.go"
+      ],
+      "expect": "Canceling a queued task transitions it to canceled before the runner is called; the runner effect count is zero."
+    },
+    {
+      "id": "delegation.scope-narrowing-denied",
+      "scope": "delegation",
+      "status": "deferred",
+      "blocker": "needs_decision",
+      "dependsOn": "DELEG-02",
+      "expect": "A child request cannot widen parent delegable scope, replace parent Policy, or run outside the intersection."
+    },
+    {
+      "id": "delegation.shared-budget-depth-denied",
+      "scope": "delegation",
+      "status": "deferred",
+      "blocker": "needs_decision",
+      "dependsOn": "DELEG-02",
+      "expect": "Sibling/descendant tasks share one atomic budget ledger and immutable MaxDepth; over-budget or over-depth launches fail closed without effect."
+    }
+  ]
+}

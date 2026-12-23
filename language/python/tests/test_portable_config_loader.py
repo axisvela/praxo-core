@@ -137,6 +137,20 @@ class PortableConfigLoaderTests(unittest.IsolatedAsyncioTestCase):
                 for expected in case.get("expect", []):
                     self.assertIn((expected["stage"], expected["code"]), codes(diagnostics))
 
+    def test_mcp_manifest_matches_package_validator(self):
+        manifest = json.loads(
+            (PROPOSAL / "fixtures/mcp-manifest.json").read_text(encoding="utf-8")
+        )
+        for case in manifest["cases"]:
+            with self.subTest(file=case["file"]):
+                diagnostics = validate_file(
+                    PROPOSAL / case["file"],
+                    allow_no_policy=case.get("hostAllowNoPolicy", False),
+                )
+                self.assertEqual(not diagnostics, case["valid"], diagnostics)
+                for expected in case.get("expect", []):
+                    self.assertIn((expected["stage"], expected["code"]), codes(diagnostics))
+
     def test_strict_numeric_profile(self):
         manifest = json.loads(
             (PROPOSAL / "strict-numeric/manifest.json").read_text(encoding="utf-8"))

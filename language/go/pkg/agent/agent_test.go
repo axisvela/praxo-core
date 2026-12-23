@@ -558,8 +558,9 @@ func (f fakeSkills) Skills(context.Context, string) ([]Skill, error) { return f.
 func TestSkillsInjected(t *testing.T) {
 	m := &requestModel{}
 	ag, err := NewLegacy(Options{
-		Model:  m,
-		Skills: fakeSkills{skills: []Skill{{Name: "go", Content: "use gofmt"}}},
+		Model:      m,
+		Skills:     fakeSkills{skills: []Skill{{Name: "go", Content: "use gofmt"}}},
+		SkillTrust: &SkillTrust{LegacyPromoteUnapproved: true},
 	})
 	if err != nil {
 		t.Fatal(err)

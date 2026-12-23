@@ -20,6 +20,11 @@ type
     digest*: string
     permissions*: seq[string]
 
+  MCPServerBinding* = ref object
+    id*: string
+    binding*: string
+    capabilities*: seq[string]
+
   SharedBindings* = object
     model*: proc(adapter, model: string): Model {.closure.}
     modelWithHints*: proc(adapter, model: string;
@@ -33,6 +38,7 @@ type
     extensionInstall*: proc(plan: ExtensionPlan): bool {.closure.}
     extensionActivate*: proc(plan: ExtensionPlan): bool {.closure.}
     extensionCleanup*: proc(plan: ExtensionPlan): bool {.closure.}
+    mcpServer*: proc(id, binding: string): MCPServerBinding {.closure.}
 
   SharedLoadOptions* = object
     maxStepsCeiling*: int
@@ -144,6 +150,34 @@ proc load*(text: string; bindings: SharedBindings;
     for requirement in agent["requirements"].items:
       if requirement.getStr notin supported:
         fail(@[configDiag("assembly", "CONFIG_CAPABILITY_UNSUPPORTED", "agent.requirements")])
+
+  if root.hasKey("mcpServers"):
+    for server in root["mcpServers"].items:
+      let identifier = textAt(server, "id")
+      let binding = textAt(server, "binding")
+      var required = true
+      if server.hasKey("required") and server["required"].kind == JBool:
+        required = server["required"].getBool
+      var instance: MCPServerBinding = nil
+      if not bindings.mcpServer.isNil:
+        instance = bindings.mcpServer(identifier, binding)
+      if instance.isNil or instance.id != identifier or
+          instance.binding != binding:
+        if required:
+          fail(@[configDiag("binding", "CONFIG_BINDING_UNRESOLVED", "mcpServers")])
+        continue
+      var missing = false
+      if server.hasKey("capabilities"):
+        for capability in server["capabilities"].items:
+          if capability.kind != JString or
+              capability.getStr notin instance.capabilities:
+            missing = true
+            break
+      if missing:
+        if required:
+          fail(@[configDiag("binding", "CONFIG_BINDING_UNRESOLVED",
+                            "mcpServers.capabilities")])
+        continue
 
   let pendingExtensions = collectExtensions(root, bindings)
 

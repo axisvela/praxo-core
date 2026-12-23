@@ -24,9 +24,27 @@ class PortableConfigException implements Exception {
   String toString() => diagnostics.map((item) => item.code).join('; ');
 }
 
+class PortableMCPServerBinding {
+  final String id;
+  final String binding;
+  final Set<String> capabilities;
+
+  const PortableMCPServerBinding(
+    this.id,
+    this.binding, {
+    this.capabilities = const {},
+  });
+}
+
+abstract class PortableMCPBindings {
+  PortableMCPServerBinding? mcpServer(String id, String binding);
+}
+
 class PortableAssemblyReport {
   final List<String> extensions = [];
   final List<String> skippedExtensions = [];
+  final List<String> mcpServers = [];
+  final List<String> skippedMcpServers = [];
 }
 
 class PortableLoadResult {
@@ -126,6 +144,45 @@ class PortableConfig {
     final document = _parse(data);
     final agentSpec = document['agent'] as Map<String, dynamic>;
     final report = PortableAssemblyReport();
+
+    for (var index = 0;
+        index < (document['mcpServers'] as List<dynamic>? ?? const []).length;
+        index++) {
+      final server =
+          (document['mcpServers'] as List<dynamic>)[index] as Map<String, dynamic>;
+      final id = server['id'] as String;
+      final binding = server['binding'] as String;
+      final required = server['required'] as bool? ?? true;
+      final instance = bindings is PortableMCPBindings
+          ? (bindings as PortableMCPBindings).mcpServer(id, binding)
+          : null;
+      if (instance == null ||
+          instance.id != id ||
+          instance.binding != binding) {
+        if (required) {
+          throw _bindingFailure(
+              'CONFIG_BINDING_UNRESOLVED',
+              ['mcpServers', '$index'],
+              'MCP server binding is not supplied by the host');
+        }
+        report.skippedMcpServers.add(id);
+        continue;
+      }
+      final missing = (server['capabilities'] as List<dynamic>? ?? const [])
+          .cast<String>()
+          .any((capability) => !instance.capabilities.contains(capability));
+      if (missing) {
+        if (required) {
+          throw _bindingFailure(
+              'CONFIG_BINDING_UNRESOLVED',
+              ['mcpServers', '$index', 'capabilities'],
+              'MCP server capability is not supplied by the host');
+        }
+        report.skippedMcpServers.add(id);
+        continue;
+      }
+      report.mcpServers.add(id);
+    }
 
     for (final requirement
         in (agentSpec['requirements'] as List<dynamic>? ?? const [])) {
@@ -322,7 +379,7 @@ class PortableConfig {
       }
     }
 
-    unknown(document, {'apiVersion', 'contractVersion', 'agent', 'extensions'}, []);
+    unknown(document, {'apiVersion', 'contractVersion', 'agent', 'extensions', 'mcpServers'}, []);
     if (_hasNull(document)) add([], 'null is not a supported value');
     if (document['apiVersion'] != _apiVersion) add(['apiVersion'], 'unsupported apiVersion');
     final contract = document['contractVersion'];
@@ -515,6 +572,60 @@ class PortableConfig {
         }
       }
     }
+    if (document.containsKey('mcpServers')) {
+      final servers = document['mcpServers'];
+      if (servers is! List) {
+        add(['mcpServers'], 'mcpServers must be an array');
+      } else {
+        const allowedCapabilities = {'tools.list', 'tools.call', 'tools.read'};
+        for (var index = 0; index < servers.length; index++) {
+          final path = ['mcpServers', '$index'];
+          final server = servers[index];
+          if (server is! Map<String, dynamic>) {
+            add(path, 'MCP server entry must be an object');
+            continue;
+          }
+          unknown(server,
+              {'id', 'transport', 'required', 'capabilities', 'binding'}, path);
+          final id = server['id'];
+          if (id is! String || !_extensionId.hasMatch(id)) {
+            add([...path, 'id'],
+                'MCP server id must be a versioned stable identifier');
+          }
+          if (server['transport'] != 'host-bound') {
+            add([...path, 'transport'],
+                'only host-bound MCP transport is supported');
+          }
+          if (server.containsKey('required') && server['required'] is! bool) {
+            add([...path, 'required'], 'required must be a boolean');
+          }
+          if (server['binding'] is! String ||
+              (server['binding'] as String).isEmpty) {
+            add([...path, 'binding'], 'MCP server binding is required');
+          }
+          if (server.containsKey('capabilities')) {
+            final capabilities = server['capabilities'];
+            if (capabilities is! List) {
+              add([...path, 'capabilities'], 'capabilities must be an array');
+            } else {
+              final seen = <String>{};
+              for (var capIndex = 0;
+                  capIndex < capabilities.length;
+                  capIndex++) {
+                final capability = capabilities[capIndex];
+                final capPath = [...path, 'capabilities', '$capIndex'];
+                if (capability is! String ||
+                    !allowedCapabilities.contains(capability)) {
+                  add(capPath, 'unsupported MCP capability');
+                } else if (!seen.add(capability)) {
+                  add(capPath, 'duplicate MCP capability');
+                }
+              }
+            }
+          }
+        }
+      }
+    }
     return out;
   }
 
@@ -594,6 +705,29 @@ class PortableConfig {
     if (duplicateExtension) {
       add('CONFIG_DUPLICATE_EXTENSION', ['extensions'], 'duplicate extension id');
     }
+    final declaredServers = <String>{};
+    var duplicateServer = false;
+    final servers = document['mcpServers'];
+    if (servers is List) {
+      for (var index = 0; index < servers.length; index++) {
+        final server = servers[index];
+        if (server is! Map<String, dynamic>) continue;
+        final id = server['id'];
+        if (id is String && !declaredServers.add(id)) duplicateServer = true;
+        final binding = server['binding'];
+        if (binding is String &&
+            binding.isNotEmpty &&
+            !_bindingSafe(binding)) {
+          add('CONFIG_BINDING_INVALID',
+              ['mcpServers', '$index', 'binding'],
+              'binding must be a stable identifier, not a URL or path');
+        }
+      }
+    }
+    if (duplicateServer) {
+      add('CONFIG_DUPLICATE_MCP_SERVER', ['mcpServers'],
+          'duplicate MCP server id');
+    }
     return out;
   }
 
@@ -638,5 +772,14 @@ class PortableConfig {
   ) =>
       PortableConfigException([
         PortableDiagnostic('semantics', code, path, message),
+      ]);
+
+  static PortableConfigException _bindingFailure(
+    String code,
+    List<String> path,
+    String message,
+  ) =>
+      PortableConfigException([
+        PortableDiagnostic('binding', code, path, message),
       ]);
 }

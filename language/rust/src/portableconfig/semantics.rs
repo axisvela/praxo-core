@@ -141,5 +141,42 @@ pub(crate) fn semantic_diagnostics(document: &Value, allow_no_policy: bool) -> V
             "duplicate extension id",
         );
     }
+    let mut seen_servers = HashSet::new();
+    let mut duplicate_server = false;
+    if let Some(servers) = root.get("mcpServers").and_then(Value::as_array) {
+        for (index, item) in servers.iter().enumerate() {
+            let entry = match item.as_object() {
+                Some(entry) => entry,
+                None => continue,
+            };
+            if let Some(id) = entry.get("id").and_then(Value::as_str) {
+                if !seen_servers.insert(id.to_string()) {
+                    duplicate_server = true;
+                }
+            }
+            if let Some(binding) = entry.get("binding").and_then(Value::as_str) {
+                if !binding.is_empty() && !binding_safe(binding) {
+                    add(
+                        &mut out,
+                        "CONFIG_BINDING_INVALID",
+                        vec![
+                            "mcpServers".into(),
+                            index.to_string(),
+                            "binding".into(),
+                        ],
+                        "binding must be a stable identifier, not a URL or path",
+                    );
+                }
+            }
+        }
+    }
+    if duplicate_server {
+        add(
+            &mut out,
+            "CONFIG_DUPLICATE_MCP_SERVER",
+            vec!["mcpServers".into()],
+            "duplicate MCP server id",
+        );
+    }
     out
 }

@@ -177,7 +177,7 @@ private func portableSharedSchemaDiagnostics(_ document: [String: Any]) -> [Port
         }
     }
 
-    unknown(document, ["apiVersion", "contractVersion", "agent", "extensions"], [])
+    unknown(document, ["apiVersion", "contractVersion", "agent", "extensions", "mcpServers"], [])
     if portableSharedHasNull(document) {
         add([], "null is not a supported value")
     }
@@ -353,6 +353,54 @@ private func portableSharedSchemaDiagnostics(_ document: [String: Any]) -> [Port
             add(["extensions"], "extensions must be an array")
         }
     }
+
+    if let serversValue = document["mcpServers"] {
+        if let servers = serversValue as? [Any] {
+            let allowedCapabilities = ["tools.list", "tools.call", "tools.read"]
+            for (index, item) in servers.enumerated() {
+                guard let server = item as? [String: Any] else {
+                    add(["mcpServers", String(index)], "MCP server entry must be an object")
+                    continue
+                }
+                let path = ["mcpServers", String(index)]
+                unknown(server, ["id", "transport", "required", "capabilities", "binding"], path)
+                if !portableSharedMatches(
+                    server["id"], "^[a-z][a-z0-9-]*([.][a-z0-9][a-z0-9-]*)+[.]v[0-9]+$"
+                ) {
+                    add(path + ["id"], "MCP server id must be a versioned stable identifier")
+                }
+                if (server["transport"] as? String) != "host-bound" {
+                    add(path + ["transport"], "only host-bound MCP transport is supported")
+                }
+                if let required = server["required"], portableSharedBool(required) == nil {
+                    add(path + ["required"], "required must be a boolean")
+                }
+                if !portableSharedMatches(server["binding"], "^.+$") {
+                    add(path + ["binding"], "MCP server binding is required")
+                }
+                if let capabilitiesValue = server["capabilities"] {
+                    if let capabilities = capabilitiesValue as? [Any] {
+                        var seen = Set<String>()
+                        for (capIndex, capability) in capabilities.enumerated() {
+                            let capPath = path + ["capabilities", String(capIndex)]
+                            guard let text = capability as? String,
+                                  allowedCapabilities.contains(text) else {
+                                add(capPath, "unsupported MCP capability")
+                                continue
+                            }
+                            if !seen.insert(text).inserted {
+                                add(capPath, "duplicate MCP capability")
+                            }
+                        }
+                    } else {
+                        add(path + ["capabilities"], "capabilities must be an array")
+                    }
+                }
+            }
+        } else {
+            add(["mcpServers"], "mcpServers must be an array")
+        }
+    }
     return out
 }
 
@@ -431,6 +479,30 @@ private func portableSharedSemanticDiagnostics(
     }
     if duplicateExtension {
         add("CONFIG_DUPLICATE_EXTENSION", ["extensions"], "duplicate extension id")
+    }
+
+    let servers = document["mcpServers"] as? [Any] ?? []
+    var declaredServers = Set<String>()
+    var duplicateServer = false
+    for (index, item) in servers.enumerated() {
+        guard let server = item as? [String: Any] else { continue }
+        if let identifier = server["id"] as? String {
+            if declaredServers.contains(identifier) {
+                duplicateServer = true
+            } else {
+                declaredServers.insert(identifier)
+            }
+        }
+        if let binding = server["binding"] as? String,
+           !binding.isEmpty,
+           !portableSharedBindingSafe(binding) {
+            add("CONFIG_BINDING_INVALID",
+                ["mcpServers", String(index), "binding"],
+                "binding must be a stable identifier, not a URL or path")
+        }
+    }
+    if duplicateServer {
+        add("CONFIG_DUPLICATE_MCP_SERVER", ["mcpServers"], "duplicate MCP server id")
     }
     return out
 }

@@ -13,6 +13,7 @@ use Praxo\Core\PolicyHook;
 use Praxo\Core\PortableConfig;
 use Praxo\Core\PortableConfigBindings;
 use Praxo\Core\PortableConfigException;
+use Praxo\Core\PortableConfigMCPServerBinding;
 use Praxo\Core\PraxoException;
 use Praxo\Core\Request;
 use Praxo\Core\Response;
@@ -46,6 +47,8 @@ final class PortableTestBindings implements PortableConfigBindings
     public array $capabilities = [];
     /** @var array<string, callable> */
     public array $extensions = [];
+    /** @var array<string, PortableConfigMCPServerBinding> */
+    public array $mcpServers = [];
 
     public function model(string $adapter, string $name): Model
     {
@@ -76,6 +79,11 @@ final class PortableTestBindings implements PortableConfigBindings
     {
         ($this->extensions[$id])($config);
     }
+
+    public function mcpServer(string $id, string $binding): ?PortableConfigMCPServerBinding
+    {
+        return $this->mcpServers[$binding] ?? null;
+    }
 }
 
 $root = null;
@@ -89,27 +97,29 @@ for ($directory = __DIR__; dirname($directory) !== $directory; $directory = dirn
 if ($root === null) {
     $root = realpath(__DIR__ . '/../../../spec/proposals/portable-config');
 }
-$manifest = json_decode(
-    (string) file_get_contents($root . '/fixtures/manifest.json'),
-    true,
-    512,
-    JSON_THROW_ON_ERROR,
-);
-foreach ($manifest['cases'] as $case) {
-    $diagnostics = PortableConfig::validateFile(
-        $root . '/' . $case['file'],
-        (bool) ($case['hostAllowNoPolicy'] ?? false),
+foreach (['manifest.json', 'mcp-manifest.json'] as $manifestName) {
+    $manifest = json_decode(
+        (string) file_get_contents($root . '/fixtures/' . $manifestName),
+        true,
+        512,
+        JSON_THROW_ON_ERROR,
     );
-    $keys = array_map(
-        static fn (array $item): string => $item['stage'] . '/' . $item['code'],
-        $diagnostics,
-    );
-    check(($diagnostics === []) === $case['valid'],
-        'portable config manifest ' . $case['file'] . ': ' . implode(',', $keys));
-    foreach ($case['expect'] ?? [] as $expected) {
-        $key = $expected['stage'] . '/' . $expected['code'];
-        check(in_array($key, $keys, true),
-            'portable config manifest ' . $case['file'] . ' missing ' . $key);
+    foreach ($manifest['cases'] as $case) {
+        $diagnostics = PortableConfig::validateFile(
+            $root . '/' . $case['file'],
+            (bool) ($case['hostAllowNoPolicy'] ?? false),
+        );
+        $keys = array_map(
+            static fn (array $item): string => $item['stage'] . '/' . $item['code'],
+            $diagnostics,
+        );
+        check(($diagnostics === []) === $case['valid'],
+            'portable config manifest ' . $case['file'] . ': ' . implode(',', $keys));
+        foreach ($case['expect'] ?? [] as $expected) {
+            $key = $expected['stage'] . '/' . $expected['code'];
+            check(in_array($key, $keys, true),
+                'portable config manifest ' . $case['file'] . ' missing ' . $key);
+        }
     }
 }
 
@@ -255,3 +265,53 @@ try {
     );
 }
 check($ceilingRejected, 'portable config default maxSteps ceiling');
+
+$mcpData = (string) file_get_contents($root . '/valid/with-mcp-servers.json');
+$mcpMissing = new PortableTestBindings();
+$mcpMissing->modelInstance = new PortableScriptModel([new Response(Message::assistant('done'))]);
+$mcpMissing->policyHook = $allow;
+$mcpMissing->tools['catalog.lookup'] = new FuncTool(
+    'catalog.lookup',
+    'catalog.lookup',
+    static fn (array $arguments): array => $arguments,
+);
+$mcpMissing->capabilities = ['final-tool-reauthorization'];
+$mcpRejected = false;
+try {
+    PortableConfig::load($mcpData, $mcpMissing);
+} catch (PortableConfigException $error) {
+    $mcpRejected = in_array(
+        'binding/CONFIG_BINDING_UNRESOLVED',
+        array_map(static fn (array $item): string => $item['stage'] . '/' . $item['code'], $error->diagnostics),
+        true,
+    );
+}
+check($mcpRejected, 'portable config required MCP binding');
+$mcpMissing->mcpServers['calendar.remote.v1'] = new PortableConfigMCPServerBinding(
+    'calendar.calendar-read.v1',
+    'calendar.remote.v1',
+    ['tools.list', 'tools.call'],
+);
+$mcpLoaded = PortableConfig::load($mcpData, $mcpMissing);
+check(
+    $mcpLoaded->mcpServers === ['calendar.calendar-read.v1']
+        && $mcpLoaded->skippedMcpServers === [],
+    'portable config MCP binding resolved',
+);
+$optionalMcpDocument = json_decode($mcpData);
+$optionalMcpDocument->mcpServers[0]->required = false;
+$optionalMcp = new PortableTestBindings();
+$optionalMcp->modelInstance = new PortableScriptModel([new Response(Message::assistant('done'))]);
+$optionalMcp->policyHook = $allow;
+$optionalMcp->tools['catalog.lookup'] = new FuncTool(
+    'catalog.lookup',
+    'catalog.lookup',
+    static fn (array $arguments): array => $arguments,
+);
+$optionalMcp->capabilities = ['final-tool-reauthorization'];
+$optionalMcpLoaded = PortableConfig::load((string) json_encode($optionalMcpDocument), $optionalMcp);
+check(
+    $optionalMcpLoaded->mcpServers === []
+        && $optionalMcpLoaded->skippedMcpServers === ['calendar.calendar-read.v1'],
+    'portable config optional MCP skipped',
+);
