@@ -182,8 +182,14 @@ static const char *agent_interrupt(PxArena *arena,
         return "AGENT_INTERRUPT_UNHANDLED";
     }
     agent_emit(options, "tool.interrupt");
+    char *snapshot_json = px_stringify(arena, *arguments);
     const PxInterruptDecision *decision = options->on_interrupt(name, *arguments,
         options->ctx);
+    char *current_json = px_stringify(arena, *arguments);
+    if (snapshot_json == NULL || current_json == NULL
+            || strcmp(snapshot_json, current_json) != 0) {
+        return "AGENT_APPROVAL_DENIED";
+    }
     if (decision == NULL || decision->action == NULL) {
         return "AGENT_INTERRUPT_DECISION_INVALID";
     }
