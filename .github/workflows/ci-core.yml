@@ -209,6 +209,7 @@ jobs:
         working-directory: language/go
       - run: go build ./...
         working-directory: language/go
+      - run: python -m unittest scripts.consumers.go.test_praxo_cli_artifact -v
 
       - name: Verify release gate failure propagation
         shell: pwsh
