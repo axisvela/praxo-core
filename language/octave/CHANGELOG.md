@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-23
+
+Source tag `octave/v0.21.0`.
+
+- Add optional `mcpServers` declaration validation and host-bound binding resolution to the experimental portable-configuration loader, including required/optional server skip behavior.
+
 ## 0.20.0 - 2026-12-22
 
 Source tag `octave/v0.20.0`.

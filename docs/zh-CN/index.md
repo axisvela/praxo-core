@@ -60,7 +60,7 @@ go get github.com/axisvela/praxo-core-go/v2
 
 ## 当前版本
 
-Go `v2.22.0` 是下一次源码准备版本；变更与限制见 [2.22.0 版本说明](releases/2.22.0.md)。可省略版本安装：`go get github.com/axisvela/praxo-core-go/v2`（注册表发布可能落后于源码）。更早版本见 [版本概览](releases/index.md)。
+Go `v2.23.0` 是下一次源码准备版本；变更与限制见 [2.23.0 版本说明](releases/2.23.0.md)。可省略版本安装：`go get github.com/axisvela/praxo-core-go/v2`（注册表发布可能落后于源码）。更早版本见 [版本概览](releases/index.md)。
 
 PRAXO-CORE 是框架，不是托管服务或开箱即用的聊天产品。
 [AxisVela 生态集成](integrations/ecosystem.md)是可选项。

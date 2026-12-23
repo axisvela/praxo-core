@@ -1,7 +1,7 @@
 # PRAXO-CORE Elixir Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Elixir Core with source tag `elixir/v0.23.0`. It passes all eleven shared
+native Elixir Core with source tag `elixir/v0.24.0`. It passes all eleven shared
 vector groups with `Elixir 1.20.4` on `Erlang/OTP 29` and includes the native
 agent loop, context compaction, memory store, path policy, checkpoint allowlist,
 tool-call parsing, and opt-in tool selection, PII redaction, structured output
@@ -24,7 +24,7 @@ to return raw SSE text. Set `on_delta` in `AgentOptions` to use it. Default
 `:httpc` provider responses are limited to 16 MiB, streams and HTTP MCP
 responses to 64 MiB, and Harmovela/OTel responses to 16 MiB.
 
-Current version is `0.23.0`. Hex package: `praxo_core`; HexDocs:
+Current version is `0.24.0`. Hex package: `praxo_core`; HexDocs:
 <https://praxo-core.hexdocs.pm/>.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Elixir, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -32,7 +32,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Install
 
 ```elixir
-{:praxo_core, "~> 0.23.0"}
+{:praxo_core, "~> 0.24.0"}
 ```
 
 ## Get started
@@ -40,7 +40,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-{:praxo_core, "~> 0.23.0"}
+{:praxo_core, "~> 0.24.0"}
 ```
 
 Then run the smallest deterministic example:

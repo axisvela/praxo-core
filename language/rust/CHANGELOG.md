@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.25.0 - 2026-12-23
+
+Source tag `rust/v0.25.0`.
+
+- Add optional `mcpServers` declaration validation and host-bound binding resolution to the experimental portable-configuration loader, including required/optional server skip behavior.
+
 ## 0.24.0 - 2026-12-22
 
 Source tag `rust/v0.24.0`.
@@ -82,6 +88,8 @@ Source tag `rust/v0.15.0`; crates.io publication follows.
 
 ## Unreleased
 
+
+- Add optional `mcpServers` declaration validation and host-bound binding resolution to the experimental portable-configuration loader, including required/optional server skip behavior.
 - Apply configured model middleware to streaming requests, including request and
   response edits, short-circuiting and explicit fallback. Provider and delta
   callbacks remain on the caller thread; middleware runs on a scoped worker when

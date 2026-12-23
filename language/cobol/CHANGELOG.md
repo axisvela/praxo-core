@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-23
+
+Source tag `cobol/v0.19.0`.
+
+- Reject HITL approval handlers that mutate the proposed tool call or its arguments after approval; the call fails with `AGENT_APPROVAL_DENIED` and zero tool effects.
+
 ## 0.18.0 - 2026-12-21
 
 Source tag `cobol/v0.18.0`.

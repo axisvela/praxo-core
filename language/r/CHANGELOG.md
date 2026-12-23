@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.25.0 - 2026-12-23
+
+Source tag `r/v0.25.0`.
+
+- Add optional `mcpServers` declaration validation and host-bound binding resolution to the experimental portable-configuration loader, including required/optional server skip behavior.
+
 ## 0.24.1 - 2026-12-22
 
 Source tag `r/v0.24.1`.

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## [2.23.0] - 2026-12-23
+
+Source tag `go/v2.23.0`.
+
+- Add the governance candidate proposal and shared approval-integrity vectors,
+  including deterministic `AGENT_APPROVAL_DENIED` approval failure handling and
+  Go `agent.ErrPolicyDenied` classification.
+- Add the Go Skill trust boundary (`SkillApproval`, `SkillTrust`, `SkillDigest`)
+  so provider Skills remain untrusted user data unless an exact host approval
+  matches, with `LegacyPromoteUnapproved` as the migration switch.
+- Extend the portable-configuration proposal with optional host-bound MCP server
+  declarations and binding resolution, shared fake stdio/HTTP server fixtures,
+  and cross-implementation schema/semantics/binding coverage.
+
 ## [2.22.0] - 2026-12-21
 
 Source tags `v2.22.0` and `go/v2.22.0`.
