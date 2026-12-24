@@ -1,3 +1,4 @@
+# SPEC_VERSION 0.4.0
 ### Praxo.Core.Action
 Action()
 System.String Kind { get; set; }
@@ -71,6 +72,85 @@ System.Text.Json.Nodes.JsonNode Unmarshal(System.String data)
 System.Void Register(System.String typeName)
 ### Praxo.Core.Clock
 System.String NowIso()
+### Praxo.Core.Config04.ConfigAssembly04Result
+Praxo.Core.Agent Agent { get; }
+Praxo.Core.Config04.ConfigAssemblyReport04 Report { get; }
+System.Boolean Succeeded { get; }
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] Diagnostics { get; }
+### Praxo.Core.Config04.ConfigAssemblyReport04
+ConfigAssemblyReport04()
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] Release(System.TimeSpan? timeout)
+System.Collections.Generic.IReadOnlyList`1[System.String] Extensions { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] McpServers { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] SkippedExtensions { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] SkippedMcpServers { get; }
+System.String Revision { get; }
+System.Threading.Tasks.Task`1[System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04]] ReleaseAsync(System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+### Praxo.Core.Config04.ConfigDiagnostic04
+ConfigDiagnostic04(System.String stage, System.String code, System.Collections.Generic.IEnumerable`1[System.String] path, System.String message)
+Praxo.Core.Config04.ConfigDiagnostic04 Copy()
+System.Collections.Generic.IReadOnlyList`1[System.String] Path { get; }
+System.String Code { get; }
+System.String Message { get; }
+System.String Stage { get; }
+### Praxo.Core.Config04.ConfigModelHints04
+ConfigModelHints04()
+System.Int64? TimeoutMs { get; set; }
+System.String BaseUrl { get; set; }
+System.String CredentialEnv { get; set; }
+### Praxo.Core.Config04.ExtensionPlan04
+ExtensionPlan04()
+System.Collections.Generic.IReadOnlyList`1[System.String] Permissions { get; set; }
+System.String Digest { get; set; }
+System.String Id { get; set; }
+System.String Version { get; set; }
+### Praxo.Core.Config04.IConfigBindings04
+Praxo.Core.Config04.McpServerBinding04 McpServer(System.String id, System.String binding)
+Praxo.Core.IModel Model(System.String adapter, System.String name)
+Praxo.Core.IModel ModelWithHints(System.String adapter, System.String name, Praxo.Core.Config04.ConfigModelHints04 hints)
+Praxo.Core.IPolicyHook Policy(System.String binding)
+Praxo.Core.ITool Tool(System.String name, System.String binding)
+System.Boolean SupportsCapability(System.String id)
+System.Boolean SupportsExtension(System.String id)
+### Praxo.Core.Config04.IConfigExtensionInstaller04
+Praxo.Core.Config04.ExtensionPlan04 Plan(System.String id, System.Text.Json.Nodes.JsonObject config)
+System.Object Install(Praxo.Core.Config04.ExtensionPlan04 plan)
+System.Void Activate(System.Object installed)
+System.Void Cleanup(System.Object installed, System.Threading.CancellationToken cancellationToken)
+System.Void Verify(Praxo.Core.Config04.ExtensionPlan04 plan)
+### Praxo.Core.Config04.IMcpServerPlanner04
+Praxo.Core.Config04.McpServerPlan04 PlanMcpServer(System.String id, System.String binding)
+### Praxo.Core.Config04.IMcpTransport04
+System.Void Close(System.Threading.CancellationToken cancellationToken)
+### Praxo.Core.Config04.McpBindingAbsent04Exception
+McpBindingAbsent04Exception(System.String message)
+### Praxo.Core.Config04.McpServerBinding04
+McpServerBinding04()
+System.Collections.Generic.IReadOnlyList`1[System.String] Capabilities { get; set; }
+System.Object Value { get; set; }
+System.String Binding { get; set; }
+System.String Id { get; set; }
+### Praxo.Core.Config04.McpServerPlan04
+McpServerPlan04(Praxo.Core.Config04.McpServerBinding04 binding, System.Func`2[System.Threading.CancellationToken,Praxo.Core.Config04.IMcpTransport04] open)
+Praxo.Core.Config04.McpServerBinding04 Binding { get; }
+System.Func`2[System.Threading.CancellationToken,Praxo.Core.Config04.IMcpTransport04] Open { get; }
+### Praxo.Core.Config04.PartialResourceException
+PartialResourceException(System.Object resource, System.String message)
+PartialResourceException(System.Object resource, System.String message, System.Exception innerException)
+System.Object Resource { get; }
+### Praxo.Core.Config04.PortableConfig04
+Praxo.Core.Config04.ConfigAssembly04Result Assemble(System.Byte[] data, Praxo.Core.Config04.IConfigBindings04 bindings, System.Boolean hostAllowNoPolicy, System.Int32? maxStepsCeiling, System.String installedContract, System.TimeSpan? openTimeout, System.TimeSpan? cleanupTimeout, System.Threading.CancellationToken cancellationToken)
+Praxo.Core.Config04.ConfigAssembly04Result Assemble(System.String json, Praxo.Core.Config04.IConfigBindings04 bindings, System.Boolean hostAllowNoPolicy, System.Int32? maxStepsCeiling, System.String installedContract, System.TimeSpan? openTimeout, System.TimeSpan? cleanupTimeout, System.Threading.CancellationToken cancellationToken)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] Validate(System.Byte[] data, System.Boolean hostAllowNoPolicy)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] Validate(System.String json, System.Boolean hostAllowNoPolicy)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] ValidateFile(System.String path, System.Boolean hostAllowNoPolicy)
+System.String ContractVersion
+System.Threading.Tasks.Task`1[Praxo.Core.Config04.ConfigAssembly04Result] AssembleAsync(System.Byte[] data, Praxo.Core.Config04.IConfigBindings04 bindings, System.Boolean hostAllowNoPolicy, System.Int32? maxStepsCeiling, System.String installedContract, System.TimeSpan? openTimeout, System.TimeSpan? cleanupTimeout, System.Threading.CancellationToken cancellationToken)
+System.ValueTuple`2[Praxo.Core.Agent,Praxo.Core.Config04.ConfigAssemblyReport04] Load(System.Byte[] data, Praxo.Core.Config04.IConfigBindings04 bindings, System.Boolean hostAllowNoPolicy, System.Int32? maxStepsCeiling)
+### Praxo.Core.Config04.PortableConfig04Exception
+PortableConfig04Exception(System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] diagnostics, Praxo.Core.Config04.ConfigAssemblyReport04 report)
+Praxo.Core.Config04.ConfigAssemblyReport04 Report { get; }
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] Diagnostics { get; }
 ### Praxo.Core.ContentBlock
 ContentBlock()
 Praxo.Core.ContentBlock TextBlock(System.String text)
@@ -95,6 +175,71 @@ System.Boolean Allowed { get; set; }
 System.String Reason { get; set; }
 ### Praxo.Core.Delegation.ControllableRunner
 System.Threading.Tasks.Task UpdateAsync(System.String taskId, System.String prompt)
+### Praxo.Core.Delegation.DelegationException04
+DelegationException04(System.String reason, System.String message, System.String code)
+System.String Code { get; }
+System.String Reason { get; }
+### Praxo.Core.Delegation.DelegationHandle04
+System.String Id { get; }
+### Praxo.Core.Delegation.DelegationLimits04
+DelegationLimits04(System.Int32 childRuns, System.Int32 modelCalls, System.Int32 toolCalls, System.Int32 maxDepth)
+Praxo.Core.Delegation.DelegationLimits04 ParseLimits(System.Byte[] data)
+Praxo.Core.Delegation.DelegationLimits04 ParseLimits(System.String json)
+Praxo.Core.Delegation.DelegationLimits04 ParseRootLimits(System.Byte[] data)
+Praxo.Core.Delegation.DelegationLimits04 ParseRootLimits(System.String json)
+System.Int32 ChildRuns { get; }
+System.Int32 MaxDepth { get; }
+System.Int32 MaxPortableInt
+System.Int32 ModelCalls { get; }
+System.Int32 ToolCalls { get; }
+### Praxo.Core.Delegation.DelegationNode04
+Praxo.Core.Decision Authorize(Praxo.Core.Action action)
+Praxo.Core.Delegation.DelegationNode04 CreateChild(System.Collections.Generic.IEnumerable`1[System.String] scope, Praxo.Core.IPolicyHook additionalPolicy)
+Praxo.Core.Delegation.DelegationNode04 CreateRoot(Praxo.Core.IModel model, System.Collections.Generic.IEnumerable`1[Praxo.Core.ITool] tools, System.Collections.Generic.IEnumerable`1[System.String] delegable, System.Collections.Generic.IEnumerable`1[System.String] ceiling, Praxo.Core.IPolicyHook policy, Praxo.Core.Delegation.DelegationLimits04 limits, System.Threading.CancellationToken cancellationToken)
+Praxo.Core.Delegation.DelegationNode04 Parent { get; }
+Praxo.Core.Delegation.DelegationUsage04 Usage { get; }
+Praxo.Core.Delegation.PreparedDelegationCall04 PrepareModel(Praxo.Core.Request request)
+Praxo.Core.Delegation.PreparedDelegationCall04 PrepareTool(System.String name, System.Text.Json.Nodes.JsonObject arguments, System.String sessionId)
+Praxo.Core.RunResult Run(Praxo.Core.Session session, System.String prompt, System.Threading.CancellationToken cancellationToken)
+System.Boolean IsCancelled { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] DelegableNames { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] ScopeNames { get; }
+System.Int32 Depth { get; }
+System.Threading.CancellationToken CancellationToken { get; }
+System.Void Cancel()
+### Praxo.Core.Delegation.DelegationRunContext04
+Praxo.Core.Delegation.DelegationNode04 Node { get; }
+Praxo.Core.Delegation.SubagentRequest Request { get; }
+System.String TaskId { get; }
+### Praxo.Core.Delegation.DelegationUsage04
+DelegationUsage04(System.Int32 ChildRuns, System.Int32 ModelCalls, System.Int32 ToolCalls)
+Praxo.Core.Delegation.DelegationUsage04 <Clone>$()
+System.Boolean Equals(Praxo.Core.Delegation.DelegationUsage04 other)
+System.Boolean Equals(System.Object obj)
+System.Int32 ChildRuns { get; set; }
+System.Int32 GetHashCode()
+System.Int32 ModelCalls { get; set; }
+System.Int32 ToolCalls { get; set; }
+System.String ToString()
+System.Void Deconstruct(System.Int32& ChildRuns, System.Int32& ModelCalls, System.Int32& ToolCalls)
+### Praxo.Core.Delegation.GovernedDelegation04
+GovernedDelegation04(Praxo.Core.Delegation.DelegationNode04 root, System.Int32 workers, System.Int32 capacity, Praxo.Core.Delegation.IDelegationRunner04 runner, System.Action beforeClaim)
+Praxo.Core.Delegation.DelegationHandle04 Launch(Praxo.Core.Delegation.DelegationHandle04 parent, System.String prompt, System.Collections.Generic.IEnumerable`1[System.String] scope, Praxo.Core.IPolicyHook additionalPolicy)
+Praxo.Core.Delegation.DelegationHandle04 LaunchJson(Praxo.Core.Delegation.DelegationHandle04 parent, System.String json)
+Praxo.Core.Delegation.DelegationHandle04 Root { get; }
+Praxo.Core.Delegation.DelegationLimits04 ParseLimits(System.String json)
+Praxo.Core.Delegation.SubagentTask Check(Praxo.Core.Delegation.DelegationHandle04 handle)
+Praxo.Core.Delegation.SubagentTask Wait(Praxo.Core.Delegation.DelegationHandle04 handle, System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.Boolean Close(System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.Threading.Tasks.Task`1[Praxo.Core.Delegation.SubagentTask] WaitAsync(Praxo.Core.Delegation.DelegationHandle04 handle, System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.Threading.Tasks.Task`1[System.Boolean] CloseAsync(System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.ValueTuple`2[System.String,System.String[]] ParseLaunch(System.String json)
+System.Void Cancel(Praxo.Core.Delegation.DelegationHandle04 handle)
+### Praxo.Core.Delegation.IDelegationRunner04
+System.Threading.Tasks.Task`1[Praxo.Core.Delegation.SubagentResult] RunAsync(Praxo.Core.Delegation.DelegationRunContext04 context, System.Threading.CancellationToken cancellationToken)
+### Praxo.Core.Delegation.PreparedDelegationCall04
+System.Object Dispatch(System.Threading.CancellationToken cancellationToken)
+System.Void Release()
 ### Praxo.Core.Delegation.SubagentManager
 Praxo.Core.Delegation.SubagentTask Check(System.String taskId)
 Praxo.Core.Delegation.SubagentTask Launch(Praxo.Core.Delegation.SubagentRequest request)
@@ -640,6 +785,9 @@ PraxoException(System.String code, System.String message)
 System.Collections.Generic.List`1[System.Exception] SecondaryErrors { get; }
 System.String Code { get; }
 System.Void AddSecondary(System.Exception error)
+### Praxo.Core.PraxoSpec
+System.String SPEC_VERSION
+System.String SpecVersion
 ### Praxo.Core.Request
 Praxo.Core.Request Of(System.Collections.Generic.IEnumerable`1[Praxo.Core.Message] messages)
 Praxo.Core.ResponseFormat ResponseFormat { get; set; }

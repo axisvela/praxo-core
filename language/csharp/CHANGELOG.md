@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-25
+
+Source tag `csharp/v0.24.0`.
+
+- Adopt `SPEC_VERSION` `0.4.0` (`PraxoSpec.SPEC_VERSION`) and select active `spec/vectors` (`0.4.0`) in the conformance runner while keeping the legacy `0.3.0` portable-config loader bound to `0.3.0` only.
+- Pass all 11 common `governance` vectors (`spec/proposals/governance/v1.json`) on real `Agent` runs covering final tool/argument reauthorization, approval snapshot integrity, explicit HITL edit reauthorization, consistent history, and fail-closed policy backend errors; the Go-only `on-tool-call` seam is explicitly skipped and never counted as a pass.
+- Add public native `0.4.0` portable configuration and host-bound MCP loader (`Praxo.Core.Config04.PortableConfig04`) with strict JSON/schema/semantic validation, host-bound MCP planning, full preflight before transport/extension effects, owned-lease bounded cleanup preserving primary errors, and frozen revision/tool/scope assembly.
+- Add public native `0.4.0` governed delegation (`Praxo.Core.Delegation.GovernedDelegation04`) with root-owned atomic budget ledger, immutable depth and narrowed scope, inherited policy chain, reservation/dispatch boundaries, bounded admission queue, and cancellation propagation over real `Agent` runs.
+
 ## 0.23.0 - 2026-12-23
 
 Source tag `csharp/v0.23.0`.

@@ -1,12 +1,21 @@
 # C# Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
+- Source version: 0.24.0 (`csharp/v0.24.0`)
 
 The C# core passes all eleven vectors and checks a public API snapshot. The
 rows below map the implemented surface to the Go reference. `partial` means the
 C# API covers the vector behavior and the common path, but not every optional
 Go hook or adapter feature.
+
+Source version `0.24.0` (`csharp/v0.24.0`) targets `SPEC_VERSION` `0.4.0`. It
+passes all 11 common `governance` vectors on real `Agent` runs (skipping only the
+Go-only `on-tool-call` seam without counting it as a pass) and adds public native
+`0.4.0` portable configuration with host-bound MCP lifecycle
+(`Praxo.Core.Config04.PortableConfig04`) and governed delegation over real `Agent`
+runs (`Praxo.Core.Delegation.GovernedDelegation04`). The legacy `0.3.0` loaders
+remain version-scoped to `0.3.0`.
 
 | Go symbol | C# symbol | Status | Phase |
 | --- | --- | --- | --- |
