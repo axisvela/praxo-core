@@ -109,7 +109,7 @@ Python 原生测试，并在 `docs.yml` 运行 `scripts.validation.test_spec04`
 **版本隔离准备（尚未激活）：** `spec/vectors-0.3.0`、`spec/wire-0.3.0`、`spec/execution-0.3.0`
 已按当前 `0.3.0` 活动文件字节级落盘。`0.3.0` 目录项现声明 `"execution": "execution"`；
 只要 `0.3.0` 仍为 active，`scripts.checks.check_contract_isolation` 就会校验冻结快照与活动目录
-字节一致（除 `PROVENANCE.md`），且 `0.3.0` 转为 `supported` 后必须指向这三个冻结目录。
+内容一致（将 CRLF 检出换行统一归一为 LF，不含 `PROVENANCE.md`），且 `0.3.0` 转为 `supported` 后必须指向这三个冻结目录。
 经过测试的 `plan_catalog_activation` 已备好目录原子切换，但尚未在 `contract-versions.json`
 或 `SPEC_VERSION` 上执行。Go 及 Julia/Lua/Elixir 执行错误测试现按各自声明契约解析 `execution` 目录。
 
@@ -120,6 +120,27 @@ Python 原生测试，并在 `docs.yml` 运行 `scripts.validation.test_spec04`
 `runners.json` 收录全部 43 项发行绑定（30 项 `0.3.0` 本地原生通过、MATLAB 原生 1 项未运行、
 7 项 `0.2.0` 桥/sample 通过、5 项共享运行时 sample 本地未运行），全部保持 `keep-bound-until-upgraded`。
 因此 `activation` 中的 `versionIsolation`、`runnerInventories`、`errorMappings` 仍为 `pending`。
+
+### 私有候选制品验收（局部）
+
+两项隔离制品检查验证 Go 与 Python 候选作为打包产物而非源码目录导入的行为：
+
+- `python -m unittest scripts.consumers.python.test_python_candidate_artifact -v`：
+  从临时源码副本构建 wheel，用 `pip install --no-index --no-deps` 离线安装到三个独立 venv，
+  在仓库外工作目录与精简环境变量下运行。验证 `praxo` 从 venv 加载、`SPEC_VERSION` 仍为 `0.3.0`、
+  17 条委派轨迹与八项配置场景原生通过、真实 Agent allow/deny 生效。
+  删除 `_delegation_candidate.py` 后导入报 `ModuleNotFoundError`；删除 `_candidate_resources.py`
+  后候选无法导入，同时旧 loader `load_with_report` 仍拒绝 `contractVersion: "0.4.0"`（不静默回退）。
+- `python -m unittest scripts.consumers.go.test_go_candidate_artifact -v`：
+  构建本地 `file://` GOPROXY module zip，经 Go 官方 `go mod download` 下载到隔离 `GOMODCACHE`。
+  解包模块在离线（`GOPROXY=off`、`GOTOOLCHAIN=local`）下通过两个候选包测试。
+  从 zip 省略 `internal/governeddelegation/ledger.go` 或 `internal/portableconfig/candidate.go`
+  时测试在编译期报 `undefined:` 失败，绝不把旧路径当候选通过。
+
+两者分别在宿主 CI 运行（`ci-core.yml` 的 `go/candidate-artifact` 与 `ci-python.yml` 的
+`python-conformance`），本地均已通过。由于 Go 包位于 `internal/`、Python 模块为下划线私有，
+外部消费者无法据此导入新的公共 `0.4.0` API。TypeScript 与 Java 本批没有原生 `0.4.0` 候选包，
+其已发布制品升级证据仍属 `0.3.0`/`0.20.0`。组件级 `artifactAcceptance` 保持 `pending`。
 
 激活前仍须完成上述目录切换、`SPEC_VERSION` 同步、剩余错误目录决策、迁移评审，并对各声明能力执行原生
 正负向测试与最终制品消费者验证。既有不可变标签与安装版本不改写。

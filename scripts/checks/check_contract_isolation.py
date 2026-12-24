@@ -16,7 +16,7 @@ from scripts.checks.check_contract_versions import ROOT, validate
 
 def _tree_bytes(directory: Path) -> dict[str, bytes]:
     return {
-        str(path.relative_to(directory)): path.read_bytes()
+        str(path.relative_to(directory)): path.read_bytes().replace(b"\r\n", b"\n")
         for path in sorted(directory.rglob("*"))
         if path.is_file() and path.name != "PROVENANCE.md"
     }

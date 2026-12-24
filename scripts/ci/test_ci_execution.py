@@ -57,6 +57,21 @@ def runner_counts(files, event="pull_request"):
 
 
 class CiExecutionTests(unittest.TestCase):
+    def test_candidate_artifact_checks_route_to_owner_jobs(self):
+        go_file = "scripts/consumers/go/test_go_candidate_artifact.py"
+        self.assertIn("go-candidate-artifact", selected_jobs([go_file], "ci-core.yml", "pull_request"))
+        core_steps = active_steps([go_file], "ci-core.yml", "go-candidate-artifact", "pull_request")
+        self.assertIn("python -m unittest scripts.consumers.go.test_go_candidate_artifact -v", [step.get("run") for step in core_steps])
+        for workflow_name in ("ci-python.yml", "ci-rust.yml", "ci-java.yml"):
+            self.assertEqual(selected_jobs([go_file], workflow_name, "pull_request"), set(), workflow_name)
+
+        py_file = "scripts/consumers/python/test_python_candidate_artifact.py"
+        self.assertIn("python-conformance", selected_jobs([py_file], "ci-python.yml", "pull_request"))
+        py_steps = active_steps([py_file], "ci-python.yml", "python-conformance", "pull_request")
+        self.assertTrue(any("python -m unittest scripts.consumers.python.test_python_candidate_artifact -v" in (step.get("run") or "") for step in py_steps))
+        for workflow_name in ("ci-core.yml", "ci-rust.yml", "ci-java.yml"):
+            self.assertEqual(selected_jobs([py_file], workflow_name, "pull_request"), set(), workflow_name)
+
     def test_mcp_candidate_lifecycle_routes_only_its_dependencies(self):
         workflow = "ci-mcp-candidate.yml"
         for file in ("language/go/internal/portableconfig/candidate_lifecycle.go",
