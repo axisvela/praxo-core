@@ -124,6 +124,31 @@ def workflow_execution_changed(name: str) -> bool:
     return execution[0] != execution[1]
 
 
+def proposal_only_contract_change(name: str) -> bool:
+    if name != "spec/contract-versions.json":
+        return False
+    event = os.environ.get("EVENT_NAME", "")
+    base = os.environ.get("PR_BASE_SHA" if event == "pull_request" else "PUSH_BEFORE", "")
+    head = os.environ.get("HEAD_SHA", "")
+    if event not in {"pull_request", "push"} or not base or not head or set(base) == {"0"}:
+        return False
+    try:
+        before, after = [json.loads(subprocess.check_output(
+            ["git", "show", f"{revision}:{name}"], cwd=ROOT, text=True,
+            stderr=subprocess.PIPE, timeout=30,
+        )) for revision in (base, head)]
+        for catalog in (before, after):
+            if not isinstance(catalog, dict) or not isinstance(catalog.get("versions"), dict):
+                return False
+        without_proposals = lambda catalog: {**catalog, "versions": {
+            key: value for key, value in catalog["versions"].items()
+            if not (isinstance(value, dict) and value.get("status") == "proposed")
+        }}
+        return before != after and without_proposals(before) == without_proposals(after)
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return False
+
+
 def main() -> int:
     event = os.environ.get("EVENT_NAME", "")
     ref_type = os.environ.get("REF_TYPE", "")
@@ -158,6 +183,9 @@ def main() -> int:
                 continue
             languages.update({"c", "cpp", "d", "delphi", "go", "nim", "objc", "ocaml",
                               "python", "swift", "typescript", "v", "zig"})
+            continue
+        if name == "spec/README.md" or proposal_only_contract_change(name):
+            docs = True
             continue
         if name.startswith("spec/proposals/") or name.startswith(DOCS_SCRIPT_PREFIXES) or name in DISCOVERY_INPUTS or (
             parts[0] == "language" and (parts[-1] in LANGUAGE_DOC_FILES or (

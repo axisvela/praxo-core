@@ -7,6 +7,8 @@ on:
     paths:
       - "docs/**"
       - "spec/proposals/**"
+      - "spec/README.md"
+      - "spec/contract-versions.json"
       - "scripts/discovery/**"
       - "scripts/checks/**"
       - "scripts/release/**"

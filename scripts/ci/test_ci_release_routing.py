@@ -9,6 +9,50 @@ from scripts.ci.test_ci_execution import runner_counts, workflow
 
 
 class ReleaseRoutingTests(unittest.TestCase):
+    def test_proposal_only_catalog_and_spec_readme_skip_runtime_fanout(self):
+        base_catalog = {
+            "schema": 1,
+            "versions": {
+                "0.2.0": {"status": "supported", "vectors": "vectors-0.2.0"},
+                "0.3.0": {"status": "active", "vectors": "vectors"},
+            },
+        }
+        after_catalog = json.loads(json.dumps(base_catalog))
+        after_catalog["versions"]["0.4.0"] = {"status": "proposed", "proposal": "proposals/0.4.0/README.md"}
+        raw_before, raw_after = json.dumps(base_catalog), json.dumps(after_catalog)
+        env = {"EVENT_NAME": "pull_request", "PR_BASE_SHA": "base", "HEAD_SHA": "head"}
+
+        def git_show(cmd, **_kwargs):
+            return raw_before if cmd[2].startswith("base:") else raw_after
+
+        with patch.dict(os.environ, env):
+            with patch.object(ci_changes.subprocess, "check_output", side_effect=git_show):
+                for files in (["spec/contract-versions.json"], ["spec/README.md"], ["spec/contract-versions.json", "spec/README.md"]):
+                    with self.subTest(files=files):
+                        values = classify(files, "ci-lua.yml")
+                        self.assertEqual(values["full"], "false")
+                        self.assertEqual(values["core"], "false")
+                        self.assertEqual(values["docs"], "true")
+                        self.assertEqual(json.loads(values["languages"]), [])
+                        for workflow_name in ("ci-lua.yml", "ci-rust.yml", "ci-java.yml", "ci-core.yml"):
+                            self.assertEqual(selected_jobs(files, workflow_name), set(), workflow_name)
+                        self.assertTrue(workflow_triggered(files, "docs.yml"))
+
+    def test_catalog_non_proposal_or_unverifiable_edits_keep_full_fanout(self):
+        base_catalog = {
+            "schema": 1,
+            "versions": {"0.3.0": {"status": "active", "vectors": "vectors"}},
+        }
+        after_catalog = {"schema": 1, "versions": {"0.3.0": {"status": "active", "vectors": "vectors-0.3.0"}}}
+        env = {"EVENT_NAME": "pull_request", "PR_BASE_SHA": "base", "HEAD_SHA": "head"}
+        with patch.dict(os.environ, env):
+            with patch.object(ci_changes.subprocess, "check_output", side_effect=[
+                json.dumps(base_catalog), json.dumps(after_catalog),
+            ]):
+                self.assertEqual(classify(["spec/contract-versions.json"])["full"], "true")
+            with patch.object(ci_changes.subprocess, "check_output", side_effect=OSError("git unavailable")):
+                self.assertEqual(classify(["spec/contract-versions.json"])["full"], "true")
+
     def test_generated_filter_only_edits_skip_runtime_jobs(self):
         before = """name: ci-java
 on:
