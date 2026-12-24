@@ -1,7 +1,7 @@
 local M = {}
 
-function M.raise(code, message)
-  error({ code = code, message = message, _praxo_error = true })
+function M.raise(code, message, operation)
+  error({ code = code, message = message, operation = operation, _praxo_error = true })
 end
 
 function M.code(error_value)

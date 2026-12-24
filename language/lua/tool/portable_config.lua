@@ -4,8 +4,10 @@ local json = require("praxo.json")
 local models = require("praxo.models")
 
 local M = {}
+M.SUPPORTED_CONTRACT = "0.3.0"
 
 local API_VERSION = "praxo.config/v1"
+local SUPPORTED_CONTRACT = "0.3.0"
 local MAX_PORTABLE_INT = 2147483647
 local MAX_INPUT_BYTES = 1 << 20
 local MAX_DEPTH = 64
@@ -588,6 +590,10 @@ function M.load(data, bindings, options)
   if #diagnostics > 0 then error(config_error(diagnostics)) end
   local ok, document = pcall(parse_document, data)
   if not ok then error(document) end
+  if document.contractVersion ~= SUPPORTED_CONTRACT then
+    error(config_error({ diagnostic("semantics", "CONFIG_CONTRACT_UNSUPPORTED",
+      { "contractVersion" }, "execution contract is not supported by this implementation") }))
+  end
   local agent_spec = document.agent
   local report = {
     extensions = {}, skipped_extensions = {}, mcp_servers = {}, skipped_mcp_servers = {},
