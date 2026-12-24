@@ -102,6 +102,7 @@ internal interface IPortableBindings
 internal static partial class PortableConfig
 {
     private const string ApiVersion = "praxo.config/v1";
+    private const string LegacyContractVersion = "0.3.0";
     private const long MaxPortableInt = 2147483647;
     private const int MaxInputBytes = 1 << 20;
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);

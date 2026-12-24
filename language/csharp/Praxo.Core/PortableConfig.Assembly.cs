@@ -10,6 +10,21 @@ internal static partial class PortableConfig
         int? maxStepsCeiling)
     {
         var report = new PortableAssemblyReport();
+        if (document["contractVersion"] is not JsonValue contractNode
+            || !contractNode.TryGetValue<string>(out var contractVersion)
+            || contractVersion != LegacyContractVersion)
+        {
+            throw new PortableConfigException(new[]
+            {
+                new PortableDiagnostic
+                {
+                    Stage = "semantics",
+                    Code = "CONFIG_CONTRACT_UNSUPPORTED",
+                    Path = new[] { "contractVersion" },
+                    Message = "execution contract is not supported by this implementation",
+                },
+            });
+        }
         var agentSpec = document["agent"]!.AsObject();
         if (document["mcpServers"] is JsonArray servers)
         {

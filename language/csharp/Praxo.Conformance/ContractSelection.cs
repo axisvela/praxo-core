@@ -4,7 +4,7 @@ namespace Praxo.Conformance;
 
 internal static class ContractSelection
 {
-    internal const string Version = "0.3.0";
+    internal const string Version = Praxo.Core.PraxoSpec.SPEC_VERSION;
 
     internal static string Vectors(string root) => Vectors(root, Version);
 
