@@ -77,11 +77,19 @@ def payload(root=ROOT):
     tree(root / "spec/proposals/portable-config", "spec/proposals/portable-config")
     catalog = json.loads(files["spec/contract-versions.json"])
     for entry in catalog["versions"].values():
+        if entry.get("status") == "proposed":
+            continue
         directory = entry["vectors"]
         path = PurePosixPath(directory)
         if path.is_absolute() or ".." in path.parts or not path.parts or "\\" in directory:
             raise ValueError("Unsafe contract vector directory")
         tree(root / "spec" / directory, "spec/" + directory)
+        exec_dir = entry.get("execution")
+        if exec_dir:
+            exec_path = PurePosixPath(exec_dir)
+            if exec_path.is_absolute() or ".." in exec_path.parts or not exec_path.parts or "\\" in exec_dir:
+                raise ValueError("Unsafe contract execution directory")
+            tree(root / "spec" / exec_dir, "spec/" + exec_dir)
     template = root / "scripts/languages/julia/README.md"
     copy(template, "README.md")
     files["README.md"] = files["README.md"].replace(b"__VERSION__", version.encode())

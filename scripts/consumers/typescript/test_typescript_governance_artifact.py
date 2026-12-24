@@ -13,6 +13,9 @@ TS_DIR = ROOT / "language" / "typescript"
 
 class TypeScriptGovernanceArtifactTests(unittest.TestCase):
     def test_npm_tarball_runs_common_governance_vectors_in_isolated_consumer(self):
+        tsc_bin = TS_DIR / "node_modules" / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
+        if not tsc_bin.is_file():
+            self.skipTest("TypeScript devDependencies (tsc) not installed; typescript-conformance CI job runs this check")
         node_dir = r"D:\dev\nvm4w\nodejs" if os.name == "nt" and Path(r"D:\dev\nvm4w\nodejs").is_dir() else None
         env = dict(os.environ)
         if node_dir:
