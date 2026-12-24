@@ -82,6 +82,11 @@ experimental profile may reference these contracts but cannot relax them.
 - Each Core implementation release declares the `SPEC_VERSION` it implements.
 
 `contract-versions.json` distinguishes active, supported and proposed contracts.
+The proposed [0.4.0 candidate](proposals/0.4.0/README.md) includes approval
+integrity/final reauthorization, portable configuration/MCP declarations and
+governed delegation scope, shared budgets and depth. It does not change the
+active `0.3.0` contract or any published release binding.
+
 Validate it with `python -m scripts.checks.check_contract_versions`. A proposed
 entry cannot declare active vectors. Version-specific runners select the catalog
 entry for their declared contract; staged adoption requires isolated fixture

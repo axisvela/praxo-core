@@ -1,6 +1,6 @@
 # Independent Go Consumer
 
-This module installs published Core `2.22.0`, without local replacements or
+This module installs published Core `2.23.0`, without local replacements or
 optional adapters. It is the current-package starter, separate from the
 historical `2.5.0` compatibility baseline in `tests/consumer`.
 
@@ -49,8 +49,10 @@ go test -mod=readonly -run Governed -v ./...
 | Approval edit changes arguments | edited operation is reauthorized; denial prevents the effect |
 | Policy service error | run fails closed; zero tool effects |
 
-These are application-level acceptance checks. Core keeps its ordinary
-nil-policy embeddable behavior; the guard is in the starter. They do not prove
+These are application-level acceptance checks. The fixture guard rejects an
+empty list, unlike Core's valid explicit None scope. Governed construction
+requires Policy and scope; legacy and policy opt-out paths are explicit choices.
+These checks do not prove
 authentic identity, durable approvals, effect reconciliation, or a general
 security profile.
 

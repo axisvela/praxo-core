@@ -68,9 +68,13 @@ Runnable examples live under [`language/java/examples`](https://github.com/axisv
 <dependency>
   <groupId>com.axisvela</groupId>
   <artifactId>praxo-core</artifactId>
-  <version>0.25.0</version>
+  <version>0.20.0</version>
 </dependency>
 ```
+
+This is the Maven Central version verified on 2026-12-24, not the current
+`0.25.0` source version. Build the source separately to evaluate unpublished
+changes.
 
 ## Requirements
 

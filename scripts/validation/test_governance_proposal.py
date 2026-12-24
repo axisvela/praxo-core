@@ -78,8 +78,8 @@ class GovernanceProposalTests(unittest.TestCase):
             "delegation.scope-narrowing-denied",
             "delegation.shared-budget-depth-denied",
         ):
-            self.assertEqual(cases[key]["status"], "deferred")
-            self.assertEqual(cases[key]["blocker"], "needs_decision")
+            self.assertEqual(cases[key]["status"], "specified")
+            self.assertEqual(cases[key]["blocker"], "native_and_artifact_acceptance")
             self.assertEqual(cases[key]["dependsOn"], "DELEG-02")
 
     def test_proposal_docs_state_activation_gate(self):

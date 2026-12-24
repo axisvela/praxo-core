@@ -57,8 +57,9 @@ deny: policy rejected; effects=0
 
 The model is a deterministic fixture, not an LLM. `allowedTools` limits the tool
 name; Policy also checks the target argument. A denied call throws
-`PolicyDeniedError` and must not increment the in-memory counter. An empty
-allowlist is not deny-all in the current API. Keep these tests when replacing
+`PolicyDeniedError` and must not increment the in-memory counter. Explicit None
+scope permits zero tools; governed construction rejects omitted scope.
+Keep these tests when replacing
 the fixture with a real model adapter.
 
 ## Governed Acceptance
@@ -79,7 +80,9 @@ node --test governed.test.js
 
 Use the
 [tested source](https://github.com/axisvela/praxo-core/blob/main/language/typescript/examples/consumer/governed.test.js).
-The guard is application-level: Core keeps its ordinary nil-policy behavior.
+The fixture guard is application-level and rejects an empty list, unlike Core's
+valid explicit None scope. Governed construction requires Policy and scope;
+legacy behavior and the independent policy opt-out require explicit choices.
 These checks do not prove authentic identity, durable approvals, effect
 reconciliation, or a general security profile.
 

@@ -2,8 +2,8 @@
 
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
-Current-state reconciliation: 2026-12-01 from existing records, not a new live audit.
-Go `v2.23.0` is the current source release and is also the recorded published reference (verified on 2026-12-22).
+Current-state reconciliation: 2026-12-24; Go proxy, Java Maven Central, and R r-universe publication metadata verified on 2026-12-24, other rows from existing records, not a full live audit.
+Go `v2.23.0` is the current source release and is also the recorded published reference (verified on 2026-12-24).
 Unchanged pending rows retain their earlier evidence.
 
 This page summarizes where each language implementation is published. Source
@@ -47,10 +47,10 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.22.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.22.0 | published v2.22.0; source tag go/v2.23.0; portable configuration |
+| Go | Go module proxy / pkg.go.dev | `v2.23.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.23.0 | published v2.23.0; source tag go/v2.23.0; portable configuration |
 | Python | PyPI | `0.25.0` | https://pypi.org/project/praxo-core/0.25.0/ | published 2026-12-23; source tag `python/v0.25.0` |
 | TypeScript | npm | `0.25.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.25.0 | published 0.25.0; source tag `typescript/v0.25.0`; portable configuration |
-| Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | published 0.17.1; source tag `java/v0.25.0`; portable configuration; newer Maven Central publication deferred to early January 2027 |
+| Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | published 0.20.0; source tag `java/v0.25.0`; portable configuration |
 | Rust | crates.io | `0.25.0` | https://crates.io/crates/praxo-core/0.25.0 | published 0.25.0; source tag `rust/v0.25.0`; portable configuration |
 | C# | NuGet | `0.23.0` | https://www.nuget.org/packages/Praxo.Core/0.23.0 | published 0.23.0; source tag `csharp/v0.23.0`; portable configuration; adapter `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.28.0`; vcpkg and Conan pending |
@@ -69,7 +69,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.20.0` | https://metacpan.org/dist/Praxo-Core | published 0.20.0 on CPAN; source tag `perl/v0.20.0`; portable configuration |
 | Haskell | Hackage | `0.21.0` | https://hackage.haskell.org/package/praxo-core | published 0.21.0; source tag `haskell/v0.21.0`; portable configuration library |
-| R | r-universe | `0.24.1` | https://axisvela.r-universe.dev/praxocore | published 0.24.1 on r-universe; source tag `r/v0.25.0`; portable configuration; CRAN not published |
+| R | r-universe | `0.25.0` | https://axisvela.r-universe.dev/praxocore | published 0.25.0 on r-universe; source tag `r/v0.25.0`; portable configuration; CRAN not published |
 | Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.9.0` tagged; nimpkgs recrawl pending; source tag `nim/v0.20.0` |
 
 ### PHP 0.10.1 Defect and 0.10.2 Correction (2026-11-28)

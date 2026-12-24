@@ -38,6 +38,8 @@ def validate(root: Path) -> None:
                 raise ValueError("proposal cannot declare active vectors")
         elif not target.is_dir() or not list(target.rglob("*.json")):
             raise ValueError("contract vectors must not be empty")
+        if status != "proposed" and target.is_relative_to((spec / "proposals").resolve()):
+            raise ValueError("active or supported vectors cannot come from proposals")
         if status == "active":
             selected.append(version)
         if "wire" in entry:
@@ -47,6 +49,8 @@ def validate(root: Path) -> None:
             directory = (spec / wire).resolve()
             if not directory.is_relative_to(spec.resolve()) or not directory.is_dir():
                 raise ValueError("invalid contract wire directory")
+            if directory.is_relative_to((spec / "proposals").resolve()):
+                raise ValueError("active or supported wire cannot come from proposals")
     if selected != [active]:
         raise ValueError("catalog active version must match SPEC_VERSION")
 

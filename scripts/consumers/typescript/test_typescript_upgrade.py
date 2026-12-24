@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
+from scripts.consumers.upgrade_baseline import select_baseline
+
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKAGE = "@axisvela/praxo-core"
@@ -24,7 +26,7 @@ class TypeScriptUpgradeTests(unittest.TestCase):
     def test_same_consumer_upgrades_without_source_changes(self):
         baseline_package = json.loads(
             (ROOT / "tests/consumer-typescript/package.json").read_text(encoding="utf-8"))
-        baseline = baseline_package["dependencies"][PACKAGE]
+        baseline = select_baseline(baseline_package["dependencies"][PACKAGE])
         metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
         current = metadata["TypeScript"]["published_version"]
         self.assertNotEqual(baseline, current,

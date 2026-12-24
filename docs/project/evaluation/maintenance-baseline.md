@@ -1,0 +1,159 @@
+# Current Maintenance Baseline Evidence
+
+**Status:** scoped maintainer evidence, 2026-12-24; not STAB approval or `1.0`.
+Active contract: `0.3.0`; [0.4.0](../../reference/contract-0-4.md) is proposed.
+Runs use the working tree based on `00812fc5d` plus the status, specification and
+test-harness changes; they do not verify an immutable new release tag.
+
+## Published-Package Upgrades
+
+Each driver creates an isolated consumer, resolves the documented published
+versions, checks allow/deny and preserves consumer source bytes across upgrade.
+Go has no module replacements. Python and TypeScript do not import checkout
+runtime source. These are maintainer consumers, not independent adoption.
+
+| Implementation | Versions | Command, with `PRAXO_UPGRADE_BASELINE` set to the old version | Result |
+| --- | --- | --- | --- |
+| Go | `v2.22.0` -> `v2.23.0` | `python -m unittest scripts.consumers.go.test_go_upgrade -v` | pass; allow/deny, governed negatives, dependency graph, vet/build/run |
+| Python | `0.24.0` -> `0.25.0` | `python -m unittest scripts.consumers.python.test_python_upgrade -v` | pass; published wheel installation, allow/deny, compatibility and governed checks |
+| TypeScript | `0.24.0` -> `0.25.0` | `python -m unittest scripts.consumers.typescript.test_typescript_upgrade -v` | pass; npm installation, dependency identity, allow/deny and governed checks |
+| Java | `0.19.0` -> `0.20.0` | `python -m unittest scripts.consumers.java.test_java_upgrade -v` | pass; Maven artifacts, unchanged starter, allow/deny and governed checks |
+
+Windows toolchains: Go `1.25.0` selected automatically by the `1.23.4` bootstrap
+with `GOTOOLCHAIN=auto`, Python `3.14.6`, Node `24.18.0`, JDK `25.0.5`
+and Maven `3.9.10`. The Java compilation target is 21, not a Java 21 runtime test.
+Minimum-runtime and other-platform acceptance is not inferred from these runs.
+The baseline override selects an exact published version; omitting it preserves
+the existing historical test baseline.
+
+Fresh source checks also pass Go `internal/spec`, Python and TypeScript
+conformance/parity, and Java conformance/parity, together with shared governance
+proposal tests. Go runs its declared hook seam; Python, TypeScript and Java
+explicitly skip the unsupported Go-only seam, not a common approval-integrity
+vector. These are active `0.3.0` and proposal checks, not `0.4.0` activation.
+
+The internal Go candidate also has shared configuration/delegation replay,
+bounded resource-ownership tests and isolated real-transport MCP tests against
+fake stdio/HTTP servers. Private Python candidates also pass the 17 delegation traces
+and eight configuration cases natively, and a local three-way cross-check reported
+`matched`. See the [candidate evidence](../../reference/contract-0-4.md).
+These are source checks, not a new published Go payload or an additional
+completed STAB gate; the release-upgrade evidence below remains version-scoped.
+
+## Old-Contract Regression Across Local Runtimes
+
+On 2026-12-24 (uncommitted working tree on `00812fc5d`), `SPEC_VERSION` remained
+`0.3.0` and `implementation-bindings.json` had no uncommitted changes: 31 releases
+bound to `0.3.0`, 12 to `0.2.0` and zero to `0.4.0`. `git diff` on `spec/vectors`,
+`spec/wire`, `spec/execution`, `spec/vectors-0.2.0` and `spec/wire-0.2.0` is empty
+relative to HEAD. Python and TypeScript `select_vectors` reject `proposed`
+contracts, and `check_implementation_bindings` rejects release bindings to
+`proposed` versions. `check_contract_versions` now also rejects `active` or
+`supported` `vectors` or `wire` directories under `spec/proposals/`, with tests.
+
+Local native conformance and API/self-test suites passed for **30 of the 31**
+`0.3.0` release bindings: C (`ctest` 39/39 plus `api-snapshot.py --check`), C#
+(conformance `--check-api`, `Praxo.Conformance`, `Praxo.Tests`), C++ (`ctest` and
+`api-snapshot.py --check`), COBOL, D (conformance binary, native tests, API
+snapshot), Dart (conformance, API snapshot, tests), Delphi (`fpc` build,
+`run-tests.py`, API snapshot), Elixir (conformance, tests, API snapshot), Erlang,
+Fortran (`run-tests.py` including 63 vectors in 11/11 groups, API snapshot), Go
+(`internal/spec` and `pkg/...`), Haskell, Java (offline Maven compile, API
+snapshot/signature checks, `conformance.Run` via `jdiagtest.exe`), Julia (`--compile=min`
+conformance, API snapshot, `test/runtests.jl`), Lua, Nim (compiled and executed
+`all spec vectors passed` locally), OCaml (MSVC plus DkML `run-tests.py` and API
+snapshot), Objective-C (MSYS2 clang, 1367 checks, 0 failures), Octave, PHP, Perl,
+PowerShell (`run.ps1` under `pwsh` 7.7.1), Python (conformance, parity, API
+snapshot/signature, 295 unit tests), R, Ruby, Rust (`cargo test --offline`,
+conformance binary, API snapshot), Swift (`run-windows-contract-tests.ps1` real
+Windows XCTest runner and API snapshot), TypeScript (build, conformance, API
+check, five test files), V (conformance and API snapshot), and Zig (conformance,
+four `zig test` suites and API snapshot).
+
+- **MATLAB native was not run**: MATLAB is not installed on this workstation. The
+  Octave runtime passed the shared `matlab-octave-core` suites; this is not claimed
+  as MATLAB verification.
+- Swift verification used the repository's targeted Windows XCTest script, not a
+  macOS `swift test` or full SwiftPM build. Octave's CMake/MinGW and FPC were local
+  toolchains; these are Windows source runs, not cross-platform artifact acceptance.
+
+Of the 12 `0.2.0` release bindings, **7 passed locally**: Lisp (`SBCL` bridge tests
+via Go `praxo-bridge` reporting `specVersion=0.2.0`), TCL and Prolog bridges,
+Shell (`praxo-bridge.sh` against Go `praxo-bridge`), JavaScript
+(`node examples/sample.mjs`), F# and Visual Basic (.NET samples). The remaining
+**5 were not executed**: Kotlin, Scala, Groovy, Clojure and OpenCL. Their READMEs
+state they are samples consuming Java Core or C Core, not independent contract
+implementations; Java Core and C Core conformance above passed, but the sample
+compilers (`kotlinc`, `scalac`, `groovyc`, `clojure`) and OpenCL headers/libraries
+are not installed on this workstation.
+
+An initial parallel batch had 12 failing suites, all traced to local execution
+conditions rather than contract assertions: concurrent .NET jobs locking
+`Praxo.Core.dll` or writing overlapping `obj/` files, C/C++ single-threaded example
+builds exceeding 300s, Windows relative executable resolution against the parent
+cwd, Windows PowerShell 5.1 versus required `pwsh` 7.4, missing `cmake` on PATH for
+Fortran's RE2 bridge, and `cmd`/MSVC environment quoting and `Path` casing for OCaml.
+After serializing .NET builds, using absolute executable paths and passing the
+proper environments, all 12 reruns passed in full.
+
+This regression does not complete `0.4.0` activation isolation. Freezing
+version-scoped `0.3.0` vector/wire directories, coordinating runner inventories,
+reviewing error mappings and release bindings, and final artifact acceptance
+remain pending (`spec/proposals/0.4.0/contract.json` `activation` stays `pending`).
+
+## STAB-01 Through STAB-09
+
+The same remaining gates apply independently to Go, Python and TypeScript.
+`pending` is the complete-gate decision, even when a scoped subcheck passed.
+No historical matrix is relabeled.
+
+| Gate | Go | Python | TypeScript | Fresh evidence and remaining acceptance |
+| --- | --- | --- | --- | --- |
+| STAB-01 Contract/scope | pending | pending | pending | `0.3.0` bindings remain intact; select and review the stable scope against the `0.4.0` candidate |
+| STAB-02 Governance | pending | pending | pending | Source proposal common vectors and published starter negatives pass; trace the complete mandatory requirement set, including native construction and empty None scope |
+| STAB-03 Errors | pending | pending | pending | Starter denials pass; native causes, deadlines, disclosure and candidate error mappings need complete review |
+| STAB-04 Lifecycle | pending | pending | pending | Focused governance paths pass; cancellation, terminal ordering and cleanup need revision-bound full acceptance |
+| STAB-05 API | pending | pending | pending | Adjacent published versions pass unchanged-source starter upgrades; this does not review every signature or intentional migration |
+| STAB-06 Runtime | pending | pending | pending | Local Windows runtime evidence only; minimum versions and advertised platforms remain separate |
+| STAB-07 Artifact | pending | pending | pending | Published payload starter checks pass outside checkout; complete candidate payload, omission controls and all selected capabilities remain separate |
+| STAB-08 Delivery | pending | pending | pending | Metadata, install pins and bilingual drift checks pass; final candidate license/provenance and retrieved-payload acceptance need final review |
+| STAB-09 Maintenance | pending | pending | pending | Existing maintainer/support policy remains; accountable acceptance of the selected stable scope is not inferred |
+
+## Spring Boot And Candidate JAR
+
+`scripts.consumers.java.test_java_service_desk_upgrade` copies the actual Spring
+Boot service-desk source into a temporary project. Published `0.14.0` and
+`0.20.0` both pass eight host/provider tests plus a ninth exact runtime JAR
+identity check. Source bytes are unchanged; each phase uses `clean test`.
+Provider tests use loopback stubs, not a hosted model. No remediation effects,
+SSO, real ticket system or production database are claimed.
+
+A separately built final Java candidate `0.25.0` passes
+`scripts.release.java_artifact_consumer` outside checkout, including required
+payload entries, governed construction, allow/deny and an unchanged starter
+binary compiled against published `0.20.0`.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Published baseline `praxo-core-0.20.0.jar` | `84fa9942860acb8b44903904a2fa3536468df8d850b4faa99c609a748a6633bd` |
+| Local candidate `praxo-core-0.25.0.jar` | `9c6644d6b25051eb0524cc2833df91072714c47fdd56a75d2deb6aaf2e712c44` |
+
+The same final candidate also passes nine Spring Boot host checks through
+`scripts.release.java_service_desk_candidate`. It uses an isolated candidate
+repository and a separate Maven cache; the runtime identity test checks the
+loaded JAR version, filename and SHA-256. The existing cache is read only as a
+dependency source, not a source-checkout fallback. Both candidate checks use the
+digest above; neither is a new Maven publication.
+
+The Java source-release workflow now applies the candidate-host check to its
+sealed final JAR before publication. This new workflow step has not been run
+in hosted CI in this review. Hosted-provider acceptance and retrieval of a
+newly published immutable payload remain pending.
+
+## Independent Consumer
+
+Not run. Existing issues #30 through #33 remain the tracking surface. Use the
+[consumer validation template](../../guides/consumer-test-template.md)
+to record the independently selected task, exact installed artifact, allow/deny,
+failures, assistance and a later upgrade or continued use. Do not count the
+temporary projects above as an external consumer.

@@ -4,7 +4,7 @@ Current core release: `2.23.0`.
 
 ## Current Source and Distribution
 
-**Status reconciliation: 2026-12-23.** The active source contract is
+**Status reconciliation: 2026-12-24.** The active source contract is
 `SPEC_VERSION` `0.3.0`. Go `agent.New` requires an explicit tool scope and rejects
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
@@ -24,9 +24,9 @@ the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
 monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate and is
 tracked in the [Language Release Index](../../languages/registry-status.md);
-Java source is `0.25.0`, Maven Central remains at published `0.17.1`, and newer
-Java Maven Central publication is deferred to early January 2027 as an external
-blocker. Source version, source tag,
+Java source is `0.25.0`, Maven Central publishes `0.20.0` (verified against
+Central metadata on 2026-12-24), and source and registry versions remain
+separate claims. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
 claims. See [Support](../../languages/support.md) and
 [Status Reporting](../../contributing/status-reporting.md).
@@ -78,6 +78,11 @@ capabilities are prohibited.
 
 The immediate stabilization boundary is the active `SPEC_VERSION` `0.3.0`
 migration, artifact acceptance and upgrade verification for selected Framework Implementations.
+The [0.4.0 candidate](../../reference/contract-0-4.md) now scopes approval
+integrity, portable configuration/MCP declarations and governed delegation.
+Its explicit activation gates remain separate from the
+[current maintenance-baseline evidence](../evaluation/maintenance-baseline.md);
+source implementation does not activate the candidate.
 Apply the [Framework 1.0 readiness checklist](../status/compatibility-policy.md#sdk-1-0-readiness)
 per implementation; no portfolio-wide version bump, new SLA or maturity change
 follows from this decision. External adoption and production deployment remain

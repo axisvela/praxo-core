@@ -12,6 +12,7 @@ import argparse
 import json
 import sys
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Callable
 
@@ -28,8 +29,8 @@ SOURCES: dict[str, tuple[str, str, Callable[[dict[str, Any]], list[str]]]] = {
     "TypeScript": ("npm", "https://registry.npmjs.org/@axisvela%2Fpraxo-core",
                    lambda data: list(data.get("versions", {}))),
     "Java": ("Maven Central",
-             "https://search.maven.org/solrsearch/select?q=g:%22com.axisvela%22+AND+a:%22praxo-core%22&core=gav&rows=100&wt=json",
-             lambda data: [doc.get("v", "") for doc in data.get("response", {}).get("docs", [])]),
+             "https://repo1.maven.org/maven2/com/axisvela/praxo-core/maven-metadata.xml",
+             lambda data: _versions(data.get("versions"))),
     "Rust": ("crates.io", "https://crates.io/api/v1/crates/praxo-core",
              lambda data: [item.get("num", "") for item in data.get("versions", [])]),
     "C#": ("NuGet", "https://api.nuget.org/v3-flatcontainer/praxo.core/index.json",
@@ -46,10 +47,17 @@ SOURCES: dict[str, tuple[str, str, Callable[[dict[str, Any]], list[str]]]] = {
 }
 
 
+def decode_metadata(url: str, content: bytes) -> dict[str, Any]:
+    if url.endswith("/maven-metadata.xml"):
+        root = ET.fromstring(content)
+        return {"versions": [node.text for node in root.findall("versioning/versions/version")]}
+    return json.loads(content.decode("utf-8"))
+
+
 def fetch_json(url: str, timeout: float = 20) -> dict[str, Any]:
     request = urllib.request.Request(url, headers={"User-Agent": "praxo-core-registry-audit"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.loads(response.read().decode("utf-8"))
+        return decode_metadata(url, response.read())
 
 
 def _version_key(version: str) -> tuple:

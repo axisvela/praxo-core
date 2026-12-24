@@ -75,8 +75,8 @@ deny: policy rejected; effects=0
 ```
 
 The model is a deterministic fixture, not an LLM. `allowed_tools` limits the tool
-name; Policy also checks the target argument. Empty scope does not mean deny-all
-in the current API. A denied private target must never reach the in-memory effect
+name; Policy also checks the target argument. Explicit None scope permits zero
+tools; omitted scope is rejected in governed construction. A denied private target must never reach the in-memory effect
 counter. Keep these tests when replacing the fake model with a real adapter.
 
 ## Governed Acceptance
@@ -97,7 +97,9 @@ counter. Keep these tests when replacing the fake model with a real adapter.
 
 Use the
 [tested source](https://github.com/axisvela/praxo-core/blob/main/language/python/examples/consumer/test_governed.py).
-The guard is application-level: Core keeps its ordinary nil-policy behavior.
+The fixture guard is application-level and rejects an empty list, unlike Core's
+valid explicit None scope. Governed construction requires Policy and scope;
+legacy behavior and the independent policy opt-out require explicit choices.
 These checks do not prove authentic identity, durable approvals, effect
 reconciliation, or a general security profile.
 

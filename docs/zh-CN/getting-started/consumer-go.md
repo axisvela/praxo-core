@@ -1,6 +1,6 @@
 ﻿# Go 独立消费者
 
-在自己的新应用中使用已发布的 Core `2.22.0`，不需要检出 PRAXO-CORE 源码。
+在自己的新应用中使用已发布的 Core `2.23.0`，不需要检出 PRAXO-CORE 源码。
 Starter 使用确定性模型和内存工具，无需凭据、模型服务或 AxisVela 产品，便能验证安装与授权行为。
 
 ## 是否适用？
@@ -25,7 +25,7 @@ PowerShell 使用 `$env:GOWORK = "off"`，POSIX Shell 使用 `export GOWORK=off`
 
 ```sh
 go mod init example.com/praxo-starter
-go get github.com/axisvela/praxo-core-go/v2@v2.22.0
+go get github.com/axisvela/praxo-core-go/v2@v2.23.0
 ```
 
 ## 应用源码
@@ -62,8 +62,8 @@ deny: policy rejected; effects=0
 ```
 
 Fake Model 不依赖策略结果，始终请求工具。显式 `AllowedTools` 限制工具名，Policy
-额外限制目标参数。private 目标被拒绝后，不得增加效果计数。当前 API 的空 allowlist
-不代表 deny-all。
+额外限制目标参数。private 目标被拒绝后，不得增加效果计数。显式 `ToolScopeNone`
+表示零工具范围，省略范围不等于 None；Starter 使用具名 `AllowedTools` 兼容写法。
 
 ## 治理验收
 
@@ -94,7 +94,9 @@ go test -mod=readonly -run Governed -v ./...
 | Policy 服务错误 | 运行 fail closed；工具零副作用 |
 
 测试位于[受测源码](https://github.com/axisvela/praxo-core/blob/main/language/go/examples/consumer-go/governed_test.go)。
-守卫属于应用层：Core 保留普通 nil-policy 嵌入模式。这些检查不证明真实身份、持久审批、
+Fixture 守卫属于应用层，并拒绝空列表；它不等同于 Core 合法的显式 None 范围。
+受治理构造要求 Policy 与范围；legacy 入口和独立 Policy 退出均须显式选择。
+这些检查不证明真实身份、持久审批、
 效果对账或通用安全 Profile。
 
 这些检查只证明该发布包 fixture，不证明真实模型质量、身份真实性、进程隔离、持久效果

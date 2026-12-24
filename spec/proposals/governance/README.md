@@ -26,9 +26,11 @@ mapping:
    their common approval-integrity evidence instead.
 3. **Trust and delegation negatives stay separate from tool-governance
    vectors.** Memory role and queued-cancel are Go reference evidence already
-   present in source tests. Delegation scope narrowing, shared budget ledger,
-   and immutable depth remain `deferred` with blocker `needs_decision` until
-   DELEG-02 has a named consumer and budget/depth decisions.
+   present in source tests. The [0.4.0 candidate](../0.4.0/README.md) now
+   specifies delegation scope narrowing, shared count budgets and immutable
+   depth. Native and packaged acceptance remain pending; specification-model
+   traces are not framework enforcement. DELEG-02 still requires a named
+   consumer before expanding public delegation APIs.
 
 ## Vectors
 

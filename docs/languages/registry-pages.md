@@ -119,10 +119,10 @@ do not repair them. A new publication and a fresh audit are still required.
 
 | Language | Published evidence | Version | Observed defect | Acceptance |
 | --- | --- | --- | --- | --- |
-| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.22.0) | `v2.22.0` | README installs without a version and current source is `v2.22.0` | Rendered-page re-audit pending |
+| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.23.0) | `v2.23.0` | README installs without a version and current source is `v2.23.0` | Rendered-page re-audit pending |
 | Python | [PyPI](https://pypi.org/project/praxo-core/0.25.0/) | `0.25.0` | Published 2026-12-23; page re-audit pending | Rendered-page re-audit pending |
 | TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.25.0) | `0.25.0` | Published 2026-12-23; page re-audit pending | Rendered-page re-audit pending |
-| Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/praxo-core-0.17.1.pom) | `0.17.1` | SCM tag is `java/v0.17.1`; page re-audit pending | Rendered-page re-audit pending |
+| Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/praxo-core-0.20.0.pom) | `0.20.0` | Published 2026-12-19; SCM tag is `java/v0.20.0`; page re-audit pending | Rendered-page re-audit pending |
 | Rust | [crates.io](https://crates.io/crates/praxo-core/0.13.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.12.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | Dart | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.10.0) | `0.10.0` | 0.8.0 snapshot recorded a stale README install; 0.10.0 page not re-audited | Rendered-page re-audit pending |

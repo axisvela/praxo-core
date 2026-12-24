@@ -41,6 +41,9 @@ LANGUAGE_SCRIPT_PREFIXES = {
     "scripts/consumers/ruby/": "ruby",
     "scripts/consumers/typescript/": "typescript",
 }
+SHARED_CONSUMER_FILES = {
+    "scripts/consumers/upgrade_baseline.py": {"go", "python", "typescript", "java"},
+}
 DISCOVERY_INPUTS = {"language/discovery.json", "language/registry-metadata.json", "spec/languages.md",
                     "spec/implementation-bindings.json"}
 LANGUAGE_DOC_FILES = {"README.md", "README.zh-CN.md", "README.pod", "REGISTRY.md", "llms.md", "llms.txt",
@@ -140,10 +143,19 @@ def main() -> int:
 
     for name in files:
         parts = name.split("/")
+        if name in SHARED_CONSUMER_FILES:
+            languages.update(SHARED_CONSUMER_FILES[name])
+            consumers = docs = True
+            continue
         if name.startswith("scripts/release/powershell/"):
             release_powershell = True
+        if name in {"spec/proposals/0.4.0/delegation.json", "spec/proposals/0.4.0/configuration.json"}:
+            core = docs = True
+            continue
         if name.startswith("spec/proposals/portable-config/"):
             docs = True
+            if name.endswith(".md"):
+                continue
             languages.update({"c", "cpp", "d", "delphi", "go", "nim", "objc", "ocaml",
                               "python", "swift", "typescript", "v", "zig"})
             continue

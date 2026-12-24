@@ -23,6 +23,7 @@ on:
       - "!spec/languages.md"
       - "!spec/proposals/**"
       - "spec/proposals/portable-config/**"
+      - "!spec/proposals/portable-config/**/*.md"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -53,6 +54,7 @@ on:
       - "!scripts/languages/ruby/**"
       - "!scripts/languages/swift/**"
       - "!scripts/languages/v/**"
+      - "!scripts/consumers/upgrade_baseline.py"
   pull_request:
     paths:
       - "spec/**"
@@ -74,6 +76,7 @@ on:
       - "!spec/languages.md"
       - "!spec/proposals/**"
       - "spec/proposals/portable-config/**"
+      - "!spec/proposals/portable-config/**/*.md"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -104,6 +107,7 @@ on:
       - "!scripts/languages/ruby/**"
       - "!scripts/languages/swift/**"
       - "!scripts/languages/v/**"
+      - "!scripts/consumers/upgrade_baseline.py"
   workflow_dispatch:
 
 permissions:

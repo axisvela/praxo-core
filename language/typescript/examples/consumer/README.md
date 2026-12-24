@@ -28,8 +28,10 @@ inside the application and that the dependency is the pinned registry version.
 `governed.test.js` adds five negative checks: missing mandatory policy, empty
 tool scope, middleware final-argument change, approval-edit reauthorization, and
 policy-service failure. Every rejected path must leave the counter at zero. The
-guard is application-level; Core keeps its ordinary nil-policy behavior and this
-is not a general security profile.
+fixture guard is application-level and rejects an empty list, unlike Core's
+valid explicit None scope. Governed construction requires Policy and scope;
+legacy and policy opt-out paths are explicit choices. This is not a general
+security profile.
 
 Installation needs npm registry access or a populated cache. Execution needs no
 API key, model service, or AxisVela product. This does not prove live-model

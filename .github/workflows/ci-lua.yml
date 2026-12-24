@@ -51,6 +51,7 @@ on:
       - "!scripts/languages/ruby/**"
       - "!scripts/languages/swift/**"
       - "!scripts/languages/v/**"
+      - "!scripts/consumers/upgrade_baseline.py"
   pull_request:
     paths:
       - "spec/**"
@@ -100,6 +101,7 @@ on:
       - "!scripts/languages/ruby/**"
       - "!scripts/languages/swift/**"
       - "!scripts/languages/v/**"
+      - "!scripts/consumers/upgrade_baseline.py"
   workflow_dispatch:
 
 permissions:

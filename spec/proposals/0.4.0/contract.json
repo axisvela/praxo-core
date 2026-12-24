@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "status": "proposed",
+  "baseSpecVersion": "0.3.0",
+  "targetSpecVersion": "0.4.0",
+  "components": [
+    {
+      "id": "governance",
+      "applicability": "governed-tool-execution",
+      "requirements": ["GOV4-01", "GOV4-02", "GOV4-03"],
+      "fixtures": ["spec/proposals/governance/v1.json"],
+      "nativeAcceptance": "pending",
+      "artifactAcceptance": "pending"
+    },
+    {
+      "id": "portable-configuration",
+      "applicability": "declared-capability",
+      "requirements": ["CONFIG4-01", "CONFIG4-02", "CONFIG4-03", "CONFIG4-04", "MCP4-01", "MCP4-02", "MCP4-03"],
+      "fixtures": [
+        "spec/proposals/portable-config/v1.schema.json",
+        "spec/proposals/portable-config/fixtures/manifest.json",
+        "spec/proposals/portable-config/strict-numeric/manifest.json",
+        "spec/proposals/portable-config/fixtures/mcp-manifest.json",
+        "spec/proposals/portable-config/fixtures/mcp-fake-server-contract.json",
+        "spec/proposals/0.4.0/configuration.json"
+      ],
+      "sourceEvidence": {
+        "go": {
+          "status": "partial",
+          "nativeTests": [
+            "language/go/internal/portableconfig/candidate_test.go",
+            "language/go/internal/portableconfig/candidate_vectors_test.go",
+            "language/go/internal/portableconfig/candidate_lifecycle_test.go",
+            "language/go/internal/portableconfig/candidate_deadline_test.go",
+            "language/go/tests/portable-config/lifecycle/lifecycle_test.go"
+          ]
+        },
+        "python": {
+          "status": "partial",
+          "nativeTests": [
+            "language/python/tests/test_portable_candidate.py",
+            "language/python/tests/test_portable_candidate_lifecycle.py",
+            "language/python/tests/test_portable_candidate_mcp.py"
+          ]
+        }
+      },
+      "nativeAcceptance": "pending",
+      "artifactAcceptance": "pending"
+    },
+    {
+      "id": "governed-delegation",
+      "applicability": "declared-capability",
+      "requirements": ["DELEG4-01", "DELEG4-02", "DELEG4-03", "DELEG4-04", "DELEG4-05", "DELEG4-06"],
+      "fixtures": ["spec/proposals/0.4.0/delegation.json"],
+      "sourceEvidence": {
+        "go": {
+          "status": "partial",
+          "nativeTests": [
+            "language/go/internal/governeddelegation/node_test.go",
+            "language/go/internal/governeddelegation/call_test.go",
+            "language/go/internal/governeddelegation/input_test.go",
+            "language/go/internal/governeddelegation/manager_test.go",
+            "language/go/internal/governeddelegation/native_vectors_test.go"
+          ]
+        },
+        "python": {
+          "status": "partial",
+          "nativeTests": [
+            "language/python/tests/test_delegation_candidate.py",
+            "language/python/tests/test_delegation_candidate_vectors.py"
+          ]
+        }
+      },
+      "nativeAcceptance": "pending",
+      "artifactAcceptance": "pending"
+    }
+  ],
+  "activation": {
+    "runnerInventories": "pending",
+    "versionIsolation": "pending",
+    "errorMappings": "pending",
+    "releaseBindings": "pending",
+    "migrationReview": "pending"
+  }
+}

@@ -43,6 +43,43 @@ def normalize(language: str, version: str) -> str:
     return version.lstrip("v") if language == "Go" else version
 
 
+def validate_translations(root: Path, metadata: dict) -> list[str]:
+    errors: list[str] = []
+    aliases = {"GNU Octave": "Octave", "PowerShell": "PowerShell Core"}
+    displays = {
+        aliases.get(key, key): key for key, entry in metadata.items()
+        if isinstance(entry, dict) and entry.get("published_version")
+    }
+    for prefix in ("", "zh-CN/"):
+        path = root / "docs" / prefix / "languages/registry-status.md"
+        if not path.is_file():
+            errors.append(f"missing file: {path}")
+            continue
+        versions = status_versions(path)
+        for display, key in displays.items():
+            expected = metadata.get(key, {}).get("published_version")
+            actual = versions.get(display)
+            if expected and (
+                actual is None or normalize(display, actual) != normalize(display, expected)
+            ):
+                errors.append(f"{path}: {display} publication {actual!r} != {expected!r}")
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("| "):
+                continue
+            display = line.split("|")[1].strip()
+            key = {"Octave": "GNU Octave", "PowerShell Core": "PowerShell"}.get(display, display)
+            entry = metadata.get(key)
+            expected = entry.get("tag") if isinstance(entry, dict) else None
+            if not expected:
+                continue
+            for tag in re.findall(
+                r"(?:source tag |源码标签\s*)`?([a-z-]+/v[0-9.]+)", line
+            ):
+                if tag != expected:
+                    errors.append(f"{path}: {display} source tag {tag!r} != {expected!r}")
+    return errors
+
+
 def validate(root: Path) -> list[str]:
     errors: list[str] = []
     metadata_path = root / "language/registry-metadata.json"
@@ -55,6 +92,7 @@ def validate(root: Path) -> list[str]:
         return errors
 
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    errors.extend(validate_translations(root, metadata))
     versions = status_versions(status_path)
     for display, key in DISPLAY_TO_KEY.items():
         entry = metadata.get(key)

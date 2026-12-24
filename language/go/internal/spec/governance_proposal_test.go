@@ -74,9 +74,9 @@ func TestGovernanceProposalNegativeCases(t *testing.T) {
 					t.Fatalf("%s evidence missing: %v", item.ID, err)
 				}
 			}
-		case "deferred":
-			if item.Blocker != "needs_decision" || item.DependsOn != "DELEG-02" {
-				t.Fatalf("%s deferred metadata = %+v", item.ID, item)
+		case "specified":
+			if item.Blocker != "native_and_artifact_acceptance" || item.DependsOn != "DELEG-02" {
+				t.Fatalf("%s specified metadata = %+v", item.ID, item)
 			}
 		default:
 			t.Fatalf("%s has unknown status %q", item.ID, item.Status)

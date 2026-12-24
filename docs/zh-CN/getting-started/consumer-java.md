@@ -1,6 +1,6 @@
 # Java 独立消费者
 
-在自己的应用中使用 Maven Central 已发布的 `com.axisvela:praxo-core:0.17.1`，
+在自己的应用中使用 Maven Central 已发布的 `com.axisvela:praxo-core:0.20.0`，
 要求 Java 21 或更新版本、Maven 3.9 或更新版本。无需检出 PRAXO-CORE 源码、API Key、
 模型服务或 AxisVela 产品。安装需要 Maven Central 访问或已有本地仓库缓存。
 
@@ -18,12 +18,12 @@
 <dependency>
   <groupId>com.axisvela</groupId>
   <artifactId>praxo-core</artifactId>
-  <version>0.17.1</version>
+  <version>0.20.0</version>
 </dependency>
 ```
 
 不要使用 `system` scope、本地 JAR 路径或框架源码替代构建。测试会验证 Framework 版本，
-并确认 `Version` 来自已发布的 `praxo-core-0.17.1.jar`。
+并确认 `Version` 来自已发布的 `praxo-core-0.20.0.jar`。
 
 ## 应用源码
 
@@ -55,7 +55,8 @@ deny: policy rejected; effects=0
 
 模型是确定性 fixture，不是真实 LLM。`allowedTools` 限制工具名，Policy 额外检查目标参数。
 被拒绝的调用抛出 `PraxoException`，错误码为 `AGENT_POLICY_DENIED`，不得增加内存效果计数。
-当前 API 的空允许列表不表示 deny-all。替换为真实模型适配器后仍需保留这些测试。
+Starter 使用具名 `allowedTools` 兼容写法。需要合法的纯模型、零工具运行时，应显式使用
+`ToolScope.none()`；省略范围不等于空范围。替换为真实模型适配器后仍需保留这些测试。
 
 ## 治理验收
 
@@ -74,7 +75,9 @@ mvn -B -Dtest=GovernedAcceptanceTest test
 | Policy 服务错误 | 运行 fail closed；工具零副作用 |
 
 使用[受测源码](https://github.com/axisvela/praxo-core/blob/main/language/java/examples/consumer/src/test/java/starter/GovernedAcceptanceTest.java)。
-守卫属于应用层：Core 保留普通 nil-policy 行为。这些检查不证明真实身份、持久审批、
+Fixture 守卫属于应用层，并主动拒绝空列表；它不等同于 Core 的显式 None 范围。
+已发布 `0.20.0` 要求 Policy 与范围，除非选择文档中的 legacy 或独立 Policy 退出路径。
+这些检查不证明真实身份、持久审批、
 效果对账或通用安全 Profile。
 
 这些检查仅证明指定发布产物与 fixture 行为，不证明真实模型质量、身份真实性、隔离、持久效果

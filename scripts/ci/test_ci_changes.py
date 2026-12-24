@@ -100,6 +100,35 @@ def selected_jobs(files, workflow, event="pull_request"):
 
 
 class CiChangesTests(unittest.TestCase):
+    def test_spec04_native_delegation_vectors_select_only_go_core(self):
+        files = ["spec/proposals/0.4.0/delegation.json"]
+        values = classify(files)
+        self.assertEqual(values["core"], "true")
+        self.assertEqual(values["docs"], "true")
+        self.assertEqual(values["full"], "false")
+        self.assertEqual(json.loads(values["languages"]), [])
+        for event in ("push", "pull_request"):
+            self.assertIn("test", selected_jobs(files, "ci-core.yml", event))
+            self.assertIn("race", selected_jobs(files, "ci-core.yml", event))
+            for workflow in ("ci-python.yml", "ci-typescript.yml", "ci-java.yml", "ci-native.yml"):
+                self.assertFalse(workflow_triggered(files, workflow, event))
+
+    def test_shared_upgrade_driver_is_scoped_to_consumers(self):
+        files = ["scripts/consumers/upgrade_baseline.py"]
+        values = classify(files)
+        self.assertEqual(values["full"], "false")
+        self.assertEqual(values["consumers"], "true")
+        selected = set(json.loads(values["languages"]))
+        self.assertTrue({"go", "python", "typescript", "java"} <= selected)
+        self.assertFalse({"rust", "swift", "c", "php"} & selected)
+        self.assertFalse(workflow_triggered(files, "ci-rust.yml"))
+
+    def test_portable_proposal_readme_is_docs_only(self):
+        values = classify(["spec/proposals/portable-config/README.md"])
+        self.assertEqual(values["docs"], "true")
+        self.assertEqual(values["full"], "false")
+        self.assertEqual(json.loads(values["languages"]), [])
+
     def test_classifier_cli_matches_in_process_routing(self):
         env = dict(os.environ, EVENT_NAME="pull_request", REF_TYPE="branch",
                    WORKFLOW_FILE=".github/workflows/ci.yml",

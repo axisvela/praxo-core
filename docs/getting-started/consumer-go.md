@@ -1,6 +1,6 @@
 # Independent Go Consumer
 
-Build a new application using published Core `2.22.0`, without checking out
+Build a new application using published Core `2.23.0`, without checking out
 PRAXO-CORE. This starter uses a deterministic model and an in-memory tool so
 installation and authorization behavior can be checked without credentials,
 a model service, or AxisVela products.
@@ -28,7 +28,7 @@ In a new application directory, run:
 
 ```sh
 go mod init example.com/praxo-starter
-go get github.com/axisvela/praxo-core-go/v2@v2.22.0
+go get github.com/axisvela/praxo-core-go/v2@v2.23.0
 ```
 
 ## Application Source
@@ -69,7 +69,8 @@ deny: policy rejected; effects=0
 The fake model requests the tool regardless of policy. The explicit
 `AllowedTools` list limits the tool name; the policy additionally restricts its
 target argument. A rejected private target must never increment the effect
-counter. An empty allowlist is not a deny-all configuration in the current API.
+counter. Use `ToolScopeNone` for an explicit zero-tool scope; an omitted scope is
+not the same as None. The starter uses the named `AllowedTools` compatibility form.
 
 ## Governed Acceptance
 
@@ -106,8 +107,10 @@ go test -mod=readonly -run Governed -v ./...
 
 The tests are in the
 [tested source](https://github.com/axisvela/praxo-core/blob/main/language/go/examples/consumer-go/governed_test.go).
-The guard is application-level: Core keeps its ordinary nil-policy embeddable
-behavior. These checks do not prove authentic identity, durable approvals,
+The fixture guard is application-level and rejects an empty list, unlike Core's
+valid explicit None scope. Governed construction requires Policy and scope;
+legacy construction and the independent policy opt-out are explicit choices.
+These checks do not prove authentic identity, durable approvals,
 effect reconciliation, or a general security profile.
 
 These checks prove this published-package fixture only, not live-model quality,

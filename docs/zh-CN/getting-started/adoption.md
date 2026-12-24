@@ -32,7 +32,7 @@ Java 应用可从 [Java 独立消费者](consumer-java.md)开始。
 1. 添加模块：
 
    ```bash
-   go get github.com/axisvela/praxo-core-go/v2@v2.22.0
+   go get github.com/axisvela/praxo-core-go/v2@v2.23.0
    ```
 
 2. 使用 OpenAI 兼容适配器连接 Ollama 或托管端点：
@@ -72,7 +72,7 @@ Java 应用可从 [Java 独立消费者](consumer-java.md)开始。
 
 可运行版本参见 [快速开始](quickstart.md) 和 [Recipes](../guides/recipes.md)。
 
-本原型使用旧式的具名 `AllowedTools` 写法；当前 `v2.22.0` 包仍支持该写法，它通过
+本原型使用旧式的具名 `AllowedTools` 写法；当前 `v2.23.0` 包仍支持该写法，它通过
 `tool.Tool` 接口的 `Name() string` 方法获取已注册工具的名称。当前受治理源码还提供显式的
 `Scope` API；此最小示例保留旧式写法与显式策略 Hook。采用当前受治理默认行为时，应将
 `AllowedTools` 替换为显式 `Scope`。

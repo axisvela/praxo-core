@@ -31,9 +31,9 @@ NON_REGISTRY = SAMPLE_ONLY | {"go"}
 class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
-            "Go": "v2.22.0", "Python": "0.25.0", "TypeScript": "0.25.0",
-            "Java": "0.17.1", "Rust": "0.25.0", "C#": "0.23.0",
-            "R": "0.24.1", "Ruby": "0.24.0", "PHP": "0.24.0",
+            "Go": "v2.23.0", "Python": "0.25.0", "TypeScript": "0.25.0",
+            "Java": "0.20.0", "Rust": "0.25.0", "C#": "0.23.0",
+            "R": "0.25.0", "Ruby": "0.24.0", "PHP": "0.24.0",
             "Dart": "0.20.0", "Elixir": "0.24.0", "Erlang": "0.23.0",
             "Lua": "0.21.0-1", "Perl": "0.20.0", "Haskell": "0.21.0",
             "D": "0.11.0", "Swift": "0.13.0", "MATLAB": "0.10.0",
@@ -57,10 +57,10 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_released_minor_versions_use_unpinned_install_commands(self):
         expected = {
-            "Go": ("v2.23.0", "v2.22.0"),
+            "Go": ("v2.23.0", "v2.23.0"),
             "Python": ("0.25.0", "0.25.0"),
             "TypeScript": ("0.25.0", "0.25.0"),
-            "Java": ("0.25.0", "0.17.1"),
+            "Java": ("0.25.0", "0.20.0"),
             "Rust": ("0.25.0", "0.25.0"),
             "C#": ("0.23.0", "0.23.0"),
             "Haskell": ("0.21.0", "0.21.0"),
@@ -108,6 +108,14 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         self.assertEqual(entry["install"], "cpanm Praxo::Core")
         self.assertIn("published 0.20.0 on CPAN", entry["status"])
         self.assertIn("source tag perl/v0.20.0", entry["status"])
+
+    def test_java_install_uses_published_not_source_version(self):
+        entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Java")
+        text = (ROOT / entry["dir"] / "README.md").read_text(encoding="utf-8")
+        install = text.split("## Install\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn(f"<version>{entry['published_version']}</version>", install)
+        if entry["source_version"] != entry["published_version"]:
+            self.assertNotIn(f"<version>{entry['source_version']}</version>", install)
 
     def test_publication_requires_positive_evidence(self):
         entry = {"status": "published", "published_version": "0.1.0", "url": "https://example.com/package"}
