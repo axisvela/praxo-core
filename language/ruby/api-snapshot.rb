@@ -16,6 +16,7 @@ end
 entries = []
 paths = Dir.glob(File.join(ROOT, 'lib', 'praxo', '*.rb'))
 paths.concat(Dir.glob(File.join(ROOT, 'lib', 'praxo', 'candidate', '*.rb')))
+paths.concat(Dir.glob(File.join(ROOT, 'lib', 'praxo', 'contract04', '*.rb')))
 paths.sort.each do |path|
   File.readlines(path, chomp: true).each do |line|
     stripped = line.strip

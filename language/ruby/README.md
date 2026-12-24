@@ -13,10 +13,10 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Features
 
-The [execution-contract 0.3.0 governance path](CHANGELOG.md) is released through
-`require 'praxo/candidate'`. The `Praxo::Agent` entry point remains the legacy
-permissive compatibility path; `Praxo::Candidate` enforces the released
-governance and execution semantics under `SPEC_VERSION` `0.3.0`.
+The [0.4.0 governance path](CHANGELOG.md) is available through
+`require 'praxo/contract04'` as well as the legacy `Praxo::Candidate` path.
+`Praxo::Contract04` provides public native 0.4.0 governance, portable
+configuration and governed delegation under `SPEC_VERSION` `0.4.0`.
 
 - A native, dependency-free Ruby agent loop with tool registration and dispatch.
 - Explicit tool scope, policy hooks, final-argument reauthorization, and HITL
@@ -98,13 +98,13 @@ Runnable examples live under [`language/ruby/examples`](https://github.com/axisv
 
 ## Package
 
-- `SPEC_VERSION`: `0.3.0`
-- Core version: `0.24.0`
+- `SPEC_VERSION`: `0.4.0`
+- Core version: `0.25.0`
 - Tier: core
 - License: MIT
 - Dependencies: Ruby standard library only
 - Ruby source repository: https://github.com/axisvela/praxo-core-ruby
-- Current source version: `0.18.0`; RubyGems package: `praxo-core`.
+- Current source version: `0.25.0`; RubyGems package: `praxo-core`.
   Publication of the source tag is not implied.
 - `0.9.2` refreshes the RubyGems README and gem description; `0.9.1` fixed
   Ruby 3.4 Bundler loading by removing the undeclared `base64` dependency
@@ -285,6 +285,6 @@ cooperative cancel, and typed call errors.
 
 ## Release
 
-Tag shape: `ruby/v0.24.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
+Tag shape: `ruby/v0.25.0`. The tag targets `SPEC_VERSION` `0.4.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
