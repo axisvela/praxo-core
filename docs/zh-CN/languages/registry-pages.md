@@ -106,8 +106,8 @@ Latest 的问题，不代表已补齐 Core Release 或修复不可变包 README 
 | 语言 | 发布证据 | 已发布版本 | 观察到的缺陷 | 验收 |
 | --- | --- | --- | --- | --- |
 | Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.22.0) | `v2.22.0` | README 无版本安装，当前源码为 `v2.22.0` | 页面复审待完成 |
-| Python | [PyPI](https://pypi.org/project/praxo-core/0.24.0/) | `0.24.0` | 2026-12-22 已发布；页面复审待完成 | 页面复审待完成 |
-| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.24.0) | `0.24.0` | 2026-12-22 已发布；页面复审待完成 | 页面复审待完成 |
+| Python | [PyPI](https://pypi.org/project/praxo-core/0.25.0/) | `0.25.0` | 2026-12-23 已发布；页面复审待完成 | 页面复审待完成 |
+| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.25.0) | `0.25.0` | 2026-12-23 已发布；页面复审待完成 | 页面复审待完成 |
 | Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/praxo-core-0.17.1.pom) | `0.17.1` | SCM tag 为 `java/v0.17.1`；页面复审待完成 | 页面复审待完成 |
 | Rust | [crates.io](https://crates.io/crates/praxo-core/0.13.0) | `0.13.0` | 0.11.0 快照记录 README 安装命令陈旧；0.13.0 页面尚未复审计 | 待复审计 |
 | C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.13.0) | `0.13.0` | 源码未记录缺陷 | 页面复审待完成 |

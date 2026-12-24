@@ -31,11 +31,11 @@ NON_REGISTRY = SAMPLE_ONLY | {"go"}
 class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
-            "Go": "v2.22.0", "Python": "0.24.0", "TypeScript": "0.24.0",
-            "Java": "0.17.1", "Rust": "0.24.0", "C#": "0.16.0",
-            "R": "0.24.1", "Ruby": "0.23.0", "PHP": "0.24.0",
-            "Dart": "0.19.0", "Elixir": "0.23.0", "Erlang": "0.22.0",
-            "Lua": "0.20.0-1", "Perl": "0.19.0", "Haskell": "0.15.2",
+            "Go": "v2.22.0", "Python": "0.25.0", "TypeScript": "0.25.0",
+            "Java": "0.17.1", "Rust": "0.25.0", "C#": "0.23.0",
+            "R": "0.24.1", "Ruby": "0.24.0", "PHP": "0.24.0",
+            "Dart": "0.20.0", "Elixir": "0.24.0", "Erlang": "0.23.0",
+            "Lua": "0.21.0-1", "Perl": "0.20.0", "Haskell": "0.21.0",
             "D": "0.11.0", "Swift": "0.13.0", "MATLAB": "0.10.0",
             "GNU Octave": "0.12.0", "Delphi / Free Pascal": "0.12.2",
         }
@@ -58,12 +58,12 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_released_minor_versions_use_unpinned_install_commands(self):
         expected = {
             "Go": ("v2.23.0", "v2.22.0"),
-            "Python": ("0.25.0", "0.24.0"),
-            "TypeScript": ("0.25.0", "0.24.0"),
+            "Python": ("0.25.0", "0.25.0"),
+            "TypeScript": ("0.25.0", "0.25.0"),
             "Java": ("0.25.0", "0.17.1"),
-            "Rust": ("0.25.0", "0.24.0"),
-            "C#": ("0.23.0", "0.16.0"),
-            "Haskell": ("0.21.0", "0.15.2"),
+            "Rust": ("0.25.0", "0.25.0"),
+            "C#": ("0.23.0", "0.23.0"),
+            "Haskell": ("0.21.0", "0.21.0"),
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
@@ -104,9 +104,9 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_perl_release_records_published_version(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Perl")
         self.assertEqual(entry["tag"], "perl/v0.20.0")
-        self.assertEqual(entry["published_version"], "0.19.0")
+        self.assertEqual(entry["published_version"], "0.20.0")
         self.assertEqual(entry["install"], "cpanm Praxo::Core")
-        self.assertIn("published 0.19.0 on CPAN", entry["status"])
+        self.assertIn("published 0.20.0 on CPAN", entry["status"])
         self.assertIn("source tag perl/v0.20.0", entry["status"])
 
     def test_publication_requires_positive_evidence(self):
