@@ -172,7 +172,7 @@ agent 循环、授权绑定及对应解析或路径接口；“表面扫描”�
 | MATLAB / Octave | 仅表面扫描 | 共享模块存在调用点 |
 | Kotlin、Scala、Groovy、Clojure、F#、OpenCL | 未审计 | 基于 JVM/.NET/Core 的示例 |
 | Lisp、Tcl、Prolog | 未审计 | bridge 包装层 |
-| Ada、Mojo、Solidity、VBScript、FoxPro、Classic VB、Q、Assembly、Scratch、ABAP | 未审计 | 计划或受门禁，无运行时 |
+| Ada、Mojo、Solidity、Kotlin/Native、Gleam、Odin | 未审计 | 计划中，无运行时 |
 
 表面扫描发现调用点不能证明顺序正确、最终重授权或零副作用；这些实现在完成逐行
 审查前，其 `complete` 标签不应被视为安全结论。

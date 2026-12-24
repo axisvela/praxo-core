@@ -214,7 +214,7 @@ sites only. "Not audited" means no review this pass and no claim either way.
 | MATLAB / Octave | Surface scan only | shared module call sites present |
 | Kotlin, Scala, Groovy, Clojure, F#, OpenCL | Not audited | samples over JVM/.NET/Core |
 | Lisp, Tcl, Prolog | Not audited | bridge wrappers |
-| Ada, Mojo, Solidity, VBScript, FoxPro, Classic VB, Q, Assembly, Scratch, ABAP | Not audited | planned or gated, no runtime |
+| Ada, Mojo, Solidity, Kotlin/Native, Gleam, Odin | Not audited | planned, no runtime |
 
 Surface-scan presence is not proof of correct ordering, final reauthorization,
 or zero effects; those implementations still need a line-level review before

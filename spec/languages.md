@@ -115,27 +115,22 @@ for real providers, platforms, and production behavior is reported separately.
 | Nim | Core | released | `nim/v0.20.0` | complete | execution contract 0.3.0 (EXEC-01..06, ERR-03, OBS-01); 11 vectors, HITL interrupts, safe-default policy/tool-scope guards, native tests, API snapshot/parity, MCP transport-seam client, OpenAI-compatible and Anthropic and Gemini SSE streaming, OTel, retriever, synchronous delegation; source tag `nim/v0.20.0`; opt-in middleware integrated |
 | V | Core | released | `v/v0.20.0` | complete | execution contract 0.3.0 (EXEC-01..06, ERR-03, OBS-01); 11 vectors, HITL interrupts, safe-default policy/tool-scope guards, native tests, API snapshot/parity, MCP transport-seam client, OpenAI-compatible and Anthropic and Gemini SSE streaming, OTel, retriever, synchronous delegation; opt-in middleware integrated; split repo `axisvela/praxo-core-v`; VPM 0.11.0 published; source tag v/v0.20.0; 0.12.0 index pending |
 | D | Core | released | `d/v0.20.0` | complete | execution contract 0.3.0 (EXEC-01..06, ERR-03, OBS-01); 11 vectors, HITL interrupts, safe-default policy/tool-scope guards, API snapshot, OpenAI-compatible and Anthropic and Gemini SSE streaming, OTel, retriever, synchronous delegation; working source `0.20.0`; DUB/code.dlang.org `praxo-core==0.11.0` |
-| VBScript | Bridge | planned | none | planned | Bridge over .NET or the bridge CLI |
 | Erlang | Core | released | `erlang/v0.23.0` | complete | execution contract 0.3.0 (EXEC-01..06, ERR-03, OBS-01); 11 vectors, safe-default policy/tool-scope guards, HITL interrupts, native tests, API snapshot/parity, policy/middleware/lifecycle, cancellation, streaming, SSE, parallel tools, run-scoped call limits, OTel, retriever, synchronous delegation; OpenAI-compatible and Anthropic and Gemini SSE streaming; OTP 29; working source `0.23.0`, Hex `praxo_core_erlang==0.23.0`; 0.12.0 adds a KELIVELA sandbox adapter without changing `SPEC_VERSION` |
 | Ada | Core | planned | none | planned | Native loop target; GNAT toolchain; consumer and maintainer required |
 | Mojo | Core | planned | none | planned | Native loop target; toolchain and CI maturity gate |
+| Kotlin/Native | Core | planned | none | planned | High-value mobile/desktop/native ecosystem; current JVM sample reuses Java Core and a native loop requires a named consumer and maintainer |
+| Gleam | Core | planned | none | planned | Type-safe BEAM ecosystem; shared-runtime decision with Erlang/Elixir and a named consumer and maintainer required |
+| Odin | Core | planned | none | planned | Native systems and edge target; requires a named consumer and maintainer |
 | F# | Sample (.NET) | released | `fsharp/v0.9.1` | sample | F# consumer sample in `language/fsharp/examples`; sample snapshot tag, no separate package |
 | Clojure | Sample (JVM) | released | `clojure/v0.10.0` | sample | Clojure consumer sample in `language/clojure/examples`; sample snapshot tag, no separate package |
 | Solidity | Wire | planned | none | planned | Candidate contract integration; scope and technical limitations require investigation |
 | OpenCL | Sample | released | `opencl/v0.10.0` | sample | Compute integration sample in `language/opencl/examples`; sample snapshot tag, no separate package |
 | Groovy | Sample (JVM) | released | `groovy/v0.10.0` | sample | Groovy consumer sample in `language/groovy/examples`; sample snapshot tag, no separate package |
-| J# | Sample (.NET) | consumer-gated | none | gated | Legacy J# runtime and toolchain are unsupported; requires a named consumer and compatible .NET path |
-| FoxPro | Bridge | planned | none | planned | Bridge over the maintained runtime; Visual FoxPro is Windows-only and legacy |
-| Classic Visual Basic | Bridge | planned | none | planned | Bridge over the .NET Core or bridge CLI; VB6 cannot consume modern .NET directly |
 | TCL | Bridge | released | `tcl/v0.1.0` | complete | Framework target; Tcl 8.6 wrapper over the bridge CLI; forwarding, UTF-8, errors, and exit codes tested locally and in Linux CI; package-registry publication pending |
-| Q | Bridge | planned | none | planned | Requires a licensed kdb+/q runtime and a named consumer |
-| Assembly | Bridge / extension | consumer-gated | none | gated | No portable language or ABI; target-specific binding requires a named consumer |
 | Zig | Core | released | `zig/v0.21.0` | complete | execution contract 0.3.0 (EXEC-01..06, ERR-03, OBS-01); 11 vectors, HITL interrupts, safe-default policy/tool-scope guards, API snapshot, OpenAI-compatible and Anthropic and Gemini SSE streaming, OTel, retriever, synchronous delegation; working source `0.21.0`; `zig/v0.1.0` remains wire |
 | Lua | Core | released | `lua/v0.21.0` | complete | 11 vectors, safe-default policy/tool-scope guards, HITL interrupts, core tests, API snapshot, middleware/lifecycle authorization, cancellation, streaming, SSE, OpenAI-compatible and Anthropic and Gemini SSE streaming, batch tool dispatch, OpenTelemetry sink, retriever seam, and synchronous delegation; execution contract 0.3.0 (EXEC-01..06, ERR-03, OBS-01); working source `0.21.0-1` (rock revision for `lua/v0.21.0`), rockspec `0.21.0-1`; LuaRocks `praxo-core==0.21.0-1`; release workflow |
-| Scratch | Bridge / extension | planned | none | planned | Extension bridge; implementation requested |
 | COBOL | Core | released | `cobol/v0.19.0` | complete | execution contract 0.3.0 (EXEC-01..06, ERR-03, OBS-01); 11 vectors, safe-default policy/tool-scope guards, HITL interrupts, native/contract tests, API snapshot; MCP, Harmovela, OpenAI-compatible (including SSE streaming via a caller-supplied delta program), Anthropic (including SSE streaming), Gemini, OTel, retriever, and synchronous delegation transport seams; caller-owned scoped registries and native behavior coverage |
 | Prolog | Bridge | released | `prolog/v0.1.1` | complete | SWI-Prolog wrapper over the bridge CLI; forwarding, UTF-8, errors, and exit codes tested |
-| ABAP | Bridge | planned | none | planned | Bridge over the maintained runtime |
 
 ## CI Coverage
 
