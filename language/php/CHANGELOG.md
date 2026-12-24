@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.26.0 - 2026-12-25
+
+Source tag `php/v0.26.0`.
+
+- Raise `SPEC_VERSION` to `0.4.0`.
+- Add public native 0.4.0 governance with all 11 common `v1.json` vectors on the real Agent path (`Praxo\Core\Contract04\Governance`).
+- Add public native 0.4.0 portable configuration and host-bound MCP validation, preflight and lifecycle support (`ConfigLoader`, `ConfigAssembler`).
+- Add public native 0.4.0 governed delegation with root-owned budgets, inherited policies, frozen scopes and Fiber-based concurrency/cancellation (`DelegationManager`, `DelegationNode`).
+- Add packaged consumer acceptance covering the 0.4.0 contract.
+
 ## 0.25.0 - 2026-12-23
 
 Source tag `php/v0.25.0`.

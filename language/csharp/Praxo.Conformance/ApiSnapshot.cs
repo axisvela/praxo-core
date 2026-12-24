@@ -9,6 +9,7 @@ internal static class ApiSnapshot
     public static string Dump()
     {
         var builder = new StringBuilder();
+        builder.Append("# SPEC_VERSION ").AppendLine(PraxoSpec.SPEC_VERSION);
         var assembly = typeof(Agent).Assembly;
         foreach (var type in assembly.GetExportedTypes().OrderBy(type => type.FullName, StringComparer.Ordinal))
         {

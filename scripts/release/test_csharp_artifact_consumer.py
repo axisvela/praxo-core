@@ -67,7 +67,12 @@ class CSharpArtifactConsumerTests(unittest.TestCase):
             self.assertNotEqual(Path(kwargs["cwd"]).resolve(), consumer.ROOT)
             self.assertEqual(kwargs["env"]["PRAXO_EXPECTED_VERSION"], "0.15.1")
             return subprocess.CompletedProcess(
-                command, 0, "nupkg consumer governed allow/deny passed\n", ""
+                command,
+                0,
+                "nupkg consumer governed allow/deny passed\n"
+                "nupkg consumer config assembly passed\n"
+                "nupkg consumer delegation passed\n",
+                "",
             )
 
         with patch.object(consumer.subprocess, "run", side_effect=run):
@@ -84,6 +89,8 @@ class CSharpArtifactConsumerTests(unittest.TestCase):
             calls.append((command, kwargs))
             output = (
                 "nupkg consumer governed allow/deny passed\n"
+                "nupkg consumer config assembly passed\n"
+                "nupkg consumer delegation passed\n"
                 if "PRAXO_EXPECTED_VERSION" in kwargs["env"]
                 else "allow: recorded; effects=1\ndeny: policy rejected; effects=0\n"
             )

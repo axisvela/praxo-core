@@ -67,8 +67,8 @@ reference implementation.
 
 ## Package
 
-- `SPEC_VERSION`: `0.3.0`
-- Core version: `0.21.0-1`
+- `SPEC_VERSION`: `0.4.0`
+- Core version: `0.22.0-1`
 - Tier: core
 - License: MIT
 - Dependencies: Lua standard library only
@@ -121,7 +121,7 @@ luarocks install praxo-core
 
 ## Scope
 
-The Core implements all eleven `0.3.0` vector groups: toolcall, JSON Schema,
+The Core implements all eleven `0.4.0` vector groups: toolcall, JSON Schema,
 plugin, memory, event, stream, checkpoint, policy, context, middleware, and the
 agent loop. It includes a public API snapshot and a dependency-free test runner.
 The execution acceptance for EXEC-01 through EXEC-06, ERR-03 effect certainty,
@@ -242,7 +242,7 @@ exactly-once delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `lua/v0.21.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
+Tag shape: `lua/v0.22.0`. The tag targets `SPEC_VERSION` `0.4.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 

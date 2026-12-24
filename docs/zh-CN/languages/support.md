@@ -114,8 +114,8 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 
 | 语言 | 代码/manifest 版本 | 已记录分发版本 | 版本对比 |
 | --- | --- | --- | --- |
-| C | `0.28.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | 记录版本不同 |
-| C# | `0.23.0` | [NuGet `0.23.0`](https://www.nuget.org/packages/Praxo.Core) | 记录版本一致 |
+| C | `0.29.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | 记录版本不同 |
+| C# | `0.24.0` | [NuGet `0.23.0`](https://www.nuget.org/packages/Praxo.Core) | 记录版本不同 |
 | C++ | `0.23.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | 记录版本不同 |
 | COBOL | `0.19.0` | 未记录发布 | 不推断可获取性 |
 | D | `0.20.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | 记录版本不同 |
@@ -129,18 +129,18 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Haskell | `0.21.0` | [Hackage `0.21.0`](https://hackage.haskell.org/package/praxo-core) | 记录版本一致 |
 | Java | `0.26.0` | [Maven Central `0.20.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | 记录版本不同 |
 | Julia | `0.22.0` | 未记录发布 | 不推断可获取性 |
-| Lua | `0.21.0-1` | [LuaRocks `0.21.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | 记录版本一致 |
+| Lua | `0.22.0-1` | [LuaRocks `0.21.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | 记录版本不同 |
 | MATLAB | `0.21.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | 记录版本不同 |
 | Nim | `0.20.0` | 未记录发布 | 不推断可获取性 |
 | OCaml | `0.22.0` | 未记录发布 | 不推断可获取性 |
 | Objective-C | `0.20.0` | 未记录发布 | 不推断可获取性 |
-| PHP | `0.25.0` | [Packagist `0.24.0`](https://packagist.org/packages/axisvela/praxo-core) | 记录版本不同 |
+| PHP | `0.26.0` | [Packagist `0.24.0`](https://packagist.org/packages/axisvela/praxo-core) | 记录版本不同 |
 | Perl | `0.20.0` | [CPAN (MetaCPAN index) `0.20.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本一致 |
 | PowerShell | `0.19.0` | [PowerShell Gallery `0.19.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | 记录版本一致 |
 | Python | `0.26.0` | [PyPI `0.26.0`](https://pypi.org/project/praxo-core/) | 记录版本一致 |
 | R | `0.25.0` | [r-universe `0.25.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本一致 |
-| Ruby | `0.24.0` | [RubyGems `0.24.0`](https://rubygems.org/gems/praxo-core) | 记录版本一致 |
-| Rust | `0.25.0` | [crates.io `0.25.0`](https://crates.io/crates/praxo-core) | 记录版本一致 |
+| Ruby | `0.25.0` | [RubyGems `0.24.0`](https://rubygems.org/gems/praxo-core) | 记录版本不同 |
+| Rust | `0.26.0` | [crates.io `0.25.0`](https://crates.io/crates/praxo-core) | 记录版本不同 |
 | Swift | `0.22.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本不同 |
 | TypeScript | `0.26.0` | [npm `0.26.0`](https://www.npmjs.com/package/@axisvela/praxo-core) | 记录版本一致 |
 | V | `0.20.0` | [VPM `0.11.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | 记录版本不同 |

@@ -4,14 +4,21 @@ from pathlib import Path
 import subprocess
 from urllib.parse import urlsplit
 
-
 ROOT = Path(__file__).resolve().parents[3]
+
+EXTRA_SPEC_FILES = (
+    "spec/contract-versions.json",
+    "spec/proposals/0.4.0/config-manifest.json",
+    "spec/proposals/0.4.0/configuration.json",
+    "spec/proposals/0.4.0/delegation.json",
+    "spec/proposals/governance/v1.json",
+)
+
 DOCUMENTS = (
     "README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE", "CHANGELOG.md",
 )
 IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
 IGNORED_SUFFIXES = {".pyc", ".pyo"}
-
 
 def package_input(path):
     return (
@@ -19,7 +26,6 @@ def package_input(path):
         and not any(part in IGNORED_PARTS for part in path.parts)
         and path.suffix not in IGNORED_SUFFIXES
     )
-
 
 def payload(root=ROOT):
     sdk = root / "language/php"
@@ -39,6 +45,10 @@ def payload(root=ROOT):
     for path in sorted((root / "spec/proposals/portable-config").rglob("*")):
         if package_input(path):
             files[path.relative_to(root).as_posix()] = path.read_bytes()
+    for rel in EXTRA_SPEC_FILES:
+        path = root / rel
+        if path.is_file() and not path.is_symlink():
+            files[rel] = path.read_bytes()
     for name in DOCUMENTS:
         path = sdk / name
         if path.is_symlink() or not path.is_file():
@@ -52,7 +62,6 @@ def payload(root=ROOT):
             raise ValueError(f"Missing Composer autoload input: {name}")
     files["composer.json"] = (json.dumps(metadata, indent=2) + "\n").encode()
     return version, files
-
 
 def check(output, files, managed_only=False):
     if output.is_symlink() or not output.is_dir():
@@ -77,7 +86,6 @@ def check(output, files, managed_only=False):
     if missing or extra or changed:
         raise ValueError(f"Package mismatch: missing={missing}, extra={extra}, changed={changed}")
 
-
 def stage(output, files):
     if output.is_symlink() or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
         raise ValueError(f"Refusing to overwrite nonempty output: {output}")
@@ -87,7 +95,6 @@ def stage(output, files):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
     check(output, files)
-
 
 def sync_checkout(output, files):
     output = output.resolve()
@@ -131,7 +138,6 @@ def sync_checkout(output, files):
         target.write_bytes(data)
     check(output, files, managed_only=True)
 
-
 def main():
     parser = argparse.ArgumentParser(description="Stage or verify the canonical PHP split artifact.")
     parser.add_argument("--output", type=Path, required=True)
@@ -153,7 +159,6 @@ def main():
     except (ValueError, OSError, KeyError) as error:
         parser.exit(1, f"{error}\n")
     print(f"PHP {version}: {'verified' if args.check else 'staged'} {len(files)} files at {args.output}")
-
 
 if __name__ == "__main__":
     main()

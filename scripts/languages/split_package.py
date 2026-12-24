@@ -14,7 +14,7 @@ SPECS = {
     "lua": {
         "remote": "axisvela/praxo-core-lua",
         "dirs": ("praxo", "tool", "tests", "api"),
-        "root_dirs": ("spec/proposals/portable-config",),
+        "root_dirs": ("spec/proposals/portable-config", "spec/proposals/0.4.0", "spec/proposals/governance"),
         "root_files": ("spec/contract-versions.json", "spec/execution/errors.json", "spec/parity/lua.md"),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE_VERSION",
@@ -24,7 +24,7 @@ SPECS = {
     "swift": {
         "remote": "axisvela/praxo-core-swift",
         "dirs": ("Sources", "Tests", "examples", "Tutorial", "application", "api"),
-        "root_dirs": ("spec/proposals/portable-config",),
+        "root_dirs": ("spec/proposals/portable-config", "spec/proposals/0.4.0", "spec/proposals/governance"),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "PUBLISHING.md",
                   "Package.swift"),

@@ -13,14 +13,15 @@ use parsing::parse_document;
 use schema::schema_diagnostics;
 use semantics::semantic_diagnostics;
 
-#[allow(unused_imports)]
-pub(crate) use assembly::{
+pub use assembly::{
     load, load_with_report, AssemblyReport, Bindings, ExtensionInstaller, ExtensionPlan,
     MCPServerBinding, ModelHints,
 };
-pub(crate) use diagnostics::Diagnostic;
+pub use diagnostics::Diagnostic;
 
-pub(crate) fn validate(
+pub const SUPPORTED_CONTRACT: &str = "0.3.0";
+
+pub fn validate(
     data: &[u8],
     allow_no_policy: bool,
 ) -> std::result::Result<Value, Vec<Diagnostic>> {

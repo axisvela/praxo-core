@@ -11,9 +11,9 @@ activate all three areas below for their declared scopes.
 
 | Area | Activated scope | Verified evidence boundary |
 | --- | --- | --- |
-| Approval and final authorization | GOV4-01 through GOV4-03: final target/arguments, approval snapshot integrity, explicit edit reauthorization and matching history | Native and artifact acceptance complete for Go, Python, TypeScript and Java through supported public Agent entry points: 11 common vectors on real Agent paths plus edge coverage, verified from packaged module zip, wheel, npm tarball and JAR |
-| Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Native and artifact acceptance complete for first-party `praxo-core` composition in Go and Python (40-case `0.4.0` isolated manifest, 8 scenarios, MCP/fake-server lifecycle, packaged wheel/module zip and omission controls). Not claimed by TypeScript/Java and not claimed as a public external SDK release API |
-| Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Native and artifact acceptance complete for first-party `praxo-core` composition in Go and Python (17 native traces, concurrency/cancellation/budget tests, first-party host composition, packaged artifact checks). Not claimed by TypeScript/Java and not claimed as a public external SDK release API |
+| Approval and final authorization | GOV4-01 through GOV4-03: final target/arguments, approval snapshot integrity, explicit edit reauthorization and matching history | Native and artifact acceptance complete for Go, Python, TypeScript, Java, Rust, C#, C, PHP, Ruby and Lua through supported public Agent entry points: 11 common vectors on real Agent paths plus edge coverage, verified from packaged module zip, wheel, npm tarball, JAR, Rust crate, C# nupkg, installed C package, and PHP/Ruby/Lua standalone packages |
+| Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Native and artifact acceptance complete for first-party `praxo-core` composition in Go and Python and for public native entry points in Rust, C#, C, PHP, Ruby and Lua (40-case `0.4.0` isolated manifest, 8 scenarios, MCP/lifecycle, packaged artifacts). Not claimed by TypeScript/Java; Go/Python remain first-party internal host claims while the batch-2 six claim public native support |
+| Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Native and artifact acceptance complete for first-party `praxo-core` composition in Go and Python and for public native entry points in Rust, C#, C, PHP, Ruby and Lua (17 native traces, concurrency/cancellation/budget tests, packaged artifacts). Not claimed by TypeScript/Java; Go/Python remain first-party internal host claims while the batch-2 six claim public native support |
 
 ## Selected Semantics
 
@@ -112,6 +112,40 @@ discipline.
 The generic `SubagentManager` is not automatically governed by this candidate;
 hosts opt into governed delegation through explicit composition.
 
+### Batch-2 Public Native Implementations (Rust, C#, C, PHP, Ruby, Lua)
+
+The six batch-2 implementations now target `SPEC_VERSION` `0.4.0` with public
+native entry points for all three components, verified natively and from
+packaged artifacts:
+
+- Rust (`rust/v0.26.0`, `praxo-core` 0.26.0): `contract04::governance` runs all
+  11 common vectors on real `Agent` paths; `contract04::config` and public
+  `portableconfig` cover the 40-case manifest, 8 MCP scenarios and preflight/
+  owned/borrowed lifecycle; `contract04::delegation` covers 17 traces, real
+  Agent shared budgets and thread-based concurrency/cancellation. Packaged
+  acceptance uses the `.crate` isolated consumer.
+- C# (`csharp/v0.24.0`, `Praxo.Core` 0.24.0): `Praxo.Core.Config04`,
+  `Praxo.Core.Delegation` and the public Agent path cover the 11 common
+  governance vectors, 40-case config manifest, 8 MCP scenarios, lifecycle,
+  concurrency/cancellation tests and packaged `.nupkg` consumer checks.
+- C (`c/v0.29.0`, source 0.29.0): `include/praxo_config04.h` and
+  `include/praxo_delegation04.h` provide public native config/MCP lifecycle and
+  governed delegation, with 40 manifest cases, 8 scenarios, 17 traces, 11
+  governance vectors, real Agent budget/cancellation tests and an installed
+  package consumer compiled against installed headers and static library.
+- PHP (`php/v0.26.0`, 0.26.0): `Praxo\Core\Contract04` provides public native
+  governance, configuration/MCP preflight/lifecycle and Fiber-based delegation
+  with 11/40/8/17 native coverage and packaged consumer checks.
+- Ruby (`ruby/v0.25.0`, 0.25.0): `Praxo::Contract04` provides public native
+  governance, config/MCP lifecycle and governed delegation with 11/40/8/17
+  native coverage and installed-gem and standalone-package checks.
+- Lua (`lua/v0.22.0`, rock 0.22.0-1): `praxo.contract04` provides public native
+  governance, config/MCP lifecycle and governed delegation with 11/40/8/17
+  native coverage and staged-package test execution.
+
+Legacy `0.3.0` loaders and candidate bindings in these implementations remain
+version-scoped to `0.3.0` and reject `0.4.0` documents.
+
 ## Version Isolation And Error Mapping (Applied)
 
 Activation applied the tested `plan_catalog_activation` transition together with
@@ -126,9 +160,12 @@ Activation applied the tested `plan_catalog_activation` transition together with
   pre-activation `0.3.0` bytes (apart from `PROVENANCE.md` and CRLF normalization),
   and `scripts.checks.check_contract_isolation` enforces that `0.3.0` never points
   at mutable active directories.
-- `0.2.0` remains `supported` on `vectors-0.2.0` and `wire-0.2.0`. Unmigrated
-  implementations (such as Rust, C#, C and the `0.2.0` bridges) keep their declared
-  `SPEC_VERSION` and select their own catalog entry and frozen directories.
+- `0.2.0` remains `supported` on `vectors-0.2.0` and `wire-0.2.0`. Remaining
+  implementations outside the `0.4.0` release group (including C++, Swift, Julia,
+  Dart, Haskell, R, Fortran, MATLAB, Octave, Perl, Delphi, OCaml, Objective-C,
+  Elixir, Erlang, Nim, V, D, Zig, COBOL and the `0.2.0` bridges) keep their
+  declared `SPEC_VERSION` and select their own catalog entry and frozen
+  directories.
 
 **Error mapping (zero wire changes):** `spec/proposals/0.4.0/errors.json` reuses
 only existing active codes (`activation.errorMappings` is `complete`), adding zero
@@ -155,14 +192,21 @@ To satisfy `migration.json` `publicSurfaceGate` honestly, capability claims are
 separated into two explicit sets in `runners.json` and `migration.json`:
 
 - **External public release claims (`spec04Claims` / `publicReleaseClaims`)**:
-  for all four `0.4.0` release tags, governance only (`governance: true`,
-  `portable-configuration: false`, `governed-delegation: false`), because
-  governance is exposed through supported public Agent APIs while Go/Python
-  config and delegation remain private (`internal/`, underscore-prefixed modules)
-  and TypeScript/Java do not implement them.
+  the original four `0.4.0` release tags remain governance-only
+  (`governance: true`, `portable-configuration: false`,
+  `governed-delegation: false`), because governance is exposed through supported
+  public Agent APIs while Go/Python config and delegation remain private
+  (`internal/`, underscore-prefixed modules) and TypeScript/Java do not implement
+  them. The six batch-2 source tags (`rust/v0.26.0`, `csharp/v0.24.0`,
+  `c/v0.29.0`, `php/v0.26.0`, `ruby/v0.25.0`, `lua/v0.22.0`) claim all three
+  capabilities as public native entry points, verified natively and from packaged
+  artifacts; those tag bindings are planned in source and not created or
+  published by this change.
 - **First-party `praxo-core` claims (`firstPartyPraxoCoreClaims`)**: Go and Python
   claim governance, portable configuration and governed delegation (composed in
-  `praxohost` / `_candidate_host.py`); TypeScript and Java claim governance only.
+  `praxohost` / `_candidate_host.py`); TypeScript and Java claim governance only;
+  the six batch-2 releases claim all three through their public native entry
+  points.
 
 Packaged-artifact acceptance runs in owner CI:
 
@@ -187,6 +231,19 @@ Packaged-artifact acceptance runs in owner CI:
 - Java JAR (`scripts.consumers.java.test_java_governance_artifact`, job
   `java-conformance` in `ci-java.yml`): runs 11 common governance vectors on an
   isolated classpath and asserts `ProtectionDomain` code source is the exact JAR.
+- Rust `.crate` (`scripts.release.rust_artifact_consumer`, `release-rust.yml`):
+  verifies the packed crate in an isolated consumer, including the `0.4.0`
+  config/delegation public entry points and governed allow/deny.
+- C# `.nupkg` (`scripts.release.csharp_artifact_consumer`, `release-csharp.yml`):
+  verifies the packed package in an isolated NuGet consumer, including `0.4.0`
+  config assembly, governance and governed delegation smoke checks.
+- C installed package (`tests/install_consumer.c`, `ci-native.yml`): compiles and
+  runs against installed headers and `libpraxo_core.a`, exercising installed
+  `Config04` and `Delegation04` entry points.
+- PHP/Ruby/Lua standalone packages (`ci-php.yml`, `ci-ruby.yml`, `ci-lua.yml`):
+  stage the split package and run its full native test suites (`tests/run.php`,
+  `tests/run.rb`, `tests/run.lua`) inside the staged package, including all
+  `0.4.0` fixtures and packaged consumer tests.
 
 ### Release Tags And Registry Publication (Not Created By Activation)
 
@@ -196,7 +253,8 @@ Packaged-artifact acceptance runs in owner CI:
 `typescript/v0.25.0` and Java `java/v0.25.0` remain in the `0.3.0` group and
 resolve to `vectors-0.3.0`.
 
-A new `0.4.0` group appends the four bumped source release tags:
+The `0.4.0` group contains the four activation source release tags plus the six
+planned batch-2 source release tags:
 
 | Language | Source version | Source tag (bound to `0.4.0`) | `SPEC_VERSION` | Recorded published registry version |
 | --- | --- | --- | --- | --- |
@@ -204,28 +262,27 @@ A new `0.4.0` group appends the four bumped source release tags:
 | Python | `0.26.0` | `python/v0.26.0` | `0.4.0` | PyPI `0.25.0` |
 | TypeScript | `0.26.0` | `typescript/v0.26.0` | `0.4.0` | npm `0.25.0` |
 | Java | `0.26.0` | `java/v0.26.0` | `0.4.0` | Maven Central `0.20.0` |
+| Rust | `0.26.0` | `rust/v0.26.0` | `0.4.0` | crates.io `0.25.0` |
+| C# | `0.24.0` | `csharp/v0.24.0` | `0.4.0` | NuGet `0.23.0` |
+| C | `0.29.0` | `c/v0.29.0` | `0.4.0` | source `0.16.0` |
+| PHP | `0.26.0` | `php/v0.26.0` | `0.4.0` | Packagist `0.24.0` |
+| Ruby | `0.25.0` | `ruby/v0.25.0` | `0.4.0` | RubyGems `0.24.0` |
+| Lua | `0.22.0-1` | `lua/v0.22.0` | `0.4.0` | LuaRocks `0.21.0-1` |
 
-SDK manifests, `SPEC_VERSION` constants, API snapshots (`2.24.0`, `0.26.0`),
-`spec/languages.md`, `registry-metadata.json` and `runners.json` all reference
-these new source tags. **The activation commit itself creates no git tags and
-publishes nothing to registries.** Follow-up steps on the activation merge commit
-are: create annotated tag `spec/v0.4.0` (contract tag), and create/push
-`go/v2.24.0`, `python/v0.26.0`, `typescript/v0.26.0` and `java/v0.26.0` only when
-release publication is intended (`python/v*` publishes to PyPI, `typescript/v*`
-stages to npm, `go/v*` creates a GitHub release, and `java/v*` runs release
-verification with Maven Central upload requiring a separate protected manual
-dispatch). Because `python/v0.26.0` and `typescript/v0.26.0` push workflows require
-same-commit `main` CI to be green and run `check_language_releases`, tags must be
-pushed only after the activation merge's `main` push checks pass. Contract tags
-`spec/v*` also trigger `release-language-audit.yml` (`check_language_releases`
-without `--no-tags`), which checks that bound tags exist in the repository, so
-`spec/v0.4.0` is safest pushed together with (or after) the four SDK source tags.
+SDK manifests, `SPEC_VERSION` constants, API snapshots, `spec/languages.md`,
+`registry-metadata.json` and `runners.json` reference these source tags. The
+original four activation tags were created and released separately; the batch-2
+six source tag bindings are planned in source only, and this change creates no
+git tags for them and publishes nothing to registries. Their `published_version`
+records remain at the previously published versions above. Old `0.3.0` tags
+(including the batch-2 prior tags) remain in the `0.3.0` group unchanged.
 
 All five `activation` gates in `contract.json` (`versionIsolation`,
 `runnerInventories`, `errorMappings`, `releaseBindings`, `migrationReview`) are
 `complete`. What remains outside contract activation is independent external
-adoption, hosted real-model acceptance, and registry publication of the four new
-SDK versions.
+adoption, hosted real-model acceptance, registry publication of the four
+activation SDK versions, and tag creation/publication of the six batch-2 SDK
+versions.
 
 ## Maintenance And Adoption
 

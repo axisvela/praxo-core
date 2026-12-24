@@ -150,8 +150,13 @@ def main(argv=None):
             expected_version=version, expected_spec=expected_spec,
             offline=args.offline,
         )
-        if "rust artifact consumer passed" not in governed_result.stdout:
-            raise ValueError("governed Rust artifact consumer did not report success")
+        for marker in (
+            "config: assembled; legacy rejected",
+            "delegation: scope-denied; child completed; usage=1/2/1",
+            "rust artifact consumer passed",
+        ):
+            if marker not in governed_result.stdout:
+                raise ValueError("governed Rust artifact consumer did not report success: " + marker)
 
         upgrade = root / "upgrade"
         write_consumer(upgrade, crate, STARTER_PROGRAM)

@@ -147,8 +147,13 @@ def main(argv=None):
         candidate_dir.mkdir()
         _consumer(candidate_dir, version, source, ROOT / "scripts/release/CSharpArtifactConsumer.cs", args.expected_version)
         candidate_output = run(candidate_dir, version)
-        if "nupkg consumer governed allow/deny passed" not in candidate_output:
-            raise AssertionError("candidate consumer did not report success")
+        for marker in (
+            "nupkg consumer governed allow/deny passed",
+            "nupkg consumer config assembly passed",
+            "nupkg consumer delegation passed",
+        ):
+            if marker not in candidate_output:
+                raise AssertionError("candidate consumer did not report success: " + marker)
         if baseline:
             baseline_version = _nuspec(baseline, BASELINE_FILES).get("version", "")
             baseline_dir = root / "baseline"

@@ -1,14 +1,15 @@
 # Ruby Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`ruby/v0.24.0` ships the core loop with middleware/lifecycle authorization,
+`ruby/v0.25.0` ships the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
-run-scoped call limits, and the released execution contract 0.3.0 governance and
-candidate path. The Core passes all eleven vector groups at `SPEC_VERSION`
-0.3.0, its core tests, the candidate and execution-contract tests, and its
-public API snapshot, which now includes the previously candidate-only symbols.
+run-scoped call limits, the released 0.4.0 governance path, and public native
+0.4.0 portable configuration and governed delegation entry points under
+`Praxo::Contract04`. The Core passes all eleven vector groups at
+`SPEC_VERSION` 0.4.0, its core tests, the candidate, contract04 and
+execution-contract tests, and its public API snapshot.
 `partial` marks a surface that covers the vector behavior and common path but
 not every optional Go hook or provider adapter.
 
@@ -65,6 +66,17 @@ OpenAI-compatible server-sent-event text and raises `MODEL_STREAM` for truncated
 streams or malformed half packets. Parallel tool execution uses Ruby threads
 inside `Praxo::Agent::Runner`; tool implementations remain responsible for their
 own thread safety.
+
+## Execution Contract 0.4.0
+
+`ruby/v0.25.0` binds to `SPEC_VERSION` 0.4.0. `Praxo::Contract04` provides the
+public native 0.4.0 governance path (all 11 common `v1.json` vectors on the real
+Agent path), portable configuration and host-bound MCP validation/preflight/
+lifecycle (`ConfigLoader`, `ConfigAssembler`, `ConfigPreflight`), and governed
+delegation with root-owned budgets (`DelegationNode`, `DelegationManager`).
+Native tests cover 40 config-manifest cases, 8 MCP scenarios, 17 delegation
+traces, lifecycle and real concurrent admission/cancellation, plus the packaged
+gem consumer gate. The legacy candidate path stays bound to 0.3.0.
 
 ## Execution Contract 0.3.0
 

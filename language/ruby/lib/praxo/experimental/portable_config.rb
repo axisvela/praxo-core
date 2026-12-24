@@ -5,6 +5,7 @@ module Praxo
   # part of the declared public API snapshot.
   module PortableConfig
     API_VERSION = 'praxo.config/v1'
+    SUPPORTED_CONTRACT = '0.3.0'
     MAX_PORTABLE_INT = 2_147_483_647
     MAX_INPUT_BYTES = 1 << 20
     MAX_DEPTH = 64
@@ -12,6 +13,7 @@ module Praxo
     ENV_NAME = /\A[A-Za-z_][A-Za-z0-9_]*\z/.freeze
     REQUIREMENT = /\A[a-z0-9][a-z0-9.-]*\z/.freeze
     EXTENSION_ID = /\A[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+\.[v][0-9]+\z/.freeze
+    MCP_SERVER_ID = /\A[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)*\.[v][0-9]+\z/.freeze
     STAGE_ORDER = {
       'parse' => 0, 'schema' => 1, 'semantics' => 2, 'binding' => 3, 'run' => 4
     }.freeze
@@ -63,6 +65,12 @@ module Praxo
       raise ConfigError.new(diagnostics) unless diagnostics.empty?
 
       document = parse_document(data)
+      if document['contractVersion'] != SUPPORTED_CONTRACT
+        raise ConfigError.new([
+          Diagnostic.new('semantics', 'CONFIG_CONTRACT_UNSUPPORTED', ['contractVersion'],
+                         'execution contract is not supported by this implementation')
+        ])
+      end
       agent = document['agent']
       report = AssemblyReport.new([], [], [], [])
 
@@ -453,7 +461,7 @@ module Praxo
               next
             end
             unknown.call(server, %w[id transport required capabilities binding], ['mcpServers', index.to_s])
-            unless server['id'].is_a?(String) && EXTENSION_ID.match?(server['id'])
+            unless server['id'].is_a?(String) && MCP_SERVER_ID.match?(server['id'])
               add.call(['mcpServers', index.to_s, 'id'],
                        'MCP server id must be a versioned stable identifier')
             end

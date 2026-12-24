@@ -1,0 +1,59 @@
+{
+  "schema": "praxo-language-release-plan",
+  "languages": {
+    "Rust": {
+      "current": "0.25.0",
+      "target": "0.26.0",
+      "source_tag": "rust/v0.26.0",
+      "mirror_repo": "axisvela/praxo-core-rust",
+      "mirror_tag": "v0.26.0",
+      "registry_workflow": "release-rust.yml",
+      "bump": "minor"
+    },
+    "C#": {
+      "current": "0.23.0",
+      "target": "0.24.0",
+      "source_tag": "csharp/v0.24.0",
+      "mirror_repo": "axisvela/praxo-core-csharp",
+      "mirror_tag": "v0.24.0",
+      "registry_workflow": "release-csharp.yml",
+      "bump": "minor"
+    },
+    "C": {
+      "current": "0.28.0",
+      "target": "0.29.0",
+      "source_tag": "c/v0.29.0",
+      "mirror_repo": "axisvela/praxo-core-c",
+      "mirror_tag": "v0.29.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "PHP": {
+      "current": "0.25.0",
+      "target": "0.26.0",
+      "source_tag": "php/v0.26.0",
+      "mirror_repo": "axisvela/praxo-core-php",
+      "mirror_tag": "v0.26.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "Ruby": {
+      "current": "0.24.0",
+      "target": "0.25.0",
+      "source_tag": "ruby/v0.25.0",
+      "mirror_repo": "axisvela/praxo-core-ruby",
+      "mirror_tag": "v0.25.0",
+      "registry_workflow": "release-ruby.yml",
+      "bump": "minor"
+    },
+    "Lua": {
+      "current": "0.21.0",
+      "target": "0.22.0",
+      "source_tag": "lua/v0.22.0",
+      "mirror_repo": "axisvela/praxo-core-lua",
+      "mirror_tag": "v0.22.0",
+      "registry_workflow": "release-lua.yml",
+      "bump": "minor"
+    }
+  }
+}

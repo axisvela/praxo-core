@@ -4,7 +4,14 @@ use std::sync::Arc;
 use serde_json::{json, Map, Value};
 
 use praxo_core::agent::{Agent, AgentOptions, Session, ToolScope, ToolScopeMode};
-use praxo_core::errors::Result;
+use praxo_core::contract04::config::{
+    self, AssemblyOptions, Bindings, MCPServerBinding, McpResolveError,
+};
+use praxo_core::contract04::delegation::{
+    DelegationManager, DelegationManagerOptions, Limits, Node, RootOptions,
+};
+use praxo_core::delegation::SubagentStatus;
+use praxo_core::errors::{PraxoError, Result};
 use praxo_core::model::{Message, Model, Request, Response, ToolCall};
 use praxo_core::policy::{Action, Decision, Hook};
 use praxo_core::tool::{Registry, Tool};
@@ -199,6 +206,149 @@ fn missing_scope_rejection() -> String {
     }
 }
 
+struct DoneModel;
+
+impl Model for DoneModel {
+    fn generate(&self, _request: &Request) -> Result<Response> {
+        Ok(Response {
+            message: Message::assistant("done", Vec::new()),
+            ..Response::default()
+        })
+    }
+}
+
+struct ConsumerBindings;
+
+impl Bindings for ConsumerBindings {
+    fn model(&self, _adapter: &str, _name: &str) -> Result<Arc<dyn Model>> {
+        Ok(Arc::new(DoneModel))
+    }
+
+    fn tool(&self, _name: &str, _binding: &str) -> Result<Arc<dyn Tool>> {
+        Err(PraxoError::new("CONSUMER_UNBOUND", "tool is not bound"))
+    }
+
+    fn policy(&self, binding: &str) -> Result<Option<Arc<dyn Hook>>> {
+        Ok((binding == "policy.read.v1").then(|| Arc::new(AllowPolicy) as Arc<dyn Hook>))
+    }
+
+    fn supports_capability(&self, id: &str) -> bool {
+        id == "final-tool-reauthorization"
+    }
+
+    fn mcp_server(
+        &self,
+        id: &str,
+        binding: &str,
+    ) -> std::result::Result<MCPServerBinding, McpResolveError> {
+        if id == "catalog.v1" && binding == "mcp.catalog.v1" {
+            Ok(MCPServerBinding {
+                id: id.to_string(),
+                binding: binding.to_string(),
+                capabilities: vec!["tools.list".to_string(), "tools.call".to_string()],
+            })
+        } else {
+            Err(McpResolveError::Absent)
+        }
+    }
+}
+
+fn config_scenario() {
+    let document = serde_json::json!({
+        "apiVersion": "praxo.config/v1",
+        "contractVersion": "0.4.0",
+        "agent": {
+            "model": {"adapter": "fixture", "model": "fixture"},
+            "governance": {
+                "policy": {"mode": "required", "binding": "policy.read.v1"},
+                "toolScope": {"mode": "none"}
+            },
+            "requirements": ["final-tool-reauthorization"]
+        },
+        "mcpServers": [{
+            "id": "catalog.v1",
+            "transport": "host-bound",
+            "binding": "mcp.catalog.v1",
+            "capabilities": ["tools.list", "tools.call"]
+        }]
+    });
+    let raw = serde_json::to_vec(&document).expect("config document");
+    let options = AssemblyOptions::default();
+    let (agent, report) =
+        config::assemble(&raw, &ConsumerBindings, &options).expect("consumer config assembly");
+    assert_eq!(report.revision.len(), 64, "config revision digest length");
+    assert!(report.release().is_empty(), "config release diagnostics");
+    assert_eq!(
+        agent
+            .run(&Session::new("rust-artifact-config"), "go")
+            .expect("config agent run")
+            .output,
+        "done"
+    );
+    let legacy = String::from_utf8(raw)
+        .expect("utf8 config")
+        .replace("\"0.4.0\"", "\"0.3.0\"");
+    let error = config::assemble(legacy.as_bytes(), &ConsumerBindings, &options)
+        .err()
+        .expect("0.3.0 config must be rejected by the 0.4.0 loader");
+    assert_eq!(error.decision(), "contract-denied", "legacy config decision");
+}
+
+fn delegation_scenario() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let limits = Limits::new(1, 4, 1, 1).expect("delegation limits");
+    let names = vec!["record".to_string()];
+    let root = Node::new_root(
+        Arc::new(FixtureModel {
+            target: "public".to_string(),
+            expect_no_tools: false,
+            saw_no_tools: Arc::new(AtomicBool::new(false)),
+        }),
+        vec![Arc::new(RecordTool {
+            calls: calls.clone(),
+        })],
+        RootOptions {
+            limits,
+            delegable: names.clone(),
+            ceiling: names,
+            ..RootOptions::new(limits)
+        },
+        Some(Arc::new(AllowPolicy)),
+    )
+    .expect("delegation root");
+    let manager = DelegationManager::new(
+        root,
+        DelegationManagerOptions {
+            workers: 1,
+            capacity: 4,
+            ..Default::default()
+        },
+    )
+    .expect("delegation manager");
+    match manager.launch(&manager.root(), "deny", &["other".to_string()], None) {
+        Ok(_) => panic!("scope narrowing must reject unlisted tools"),
+        Err(error) => assert_eq!(error.reason(), "scope-denied"),
+    }
+    let handle = manager
+        .launch(&manager.root(), "record", &["record".to_string()], None)
+        .expect("delegation launch");
+    let task = manager
+        .wait(&handle, Some(std::time::Duration::from_secs(10)))
+        .expect("delegation wait");
+    assert_eq!(task.status, SubagentStatus::Completed, "delegation status");
+    assert_eq!(task.output, "recorded", "delegation output");
+    assert_eq!(calls.load(Ordering::SeqCst), 1, "delegation tool calls");
+    assert_eq!(
+        manager
+            .node_for(&manager.root())
+            .expect("root node")
+            .usage(),
+        [1, 2, 1],
+        "delegation shared usage"
+    );
+    assert!(manager.close(std::time::Duration::from_secs(3)), "delegation close");
+}
+
 fn main() {
     if let Ok(expected) = std::env::var("PRAXO_EXPECTED_VERSION") {
         assert_eq!(
@@ -246,6 +396,12 @@ fn main() {
     assert_eq!(allowed.expect("allow path"), "recorded");
     assert_eq!(allowed_effects, 1);
     println!("allow: recorded; effects=1");
+
+    config_scenario();
+    println!("config: assembled; legacy rejected");
+
+    delegation_scenario();
+    println!("delegation: scope-denied; child completed; usage=1/2/1");
 
     println!(
         "rust artifact consumer passed; SDK_VERSION={} SPEC_VERSION={}",

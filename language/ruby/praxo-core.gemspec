@@ -32,7 +32,8 @@ Gem::Specification.new do |spec|
     "documentation_uri" => "https://axisvela.github.io/praxo-core/languages/ruby/"
   }
 
-  spec.files = Dir["lib/**/*.rb", "api/**/*.txt", "tests/**/*.rb", "spec/proposals/portable-config/**/*", "LICENSE", "README.md",
-                   "REGISTRY.md", "llms.txt", "llms.md"]
+  spec.files = Dir["lib/**/*.rb", "api/**/*.txt", "tests/**/*.rb", "spec/proposals/portable-config/**/*",
+                   "spec/proposals/0.4.0/*.json", "spec/proposals/governance/v1.json", "spec/contract-versions.json",
+                   "VERSION", "LICENSE", "README.md", "REGISTRY.md", "llms.txt", "llms.md"]
   spec.require_paths = ["lib"]
 end

@@ -65,6 +65,12 @@ internal static class Program
         _passed += ErrorClassifierTests.Run();
         _passed += LifecycleContractTests.Run();
         _passed += StreamContractTests.Run();
+        var spec04Root = Spec04Paths.FindRepoRoot();
+        _passed += Spec04GovernanceChecks.Run(spec04Root);
+        _passed += Spec04ConfigVectorChecks.Run(spec04Root);
+        _passed += Spec04DelegationInputChecks.Run();
+        _passed += Spec04DelegationVectorChecks.Run(spec04Root);
+        _passed += Spec04LifecycleChecks.Run(spec04Root);
         Console.WriteLine($"C# core tests passed ({_passed})");
         return 0;
     }
