@@ -13,8 +13,8 @@ Use it when an existing PHP application needs a governed model/tool loop without
 adding a Python or Go sidecar. It is not an HTTP user agent, crawler, hosted
 agent service, or model provider.
 
-- `SPEC_VERSION`: `0.3.0`
-- Framework version: `0.25.0`
+- `SPEC_VERSION`: `0.4.0`
+- Framework version: `0.26.0`
 - Registry: `axisvela/praxo-core` on Packagist (published index may lag source).
 - Tier: core
 - License: MIT
@@ -218,7 +218,7 @@ composer validate --strict --no-check-publish
 
 ### Release
 
-Tag shape: `php/v0.25.0`. The tag targets `SPEC_VERSION` `0.3.0`. See
+Tag shape: `php/v0.26.0`. The tag targets `SPEC_VERSION` `0.4.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 </details>

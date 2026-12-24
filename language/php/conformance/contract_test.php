@@ -6,6 +6,7 @@ namespace Praxo\Conformance;
 
 function testContractSelection(): void
 {
+    check(CONTRACT_VERSION === '0.4.0' && \Praxo\Core\SPEC_VERSION === CONTRACT_VERSION, 'active contract version mismatch');
     $root = sys_get_temp_dir() . '/praxo-contract-' . bin2hex(random_bytes(8));
     try {
         check(runAll($root) !== [], 'missing catalog accepted');
@@ -14,10 +15,11 @@ function testContractSelection(): void
         foreach (glob(contractVectors(repoRoot()) . '/*.json') ?: [] as $file) {
             copy($file, $spec . '/vectors/' . basename($file));
         }
-        file_put_contents($spec . '/SPEC_VERSION', '0.3.0');
+        file_put_contents($spec . '/SPEC_VERSION', '0.4.0');
         $catalog = ['schema' => 1, 'versions' => [
             '0.2.0' => ['status' => 'supported', 'vectors' => 'vectors-0.2.0'],
-            '0.3.0' => ['status' => 'active', 'vectors' => 'vectors'],
+            '0.3.0' => ['status' => 'supported', 'vectors' => 'vectors-0.3.0'],
+            '0.4.0' => ['status' => 'active', 'vectors' => 'vectors'],
         ]];
         file_put_contents($spec . '/contract-versions.json', json_encode($catalog, JSON_THROW_ON_ERROR));
         check(runAll($root) === [], 'active SDK version not selected');
@@ -40,7 +42,7 @@ function testContractSelection(): void
             'missing group accepted');
         foreach ([[], ['status' => 'proposed'], ['status' => 'supported', 'vectors' => ''],
             ['status' => 'supported', 'vectors' => '..']] as $entry) {
-            $catalog['versions']['0.3.0'] = $entry;
+            $catalog['versions']['0.4.0'] = $entry;
             file_put_contents($spec . '/contract-versions.json', json_encode($catalog, JSON_THROW_ON_ERROR));
             check(str_starts_with(runAll($root)[0], 'contract:'), 'invalid contract accepted');
         }
