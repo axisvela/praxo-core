@@ -164,6 +164,9 @@ jobs:
           cache: maven
       - run: mvn -q -DskipTests test-compile
       - run: mvn -q -DskipTests package
+      - name: Run governance vectors from packaged jar
+        working-directory: .
+        run: python -m unittest scripts.consumers.java.test_java_governance_artifact -v
       - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check
       - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --check
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ApiSignaturesSelfTest

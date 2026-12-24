@@ -46,12 +46,19 @@ class Spec04Tests(unittest.TestCase):
         self.assertEqual(rows, declared)
         self.assertEqual(len(declared), len(set(declared)))
         for item in self.contract["components"]:
-            self.assertEqual(item["nativeAcceptance"], "pending")
-            self.assertEqual(item["artifactAcceptance"], "pending")
+            self.assertEqual(item["nativeAcceptance"], "complete")
+            self.assertEqual(item["artifactAcceptance"], "complete")
+            self.assertTrue(item["claimedBy"])
+            self.assertFalse(set(item["claimedBy"]) & set(item["notClaimedBy"]))
+            if item["id"] == "governance":
+                self.assertEqual(item["claimedBy"], ["Go", "Python", "TypeScript", "Java"])
+            else:
+                self.assertEqual(item["claimedBy"], ["Go", "Python"])
+                self.assertEqual(item["notClaimedBy"], ["TypeScript", "Java"])
             for relative in item["fixtures"]:
                 self.assertTrue((ROOT / relative).is_file(), relative)
             for evidence in item.get("sourceEvidence", {}).values():
-                self.assertEqual(evidence["status"], "partial")
+                self.assertEqual(evidence["status"], "native-acceptance-complete")
                 for relative in evidence["nativeTests"]:
                     self.assertTrue((ROOT / relative).is_file(), relative)
 
@@ -207,6 +214,43 @@ class Spec04Tests(unittest.TestCase):
             self.assertEqual(claims[language]["governed-delegation"], "not-claimed")
         self.assertEqual(self.contract["activation"]["migrationReview"], "pending")
         self.assertEqual(self.contract["activation"]["releaseBindings"], "pending")
+        self.assertEqual(self.contract["activation"]["versionIsolation"], "pending")
+
+    def test_config_manifest_is_version_isolated_and_matches_sources(self):
+        manifest = json.loads((PROPOSAL / "config-manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["targetSpecVersion"], "0.4.0")
+        self.assertEqual(len(manifest["cases"]), 40)
+        portable = ROOT / "spec/proposals/portable-config"
+        sources = {}
+        expected = []
+        for rel, allow_key in (("fixtures/manifest.json", "hostAllowNoPolicy"), ("fixtures/mcp-manifest.json", "hostAllowNoPolicy"), ("strict-numeric/manifest.json", "allowNoPolicy")):
+            source = json.loads((portable / rel).read_text(encoding="utf-8"))
+            for case in source["cases"]:
+                sources[rel] = sources.get(rel, 0) + 1
+                expected.append({
+                    "source": rel, "file": case["file"],
+                    "valid": case.get("valid", False),
+                    "hostAllowNoPolicy": bool(case.get(allow_key, case.get("hostAllowNoPolicy", False))),
+                    "expect": case.get("expect", []),
+                })
+        self.assertEqual(manifest["cases"], expected)
+        self.assertEqual(sources, {"fixtures/manifest.json": 32, "fixtures/mcp-manifest.json": 6, "strict-numeric/manifest.json": 2})
+
+    def test_governance_native_vectors_cover_required_edge_categories(self):
+        proposal = json.loads((ROOT / "spec/proposals/governance/v1.json").read_text(encoding="utf-8"))
+        common = [v for v in proposal["vectors"] if v["scope"] == "common"]
+        self.assertEqual(len(common), 11)
+        ids = {v["id"] for v in common}
+        for required in (
+            "governance.nested-argument-mutation-denied",
+            "governance.tool-name-change-denied",
+            "governance.policy-backend-error-fails-closed",
+            "governance.hitl-edit-authorized-executes-edited-once",
+        ):
+            self.assertIn(required, ids)
+        for prefix in ("", "zh-CN/"):
+            page = (ROOT / "docs" / prefix / "reference/contract-0-4.md").read_text(encoding="utf-8")
+            self.assertIn("praxo-core", page)
 
     def test_runner_inventory_accounts_for_every_bound_release(self):
         bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))
@@ -225,18 +269,36 @@ class Spec04Tests(unittest.TestCase):
                 self.assertEqual(row["boundSpecVersion"], version)
                 self.assertEqual(row["currentVectorDirectory"], versions[version]["vectors"])
                 self.assertEqual(row["spec04Action"], "keep-bound-until-upgraded")
-        self.assertNotEqual(self.contract["activation"]["runnerInventories"], "complete")
+        self.assertNotEqual(self.contract["activation"]["releaseBindings"], "complete")
         self.assertEqual(inventory["activeSpecVersion"], "0.3.0")
+        self.assertEqual(self.contract["activation"]["runnerInventories"], "complete")
+        target_04 = [r for r in inventory["runners"] if r["spec04TargetGroup"] == "0.4.0"]
+        self.assertEqual({r["language"] for r in target_04}, {"Go", "Python", "TypeScript", "Java"})
+        for row in target_04:
+            self.assertTrue(row["spec04Claims"]["governance"])
+            if row["language"] in ("TypeScript", "Java"):
+                self.assertFalse(row["spec04Claims"]["portable-configuration"])
+                self.assertFalse(row["spec04Claims"]["governed-delegation"])
+            else:
+                self.assertTrue(row["spec04Claims"]["portable-configuration"])
+                self.assertTrue(row["spec04Claims"]["governed-delegation"])
 
     def test_private_artifact_checks_exist_in_owner_ci_jobs_without_promoting_components(self):
-        for relative in self.contract["preparation"]["privateArtifactChecks"]:
+        for relative in self.contract["preparation"]["privateArtifactChecks"] + self.contract["preparation"]["governanceArtifactChecks"]:
             self.assertTrue((ROOT / relative).is_file(), relative)
         go_ci = (ROOT / ".github/workflows/ci-core.yml").read_text(encoding="utf-8")
         py_ci = (ROOT / ".github/workflows/ci-python.yml").read_text(encoding="utf-8")
+        ts_ci = (ROOT / ".github/workflows/ci-typescript.yml").read_text(encoding="utf-8")
+        java_ci = (ROOT / ".github/workflows/ci-java.yml").read_text(encoding="utf-8")
         self.assertIn("scripts.consumers.go.test_go_candidate_artifact", go_ci)
         self.assertIn("scripts.consumers.python.test_python_candidate_artifact", py_ci)
+        self.assertIn("scripts.consumers.typescript.test_typescript_governance_artifact", ts_ci)
+        self.assertIn("scripts.consumers.java.test_java_governance_artifact", java_ci)
+        for relative in self.contract["preparation"]["firstPartyHostSources"]:
+            self.assertTrue((ROOT / relative).is_file(), relative)
+        self.assertEqual(self.contract["preparation"]["firstPartyConsumerOwner"], "praxo-core")
         for component in self.contract["components"]:
-            self.assertEqual(component["artifactAcceptance"], "pending")
+            self.assertEqual(component["artifactAcceptance"], "complete")
         self.assertEqual(self.contract["status"], "proposed")
 
     def test_unknown_operation_is_not_a_pass(self):

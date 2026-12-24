@@ -185,6 +185,9 @@ jobs:
           npm install --no-save --no-audit --no-fund "$RUNNER_TEMP"/axisvela-praxo-core-*.tgz
           cp "$GITHUB_WORKSPACE/language/typescript/tests/installed-smoke.js" .
           PRAXO_CONSUMER_ROOT="$consumer" node installed-smoke.js
+      - name: Run governance vectors from packed tarball
+        working-directory: .
+        run: python -m unittest scripts.consumers.typescript.test_typescript_governance_artifact -v
 
   typescript-source-runtime:
     needs: changes

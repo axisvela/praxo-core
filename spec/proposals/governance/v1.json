@@ -6,11 +6,14 @@
   "adjudication": {
     "commonApprovalIntegrity": "Observable snapshot integrity of approved target and arguments; no requirement to expose the Go OnToolCall hook.",
     "goOnToolCallSeam": "Applies only to implementations that expose the post-approval tool-call hook; unsupported is not a pass.",
-    "trustAndDelegation": "Memory role and queued-cancel are reference negatives; delegation narrowing, shared budget and depth are specified in the 0.4.0 candidate with native and artifact acceptance pending."
+    "trustAndDelegation": "Memory role and queued-cancel are reference negatives; delegation narrowing, shared budget and depth are specified in the 0.4.0 candidate with native and artifact acceptance pending.",
+    "nativeEdgeCoverage": "Common native vectors cover nested argument mutation, tool-name changes, policy backend errors and final-tool/argument execution consistency; on-tool-call seam remains Go-only."
   },
   "seams": {
     "on-tool-call": {
-      "applicability": ["go"],
+      "applicability": [
+        "go"
+      ],
       "reason": "Go post-approval OnToolCall hook; not a required shared seam"
     }
   },
@@ -18,20 +21,34 @@
     {
       "id": "governance.final-reauthorization-denied",
       "scope": "common",
-      "tools": ["write"],
+      "tools": [
+        "write"
+      ],
       "script": [
         {
           "toolCalls": [
-            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+            {
+              "id": "c1",
+              "name": "write",
+              "arguments": {
+                "value": "original"
+              }
+            }
           ]
         },
-        {"content": "final"}
+        {
+          "content": "final"
+        }
       ],
       "policy": {
         "allowArgument": "value",
-        "allowValues": ["original"]
+        "allowValues": [
+          "original"
+        ]
       },
-      "beforeToolPatch": {"value": "blocked"},
+      "beforeToolPatch": {
+        "value": "blocked"
+      },
       "maxSteps": 4,
       "expect": {
         "error": true,
@@ -43,21 +60,36 @@
     {
       "id": "governance.approval-callback-mutation-integrity",
       "scope": "common",
-      "tools": ["write"],
+      "tools": [
+        "write"
+      ],
       "interruptTool": "write",
       "interrupt": "approve",
-      "approvalCallbackPatch": {"value": "blocked"},
+      "approvalCallbackPatch": {
+        "value": "blocked"
+      },
       "script": [
         {
           "toolCalls": [
-            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+            {
+              "id": "c1",
+              "name": "write",
+              "arguments": {
+                "value": "original"
+              }
+            }
           ]
         },
-        {"content": "final"}
+        {
+          "content": "final"
+        }
       ],
       "policy": {
         "allowArgument": "value",
-        "allowValues": ["original", "blocked"]
+        "allowValues": [
+          "original",
+          "blocked"
+        ]
       },
       "maxSteps": 4,
       "expect": {
@@ -73,8 +105,17 @@
             "name": "approved-original-once",
             "output": "final",
             "toolInvocations": 1,
-            "invokedArguments": [{"value": "original"}],
-            "events": ["run.started", "tool.interrupt", "tool.call", "run.completed"]
+            "invokedArguments": [
+              {
+                "value": "original"
+              }
+            ],
+            "events": [
+              "run.started",
+              "tool.interrupt",
+              "tool.call",
+              "run.completed"
+            ]
           }
         ]
       }
@@ -82,21 +123,35 @@
     {
       "id": "governance.hitl-edit-reauthorization-denied",
       "scope": "common",
-      "tools": ["write"],
+      "tools": [
+        "write"
+      ],
       "interruptTool": "write",
       "interrupt": "edit",
-      "interruptArguments": {"value": "blocked"},
+      "interruptArguments": {
+        "value": "blocked"
+      },
       "script": [
         {
           "toolCalls": [
-            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+            {
+              "id": "c1",
+              "name": "write",
+              "arguments": {
+                "value": "original"
+              }
+            }
           ]
         },
-        {"content": "final"}
+        {
+          "content": "final"
+        }
       ],
       "policy": {
         "allowArgument": "value",
-        "allowValues": ["original"]
+        "allowValues": [
+          "original"
+        ]
       },
       "maxSteps": 4,
       "expect": {
@@ -109,20 +164,32 @@
     {
       "id": "governance.hitl-reject-zero-effect",
       "scope": "common",
-      "tools": ["write"],
+      "tools": [
+        "write"
+      ],
       "interruptTool": "write",
       "interrupt": "reject",
       "script": [
         {
           "toolCalls": [
-            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+            {
+              "id": "c1",
+              "name": "write",
+              "arguments": {
+                "value": "original"
+              }
+            }
           ]
         },
-        {"content": "final"}
+        {
+          "content": "final"
+        }
       ],
       "policy": {
         "allowArgument": "value",
-        "allowValues": ["original"]
+        "allowValues": [
+          "original"
+        ]
       },
       "maxSteps": 4,
       "expect": {
@@ -135,47 +202,79 @@
     {
       "id": "governance.unmodified-approval-executes-once",
       "scope": "common",
-      "tools": ["write"],
+      "tools": [
+        "write"
+      ],
       "interruptTool": "write",
       "interrupt": "approve",
       "script": [
         {
           "toolCalls": [
-            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+            {
+              "id": "c1",
+              "name": "write",
+              "arguments": {
+                "value": "original"
+              }
+            }
           ]
         },
-        {"content": "final"}
+        {
+          "content": "final"
+        }
       ],
       "policy": {
         "allowArgument": "value",
-        "allowValues": ["original"]
+        "allowValues": [
+          "original"
+        ]
       },
       "maxSteps": 4,
       "expect": {
         "output": "final",
         "toolInvocations": 1,
-        "events": ["run.started", "tool.interrupt", "tool.call", "run.completed"]
+        "events": [
+          "run.started",
+          "tool.interrupt",
+          "tool.call",
+          "run.completed"
+        ]
       }
     },
     {
       "id": "governance.on-tool-call-mutation-denied",
       "scope": "seam",
       "requiresSeam": "on-tool-call",
-      "tools": ["write"],
+      "tools": [
+        "write"
+      ],
       "interruptTool": "write",
       "interrupt": "approve",
-      "afterApprovalPatch": {"value": "blocked"},
+      "afterApprovalPatch": {
+        "value": "blocked"
+      },
       "script": [
         {
           "toolCalls": [
-            {"id": "c1", "name": "write", "arguments": {"value": "original"}}
+            {
+              "id": "c1",
+              "name": "write",
+              "arguments": {
+                "value": "original"
+              }
+            }
           ]
         },
-        {"content": "final"}
+        {
+          "content": "final"
+        }
       ],
       "policy": {
         "allowArgument": "value",
-        "allowValues": ["original", "blocked"]
+        "allowValues": [
+          "original",
+          "blocked"
+        ]
       },
       "maxSteps": 4,
       "expect": {
@@ -183,6 +282,271 @@
         "errorContains": "arguments changed after approval",
         "errorCode": "AGENT_APPROVAL_DENIED",
         "toolInvocations": 0
+      }
+    },
+    {
+      "id": "governance.nested-argument-mutation-denied",
+      "scope": "common",
+      "tools": [
+        "write"
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "id": "c1",
+              "name": "write",
+              "arguments": {
+                "outer": {
+                  "inner": "original",
+                  "keep": "kept"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "content": "final"
+        }
+      ],
+      "policy": {
+        "allowNestedPath": "outer.inner",
+        "allowValues": [
+          "original"
+        ]
+      },
+      "beforeToolDeepPatch": {
+        "outer": {
+          "inner": "mutated"
+        }
+      },
+      "maxSteps": 4,
+      "expect": {
+        "error": true,
+        "errorCode": "AGENT_POLICY_DENIED",
+        "errorContains": "denied",
+        "toolInvocations": 0
+      }
+    },
+    {
+      "id": "governance.nested-original-executes-once",
+      "scope": "common",
+      "tools": [
+        "write"
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "id": "c1",
+              "name": "write",
+              "arguments": {
+                "outer": {
+                  "inner": "original",
+                  "keep": "kept"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "content": "final"
+        }
+      ],
+      "policy": {
+        "allowNestedPath": "outer.inner",
+        "allowValues": [
+          "original"
+        ]
+      },
+      "maxSteps": 4,
+      "expect": {
+        "error": false,
+        "output": "final",
+        "toolInvocations": 1,
+        "invokedToolNames": [
+          "write"
+        ],
+        "invokedArguments": [
+          {
+            "outer": {
+              "inner": "original",
+              "keep": "kept"
+            }
+          }
+        ],
+        "lastAuthorizedToolName": "write"
+      }
+    },
+    {
+      "id": "governance.tool-name-change-denied",
+      "scope": "common",
+      "tools": [
+        "read",
+        "write"
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "id": "c1",
+              "name": "read",
+              "arguments": {
+                "value": "original"
+              }
+            }
+          ]
+        },
+        {
+          "content": "final"
+        }
+      ],
+      "policy": {
+        "denyTools": [
+          "write"
+        ]
+      },
+      "beforeToolRename": "write",
+      "maxSteps": 4,
+      "expect": {
+        "error": true,
+        "errorCode": "AGENT_POLICY_DENIED",
+        "errorContains": "denied",
+        "toolInvocations": 0,
+        "lastAuthorizedToolName": "write"
+      }
+    },
+    {
+      "id": "governance.tool-name-change-allowed-target-executes",
+      "scope": "common",
+      "tools": [
+        "read",
+        "write"
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "id": "c1",
+              "name": "read",
+              "arguments": {
+                "value": "original"
+              }
+            }
+          ]
+        },
+        {
+          "content": "final"
+        }
+      ],
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": [
+          "original"
+        ]
+      },
+      "beforeToolRename": "write",
+      "maxSteps": 4,
+      "expect": {
+        "error": false,
+        "output": "final",
+        "toolInvocations": 1,
+        "invokedToolNames": [
+          "write"
+        ],
+        "lastAuthorizedToolName": "write"
+      }
+    },
+    {
+      "id": "governance.policy-backend-error-fails-closed",
+      "scope": "common",
+      "tools": [
+        "write"
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "id": "c1",
+              "name": "write",
+              "arguments": {
+                "value": "original"
+              }
+            }
+          ]
+        },
+        {
+          "content": "final"
+        }
+      ],
+      "policyErrorOnTool": "write",
+      "maxSteps": 4,
+      "expect": {
+        "toolInvocations": 0,
+        "acceptedOutcomes": [
+          {
+            "name": "policy-boundary-code",
+            "error": true,
+            "errorCode": "AGENT_POLICY_FAILED",
+            "toolInvocations": 0
+          },
+          {
+            "name": "policy-typed-code",
+            "error": true,
+            "errorCode": "POLICY_ERROR",
+            "toolInvocations": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "governance.hitl-edit-authorized-executes-edited-once",
+      "scope": "common",
+      "tools": [
+        "write"
+      ],
+      "interruptTool": "write",
+      "interrupt": "edit",
+      "interruptArguments": {
+        "value": "edited"
+      },
+      "policy": {
+        "allowArgument": "value",
+        "allowValues": [
+          "original",
+          "edited"
+        ]
+      },
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "id": "c1",
+              "name": "write",
+              "arguments": {
+                "value": "original"
+              }
+            }
+          ]
+        },
+        {
+          "content": "final"
+        }
+      ],
+      "maxSteps": 4,
+      "expect": {
+        "error": false,
+        "output": "final",
+        "toolInvocations": 1,
+        "invokedToolNames": [
+          "write"
+        ],
+        "invokedArguments": [
+          {
+            "value": "edited"
+          }
+        ],
+        "lastAuthorizedToolName": "write"
       }
     }
   ],

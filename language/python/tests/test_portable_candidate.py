@@ -58,6 +58,75 @@ class PortableCandidateTests(unittest.IsolatedAsyncioTestCase):
                     actual = {"decision": decisions[error.diagnostics[0].code], "skipped": []}
                 self.assertEqual(actual, case["expect"])
 
+    async def test_candidate_consumes_full_version_isolated_manifest(self):
+        from praxo.portable_config import ExtensionPlan
+
+        manifest = json.loads((SPEC04 / "config-manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["targetSpecVersion"], "0.4.0")
+        self.assertEqual(len(manifest["cases"]), 40)
+        sources = {}
+        for case in manifest["cases"]:
+            sources[case["source"]] = sources.get(case["source"], 0) + 1
+            with self.subTest(case=case["source"] + "/" + case["file"]):
+                raw = (PROPOSAL / case["file"]).read_bytes().replace(
+                    b'"contractVersion": "0.3.0"', b'"contractVersion": "0.4.0"'
+                )
+                try:
+                    document = json.loads(raw)
+                except Exception:
+                    document = {}
+                agent = document.get("agent", {}) if isinstance(document, dict) else {}
+                requirements = agent.get("requirements") if isinstance(agent, dict) else None
+                extensions = document.get("extensions", []) if isinstance(document, dict) else []
+
+                class FullInstaller:
+                    def plan(self, identifier, config):
+                        return ExtensionPlan(identifier, "1.0.0", "sha256:fixture")
+
+                    def verify(self, plan):
+                        return True
+
+                    def install(self, plan):
+                        return plan.id
+
+                    def activate(self, installed):
+                        return None
+
+                    def cleanup(self, installed):
+                        return None
+
+                base, _, _, _ = make_bindings(capabilities=requirements or None, installer=FullInstaller())
+                if isinstance(agent, dict):
+                    tool_names = {item["name"] for item in (agent.get("tools") or []) if isinstance(item, dict) and "name" in item}
+                    if tool_names:
+                        base.tool = lambda name, binding, known=tool_names: Tool(name) if name in known else (_ for _ in ()).throw(ValueError(name))
+                    policy_binding = (agent.get("governance", {}).get("policy") or {}).get("binding")
+                    if policy_binding:
+                        base.policy = lambda binding: Policy()
+                if isinstance(document, dict):
+                    servers = document.get("mcpServers") or []
+                    if isinstance(servers, list):
+                        base.mcp_servers = {
+                            s["binding"]: MCPServerBinding(s["id"], s["binding"], frozenset(s.get("capabilities") or []))
+                            for s in servers if isinstance(s, dict) and "id" in s and "binding" in s
+                        }
+                created, report = None, None
+                try:
+                    created, report = await load_candidate(
+                        raw, bindings=CandidateBindings(base),
+                        allow_no_policy=case.get("hostAllowNoPolicy", False),
+                    )
+                    if not case["valid"]:
+                        self.fail(f"invalid manifest case accepted: {case['file']}")
+                    await report.release()
+                except PortableConfigError as error:
+                    if case["valid"]:
+                        self.fail(f"valid manifest case rejected: {case['file']} {error.diagnostics}")
+                    actual = {(item.stage, item.code) for item in error.diagnostics}
+                    expected = {(item["stage"], item["code"]) for item in case["expect"]}
+                    self.assertTrue(expected <= actual, (case["file"], expected, actual))
+        self.assertEqual(sources, {"fixtures/manifest.json": 32, "fixtures/mcp-manifest.json": 6, "strict-numeric/manifest.json": 2})
+
     async def test_version_routes_remain_isolated(self):
         old = (PROPOSAL / "example.catalog-read.json").read_bytes()
         base, _, _, _ = make_bindings()

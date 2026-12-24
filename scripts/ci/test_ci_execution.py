@@ -57,6 +57,28 @@ def runner_counts(files, event="pull_request"):
 
 
 class CiExecutionTests(unittest.TestCase):
+    def test_governance_artifacts_and_config_manifest_route_to_native_consumers(self):
+        ts_file = "scripts/consumers/typescript/test_typescript_governance_artifact.py"
+        self.assertIn("typescript-conformance", selected_jobs([ts_file], "ci-typescript.yml", "pull_request"))
+        ts_steps = active_steps([ts_file], "ci-typescript.yml", "typescript-conformance", "pull_request")
+        self.assertTrue(any("test_typescript_governance_artifact" in (s.get("run") or "") for s in ts_steps))
+        for name in ("ci-core.yml", "ci-python.yml", "ci-java.yml"):
+            self.assertEqual(selected_jobs([ts_file], name, "pull_request"), set(), name)
+
+        java_file = "scripts/consumers/java/test_java_governance_artifact.py"
+        self.assertIn("java-conformance", selected_jobs([java_file], "ci-java.yml", "pull_request"))
+        java_steps = active_steps([java_file], "ci-java.yml", "java-conformance", "pull_request")
+        self.assertTrue(any("test_java_governance_artifact" in (s.get("run") or "") for s in java_steps))
+        for name in ("ci-core.yml", "ci-python.yml", "ci-typescript.yml"):
+            self.assertEqual(selected_jobs([java_file], name, "pull_request"), set(), name)
+
+        manifest = "spec/proposals/0.4.0/config-manifest.json"
+        self.assertIn("test", selected_jobs([manifest], "ci-core.yml", "pull_request"))
+        self.assertIn("go-candidate-artifact", selected_jobs([manifest], "ci-core.yml", "pull_request"))
+        self.assertIn("python-conformance", selected_jobs([manifest], "ci-python.yml", "pull_request"))
+        for name in ("ci-rust.yml", "ci-java.yml", "ci-typescript.yml"):
+            self.assertEqual(selected_jobs([manifest], name, "pull_request"), set(), name)
+
     def test_candidate_artifact_checks_route_to_owner_jobs(self):
         go_file = "scripts/consumers/go/test_go_candidate_artifact.py"
         self.assertIn("go-candidate-artifact", selected_jobs([go_file], "ci-core.yml", "pull_request"))

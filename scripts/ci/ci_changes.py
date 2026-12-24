@@ -177,6 +177,10 @@ def main() -> int:
         if name in {"spec/proposals/0.4.0/delegation.json", "spec/proposals/0.4.0/configuration.json"}:
             core = docs = True
             continue
+        if name == "spec/proposals/0.4.0/config-manifest.json":
+            docs = True
+            languages.update({"go", "python"})
+            continue
         if name.startswith("spec/proposals/portable-config/"):
             docs = True
             if name.endswith(".md"):

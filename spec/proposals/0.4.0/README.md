@@ -1,6 +1,22 @@
 # Execution Contract 0.4.0 Candidate
 
-**Status:** proposed, 2026-12-24. Active contract remains `0.3.0`.
+**Status:** proposed, 2026-12-24. Active contract remains `0.3.0` until the atomic
+activation commit updates `SPEC_VERSION` and catalog/release bindings.
+
+The project owner selected full activation scope (governance, portable
+configuration/MCP and governed delegation) with named consumer owner
+**`praxo-core`** as the first-party framework runtime (`consumer.owner` and
+`consumer.kind` in `contract.json`). This is a first-party owner selection, not
+independent external adoption (`externalAdoptionStatus` stays `pending` and is not
+an activation blocker). Declared-capability applicability is unchanged:
+governance is claimed by Go, Python, TypeScript and Java; portable configuration
+and governed delegation are claimed by Go and Python, and not claimed by
+TypeScript and Java. Per-component `nativeAcceptance` and `artifactAcceptance` are
+scoped by `claimedBy`/`notClaimedBy` and now record `complete` for the verified
+native and packaged-artifact checks (including the 40-case `0.4.0` isolated config
+manifest and 11 common governance vectors). Remaining `activation` gates are only
+`versionIsolation` (applying the catalog flip), `releaseBindings` (binding new
+release tags) and `migrationReview` (reviewing the final activation diff).
 This candidate includes approval integrity and final reauthorization, portable
 configuration with host-bound MCP declarations, and governed delegation with
 scope narrowing, shared budgets and immutable depth. Inclusion is a scope

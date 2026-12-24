@@ -1,0 +1,463 @@
+{
+  "status": "proposed",
+  "targetSpecVersion": "0.4.0",
+  "apiVersion": "praxo.config/v1",
+  "protocol": "Apply byte replacement of \"contractVersion\": \"0.3.0\" to \"contractVersion\": \"0.4.0\" on each file under spec/proposals/portable-config/, then run the native 0.4.0 candidate loader with hostAllowNoPolicy. For valid=true the loader must succeed; for valid=false diagnostics must contain every expect stage/code pair. All three source manifests are version-isolated here so 0.3.0 fixture evidence is not promoted.",
+  "cases": [
+    {
+      "source": "fixtures/manifest.json",
+      "file": "parse/invalid-json.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "parse",
+          "code": "CONFIG_JSON_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "parse/duplicate-key.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "parse",
+          "code": "CONFIG_JSON_DUPLICATE_KEY"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "parse/trailing-data.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "parse",
+          "code": "CONFIG_JSON_TRAILING"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "parse/not-object.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "parse",
+          "code": "CONFIG_JSON_NOT_OBJECT"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "parse/invalid-utf8.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "parse",
+          "code": "CONFIG_JSON_INVALID_UTF8"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "parse/nonfinite.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "parse",
+          "code": "CONFIG_JSON_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "example.catalog-read.json",
+      "valid": true,
+      "hostAllowNoPolicy": false,
+      "expect": []
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "valid/all-registered.json",
+      "valid": true,
+      "hostAllowNoPolicy": false,
+      "expect": []
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "valid/with-extensions.json",
+      "valid": true,
+      "hostAllowNoPolicy": false,
+      "expect": []
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "semantics/no-policy.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "semantics",
+          "code": "CONFIG_POLICY_NOT_PERMITTED"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "semantics/no-policy.json",
+      "valid": true,
+      "hostAllowNoPolicy": true,
+      "expect": []
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "semantics/named-undeclared-tool.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "semantics",
+          "code": "CONFIG_SCOPE_UNKNOWN_TOOL"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "semantics/duplicate-tool.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "semantics",
+          "code": "CONFIG_DUPLICATE_TOOL"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "semantics/binding-looks-like-url.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "semantics",
+          "code": "CONFIG_BINDING_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "semantics/missing-policy.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "semantics",
+          "code": "CONFIG_POLICY_REQUIRED"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/unknown-field.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/missing-tool-scope.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/named-without-names.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/names-with-none.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/inline-secret.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/bad-contract-version.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/credentials-empty.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/bool-as-int.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/number-overflow.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/zero-maxsteps.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/negative-timeout.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/null-field.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/duplicate-extension-id.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "semantics",
+          "code": "CONFIG_DUPLICATE_EXTENSION"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/malformed-extension-id.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/extension-config-not-object.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/extension-null-config.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/manifest.json",
+      "file": "invalid/extension-required-not-bool.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/mcp-manifest.json",
+      "file": "valid/with-mcp-servers.json",
+      "valid": true,
+      "hostAllowNoPolicy": false,
+      "expect": []
+    },
+    {
+      "source": "fixtures/mcp-manifest.json",
+      "file": "semantics/duplicate-mcp-server.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "semantics",
+          "code": "CONFIG_DUPLICATE_MCP_SERVER"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/mcp-manifest.json",
+      "file": "semantics/mcp-binding-looks-like-url.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "semantics",
+          "code": "CONFIG_BINDING_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/mcp-manifest.json",
+      "file": "invalid/mcp-transport-stdio.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/mcp-manifest.json",
+      "file": "invalid/mcp-unknown-capability.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "fixtures/mcp-manifest.json",
+      "file": "invalid/mcp-inline-command.json",
+      "valid": false,
+      "hostAllowNoPolicy": false,
+      "expect": [
+        {
+          "stage": "schema",
+          "code": "CONFIG_SCHEMA_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "strict-numeric/manifest.json",
+      "file": "strict-numeric/nested-overflow.json",
+      "valid": false,
+      "hostAllowNoPolicy": true,
+      "expect": [
+        {
+          "stage": "parse",
+          "code": "CONFIG_JSON_INVALID"
+        }
+      ]
+    },
+    {
+      "source": "strict-numeric/manifest.json",
+      "file": "strict-numeric/negative-overflow.json",
+      "valid": false,
+      "hostAllowNoPolicy": true,
+      "expect": [
+        {
+          "stage": "parse",
+          "code": "CONFIG_JSON_INVALID"
+        }
+      ]
+    }
+  ]
+}
