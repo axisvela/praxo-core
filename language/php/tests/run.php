@@ -2025,6 +2025,11 @@ check(
 require __DIR__ . '/portable_config.php';
 require __DIR__ . '/portable_pattern.php';
 require __DIR__ . '/candidate.php';
+require __DIR__ . '/contract04_governance.php';
+require __DIR__ . '/contract04_config.php';
+require __DIR__ . '/contract04_lifecycle.php';
+require __DIR__ . '/contract04_delegation.php';
+require __DIR__ . '/contract04_delegation_agent.php';
 
 echo "PHP core tests passed ({$passed})\n";
 

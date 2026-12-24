@@ -1,9 +1,9 @@
 # PHP Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-The PHP core passes all eleven active 0.3.0 vectors, its dependency-free tests,
+The PHP core passes all eleven active 0.4.0 vectors, its dependency-free tests,
 and its released API snapshot. `partial` marks a surface that covers the vector
 behavior and common path, but not every optional Go hook or provider adapter.
 
@@ -48,6 +48,21 @@ Released execution acceptance (not additional Go symbols):
 - Error classification: `ExecutionFailure`, `ExecutionFailure::at`, `ExecutionFailure::jsonSerialize`, `ExecutionFailure::project`, `ExecutionFailure::$praxoCode`, `ExecutionFailure::$category`, `ExecutionFailure::$operation`.
 - Outcome/effects (ERR-03): `ExecutionOutcome`, `EffectEvidence`, `EffectCertainty`.
 - Bounded metric labels (OBS-01): `ExecutionMetricLabels::project`, `ExecutionMetricLabels::fromFailure`.
+
+## Execution Contract 0.4.0
+
+`php/v0.26.0` binds to `SPEC_VERSION` 0.4.0. `Praxo\Core\Contract04\Governance`
+provides the public native 0.4.0 governance path with all 11 common `v1.json`
+vectors on the real Agent path. Public native 0.4.0 portable configuration and
+host-bound MCP validation, preflight and lifecycle live in `ConfigLoader`,
+`ConfigAssembler`, `ConfigValidator`, `ConfigPreflight` and `ConfigLifecycleOptions`.
+Public native 0.4.0 governed delegation lives in `DelegationManager`,
+`DelegationNode`, `DelegationInput` and `DelegationLedger`, with root-owned
+budgets, inherited policies, frozen scopes and Fiber concurrency/cancellation.
+Native tests cover 40 config-manifest cases, 8 MCP scenarios, 17 delegation
+traces, lifecycle and real concurrent admission/cancellation, plus the packaged
+consumer gate. `LegacyConfigLoader` and the one-argument `Agent` path stay bound
+to 0.3.0.
 
 ## Execution Contract 0.3.0
 
