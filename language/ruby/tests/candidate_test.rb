@@ -304,7 +304,8 @@ module CandidateTests
 
     legacy = A::AgentOptions.new(A::StaticModel.new('legacy'))
     check(A::Runner.new(legacy).run(M.session(id: 'legacy'), 'go').output == 'legacy', 'legacy permissive path unchanged')
-    check(Praxo::SPEC_VERSION == '0.3.0', 'release binding')
+    check(Praxo::SPEC_VERSION == '0.4.0', 'release binding')
+    check(Praxo::Candidate::TARGET_SPEC_VERSION == '0.3.0', 'legacy candidate target stays 0.3.0')
     puts "ruby candidate tests passed (#{@assertions} assertions)"
   end
 
