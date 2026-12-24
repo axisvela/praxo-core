@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -27,7 +28,13 @@ def copy_spec(temp):
 
 
 def mutate_vector(temp, group, action):
-    path = temp / "spec" / "vectors" / f"{group}.json"
+    header = (ROOT / "language" / "c" / "include" / "praxo.h").read_text(encoding="utf-8")
+    match = re.search(r'#define\s+PRAXO_SPEC_VERSION\s+"([^"]+)"', header)
+    if not match:
+        raise AssertionError("cannot read PRAXO_SPEC_VERSION from praxo.h")
+    catalog = json.loads((temp / "spec" / "contract-versions.json").read_text(encoding="utf-8"))
+    directory = catalog["versions"][match.group(1)]["vectors"]
+    path = temp / "spec" / directory / f"{group}.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     action(data)
     path.write_text(json.dumps(data), encoding="utf-8")

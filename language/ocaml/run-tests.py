@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -106,8 +107,24 @@ def main():
                     "unix.cma"] + archive_modules +
                    [build_path("praxo_adapter_tests.cmo"), build_path("praxo_tests.cmo")],
                    cwd=ROOT, check=True)
-    subprocess.run([str(executable), str(ROOT.parents[1] / "spec"), str(plugin)],
+    spec_dir = ROOT.parents[1] / "spec"
+    catalog = json.loads((spec_dir / "contract-versions.json").read_text(encoding="utf-8"))
+    active = (spec_dir / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    active_keys = sorted(k for k, v in catalog["versions"].items() if v.get("status") == "active")
+    if active_keys != [active]:
+        raise SystemExit("contract catalog does not match SPEC_VERSION")
+    entry = catalog["versions"].get("0.3.0")
+    if not entry or entry.get("status") not in ("active", "supported"):
+        raise SystemExit("OCaml contract 0.3.0 is not active or supported")
+    vectors_dir = (spec_dir / entry["vectors"]).resolve()
+    if not vectors_dir.is_dir() or not vectors_dir.is_relative_to(spec_dir.resolve()):
+        raise SystemExit("invalid OCaml contract vector directory")
+    stage_spec = build / "test-spec"
+    shutil.rmtree(stage_spec, ignore_errors=True)
+    shutil.copytree(vectors_dir, stage_spec / "vectors")
+    subprocess.run([str(executable), str(stage_spec), str(plugin)],
                    cwd=ROOT, check=True, timeout=120)
+    shutil.rmtree(stage_spec, ignore_errors=True)
     portable = build / ("praxo_portable_config_tests.exe"
                         if os.name == "nt" else "praxo_portable_config_tests")
     subprocess.run([*link, "-g", "-o", str(portable), "-I", str(build),

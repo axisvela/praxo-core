@@ -24,7 +24,7 @@ from praxo.tool import Registry
 
 site = Path(praxo.__file__).resolve()
 assert str(site).startswith(str(Path(sys.prefix).resolve())), (site, sys.prefix)
-assert praxo.SPEC_VERSION == "0.3.0", praxo.SPEC_VERSION
+assert praxo.SPEC_VERSION == "0.4.0", praxo.SPEC_VERSION
 assert CONSUMER_OWNER == "praxo-core"
 
 DELEGATION = json.loads(Path("delegation.json").read_text(encoding="utf-8"))

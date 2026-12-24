@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "proposed",
+  "status": "active",
   "baseSpecVersion": "0.3.0",
   "targetSpecVersion": "0.4.0",
   "components": [
@@ -23,7 +23,14 @@
         "TypeScript",
         "Java"
       ],
-      "notClaimedBy": []
+      "notClaimedBy": [],
+      "claimScope": "supported-public-agent-api",
+      "publicReleaseClaimedBy": [
+        "Go",
+        "Python",
+        "TypeScript",
+        "Java"
+      ]
     },
     {
       "id": "portable-configuration",
@@ -74,7 +81,9 @@
       "notClaimedBy": [
         "TypeScript",
         "Java"
-      ]
+      ],
+      "claimScope": "first-party-praxo-core-host-composition",
+      "publicReleaseClaimedBy": []
     },
     {
       "id": "governed-delegation",
@@ -118,15 +127,17 @@
       "notClaimedBy": [
         "TypeScript",
         "Java"
-      ]
+      ],
+      "claimScope": "first-party-praxo-core-host-composition",
+      "publicReleaseClaimedBy": []
     }
   ],
   "activation": {
     "runnerInventories": "complete",
-    "versionIsolation": "pending",
+    "versionIsolation": "complete",
     "errorMappings": "complete",
-    "releaseBindings": "pending",
-    "migrationReview": "pending"
+    "releaseBindings": "complete",
+    "migrationReview": "complete"
   },
   "preparation": {
     "frozenContractDirectories": [
@@ -160,5 +171,19 @@
     "namedConsumerRequirement": "satisfied-by-first-party-owner",
     "externalAdoptionRequiredForActivation": false,
     "externalAdoptionStatus": "pending"
+  },
+  "activatedOn": "2026-12-24",
+  "releaseBindingPolicy": {
+    "mode": "additive-new-source-tags-only",
+    "newGroupSpecVersion": "0.4.0",
+    "newSourceTags": {
+      "Go": "go/v2.24.0",
+      "Python": "python/v0.26.0",
+      "TypeScript": "typescript/v0.26.0",
+      "Java": "java/v0.26.0"
+    },
+    "priorGroupsUnchanged": true,
+    "gitTagsCreatedInActivationChange": false,
+    "registryPublicationPerformedByActivation": false
   }
 }

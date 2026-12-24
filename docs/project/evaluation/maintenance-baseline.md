@@ -1,7 +1,7 @@
 # Current Maintenance Baseline Evidence
 
 **Status:** scoped maintainer evidence, 2026-12-24; not STAB approval or `1.0`.
-Active contract: `0.3.0`; [0.4.0](../../reference/contract-0-4.md) is proposed.
+Active contract: `0.4.0` (activated 2026-12-24; see [0.4.0](../../reference/contract-0-4.md)); `0.3.0` is supported on frozen snapshots.
 Runs use the working tree based on `00812fc5d` plus the status, specification and
 test-harness changes; they do not verify an immutable new release tag.
 
@@ -96,10 +96,15 @@ Fortran's RE2 bridge, and `cmd`/MSVC environment quoting and `Path` casing for O
 After serializing .NET builds, using absolute executable paths and passing the
 proper environments, all 12 reruns passed in full.
 
-This regression does not complete `0.4.0` activation isolation. Freezing
-version-scoped `0.3.0` vector/wire directories, coordinating runner inventories,
-reviewing error mappings and release bindings, and final artifact acceptance
-remain pending (`spec/proposals/0.4.0/contract.json` `activation` stays `pending`).
+That historical regression alone did not complete `0.4.0` activation isolation.
+Since then, the `0.4.0` activation change froze `0.3.0` on `vectors-0.3.0`,
+`wire-0.3.0` and `execution-0.3.0`, updated `spec/SPEC_VERSION` to `0.4.0`,
+completed error mapping review, `runnerInventories` (47 `(language, releaseTag)`
+pairs), additive `0.4.0` release bindings for new source tags (leaving all prior
+bindings unchanged), migration review and declared-scope native/artifact checks
+(`spec/proposals/0.4.0/contract.json` `activation` gates are all `complete`). This
+specification activation is distinct from the framework/SDK `1.0` maintenance
+gates below, which remain `pending` and are not promoted by contract activation.
 
 ## STAB-01 Through STAB-09
 

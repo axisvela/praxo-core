@@ -1,13 +1,13 @@
 # PRAXO-CORE Roadmap
 
-Current core release: `2.23.0`.
+Current core release: `2.24.0` (source; contract `0.4.0` active, root release tag pending).
 
 **Direction: 2026-12-08.** PRAXO-CORE is maintenance-oriented: prioritize
 security, correctness, compatibility, dependency updates and reliable published
 packages over new languages, APIs or application counts. Independent Framework Implementations move
 toward `1.0` individually; Go remains on its existing `v2` module line.
 
-The active source contract is `SPEC_VERSION` `0.3.0`, including governed
+The active source contract is `SPEC_VERSION` `0.4.0`, including governed
 defaults and explicit migration escapes. This does not upgrade older installed
 packages. See [governance migration](docs/project/release/migration-governance.md).
 

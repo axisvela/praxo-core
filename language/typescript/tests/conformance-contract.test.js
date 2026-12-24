@@ -4,6 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const { runAll } = require("../dist/conformance/run");
+const { SPEC_VERSION } = require("../dist/index");
 const source = path.resolve(__dirname, "../../..");
 
 test("old SDK contract survives a newer active version", async () => {
@@ -16,12 +17,12 @@ test("old SDK contract survives a newer active version", async () => {
     fs.cpSync(path.join(source, "spec", "vectors"), path.join(spec, "new-vectors"), {
       recursive: true,
     });
-    fs.writeFileSync(path.join(spec, "SPEC_VERSION"), "0.3.0");
+    fs.writeFileSync(path.join(spec, "SPEC_VERSION"), SPEC_VERSION);
     fs.writeFileSync(path.join(spec, "contract-versions.json"), JSON.stringify({
       schema: 1,
       versions: {
         "0.2.0": { status: "supported", vectors: "vectors" },
-        "0.3.0": { status: "active", vectors: "new-vectors" },
+        [SPEC_VERSION]: { status: "active", vectors: "new-vectors" },
       },
     }));
     assert.deepEqual(await runAll(root, "0.2.0"), []);
@@ -69,7 +70,7 @@ test("missing, unknown, proposed and escaping SDK contracts fail closed", async 
           "0.2.0": entry,
         },
       }));
-      const failures = await runAll(root);
+      const failures = await runAll(root, "0.2.0");
       assert.equal(failures.length, 1);
       assert.equal(failures[0].group, "contract");
     }

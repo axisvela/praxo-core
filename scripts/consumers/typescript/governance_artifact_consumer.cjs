@@ -12,7 +12,7 @@ const pkgJson = req.resolve("@axisvela/praxo-core/package.json");
 assert.ok(pkgJson.startsWith(consumerRoot + path.sep), `package.json not in consumer: ${pkgJson}`);
 
 const praxo = req("@axisvela/praxo-core");
-assert.equal(praxo.SPEC_VERSION, "0.3.0");
+assert.equal(praxo.SPEC_VERSION, "0.4.0");
 
 const fixture = JSON.parse(fs.readFileSync(process.env.PRAXO_GOVERNANCE_VECTORS, "utf8"));
 

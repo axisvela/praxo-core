@@ -1,7 +1,8 @@
-# Execution Contract 0.4.0 Candidate
+# Execution Contract 0.4.0 (Activated)
 
-**Status:** proposed, 2026-12-24. Active contract remains `0.3.0` until the atomic
-activation commit updates `SPEC_VERSION` and catalog/release bindings.
+**Status:** active, 2026-12-24. `spec/SPEC_VERSION` is `0.4.0`. The previous
+`0.3.0` contract is `supported` and resolves only to its frozen `vectors-0.3.0`,
+`wire-0.3.0` and `execution-0.3.0` directories.
 
 The project owner selected full activation scope (governance, portable
 configuration/MCP and governed delegation) with named consumer owner
@@ -9,31 +10,32 @@ configuration/MCP and governed delegation) with named consumer owner
 `consumer.kind` in `contract.json`). This is a first-party owner selection, not
 independent external adoption (`externalAdoptionStatus` stays `pending` and is not
 an activation blocker). Declared-capability applicability is unchanged:
-governance is claimed by Go, Python, TypeScript and Java; portable configuration
-and governed delegation are claimed by Go and Python, and not claimed by
-TypeScript and Java. Per-component `nativeAcceptance` and `artifactAcceptance` are
-scoped by `claimedBy`/`notClaimedBy` and now record `complete` for the verified
-native and packaged-artifact checks (including the 40-case `0.4.0` isolated config
-manifest and 11 common governance vectors). Remaining `activation` gates are only
-`versionIsolation` (applying the catalog flip), `releaseBindings` (binding new
-release tags) and `migrationReview` (reviewing the final activation diff).
-This candidate includes approval integrity and final reauthorization, portable
-configuration with host-bound MCP declarations, and governed delegation with
-scope narrowing, shared budgets and immutable depth. Inclusion is a scope
-decision, not runtime acceptance, publication or activation.
+governance is claimed by Go, Python, TypeScript and Java through supported public
+Agent entry points; portable configuration and governed delegation are claimed in
+`0.4.0` for Go and Python and not claimed by TypeScript and Java.
 
-The machine-readable scope is [contract.json](contract.json). No release tag
-is bound to `0.4.0`. Native APIs remain idiomatic; no new Go public API is
-authorized merely to match a configuration field.
+This contract includes approval integrity and final reauthorization, portable
+configuration with host-bound MCP declarations, and governed delegation with
+scope narrowing, shared budgets and immutable depth.
+
+The machine-readable scope is [contract.json](contract.json), and all five
+`activation` gates (`versionIsolation`, `runnerInventories`, `errorMappings`,
+`releaseBindings`, `migrationReview`) record `complete`. Public external release
+claims of the four `0.4.0`-bound source tags are limited to governance; Go and
+Python portable configuration and governed delegation remain non-public external
+SDK surface consumed by first-party `praxo-core` through `internal/praxohost` and
+`praxo/_candidate_host.py` (see `migration.json` `publicSurfaceGate` and
+`releaseClaims`). Public Go `pkg/...` APIs, public `SubagentManager` and legacy
+`0.3.0` config loaders are not widened.
 
 ## Applicability
 
-The active `0.3.0` requirements remain the baseline. Approval integrity and final
-reauthorization apply to every implementation claiming governed tool execution.
-Portable configuration and governed delegation are declared capabilities: when
-claimed, all their requirements apply. An unavailable required capability MUST
-reject before activation, model access or effects, never silently fall back to
-a permissive constructor, bridge or ungoverned runner. Unsupported is not pass.
+Approval integrity and final reauthorization apply to every implementation
+claiming governed tool execution. Portable configuration and governed delegation
+are declared capabilities: when claimed, all their requirements apply. An
+unavailable required capability MUST reject before activation, model access or
+effects, never silently fall back to a permissive constructor, bridge or ungoverned
+runner. Unsupported is not pass.
 
 `praxo.config/v1` is the definition format version; `0.4.0` is the execution
 contract version. Neither is a package version. The MCP declaration is host-bound
@@ -43,21 +45,22 @@ budgets, exactly-once effects and token/currency accounting are outside scope.
 
 ## Approval And Final Authorization
 
-| ID | Candidate requirement |
+| ID | Requirement |
 | --- | --- |
 | GOV4-01 | The final tool target and arguments MUST be privately snapshotted, scope-checked and authorized after preparation; edits cannot reuse authorization for a different operation. |
 | GOV4-02 | Approval callback mutation MUST either fail closed with `AGENT_APPROVAL_DENIED` and zero effects, or execute only the original approved snapshot once. Explicit HITL edit decisions remain a distinct, reauthorized path. |
 | GOV4-03 | Unmodified approval executes once; rejection executes zero times. History, result IDs and observed execution MUST refer to the same final call. |
 
-Use [governance/v1.json](../governance/v1.json). Its five common vectors are
-mandatory. The Go `on-tool-call` vector is required only when that seam is
-declared; immutable implementations provide owned-snapshot evidence rather than
-skipping common approval integrity. Native coverage must also test nested
-mutation, tool-name changes, policy errors and history consistency.
+Use [governance/v1.json](../governance/v1.json). Its **11 common vectors** are
+mandatory and pass on real Agent paths in Go, Python, TypeScript and Java (and from
+packaged module zip, wheel, npm tarball and JAR). The Go `on-tool-call` seam vector
+runs only on Go, which declares that seam; other languages explicitly skip that
+seam rather than counting it as a pass. Native coverage includes nested mutation,
+tool-name changes, policy backend errors and final history/result consistency.
 
 ## Portable Configuration And MCP
 
-| ID | Candidate requirement |
+| ID | Requirement |
 | --- | --- |
 | CONFIG4-01 | Parse one bounded UTF-8 JSON object; reject duplicate keys, unknown fields, non-finite numbers including nested extension values, invalid integer ranges and undeclared mandatory capabilities before effects. |
 | CONFIG4-02 | The requested contract MUST match the exact installed release binding. Bind real model/policy/tool instances through a trusted host; no automatic version downgrade or source-checkout fallback. |
@@ -69,64 +72,54 @@ mutation, tool-name changes, policy errors and history consistency.
 
 Schema and parser fixtures remain at [portable-config](../portable-config/README.md).
 Their existing `0.3.0` documents are experimental historical fixtures, not release
-bindings or `0.4.0` acceptance. Activation requires version-isolated `0.4.0`
-fixtures and native assembly/runtime tests. The strict-numeric and MCP fixture
-manifests are included in the candidate, not optional omissions for a loader
-claiming the complete `0.4.0` portable configuration capability.
+bindings or `0.4.0` acceptance. `0.4.0` uses the version-isolated
+[config-manifest.json](config-manifest.json) (40 cases drawn from the portable-config
+manifests with `"contractVersion": "0.4.0"`, plus strict-numeric and MCP cases), which
+Go and Python consume natively and from packaged artifacts, alongside the eight
+shared configuration scenarios.
 
-Go now replays all eight configuration cases through native assembly and consumes
-the strict-numeric manifest through the candidate loader. Its internal MCP
-planner resolves metadata without opening transports. Candidate-owned leases
-open only after dependency and extension-plan preflight; borrowed host resources
-are not closed. Owned resources, including partial or late opens, get one cleanup
-attempt. Cleanup waiting is bounded; errors and unresolved cleanup remain
-observable without replacing the primary preparation failure.
-
-The isolated `language/go/tests/portable-config/lifecycle` module combines the
-candidate with the existing optional MCP adapter. Real stdio and loopback HTTP
-transports against shared fake servers cover allow/deny, process/session cleanup
-and rollback after later extension activation failure. These are local source
-checks, not hosted CI, independent adoption or final-package acceptance.
-`CONFIG_CLEANUP_FAILED` and `CONFIG_CLEANUP_INCOMPLETE` are provisional internal
-candidate diagnostics, not additions to the active wire error catalog.
+Go replays all eight configuration cases and all 40 `0.4.0` manifest cases through
+native assembly (`AssembleCandidateWithReport` in `internal/portableconfig`), and
+Python does the same through `praxo._portable_candidate`. The legacy
+`load_with_report` loaders in both languages still accept only `0.3.0` and reject
+`0.4.0`, so no caller can silently downgrade. Candidate-owned leases open only
+after dependency and extension-plan preflight; borrowed host resources are not
+closed, and cleanup waiting is bounded without replacing the primary preparation
+error. The isolated `language/go/tests/portable-config/lifecycle` module and Python
+native tests run real MCP stdio and loopback HTTP fake servers for allow/deny,
+process/session cleanup and rollback after later extension activation failure.
 
 ## Python Second-Implementation Cross-Check
 
-Python now provides private, underscore-prefixed candidate modules:
-`_portable_candidate.py` (native `load_candidate` over real `Agent`) and
+Python provides private, underscore-prefixed candidate modules:
+`_portable_candidate.py` (`load_candidate` over real `Agent`) and
 `_delegation_candidate.py` (bounded worker queue and shared ledger over real
 `Agent.run`). They are not exported in public API snapshots. Public
 `portable_config.load_with_report` and `SubagentManager` remain unchanged.
 
 Both Python candidates execute native replays of the shared scenarios: all eight
-configuration cases, the strict-numeric manifest, and all 17 delegation traces.
-`python -m scripts.validation.run_spec04_crosscheck` compares actual outputs from
-the specification model, Go native boundaries and Python native boundaries;
-on 2026-12-24 local runs it reported `status: matched` for all 17 delegation
-traces and all 8 configuration cases. CI instead runs each language's native tests
-in its own language/core workflow and `test_spec04` in `docs.yml`, preserving the
+configuration cases, the strict-numeric manifest, the 40-case `0.4.0` config
+manifest, and all 17 delegation traces, plus first-party composition through
+`praxo/_candidate_host.py`. `python -m scripts.validation.run_spec04_crosscheck`
+compares actual outputs from the specification model, Go native boundaries and
+Python native boundaries; on 2026-12-24 local runs it reported `status: matched`
+for all 17 delegation traces and all 8 configuration cases. CI runs each language's
+native tests in its own workflow and `test_spec04` in `docs.yml`, preserving the
 repository rule against single-SDK changes launching cross-SDK runtime jobs.
 
-Cross-checking also exposed the same MCP identifier grammar bug in Go and Python
-loaders (both applied the stricter extension ID pattern instead of the published
-schema pattern); both are corrected with regression tests while extension ID
-validation stays unchanged. Python tests also cover real stdio and loopback HTTP
-fake MCP transports with the existing Python MCP client/transport.
+Cross-checking exposed and fixed the same MCP identifier grammar bug in Go and
+Python loaders (both applied the stricter extension ID pattern instead of the
+published schema pattern) with regression tests, while extension ID validation
+stays unchanged.
 
-This is two-implementation source evidence, not complete `0.4.0` capability
-acceptance. Installed-artifact acceptance, public API/parity decisions, runner
-inventories, wire error mappings, versioned `0.4.0` schema fixture sets and
-release bindings remain pending.
-
-These rules include intentional migration: existing experimental loaders may
-skip a present optional MCP binding when its identity/capabilities mismatch, and
-some do not implement strict nested numeric checks. Those paths do not satisfy
-MCP4-02/CONFIG4-01. Keep their old evidence version-scoped; add candidate native
-regressions rather than declaring existing `0.3.0` artifacts to support `0.4.0`.
+These rules include intentional migration: experimental loaders that skip a
+present optional MCP binding when its identity/capabilities mismatch, or omit
+strict nested numeric checks, do not satisfy MCP4-02/CONFIG4-01. Their old evidence
+stays version-scoped (`0.3.0`) and is never relabeled `0.4.0`.
 
 ## Governed Delegation
 
-| ID | Candidate requirement |
+| ID | Requirement |
 | --- | --- |
 | DELEG4-01 | Child tools MUST be a subset of the parent's delegable frozen scope and host ceiling. Reject widening rather than silently granting it. Empty scope is valid; later registration cannot widen an existing child. |
 | DELEG4-02 | Every inherited parent policy remains mandatory; child policy can add restrictions but cannot replace, disable or turn a parent denial/error into allow. Reauthorize final child operations after edits. |
@@ -135,24 +128,20 @@ regressions rather than declaring existing `0.3.0` artifacts to support `0.4.0`.
 | DELEG4-05 | Root depth is 0 and root `maxDepth` is immutable. Derive child depth as parent depth plus one from trusted context; reject depth overflow, unknown parent or any attempted depth/ledger/limit reset before child/model/tool effects. |
 | DELEG4-06 | Queued cancellation prevents runner entry and effects. In-flight cancellation propagates without claiming remote rollback. Batch admission cannot oversubscribe the ledger, and one child's failure cannot reset sibling accounting. |
 
-This specification selects budget units, charging boundaries and depth semantics;
-it does not establish a native implementation. A concurrency-safe native ledger,
-trusted parent context, final authorization and installed-artifact tests remain
-mandatory. The [delegation traces](delegation.json) run against a specification
-model and Go's internal native admission/reservation/dispatch boundaries.
-Native replay holds the worker queue paused; it does not pretend that each
-trace runs a complete Agent loop. Separate Go tests exercise real queued Agent
-runs, concurrent admission/calls, cancellation and final authorization. Neither
-sequential replay nor a local race-detector pass is complete artifact acceptance.
+This specification selects budget units, charging boundaries and depth semantics.
+Both Go (`internal/governeddelegation`) and Python (`praxo._delegation_candidate`)
+implement it over real Agent runs with a concurrency-safe root ledger and trusted
+parent context, verified by 17 native trace replays, real queued/concurrent Agent
+tests, cancellation tests and packaged-artifact tests from module zip and wheel.
+Native replay holds the worker queue paused; real queued Agent runs and concurrency
+are exercised separately.
 
-The internal Go candidate includes a bounded worker queue using the existing
-`SubagentRunner` interface. Child admission precedes queue publication, and a
-private parent handle pins the inherited node rather than accepting a parent
-identity from JSON. Its internal input envelope rejects duplicate keys, omitted
-limits, invalid portable integers and child attempts to replace root controls.
-That envelope is not a new shared wire contract or public Go API. The generic
-public `SubagentManager` remains unchanged. Complete capability acceptance,
-cross-implementation and final-artifact gates remain pending.
+The internal Go candidate uses the existing `SubagentRunner` interface. Child
+admission precedes queue publication, and a private parent handle pins the
+inherited node rather than accepting a parent identity from JSON. Its internal
+input envelope rejects duplicate keys, omitted limits, invalid portable integers
+and child attempts to replace root controls. That envelope is not a new shared wire
+contract or public Go API. The generic public `SubagentManager` remains unchanged.
 
 `childRuns` is a cumulative admission limit, not a max-parallel setting. Each
 successful admission stays charged even if canceled before execution, so repeated
@@ -160,35 +149,39 @@ launch/cancel cannot replenish capacity. Ancestor restrictions remain applicable
 through the full descendant chain. No request-controlled `allowNoPolicy`, tool
 registry, budget or depth field can replace trusted parent state.
 
-## Compatibility And Activation
+## Compatibility And Activation Record
 
-1. Review observable behavior, validation and wire/error mappings separately.
-   Existing approval codes remain unchanged. Delegation model decisions in the
-   fixture are not new public error codes; error-catalog mappings remain pending.
-2. Preserve immutable tags and exact old release bindings. Freeze/isolate the
-   supported `0.3.0` wire and vector suite before activating `0.4.0`.
-3. Coordinate runner inventories and capability declarations. Go, Python,
-   TypeScript and Java must pass shared governance through real Agent paths.
-   Claimed config/delegation capabilities need their complete native protocols.
-4. Review API/parity, previous-release migration, minimum runtimes and final
-   candidate artifacts. Retrieve published payloads and accept them separately.
-5. Update the contract catalog, `SPEC_VERSION`, release bindings, migration docs
-   and bilingual status together only after the applicable gates pass.
+1. Observable behavior, validation and wire/error mappings were reviewed
+   separately. Existing approval codes remain unchanged; no new wire error code or
+   `operations` vocabulary entry was added.
+2. Immutable tags and exact old release bindings are preserved. Every pre-existing
+   `implementation-bindings.json` group is byte-for-byte unchanged: `0.3.0` tags
+   (including `go/v2.23.0`, `python/v0.25.0`, `typescript/v0.25.0`, `java/v0.25.0`)
+   remain bound to `0.3.0` and resolve to frozen `vectors-0.3.0`.
+3. Runner inventories and capability declarations are coordinated across 47
+   `(language, releaseTag)` bindings: the 43 pre-existing entries plus four new
+   source tags (`go/v2.24.0`, `python/v0.26.0`, `typescript/v0.26.0`, `java/v0.26.0`)
+   appended in a new `0.4.0` releaseGroup. Local regression before activation
+   passed 30/31 native `0.3.0` bindings (MATLAB native not installed) and 7/12
+   `0.2.0` bindings (5 shared-runtime JVM/OpenCL samples not run locally).
+4. API snapshots were regenerated for Go `2.24.0`, Python `0.26.0`, TypeScript
+   `0.26.0` and Java `0.26.0` with `SPEC_VERSION` `0.4.0`. The activation change
+   itself **does not create git release tags or publish packages**: creating and
+   pushing `go/v2.24.0`, `python/v0.26.0`, `typescript/v0.26.0` and `java/v0.26.0`
+   (which runs release verification and registry publication workflows) and tagging
+   `spec/v0.4.0` on the activation merge commit are follow-up release steps.
 
-### Activation Preparation Artifacts (Still Pending)
+### Version Isolation And Error Mapping (Applied)
 
-`contract.json` `preparation` lists version-scoped `0.3.0` snapshots already
-staged in the repository (`spec/vectors-0.3.0`, `spec/wire-0.3.0`,
-`spec/execution-0.3.0`). While `0.3.0` is active they are checked byte-for-byte
-against the active directories by `scripts.checks.check_contract_isolation`.
-The `0.3.0` catalog entry now declares `"execution": "execution"`. The tested
-`plan_catalog_activation` helper produces the atomic catalog transition where
-`0.3.0` becomes `supported` pointing only at its three frozen directories and
-`0.4.0` becomes `active` on `vectors`/`wire`/`execution`; activation must apply
-it together with `SPEC_VERSION`, runner inventories and release coordination.
+`plan_catalog_activation` was applied to `contract-versions.json` together with
+`spec/SPEC_VERSION` (`0.4.0`): `0.4.0` is `active` on `vectors`/`wire`/`execution`
+and `0.3.0` is `supported` on `vectors-0.3.0`/`wire-0.3.0`/`execution-0.3.0`.
+`scripts.checks.check_contract_isolation` enforces that a `supported` `0.3.0`
+resolves only to those frozen directories and that active vector `specVersion`
+fields match `0.4.0`.
 
-The [error mapping decision](errors.json) is now complete with **zero new wire
-codes and zero `operations` vocabulary changes** (`activation.errorMappings` is
+The [error mapping decision](errors.json) is complete with **zero new wire codes
+and zero `operations` vocabulary changes** (`activation.errorMappings` is
 `complete`). Pre-run launch admission denials (`childRuns` budget exhaustion and
 launch scope widening) map to `AGENT_INVALID_OPTIONS` (`run.validate`), because
 they occur before run admission; runtime `tool.invoke` scope denial keeps
@@ -198,25 +191,18 @@ internal-only precondition (`wireExposure: false`); `CONFIG_*` cleanup codes sta
 non-wire assembly diagnostics. Every referenced code, category and operation is
 machine-checked against active `spec/execution/errors.json`.
 
-The [migration and capability claim plan](migration.json) is staged
-(`migrationReview` and `releaseBindings` remain `pending` until public entry
-points and artifact acceptance exist). Its invariants forbid rebinding existing
-tags, forbid changing existing `implementation-bindings.json` entries at
-activation, and require rejecting unsupported mandatory capabilities while
-never forcing optional capabilities on implementations that do not claim them.
-Go and Python target `0.4.0` governance plus their current partial private
-config/delegation capabilities; TypeScript and Java target `0.4.0` governance
-with optional config/delegation explicitly `not-claimed` until native protocols
-are implemented.
+The [migration and capability claim review](migration.json) is complete
+(`migrationReview` is `complete`). Its invariants forbid rebinding existing tags,
+forbid changing existing `implementation-bindings.json` entries at activation, and
+require rejecting unsupported mandatory capabilities while never forcing optional
+capabilities on implementations that do not claim them. External public release
+claims for all four `0.4.0` release tags are governance-only (supported public Agent
+APIs); first-party `praxo-core` consumes governance in Go, Python, TypeScript and
+Java, plus portable configuration and governed delegation in Go and Python through
+`praxohost` / `_candidate_host.py`. TypeScript and Java do not claim config or
+delegation and reject unsupported required capabilities rather than downgrading.
 
-Review inputs that remain `pending`:
-- [Runner inventory](runners.json): accounts for all 43 release bindings (30
-  native `0.3.0` verified locally, 1 MATLAB native not run, 7 `0.2.0` bridge/sample
-  passed, 5 shared-runtime samples not run locally). Every entry stays
-  `keep-bound-until-upgraded`; shared-runtime samples are not independent
-  implementations.
-
-Do not require an external consumer to approve a security fix. A named consumer
-is still required before expanding framework delegation APIs; scope selection
-does not invent one. Independent reproduction and continued use are separate
-adoption milestones, not implied by maintainer fixtures.
+Do not require an external consumer to approve a security fix or scoped contract
+activation. Independent external adoption and hosted real-model acceptance remain
+separate milestones (`externalAdoptionStatus: "pending"`), not implied by the
+first-party `praxo-core` owner selection.

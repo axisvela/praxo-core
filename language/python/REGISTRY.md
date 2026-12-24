@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Python, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on PyPI. Current version `0.25.0`, source
-tag `python/v0.25.0`. Registry pages are release snapshots; verify
+**Status:** published on PyPI. Current version `0.26.0`, source
+tag `python/v0.26.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core` |
 | Registry | [PyPI](https://pypi.org/project/praxo-core/) |
-| Version | `0.25.0` |
+| Version | `0.26.0` |
 | Install | `pip install praxo-core` |
 | Install (source/release prepared) | `pip install ./language/python` |
-| Source tag | `python/v0.25.0` |
+| Source tag | `python/v0.26.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.3.0` |
+| Contract | `SPEC_VERSION` `0.4.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/python/ |
 
 ## Get Started

@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 from urllib.parse import urlsplit
@@ -15,7 +15,7 @@ SPECS = {
         "remote": "axisvela/praxo-core-lua",
         "dirs": ("praxo", "tool", "tests", "api"),
         "root_dirs": ("spec/proposals/portable-config",),
-        "root_files": ("spec/execution/errors.json", "spec/parity/lua.md"),
+        "root_files": ("spec/contract-versions.json", "spec/execution/errors.json", "spec/parity/lua.md"),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE_VERSION",
                   "praxo-core-{version}-1.rockspec"),
@@ -129,6 +129,23 @@ def payload(language, root=ROOT):
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Missing regular package file: {path}")
         files[name] = portable(path.read_bytes())
+    if "spec/contract-versions.json" in spec.get("root_files", ()):
+        catalog = json.loads((root / "spec/contract-versions.json").read_text(encoding="utf-8"))
+        for entry in catalog["versions"].values():
+            exec_dir = entry.get("execution") if entry.get("status") != "proposed" else None
+            if not exec_dir:
+                continue
+            exec_path = PurePosixPath(exec_dir)
+            if exec_path.is_absolute() or ".." in exec_path.parts or not exec_path.parts or "\\" in exec_dir:
+                raise ValueError(f"Unsafe contract execution directory: {exec_dir}")
+            exec_source = root / "spec" / exec_dir
+            if not exec_source.is_dir() or exec_source.is_symlink():
+                raise ValueError(f"Missing regular execution directory: {exec_source}")
+            for path in sorted(exec_source.rglob("*")):
+                if path.is_symlink():
+                    raise ValueError(f"Symlink is not a package input: {path}")
+                if package_input(path):
+                    files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
     for name in files_spec:
         path = sdk / name
         if path.is_symlink() or not path.is_file():

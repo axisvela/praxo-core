@@ -1,5 +1,5 @@
 {
-  "status": "proposed",
+  "status": "accepted",
   "targetSpecVersion": "0.4.0",
   "baseSpecVersion": "0.3.0",
   "invariants": {
@@ -44,32 +44,87 @@
   ],
   "candidateImplementationClaims": {
     "Go": {
-      "governance": "required-candidate-target",
-      "portable-configuration": "candidate-partial-private",
-      "governed-delegation": "candidate-partial-private"
+      "governance": "supported-public-native",
+      "portable-configuration": "first-party-internal-host",
+      "governed-delegation": "first-party-internal-host"
     },
     "Python": {
-      "governance": "required-candidate-target",
-      "portable-configuration": "candidate-partial-private",
-      "governed-delegation": "candidate-partial-private"
+      "governance": "supported-public-native",
+      "portable-configuration": "first-party-internal-host",
+      "governed-delegation": "first-party-internal-host"
     },
     "TypeScript": {
-      "governance": "required-candidate-target",
+      "governance": "supported-public-native",
       "portable-configuration": "not-claimed",
       "governed-delegation": "not-claimed"
     },
     "Java": {
-      "governance": "required-candidate-target",
+      "governance": "supported-public-native",
       "portable-configuration": "not-claimed",
       "governed-delegation": "not-claimed"
     }
   },
-  "publicSurfaceGate": "Candidates are currently private (Go internal/, Python underscore-prefixed). A release may be bound to 0.4.0 only after its claimed capabilities have supported native entry points, complete native and artifact acceptance, and an updated runner inventory. Implementations not declaring optional capabilities must not be forced to claim them, and must reject requests requiring unsupported capabilities.",
+  "publicSurfaceGate": "Original gate: a release may be bound to 0.4.0 only after its claimed capabilities have supported native entry points, complete native and artifact acceptance, and an updated runner inventory; unclaimed optional capabilities are never required. Resolution recorded at activation review: public external release claims for all four 0.4.0-bound release tags are limited to governance, which is exposed through supported public Agent entry points in Go, Python, TypeScript and Java. Portable configuration and governed delegation have complete native and packaged-artifact acceptance and are claimed and consumed by first-party praxo-core through language/go/internal/praxohost and language/python/praxo/_candidate_host.py. They remain non-public external SDK surface (Go internal/, Python underscore modules) and are therefore not claimed in publicReleaseClaims of external release tags; public Go pkg/... APIs, public SubagentManager and legacy 0.3.0 config loaders are unchanged.",
   "consumer": {
     "owner": "praxo-core",
     "kind": "first-party-framework-runtime",
     "namedConsumerRequirement": "satisfied-by-first-party-owner",
     "externalAdoptionRequiredForActivation": false,
     "externalAdoptionStatus": "pending"
+  },
+  "activatedSpecVersion": "0.4.0",
+  "releaseClaims": {
+    "Go": {
+      "releaseTag": "go/v2.24.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Python": {
+      "releaseTag": "python/v0.26.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "TypeScript": {
+      "releaseTag": "typescript/v0.26.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      }
+    },
+    "Java": {
+      "releaseTag": "java/v0.26.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      }
+    }
   }
 }

@@ -133,7 +133,7 @@ async function main() {
   assert.equal(pkg.name, "@axisvela/praxo-core");
   assert.equal(pkg.license, "MIT");
   assert.equal(praxo.SDK_VERSION, pkg.version);
-  assert.equal(praxo.SPEC_VERSION, "0.3.0");
+  assert.equal(praxo.SPEC_VERSION, "0.4.0");
   const resolved = require.resolve("@axisvela/praxo-core");
   const expected = process.env.PRAXO_CONSUMER_ROOT;
   if (expected) {
