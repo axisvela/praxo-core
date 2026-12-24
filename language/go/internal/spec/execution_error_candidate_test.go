@@ -62,13 +62,21 @@ type executionClassification struct {
 	Operation string
 }
 
+func readExecutionJSON(t *testing.T, name string, target any) {
+	t.Helper()
+	dir, err := selectContractDirectory(repoRoot(t), referenceContractVersion, "execution")
+	if err != nil {
+		t.Fatalf("select execution directory: %v", err)
+	}
+	readJSONFile(t, filepath.Join(dir, name), target)
+}
+
 func TestExecutionErrorCandidateVectors(t *testing.T) {
-	root := repoRoot(t)
 	var catalog executionErrorCatalog
-	readJSONFile(t, filepath.Join(root, "spec", "execution", "errors.json"), &catalog)
+	readExecutionJSON(t, "errors.json", &catalog)
 	var fixture executionErrorFixture
-	readJSONFile(t, filepath.Join(root, "spec", "execution", "error-vectors.json"), &fixture)
-	if fixture.Status != "active" || fixture.BaseSpecVersion != "0.3.0" || fixture.Kind != "execution-error-vectors" {
+	readExecutionJSON(t, "error-vectors.json", &fixture)
+	if (fixture.Status != "active" && fixture.Status != "supported") || fixture.BaseSpecVersion != referenceContractVersion || fixture.Kind != "execution-error-vectors" {
 		t.Fatalf("unexpected fixture header: %+v", fixture)
 	}
 	if len(fixture.Vectors) == 0 {
@@ -93,9 +101,8 @@ func TestExecutionErrorCandidateVectors(t *testing.T) {
 }
 
 func TestExecutionErrorCandidateCoverage(t *testing.T) {
-	root := repoRoot(t)
 	var fixture executionErrorFixture
-	readJSONFile(t, filepath.Join(root, "spec", "execution", "error-vectors.json"), &fixture)
+	readExecutionJSON(t, "error-vectors.json", &fixture)
 	required := map[string]bool{}
 	for _, tag := range fixture.RequiredCoverage {
 		required[tag] = true
@@ -122,9 +129,8 @@ func TestExecutionErrorCandidateCoverage(t *testing.T) {
 }
 
 func TestExecutionErrorCandidateBoundaryCoverage(t *testing.T) {
-	root := repoRoot(t)
 	var catalog executionErrorCatalog
-	readJSONFile(t, filepath.Join(root, "spec", "execution", "errors.json"), &catalog)
+	readExecutionJSON(t, "errors.json", &catalog)
 	if len(catalog.Boundaries) == 0 {
 		t.Fatal("no boundaries")
 	}
@@ -151,9 +157,8 @@ func TestExecutionErrorCandidateBoundaryCoverage(t *testing.T) {
 }
 
 func TestExecutionErrorCandidatePrivacyProjection(t *testing.T) {
-	root := repoRoot(t)
 	var catalog executionErrorCatalog
-	readJSONFile(t, filepath.Join(root, "spec", "execution", "errors.json"), &catalog)
+	readExecutionJSON(t, "errors.json", &catalog)
 	values := map[string]string{
 		"code":         "AGENT_MAX_STEPS",
 		"category":     "resource",
@@ -184,9 +189,8 @@ func TestExecutionErrorCandidatePrivacyProjection(t *testing.T) {
 }
 
 func TestExecutionErrorCandidateRejectsMissingContext(t *testing.T) {
-	root := repoRoot(t)
 	var catalog executionErrorCatalog
-	readJSONFile(t, filepath.Join(root, "spec", "execution", "errors.json"), &catalog)
+	readExecutionJSON(t, "errors.json", &catalog)
 	for _, input := range []executionErrorInput{
 		{Failure: "native-cancellation", Boundary: "cancel"},
 		{Failure: "native-deadline", Boundary: "deadline"},

@@ -67,7 +67,11 @@ local function metadata_tests()
   check(spec.version == "0.3.0", "release spec binding changed")
   check(candidate.RELEASED_SPEC_VERSION == spec.version, "candidate release binding mismatch")
 
-  local catalog = json.parse(read_file(find_file("spec/execution/errors.json")))
+  local contract_doc = json.parse(read_file(find_file("spec/contract-versions.json")))
+  local version_entry = contract_doc.versions[spec.version]
+  check(version_entry ~= nil and (version_entry.status == "active" or version_entry.status == "supported"), "contract version must be active or supported")
+  local exec_dir = version_entry.execution or "execution"
+  local catalog = json.parse(read_file(find_file("spec/" .. exec_dir .. "/errors.json")))
   local entries = {}
   for _, entry in ipairs(catalog.codes) do entries[entry.code] = entry end
   for code, known in pairs(Boundary.KNOWN) do

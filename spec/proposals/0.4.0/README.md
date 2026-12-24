@@ -159,6 +159,32 @@ registry, budget or depth field can replace trusted parent state.
 5. Update the contract catalog, `SPEC_VERSION`, release bindings, migration docs
    and bilingual status together only after the applicable gates pass.
 
+### Activation Preparation Artifacts (Still Pending)
+
+`contract.json` `preparation` lists version-scoped `0.3.0` snapshots already
+staged in the repository (`spec/vectors-0.3.0`, `spec/wire-0.3.0`,
+`spec/execution-0.3.0`). While `0.3.0` is active they are checked byte-for-byte
+against the active directories by `scripts.checks.check_contract_isolation`.
+The `0.3.0` catalog entry now declares `"execution": "execution"`. The tested
+`plan_catalog_activation` helper produces the atomic catalog transition where
+`0.3.0` becomes `supported` pointing only at its three frozen directories and
+`0.4.0` becomes `active` on `vectors`/`wire`/`execution`; activation must apply
+it together with `SPEC_VERSION`, runner inventories and release coordination.
+
+Two review inputs are staged and machine-checked, but their `activation` flags
+remain `pending`:
+- [Error mapping proposal](errors.json): reuses existing active codes where
+  category and operation match; three items still need catalog decisions
+  (`childRuns` admission budget exhaustion code, launch-time scope-denied code
+  versus `tool.authorize`-only `AGENT_TOOL_NOT_ALLOWED`, and whether
+  `reservation-denied` stays internal). `CONFIG_*` cleanup diagnostics stay
+  assembly diagnostics, not run wire codes.
+- [Runner inventory](runners.json): accounts for all 43 release bindings (30
+  native `0.3.0` verified locally, 1 MATLAB native not run, 7 `0.2.0` bridge/sample
+  passed, 5 shared-runtime samples not run locally). Every entry stays
+  `keep-bound-until-upgraded`; shared-runtime samples are not independent
+  implementations.
+
 Do not require an external consumer to approve a security fix. A named consumer
 is still required before expanding framework delegation APIs; scope selection
 does not invent one. Independent reproduction and continued use are separate

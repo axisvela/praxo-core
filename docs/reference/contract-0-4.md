@@ -133,13 +133,33 @@ The contract catalog records `0.4.0` as proposed, with no release bindings.
 Old-contract local regression also passed for 30 of 31 `0.3.0` bindings and seven
 `0.2.0` bindings (MATLAB native not installed; five JVM/OpenCL samples not run),
 recorded with exact exclusions in the [maintenance baseline](../project/evaluation/maintenance-baseline.md).
-`check_contract_versions` now forbids active/supported vector and wire paths under
-`spec/proposals/`. Freezing version-scoped `0.3.0` directories for `0.4.0` remains
-part of the activation work below.
-Activation requires isolated `0.3.0` fixtures/wire, coordinated runner inventories,
-reviewed error mappings, API/parity and migration review, native positive/negative
-tests and final-artifact consumers for each claimed capability. Preserve existing
-immutable tags and install pins.
+`check_contract_versions` now forbids active/supported vector, wire and execution
+paths under `spec/proposals/`.
+
+**Version isolation preparation (not activated):** `spec/vectors-0.3.0`,
+`spec/wire-0.3.0` and `spec/execution-0.3.0` are staged as byte-identical snapshots
+of the active `0.3.0` directories. `0.3.0` now declares `"execution": "execution"`.
+While `0.3.0` is active, `scripts.checks.check_contract_isolation` verifies the
+snapshots match the active directories byte-for-byte (apart from `PROVENANCE.md`)
+and enforces that a `supported` `0.3.0` resolves only to those frozen directories.
+The tested `plan_catalog_activation` helper prepares the atomic catalog flip, but
+has not been applied to `contract-versions.json` or `SPEC_VERSION`. Go, Julia, Lua
+and Elixir execution-error tests now resolve `execution` via the catalog.
+
+**Error mapping and runner inventory preparation:** `spec/proposals/0.4.0/errors.json`
+maps candidate decisions to existing active codes only where code, category and
+operation match the active error catalog. Three questions remain open and keep
+`errorMappings` `pending`: the `childRuns` admission-budget code, launch-time scope
+denial (`AGENT_TOOL_NOT_ALLOWED` lists only `tool.authorize`), and whether
+`reservation-denied` stays internal. `CONFIG_*` cleanup codes stay assembly
+diagnostics, not run wire codes. `runners.json` accounts for all 43 release bindings
+(30 native `0.3.0` verified locally, 1 MATLAB native not run, 7 `0.2.0` bridge/sample
+passed, 5 shared-runtime samples not run locally), all `keep-bound-until-upgraded`.
+
+Activation still requires applying the catalog/execution-directory switch with
+`SPEC_VERSION`, resolving the remaining error-catalog decisions, migration review,
+and native positive/negative plus final-artifact consumer checks for each claimed
+capability. Preserve existing immutable tags and install pins.
 
 The development-time delegation and MCP models test specification decisions.
 They are not SDK runtimes, concurrent ledgers, Agent loops, real transports or

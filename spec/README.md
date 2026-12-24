@@ -23,6 +23,9 @@ spec/
   execution/                    active execution-correctness requirements, error catalog, and vectors
   wire-0.2.0/                   frozen wire artifacts for the supported 0.2.0 contract
   vectors-0.2.0/                frozen behavior fixtures for the supported 0.2.0 contract
+  vectors-0.3.0/                pre-frozen snapshot of 0.3.0 vectors for future activation
+  wire-0.3.0/                   pre-frozen snapshot of 0.3.0 wire for future activation
+  execution-0.3.0/              pre-frozen snapshot of 0.3.0 execution errors and requirements
   proposals/                    non-active design proposals
   contract-versions.json        active/supported/proposed contract catalog
   implementation-bindings.json  language-to-release-tag bindings per contract version
@@ -86,6 +89,15 @@ The proposed [0.4.0 candidate](proposals/0.4.0/README.md) includes approval
 integrity/final reauthorization, portable configuration/MCP declarations and
 governed delegation scope, shared budgets and depth. It does not change the
 active `0.3.0` contract or any published release binding.
+
+`0.3.0` also declares `"execution": "execution"`. While `0.3.0` is active, the
+`vectors-0.3.0`, `wire-0.3.0` and `execution-0.3.0` snapshots are verified
+byte-for-byte (apart from `PROVENANCE.md`) against the active `vectors`, `wire`
+and `execution` directories by
+`python -m scripts.checks.check_contract_isolation`. Activation must switch
+`0.3.0` to `supported` pointing at those three frozen directories using the
+tested `plan_catalog_activation` transition, never leaving `0.3.0` on mutable
+active directories.
 
 Validate it with `python -m scripts.checks.check_contract_versions`. A proposed
 entry cannot declare active vectors. Version-specific runners select the catalog

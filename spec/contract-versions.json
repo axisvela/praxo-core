@@ -9,7 +9,8 @@
     "0.3.0": {
       "status": "active",
       "vectors": "vectors",
-      "wire": "wire"
+      "wire": "wire",
+      "execution": "execution"
     },
     "0.4.0": {
       "status": "proposed",

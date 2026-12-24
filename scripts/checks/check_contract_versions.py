@@ -51,6 +51,16 @@ def validate(root: Path) -> None:
                 raise ValueError("invalid contract wire directory")
             if directory.is_relative_to((spec / "proposals").resolve()):
                 raise ValueError("active or supported wire cannot come from proposals")
+        if "execution" in entry:
+            execution = entry["execution"]
+            if status == "proposed" or not isinstance(execution, str) or not execution:
+                raise ValueError("invalid contract execution directory")
+            directory = (spec / execution).resolve()
+            if (not directory.is_relative_to(spec.resolve()) or not directory.is_dir()
+                    or not list(directory.glob("*.json"))):
+                raise ValueError("invalid contract execution directory")
+            if directory.is_relative_to((spec / "proposals").resolve()):
+                raise ValueError("active or supported execution cannot come from proposals")
     if selected != [active]:
         raise ValueError("catalog active version must match SPEC_VERSION")
 
