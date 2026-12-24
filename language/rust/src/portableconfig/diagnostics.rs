@@ -2,7 +2,7 @@ pub(crate) const API_VERSION: &str = "praxo.config/v1";
 pub(crate) const MAX_PORTABLE_INT: i64 = 2147483647;
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Diagnostic {
+pub struct Diagnostic {
     pub stage: String,
     pub code: String,
     pub path: Vec<String>,

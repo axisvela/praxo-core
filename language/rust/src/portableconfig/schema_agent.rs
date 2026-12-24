@@ -141,7 +141,7 @@ pub(super) fn mcp_servers_schema_diagnostics(root: &Map<String, Value>, out: &mu
     let add = |out: &mut Vec<Diagnostic>, path: Vec<String>, message: &str| {
         out.push(diag("schema", "CONFIG_SCHEMA_INVALID", path, message));
     };
-    let (_, _, _, extension_id) = regexes();
+    let mcp_id = regex::Regex::new(r"^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)*\.v[0-9]+$").unwrap();
     if let Some(servers) = root.get("mcpServers") {
         match servers.as_array() {
             None => add(
@@ -172,7 +172,7 @@ pub(super) fn mcp_servers_schema_diagnostics(root: &Map<String, Value>, out: &mu
                     let valid_id = entry
                         .get("id")
                         .and_then(Value::as_str)
-                        .map(|value| extension_id.is_match(value))
+                        .map(|value| mcp_id.is_match(value))
                         .unwrap_or(false);
                     if !valid_id {
                         add(

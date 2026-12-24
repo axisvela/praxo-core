@@ -12,21 +12,21 @@ use super::diagnostics::{diag, Diagnostic};
 use super::validate;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct ModelHints {
+pub struct ModelHints {
     pub base_url: Option<String>,
     pub credential_env: Option<String>,
     pub timeout_ms: Option<i64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct ExtensionPlan {
+pub struct ExtensionPlan {
     pub id: String,
     pub version: String,
     pub digest: String,
     pub permissions: Vec<String>,
 }
 
-pub(crate) trait ExtensionInstaller {
+pub trait ExtensionInstaller {
     fn plan(&self, id: &str, config: &Value) -> PraxoResult<ExtensionPlan>;
     fn install(&self, plan: &ExtensionPlan) -> PraxoResult<()>;
     fn activate(&self, plan: &ExtensionPlan) -> PraxoResult<()>;
@@ -37,13 +37,13 @@ pub(crate) trait ExtensionInstaller {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct MCPServerBinding {
+pub struct MCPServerBinding {
     pub id: String,
     pub binding: String,
     pub capabilities: Vec<String>,
 }
 
-pub(crate) trait Bindings {
+pub trait Bindings {
     fn model(&self, adapter: &str, name: &str) -> PraxoResult<Arc<dyn Model>>;
     fn model_with_hints(
         &self,
@@ -71,7 +71,7 @@ pub(crate) trait Bindings {
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct AssemblyReport {
+pub struct AssemblyReport {
     pub extensions: Vec<String>,
     pub skipped_extensions: Vec<String>,
     pub mcp_servers: Vec<String>,
@@ -106,13 +106,21 @@ fn tool_scope(governance: &Map<String, Value>) -> ToolScope {
     }
 }
 
-pub(crate) fn load_with_report<B: Bindings>(
+pub fn load_with_report<B: Bindings>(
     data: &[u8],
     bindings: &B,
     allow_no_policy: bool,
     max_steps_ceiling: Option<usize>,
 ) -> std::result::Result<(Agent, AssemblyReport), Vec<Diagnostic>> {
     let document = validate(data, allow_no_policy)?;
+    if document.get("contractVersion").and_then(Value::as_str) != Some(super::SUPPORTED_CONTRACT) {
+        return Err(vec![diag(
+            "semantics",
+            "CONFIG_CONTRACT_UNSUPPORTED",
+            vec!["contractVersion".into()],
+            "execution contract is not supported by this implementation",
+        )]);
+    }
     let root = document.as_object().cloned().unwrap_or_default();
     let agent_spec = root
         .get("agent")
@@ -414,7 +422,7 @@ fn cleanup_extensions(installer: &dyn ExtensionInstaller, plans: &[ExtensionPlan
     }
 }
 
-pub(crate) fn load<B: Bindings>(
+pub fn load<B: Bindings>(
     data: &[u8],
     bindings: &B,
     allow_no_policy: bool,
