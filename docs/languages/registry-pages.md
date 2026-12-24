@@ -119,9 +119,9 @@ do not repair them. A new publication and a fresh audit are still required.
 
 | Language | Published evidence | Version | Observed defect | Acceptance |
 | --- | --- | --- | --- | --- |
-| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.23.0) | `v2.23.0` | README installs without a version and current source is `v2.23.0` | Rendered-page re-audit pending |
-| Python | [PyPI](https://pypi.org/project/praxo-core/0.25.0/) | `0.25.0` | Published 2026-12-23; page re-audit pending | Rendered-page re-audit pending |
-| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.25.0) | `0.25.0` | Published 2026-12-23; page re-audit pending | Rendered-page re-audit pending |
+| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.24.0) | `v2.24.0` | Published 2026-12-24; Go proxy zip and pkg.go.dev page verified; README unpinned install | Rendered-page re-audit pending |
+| Python | [PyPI](https://pypi.org/project/praxo-core/0.26.0/) | `0.26.0` | Published 2026-12-24; JSON API metadata and wheel sha256 verified | Rendered-page re-audit pending |
+| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.26.0) | `0.26.0` | Published 2026-12-24; dist-tags latest 0.26.0 and registry metadata verified | Rendered-page re-audit pending |
 | Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/praxo-core-0.20.0.pom) | `0.20.0` | Published 2026-12-19; SCM tag is `java/v0.20.0`; page re-audit pending | Rendered-page re-audit pending |
 | Rust | [crates.io](https://crates.io/crates/praxo-core/0.13.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.12.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |

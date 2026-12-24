@@ -1,6 +1,6 @@
 # 版本总览
 
-当前框架核心版本为 `2.23.0`。根 `VERSION` 源码版本为 `2.24.0`（`prepared`，契约 `0.4.0` 已激活，git tag 尚未创建）。Go 模块发布镜像 `axisvela/praxo-core-go` 带有发布标签 `v2.23.0`。
+当前框架核心版本为 `2.24.0`。Go 模块发布镜像 `axisvela/praxo-core-go` 带有发布标签 `v2.24.0`。
 [兼容政策](../project/status/compatibility-policy.md)。Core 和适配器独立版本化，分别见
 [Core 支持政策](../languages/support.md)和[适配器目录](../integrations/index.md)。
 
@@ -13,7 +13,7 @@ GitHub **Latest Release** 仅代表根 praxo-core 公共部分发布（`vX.Y.Z`�
 
 | 核心版本 | 发布说明 |
 | --- | --- |
-| 2.24.0 | **prepared** [契约 0.4.0 激活与限定范围的治理、配置、委派](2.24.0.md) |
+| 2.24.0 | **released** [契约 0.4.0 激活与限定范围的治理、配置、委派](2.24.0.md) |
 | 2.23.0 | **released** [治理提案、Skill 信任边界与可移植配置 MCP](2.23.0.md) |
 | 2.22.0 | **released** [有界事件脱敏与 OpenTelemetry 指标投影](2.22.0.md) |
 | 2.21.1 | **source tagged** [发布制品路径修复与 Go 源码补丁](2.21.1.md) |

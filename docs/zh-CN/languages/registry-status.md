@@ -1,8 +1,8 @@
 # 注册表发布状态
 
 公开审计：2026-11-29。以下版本化 URL 记录发布可用性，不代表包介绍验收或消费者安装验证。
-2026-12-24 依据 Go proxy、Java Maven Central 与 R r-universe 元数据核对当前状态，其余行依据已有记录，不是新一轮全面在线审计。
-Go `v2.24.0` 是当前源码版本；已发布参考版本仍为 `v2.23.0`（于 2026-12-24 核对）。
+2026-12-24 依据 Go proxy、PyPI、npm、Java Maven Central 与 R r-universe 元数据核对当前状态，其余行依据已有记录，不是新一轮全面在线审计。
+Go `v2.24.0` 是当前源码版本，也是 Go proxy 上已发布的模块版本（于 2026-12-24 核对）。
 未更新的待处理行保留较早证据。
 
 本页汇总各语言实现当前发布到哪里。源码标签、包注册表版本、一致性测试和生产验证是
@@ -16,8 +16,9 @@ Go `v2.24.0` 是当前源码版本；已发布参考版本仍为 `v2.23.0`（于
 不是 Registry 页面已刷新的证据。
 
 Go `2.24.0`、Python `0.26.0`、TypeScript `0.26.0`、Java `0.26.0` 为当前源码版本，
-对应源码标签（`go/v2.24.0`、`python/v0.26.0`、`typescript/v0.26.0`、`java/v0.26.0`）
-在契约激活时待创建；Rust `0.25.0` 不变。注册表制品以其最新发布为准。
+对应源码标签（`go/v2.24.0`、`python/v0.26.0`、`typescript/v0.26.0`、`java/v0.26.0`）均已推送。
+Go 模块代理 `v2.24.0`、PyPI `0.26.0` 与 npm `0.26.0` 已发布并通过隔离消费者验证；
+Java Maven Central 仍为 `0.20.0`（Maven Central 0.26.0 发布延后）。Rust `0.25.0` 不变。
 Haskell 路径策略的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
 
 MATLAB 与 Octave 的当前源码版本为 `matlab/v0.21.0` 与 `octave/v0.21.0`。
@@ -39,9 +40,9 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.23.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.23.0 | 已发布 v2.23.0；源码标签 `go/v2.24.0` 待创建；可移植配置 |
-| Python | PyPI | `0.25.0` | https://pypi.org/project/praxo-core/0.25.0/ | 已发布 2026-12-23；源码标签 `python/v0.26.0` 待创建 |
-| TypeScript | npm | `0.25.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.25.0 | 已发布 0.25.0；源码标签 `typescript/v0.26.0` 待创建；可移植配置 |
+| Go | Go module proxy / pkg.go.dev | `v2.24.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.24.0 | 已发布 v2.24.0；源码标签 `go/v2.24.0`；可移植配置 |
+| Python | PyPI | `0.26.0` | https://pypi.org/project/praxo-core/0.26.0/ | 已发布 2026-12-24；源码标签 `python/v0.26.0` |
+| TypeScript | npm | `0.26.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.26.0 | 已发布 0.26.0；源码标签 `typescript/v0.26.0`；可移植配置 |
 | Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | 已发布 0.20.0；源码标签 `java/v0.26.0` 待创建；可移植配置 |
 | Rust | crates.io | `0.25.0` | https://crates.io/crates/praxo-core/0.25.0 | 已发布 0.25.0；源码标签 `rust/v0.25.0`；可移植配置 |
 | C# | NuGet | `0.23.0` | https://www.nuget.org/packages/Praxo.Core/0.23.0 | 已发布 0.23.0；源码标签 `csharp/v0.23.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
