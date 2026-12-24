@@ -104,9 +104,24 @@ Python 原生测试，并在 `docs.yml` 运行 `scripts.validation.test_spec04`
 契约目录将 `0.4.0` 记录为 proposed，尚无发行版绑定。本地旧契约回归也通过 30/31 个
 `0.3.0` 绑定与 7 个 `0.2.0` 绑定（MATLAB 原生未安装；五个 JVM/OpenCL sample 未运行），
 精确排除项见[维护基线](../project/evaluation/maintenance-baseline.md)。
-`check_contract_versions` 现禁止活动/受支持向量及 wire 路径位于 `spec/proposals/`。
-激活前仍须冻结版本化的 `0.3.0` 目录以隔离 `0.3.0` 夹具/wire、
-协调 runner 清单、审阅错误映射、完成 API/parity 与迁移评审，并对各声明能力执行原生
+`check_contract_versions` 现禁止活动/受支持向量、wire 及 execution 路径位于 `spec/proposals/`。
+
+**版本隔离准备（尚未激活）：** `spec/vectors-0.3.0`、`spec/wire-0.3.0`、`spec/execution-0.3.0`
+已按当前 `0.3.0` 活动文件字节级落盘。`0.3.0` 目录项现声明 `"execution": "execution"`；
+只要 `0.3.0` 仍为 active，`scripts.checks.check_contract_isolation` 就会校验冻结快照与活动目录
+字节一致（除 `PROVENANCE.md`），且 `0.3.0` 转为 `supported` 后必须指向这三个冻结目录。
+经过测试的 `plan_catalog_activation` 已备好目录原子切换，但尚未在 `contract-versions.json`
+或 `SPEC_VERSION` 上执行。Go 及 Julia/Lua/Elixir 执行错误测试现按各自声明契约解析 `execution` 目录。
+
+**错误映射与 runner 清单准备：** `spec/proposals/0.4.0/errors.json` 给出复用既有活动错误码的映射
+（码、类别、operation 与 `spec/execution/errors.json` 机器核对），另有 3 项待目录决策：
+`childRuns` 准入预算拒绝码、launch 阶段越权拒绝码（`AGENT_TOOL_NOT_ALLOWED` 目前仅列 `tool.authorize`），
+以及 `reservation-denied` 是否仅作内部前置条件。`CONFIG_*` 清理诊断仍属组装诊断而非运行期 wire 错误码。
+`runners.json` 收录全部 43 项发行绑定（30 项 `0.3.0` 本地原生通过、MATLAB 原生 1 项未运行、
+7 项 `0.2.0` 桥/sample 通过、5 项共享运行时 sample 本地未运行），全部保持 `keep-bound-until-upgraded`。
+因此 `activation` 中的 `versionIsolation`、`runnerInventories`、`errorMappings` 仍为 `pending`。
+
+激活前仍须完成上述目录切换、`SPEC_VERSION` 同步、剩余错误目录决策、迁移评审，并对各声明能力执行原生
 正负向测试与最终制品消费者验证。既有不可变标签与安装版本不改写。
 
 开发期委派与 MCP 模型只测试规范决策，不是框架实现运行时、并发账本、Agent 循环、

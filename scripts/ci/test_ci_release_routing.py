@@ -143,9 +143,10 @@ jobs:
     def test_binding_changes_keep_fail_closed_metadata_checks(self):
         steps = workflow("docs.yml")["jobs"]["build"]["steps"]
         commands = [step.get("run", "") for step in steps]
-        for module in ("check_contract_versions", "check_implementation_bindings"):
+        for module in ("check_contract_versions", "check_implementation_bindings", "check_contract_isolation"):
             self.assertIn("python -m scripts.checks." + module, commands)
-        self.assertTrue(any("scripts.checks.test_implementation_bindings" in command for command in commands))
+        for test_module in ("test_implementation_bindings", "test_contract_isolation"):
+            self.assertTrue(any("scripts.checks." + test_module in command for command in commands), test_module)
 
     def test_ocaml_packaging_keeps_runtime_and_contract_dependencies(self):
         for event in ("push", "pull_request"):

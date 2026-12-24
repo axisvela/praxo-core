@@ -163,6 +163,45 @@ class Spec04Tests(unittest.TestCase):
         self.assertNotEqual(actual["outcomes"], [step["expect"] for step in case["steps"]])
         self.assertNotEqual(actual["consumed"], case["expect"]["consumed"])
 
+    def test_error_mapping_proposal_only_references_active_codes_and_blocks_pending(self):
+        catalog = json.loads((ROOT / "spec/execution/errors.json").read_text(encoding="utf-8"))
+        codes = {row["code"]: row for row in catalog["codes"]}
+        proposal = json.loads((PROPOSAL / "errors.json").read_text(encoding="utf-8"))
+        self.assertEqual(proposal["status"], "proposed")
+        self.assertFalse(any(code.startswith("CONFIG_") for code in codes))
+        self.assertTrue(proposal["reuseExisting"])
+        self.assertTrue(proposal["requiresCatalogDecision"])
+        self.assertEqual(self.contract["activation"]["errorMappings"], "pending")
+        for row in proposal["reuseExisting"]:
+            with self.subTest(decision=row["decision"]):
+                entry = codes.get(row["code"])
+                self.assertIsNotNone(entry, row["code"])
+                self.assertEqual(entry["category"], row["category"])
+                self.assertIn(row["operation"], entry["operations"])
+        for row in proposal["portableConfigDiagnostics"]:
+            self.assertFalse(row["wireError"])
+            self.assertNotIn(row["code"], codes)
+
+    def test_runner_inventory_accounts_for_every_bound_release(self):
+        bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))
+        versions = json.loads((ROOT / "spec/contract-versions.json").read_text(encoding="utf-8"))["versions"]
+        inventory = json.loads((PROPOSAL / "runners.json").read_text(encoding="utf-8"))
+        expected = {}
+        for group in bindings["releaseGroups"]:
+            for language, tag in group["releases"].items():
+                expected[(language, tag)] = group["specVersion"]
+        actual = {(row["language"], row["releaseTag"]): row for row in inventory["runners"]}
+        self.assertEqual(len(actual), len(inventory["runners"]))
+        self.assertEqual(set(actual), set(expected))
+        for key, version in expected.items():
+            row = actual[key]
+            with self.subTest(release=key):
+                self.assertEqual(row["boundSpecVersion"], version)
+                self.assertEqual(row["currentVectorDirectory"], versions[version]["vectors"])
+                self.assertEqual(row["spec04Action"], "keep-bound-until-upgraded")
+        self.assertNotEqual(self.contract["activation"]["runnerInventories"], "complete")
+        self.assertEqual(inventory["activeSpecVersion"], "0.3.0")
+
     def test_unknown_operation_is_not_a_pass(self):
         model = DelegationModel(self.fixture["root"])
         with self.assertRaises(ValueError):

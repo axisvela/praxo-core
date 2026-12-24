@@ -22,9 +22,10 @@ func selectContractDirectory(root, version, kind string) (string, error) {
 	var catalog struct {
 		Schema   int `json:"schema"`
 		Versions map[string]struct {
-			Status  string `json:"status"`
-			Vectors string `json:"vectors"`
-			Wire    string `json:"wire"`
+			Status    string `json:"status"`
+			Vectors   string `json:"vectors"`
+			Wire      string `json:"wire"`
+			Execution string `json:"execution"`
 		} `json:"versions"`
 	}
 	if err := json.Unmarshal(data, &catalog); err != nil {
@@ -54,9 +55,17 @@ func selectContractDirectory(root, version, kind string) (string, error) {
 		return "", fmt.Errorf("reference contract %q is not active or supported", version)
 	}
 	directory := entry.Vectors
-	if kind == "wire" {
+	switch kind {
+	case "vectors":
+		directory = entry.Vectors
+	case "wire":
 		directory = entry.Wire
-	} else if kind != "vectors" {
+	case "execution":
+		directory = entry.Execution
+		if directory == "" {
+			directory = "execution"
+		}
+	default:
 		return "", fmt.Errorf("unknown contract directory kind %q", kind)
 	}
 	if directory == "" || filepath.IsAbs(directory) {
@@ -207,5 +216,32 @@ func TestWireContractDoesNotFollowGlobalVersion(t *testing.T) {
 		if _, err := selectContractDirectory(root, "0.2.0", kind); err == nil {
 			t.Fatalf("missing or unknown directory accepted: %s", kind)
 		}
+	}
+}
+
+func TestExecutionContractDoesNotFollowGlobalVersion(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, vectorDir, "execution-0.3.0"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("0.4.0\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	writeContractCatalog(t, root, `{"schema":1,"versions":{
+		"0.3.0":{"status":"supported","vectors":"vectors-0.3.0","execution":"execution-0.3.0"},
+		"0.4.0":{"status":"active","vectors":"vectors","execution":"execution"}}}`)
+	want, err := filepath.EvalSymlinks(filepath.Join(root, vectorDir, "execution-0.3.0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := selectContractDirectory(root, "0.3.0", "execution")
+	if err != nil || got != want {
+		t.Fatalf("execution=%q error=%v, want %q", got, err, want)
+	}
+	writeContractCatalog(t, root, `{"schema":1,"versions":{
+		"0.3.0":{"status":"supported","vectors":"vectors-0.3.0"},
+		"0.4.0":{"status":"active","vectors":"vectors"}}}`)
+	if _, err := selectContractDirectory(root, "0.3.0", "execution"); err == nil {
+		t.Fatal("default execution directory must fail closed when missing on disk")
 	}
 }

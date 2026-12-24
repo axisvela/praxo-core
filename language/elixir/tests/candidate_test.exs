@@ -659,7 +659,23 @@ defmodule Praxo.CandidateTests do
   end
 
   defp test_catalog_metadata do
-    case metadata_read("spec/execution/errors.json") do
+    versions_doc = metadata_read("spec/contract-versions.json")
+    version = Praxo.Candidate.target_spec_version()
+
+    exec_path =
+      case versions_doc do
+        nil ->
+          "spec/execution/errors.json"
+
+        text ->
+          doc = Json.parse!(text)
+          entry = doc |> Json.get_object("versions") |> Map.get(version, %{})
+          check(Json.get_string(entry, "status") in ["active", "supported"], "catalog status active or supported")
+          dir = Json.get_string(entry, "execution") || "execution"
+          "spec/" <> dir <> "/errors.json"
+      end
+
+    case metadata_read(exec_path) do
       nil ->
         :ok
 

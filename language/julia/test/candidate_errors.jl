@@ -138,7 +138,11 @@ end
 
 @testset "Julia candidate metadata" begin
     root = normpath(joinpath(@__DIR__, "..", "..", ".."))
-    catalog = Json.parse_json(read(joinpath(root, "spec", "execution", "errors.json"),
+    versions_doc = Json.parse_json(read(joinpath(root, "spec", "contract-versions.json"), String))
+    version_entry = versions_doc["versions"][Candidate.TARGET_SPEC_VERSION]
+    @test version_entry["status"] in ("active", "supported")
+    exec_dir = get(version_entry, "execution", "execution")
+    catalog = Json.parse_json(read(joinpath(root, "spec", exec_dir, "errors.json"),
                                    String))
     entries = Dict{String,Any}(entry["code"] => entry for entry in catalog["codes"])
     @test Set(keys(entries)) == Set(keys(Candidate.Boundary.KNOWN))
