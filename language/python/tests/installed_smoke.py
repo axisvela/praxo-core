@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import importlib.metadata
 import sys
+import tomllib
 from pathlib import Path
 
 import praxo
@@ -133,8 +134,11 @@ async def check_governance() -> None:
 
 
 async def main() -> None:
-    assert praxo.__version__ == "0.25.0"
-    assert praxo.SPEC_VERSION == "0.4.0"
+    source_dir = Path(__file__).resolve().parents[1]
+    expected_version = tomllib.loads((source_dir / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    expected_spec = (source_dir.parents[1] / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    assert praxo.__version__ == expected_version, (praxo.__version__, expected_version)
+    assert praxo.SPEC_VERSION == expected_spec, (praxo.SPEC_VERSION, expected_spec)
     assert importlib.metadata.version("praxo-core") == praxo.__version__
     assert importlib.metadata.metadata("praxo-core")["License-Expression"] == "MIT"
     assert any(item.name == "LICENSE" and item.locate().is_file()
