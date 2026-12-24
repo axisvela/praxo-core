@@ -194,7 +194,7 @@ local function apply_interrupt(options, call, run_id, session_id)
       or not deep_equal(interrupt.call.arguments or {}, snapshot.arguments) then
       errors.raise("AGENT_APPROVAL_DENIED",
         "agent: tool call denied by approval: " .. snapshot.name
-          .. ": arguments changed after approval")
+          .. ": arguments changed after approval", "approval.decide")
     end
   end
   if options.on_interrupt_decision then

@@ -161,8 +161,13 @@ function M.classify(value, operation)
         return copy_secondary(M.new(value.code, category, owner, value), value)
       end
       local operations = MULTI[value.code]
-      if operations and contains(operations, operation) then
-        return copy_secondary(M.new(value.code, category, operation, value), value)
+      local effective_operation = operation
+      if operations and type(value.operation) == "string"
+          and contains(operations, value.operation) then
+        effective_operation = value.operation
+      end
+      if operations and contains(operations, effective_operation) then
+        return copy_secondary(M.new(value.code, category, effective_operation, value), value)
       end
     end
   end

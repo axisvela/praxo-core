@@ -64,8 +64,8 @@ local function metadata_tests()
   check(version == candidate.VERSION, "candidate version metadata mismatch")
   check(released == candidate.VERSION, "released version metadata mismatch")
   check(candidate.TARGET_SPEC_VERSION == "0.3.0", "candidate target mismatch")
-  check(spec.version == "0.3.0", "release spec binding changed")
-  check(candidate.RELEASED_SPEC_VERSION == spec.version, "candidate release binding mismatch")
+  check(spec.version == "0.4.0", "release spec binding changed")
+  check(candidate.RELEASED_SPEC_VERSION == "0.3.0", "candidate release binding mismatch")
 
   local contract_doc = json.parse(read_file(find_file("spec/contract-versions.json")))
   local version_entry = contract_doc.versions[spec.version]
@@ -544,7 +544,7 @@ local function error_tests()
   local legacy = agent.run_agent(agent.agent_options(agent.static_model("legacy")),
     models.session({ id = "legacy" }), "go")
   check(legacy.output == "legacy", "legacy permissive path unchanged")
-  check(spec.version == "0.3.0", "release binding changed")
+  check(spec.version == "0.4.0", "release binding changed")
 end
 
 metadata_tests()

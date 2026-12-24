@@ -1,9 +1,14 @@
 # Lua Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`lua/v0.1.0` ships the core loop; `lua/v0.21.0` releases the `0.3.0` execution
+Source version `0.22.0` (`0.22.0-1`, tag `lua/v0.22.0`) targets `SPEC_VERSION` `0.4.0`
+with native support for the 11 common `0.4.0` governance vectors, public `0.4.0`
+portable configuration with host-bound MCP preflight/lifecycle, and public `0.4.0`
+governed delegation over real Agent runs (`praxo.contract04`).
+
+`lua/v0.1.0` ships the core loop; `lua/v0.22.0` releases the `0.4.0` execution
 contract. The Core passes all eleven vector groups, its core and execution
 tests, its public API snapshot, and an isolated packaged consumer. `partial`
 marks a surface that covers the vector behavior and common path but not every
@@ -65,12 +70,13 @@ Released execution acceptance (not additional Go symbols):
 
 ## Execution 0.3.0 Release
 
-Lua package `0.13.0-1` releases contract `SPEC_VERSION` `0.3.0`. The stable
-governed entry is `require('praxo.candidate')`, with coherent metadata in
-`language/lua/CANDIDATE_VERSION`, `candidate.VERSION`,
-`candidate.TARGET_SPEC_VERSION`, `candidate.RELEASED_SPEC_VERSION`, and the
-released `language/lua/api/0.13.0.txt` snapshot. Migration and remaining
-boundaries: `language/lua/CHANGELOG.md` and `language/lua/CANDIDATE.md`.
+Lua package `0.22.0-1` releases active contract `SPEC_VERSION` `0.4.0`. The stable
+governed entry remains `require('praxo.candidate')` with coherent release metadata
+in `language/lua/CANDIDATE_VERSION` and `candidate.VERSION`; its legacy candidate
+binding fields `candidate.TARGET_SPEC_VERSION` and `candidate.RELEASED_SPEC_VERSION`
+remain `0.3.0` while `praxo.spec.version` and `language/lua/api/0.22.0.txt` target
+`0.4.0`. Migration and remaining boundaries: `language/lua/CHANGELOG.md` and
+`language/lua/CANDIDATE.md`.
 
 Released public symbol inventory beyond the rows above:
 
@@ -104,11 +110,11 @@ Deterministic protocol: `language/lua/tests/candidate.lua` covers GOV-01 through
 GOV-05 and ERR-01/02. `language/lua/tests/execution.lua`, required by
 `language/lua/tests/run.lua`, adds named native tests for EXEC-01 through
 EXEC-06, ERR-03, and OBS-01. `language/lua/tests/run.lua` and
-`language/lua/conformance/run.lua` target `0.3.0`. The isolated packaged
+`language/lua/conformance/run.lua` target `0.4.0`. The isolated packaged
 consumer in `language/lua/examples/consumer` loads the built rock and checks
 allow and deny governance.
 
-The API generator's default `--check` verifies released `api/0.13.0.txt`.
+The API generator's default `--check` verifies released `api/0.22.0.txt`.
 `--candidate` remains a compatibility alias because `CANDIDATE_VERSION` equals
 the released `VERSION`.
 
