@@ -40,6 +40,20 @@ add_library(praxo_core STATIC
     src/portable_config.c
     src/portable_shared_validation.c
     src/portable_shared_config.c
+    src/config04_parse.c
+    src/config04_schema.c
+    src/config04_semantics.c
+    src/config04_validate.c
+    src/config04_digest.c
+    src/config04_lifetime.c
+    src/config04_lease.c
+    src/config04_preflight.c
+    src/config04_runtime.c
+    src/config04_assembly.c
+    src/delegation04_input.c
+    src/delegation04_ledger.c
+    src/delegation04_node.c
+    src/delegation04_manager.c
 )
 target_include_directories(praxo_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -56,7 +70,8 @@ install(TARGETS praxo_core
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES include/praxo.h include/praxo_core.h include/praxo_execution.h
-    include/praxo_plugin_process.h
+    include/praxo_plugin_process.h include/praxo_config04.h
+    include/praxo_delegation04.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(EXPORT praxo-core-targets
     FILE praxo-core-targets.cmake
@@ -68,7 +83,7 @@ configure_package_config_file(
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/praxo-core)
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config-version.cmake
-    VERSION 0.28.0
+    VERSION 0.29.0
     COMPATIBILITY SameMajorVersion)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config.cmake
@@ -115,6 +130,30 @@ target_link_libraries(praxo-c-portable-config-tests PRIVATE praxo_core)
 
 add_executable(praxo-c-portable-shared-tests tests/test_portable_shared.c)
 target_link_libraries(praxo-c-portable-shared-tests PRIVATE praxo_core)
+
+add_executable(praxo-c-config04-tests tests/test_config04.c)
+target_link_libraries(praxo-c-config04-tests PRIVATE praxo_core)
+
+add_executable(praxo-c-config04-parser-tests tests/test_config04_parser.c)
+target_link_libraries(praxo-c-config04-parser-tests PRIVATE praxo_core)
+
+add_executable(praxo-c-config04-lifecycle-tests
+    tests/test_config04_lifecycle.c)
+target_link_libraries(praxo-c-config04-lifecycle-tests PRIVATE praxo_core)
+
+add_executable(praxo-c-config04-lifecycle-cleanup-tests
+    tests/test_config04_lifecycle_cleanup.c)
+target_link_libraries(praxo-c-config04-lifecycle-cleanup-tests PRIVATE praxo_core)
+
+add_executable(praxo-c-delegation04-tests tests/test_delegation04.c)
+target_link_libraries(praxo-c-delegation04-tests PRIVATE praxo_core)
+
+add_executable(praxo-c-delegation04-agent-tests
+    tests/test_delegation04_agent.c)
+target_link_libraries(praxo-c-delegation04-agent-tests PRIVATE praxo_core)
+
+add_executable(praxo-c-governance-v1-tests tests/test_governance_v1.c)
+target_link_libraries(praxo-c-governance-v1-tests PRIVATE praxo_core)
 
 add_executable(praxo-c-execution-contract-tests
     tests/test_execution_contract.c)
@@ -183,6 +222,14 @@ if(MSVC)
     target_compile_options(praxo-c-kelivela-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-portable-config-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-portable-shared-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-config04-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-config04-parser-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-config04-lifecycle-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-config04-lifecycle-cleanup-tests
+        PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-delegation04-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-delegation04-agent-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-governance-v1-tests PRIVATE /UNDEBUG)
 else()
     target_compile_options(praxo-c-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-json-bounds-tests PRIVATE -UNDEBUG)
@@ -205,6 +252,14 @@ else()
     target_compile_options(praxo-c-kelivela-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-portable-config-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-portable-shared-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-config04-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-config04-parser-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-config04-lifecycle-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-config04-lifecycle-cleanup-tests
+        PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-delegation04-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-delegation04-agent-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-governance-v1-tests PRIVATE -UNDEBUG)
 endif()
 
 add_test(NAME praxo-conformance COMMAND praxo-conformance)
@@ -218,6 +273,18 @@ add_test(NAME praxo-c-portable-config-tests
     COMMAND praxo-c-portable-config-tests)
 add_test(NAME praxo-c-portable-shared-tests
     COMMAND praxo-c-portable-shared-tests)
+add_test(NAME praxo-c-config04-tests COMMAND praxo-c-config04-tests)
+add_test(NAME praxo-c-config04-parser-tests
+    COMMAND praxo-c-config04-parser-tests)
+add_test(NAME praxo-c-config04-lifecycle-tests
+    COMMAND praxo-c-config04-lifecycle-tests)
+add_test(NAME praxo-c-config04-lifecycle-cleanup-tests
+    COMMAND praxo-c-config04-lifecycle-cleanup-tests)
+add_test(NAME praxo-c-delegation04-tests COMMAND praxo-c-delegation04-tests)
+add_test(NAME praxo-c-delegation04-agent-tests
+    COMMAND praxo-c-delegation04-agent-tests)
+add_test(NAME praxo-c-governance-v1-tests
+    COMMAND praxo-c-governance-v1-tests)
 add_test(NAME praxo-c-exec-01-effective-call-history
     COMMAND praxo-c-execution-contract-tests exec-01)
 add_test(NAME praxo-c-exec-02-model-middleware

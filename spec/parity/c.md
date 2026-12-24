@@ -1,9 +1,9 @@
 # C Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-Released source tag `c/v0.24.0`. The C11 Core exercises all eleven vector groups through a
+Source version `0.29.0` (`c/v0.29.0`) binds active `SPEC_VERSION` `0.4.0` and adds public native `0.4.0` portable configuration/host-bound MCP (`include/praxo_config04.h`) and governed delegation (`include/praxo_delegation04.h`) alongside governance `v1` common-vector execution on the real C agent loop. Released source tag `c/v0.24.0`. The C11 Core exercises all eleven vector groups through a
 public Core API for memory, events, checkpoints, policy, context, middleware, and
 the agent loop. JSON remains the wire-level primitive; `partial` marks a surface
 that is narrower than the corresponding Go type or provider integration.

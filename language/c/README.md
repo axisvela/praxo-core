@@ -1,6 +1,6 @@
 # PRAXO-CORE C Framework Implementation
 
-C11 implementation of the PRAXO-CORE Core contract with source version `0.28.0`.
+C11 implementation of the PRAXO-CORE Core contract (`SPEC_VERSION` `0.4.0`) with source version `0.29.0`.
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.
 
@@ -167,6 +167,8 @@ are not all public header symbols, so this check does not validate parity rows.
 | --- | --- |
 | `include/praxo.h` | Arena, JSON value, and parse/stringify API |
 | `include/praxo_core.h` | Memory, events, checkpoint, policy, context, middleware, and agent API |
+| `include/praxo_config04.h` | Public `0.4.0` portable configuration validation, host-bound MCP preflight/lifecycle, and assembly API |
+| `include/praxo_delegation04.h` | Public `0.4.0` governed delegation manager, shared budget ledger, and node API |
 | `src/core.c`, `src/core_context.c`, `src/core_middleware.c` | Public Core implementation |
 | `src/toolcall.c` | Tool-call parsing and markup stripping |
 | `src/jsonschema.c` | Documented JSON Schema subset and schema shape checks |
