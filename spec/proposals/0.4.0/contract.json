@@ -78,7 +78,7 @@
   "activation": {
     "runnerInventories": "pending",
     "versionIsolation": "pending",
-    "errorMappings": "pending",
+    "errorMappings": "complete",
     "releaseBindings": "pending",
     "migrationReview": "pending"
   },
@@ -91,6 +91,7 @@
     "isolationChecker": "scripts/checks/check_contract_isolation.py",
     "errorMappingProposal": "spec/proposals/0.4.0/errors.json",
     "runnerInventoryProposal": "spec/proposals/0.4.0/runners.json",
+    "migrationProposal": "spec/proposals/0.4.0/migration.json",
     "privateArtifactChecks": [
       "scripts/consumers/go/test_go_candidate_artifact.py",
       "scripts/consumers/python/test_python_candidate_artifact.py"

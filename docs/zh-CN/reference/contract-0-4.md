@@ -113,13 +113,20 @@ Python 原生测试，并在 `docs.yml` 运行 `scripts.validation.test_spec04`
 经过测试的 `plan_catalog_activation` 已备好目录原子切换，但尚未在 `contract-versions.json`
 或 `SPEC_VERSION` 上执行。Go 及 Julia/Lua/Elixir 执行错误测试现按各自声明契约解析 `execution` 目录。
 
-**错误映射与 runner 清单准备：** `spec/proposals/0.4.0/errors.json` 给出复用既有活动错误码的映射
-（码、类别、operation 与 `spec/execution/errors.json` 机器核对），另有 3 项待目录决策：
-`childRuns` 准入预算拒绝码、launch 阶段越权拒绝码（`AGENT_TOOL_NOT_ALLOWED` 目前仅列 `tool.authorize`），
-以及 `reservation-denied` 是否仅作内部前置条件。`CONFIG_*` 清理诊断仍属组装诊断而非运行期 wire 错误码。
+**错误映射已定稿（零 wire 变更）：** `spec/proposals/0.4.0/errors.json` 只复用既有活动错误码
+（`activation.errorMappings` 已为 `complete`），不新增任何 wire 错误码，也不改 `operations` 词表。
+运行前 launch 准入拒绝（`childRuns` 预算耗尽与 launch 越权请求）映射到 `AGENT_INVALID_OPTIONS`
+（`run.validate`）；运行中 `tool.invoke` 越权保持 `AGENT_TOOL_NOT_ALLOWED`，运行时模型/工具限额保持
+`AGENT_MODEL_CALL_LIMIT`/`AGENT_TOOL_CALL_LIMIT`。`reservation-denied` 仅作内部前置条件
+（`wireExposure: false`）；`CONFIG_*` 清理诊断仍为非 wire 组装诊断。全部映射与活动
+`spec/execution/errors.json` 机器核对通过。
+
 `runners.json` 收录全部 43 项发行绑定（30 项 `0.3.0` 本地原生通过、MATLAB 原生 1 项未运行、
 7 项 `0.2.0` 桥/sample 通过、5 项共享运行时 sample 本地未运行），全部保持 `keep-bound-until-upgraded`。
-因此 `activation` 中的 `versionIsolation`、`runnerInventories`、`errorMappings` 仍为 `pending`。
+`migration.json` 记录迁移不变量（不重绑既有标签、激活时不改既有发行绑定、不支持的必需能力必须拒绝、
+不向未声明方强塞可选能力）。Go 和 Python 目标为 `0.4.0` 治理加当前私有局部配置/委派候选能力；
+TypeScript 和 Java 目标为 `0.4.0` 治理，可选配置/委派明确 `not-claimed`。
+`versionIsolation`、`runnerInventories`、`migrationReview` 与 `releaseBindings` 仍为 `pending`。
 
 ### 私有候选制品验收（局部）
 
@@ -142,7 +149,7 @@ Python 原生测试，并在 `docs.yml` 运行 `scripts.validation.test_spec04`
 外部消费者无法据此导入新的公共 `0.4.0` API。TypeScript 与 Java 本批没有原生 `0.4.0` 候选包，
 其已发布制品升级证据仍属 `0.3.0`/`0.20.0`。组件级 `artifactAcceptance` 保持 `pending`。
 
-激活前仍须完成上述目录切换、`SPEC_VERSION` 同步、剩余错误目录决策、迁移评审，并对各声明能力执行原生
+激活前仍须完成上述目录切换、`SPEC_VERSION` 同步、公共能力入口与迁移评审，并对各声明能力执行原生
 正负向测试与最终制品消费者验证。既有不可变标签与安装版本不改写。
 
 开发期委派与 MCP 模型只测试规范决策，不是框架实现运行时、并发账本、Agent 循环、

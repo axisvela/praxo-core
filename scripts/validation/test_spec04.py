@@ -163,24 +163,50 @@ class Spec04Tests(unittest.TestCase):
         self.assertNotEqual(actual["outcomes"], [step["expect"] for step in case["steps"]])
         self.assertNotEqual(actual["consumed"], case["expect"]["consumed"])
 
-    def test_error_mapping_proposal_only_references_active_codes_and_blocks_pending(self):
+    def test_error_mapping_decision_reuses_active_codes_without_wire_changes(self):
         catalog = json.loads((ROOT / "spec/execution/errors.json").read_text(encoding="utf-8"))
         codes = {row["code"]: row for row in catalog["codes"]}
         proposal = json.loads((PROPOSAL / "errors.json").read_text(encoding="utf-8"))
         self.assertEqual(proposal["status"], "proposed")
+        self.assertEqual(proposal["decision"]["wireCodesAdded"], 0)
+        self.assertFalse(proposal["decision"]["operationsVocabularyChanged"])
         self.assertFalse(any(code.startswith("CONFIG_") for code in codes))
         self.assertTrue(proposal["reuseExisting"])
-        self.assertTrue(proposal["requiresCatalogDecision"])
-        self.assertEqual(self.contract["activation"]["errorMappings"], "pending")
+        self.assertEqual(proposal["requiresCatalogDecision"], [])
+        self.assertEqual(self.contract["activation"]["errorMappings"], "complete")
+        decisions = [row["decision"] for row in proposal["reuseExisting"]]
+        self.assertEqual(len(decisions), len(set(decisions)))
         for row in proposal["reuseExisting"]:
             with self.subTest(decision=row["decision"]):
                 entry = codes.get(row["code"])
                 self.assertIsNotNone(entry, row["code"])
                 self.assertEqual(entry["category"], row["category"])
                 self.assertIn(row["operation"], entry["operations"])
+        for row in proposal["internalOnlyDecisions"]:
+            self.assertFalse(row["wireExposure"])
+            self.assertIn(row["callerValidationFallback"], codes)
         for row in proposal["portableConfigDiagnostics"]:
             self.assertFalse(row["wireError"])
             self.assertNotIn(row["code"], codes)
+
+    def test_migration_proposal_keeps_bindings_untouched_and_scopes_claims(self):
+        migration = json.loads((PROPOSAL / "migration.json").read_text(encoding="utf-8"))
+        invariants = migration["invariants"]
+        self.assertTrue(invariants["noTagRebinding"])
+        self.assertTrue(invariants["existingReleaseBindingsUnchanged"])
+        self.assertTrue(invariants["unsupportedRequiredCapabilityRejects"])
+        ids = [item["id"] for item in migration["intentionalChanges"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        claims = migration["candidateImplementationClaims"]
+        self.assertEqual(set(claims), {"Go", "Python", "TypeScript", "Java"})
+        for language, posture in claims.items():
+            with self.subTest(language=language):
+                self.assertEqual(posture["governance"], "required-candidate-target")
+        for language in ("TypeScript", "Java"):
+            self.assertEqual(claims[language]["portable-configuration"], "not-claimed")
+            self.assertEqual(claims[language]["governed-delegation"], "not-claimed")
+        self.assertEqual(self.contract["activation"]["migrationReview"], "pending")
+        self.assertEqual(self.contract["activation"]["releaseBindings"], "pending")
 
     def test_runner_inventory_accounts_for_every_bound_release(self):
         bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))

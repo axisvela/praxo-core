@@ -1,0 +1,68 @@
+{
+  "status": "proposed",
+  "targetSpecVersion": "0.4.0",
+  "baseSpecVersion": "0.3.0",
+  "invariants": {
+    "noTagRebinding": true,
+    "existingReleaseBindingsUnchanged": true,
+    "unsupportedRequiredCapabilityRejects": true,
+    "optionalCapabilitiesNotClaimedMustNotRequireSupport": true
+  },
+  "intentionalChanges": [
+    {
+      "id": "mcp-optional-present-mismatch",
+      "area": "portable-configuration",
+      "from030": "Experimental 0.3.0 loaders skipped present optional MCP bindings whose identity or capabilities mismatched.",
+      "in040": "A present mismatched binding rejects before activation even when marked optional; only an absent optional binding may be skipped with a report record.",
+      "migrationAction": "Hosts relying on skip-on-mismatch must declare only genuinely optional, correctly bound servers or omit the declaration before upgrading to 0.4.0 config.",
+      "compatibilityClass": "intentional-capability-tightening"
+    },
+    {
+      "id": "config-nested-nonfinite",
+      "area": "portable-configuration",
+      "from030": "Some pilot experimental loaders did not reject nested non-finite numeric values inside extension config.",
+      "in040": "Claiming the portable configuration capability requires rejecting nested non-finite and overflow numbers during parse.",
+      "migrationAction": "Remove non-finite or overflowing numeric literals from extension config payloads; JSON cannot round-trip them portably.",
+      "compatibilityClass": "intentional-capability-tightening"
+    },
+    {
+      "id": "delegation-governance",
+      "area": "governed-delegation",
+      "from030": "Public SubagentManager implementations manage queued runs without enforcing root-owned shared childRuns/modelCalls/toolCalls budgets, inherited parent policy chains or immutable delegation depth.",
+      "in040": "Claiming governed delegation requires root-owned budgets, mandatory inherited policies, frozen narrowed scope and depth/reset rejection.",
+      "migrationAction": "Hosts adopting the governed delegation capability must supply explicit non-negative budgets and delegable scope and handle budget/depth/scope denials at launch.",
+      "compatibilityClass": "declared-capability-opt-in"
+    },
+    {
+      "id": "mcp-id-grammar",
+      "area": "portable-configuration",
+      "from030": "Go and Python source validators mistakenly applied the extension ID regex to MCP server IDs, rejecting schema-valid IDs such as catalog.v1.",
+      "in040": "MCP IDs follow v1.schema.json; extension IDs keep their stricter namespace rule. Fixed in source under 0.3.0 as a validator bug fix.",
+      "migrationAction": "No migration required for schema-valid documents; documents using IDs outside the schema pattern remain invalid.",
+      "compatibilityClass": "validator-bug-fix"
+    }
+  ],
+  "candidateImplementationClaims": {
+    "Go": {
+      "governance": "required-candidate-target",
+      "portable-configuration": "candidate-partial-private",
+      "governed-delegation": "candidate-partial-private"
+    },
+    "Python": {
+      "governance": "required-candidate-target",
+      "portable-configuration": "candidate-partial-private",
+      "governed-delegation": "candidate-partial-private"
+    },
+    "TypeScript": {
+      "governance": "required-candidate-target",
+      "portable-configuration": "not-claimed",
+      "governed-delegation": "not-claimed"
+    },
+    "Java": {
+      "governance": "required-candidate-target",
+      "portable-configuration": "not-claimed",
+      "governed-delegation": "not-claimed"
+    }
+  },
+  "publicSurfaceGate": "Candidates are currently private (Go internal/, Python underscore-prefixed). A release may be bound to 0.4.0 only after its claimed capabilities have supported native entry points, complete native and artifact acceptance, and an updated runner inventory. Implementations not declaring optional capabilities must not be forced to claim them, and must reject requests requiring unsupported capabilities."
+}

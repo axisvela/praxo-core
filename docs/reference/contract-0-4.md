@@ -147,15 +147,27 @@ The tested `plan_catalog_activation` helper prepares the atomic catalog flip, bu
 has not been applied to `contract-versions.json` or `SPEC_VERSION`. Go, Julia, Lua
 and Elixir execution-error tests now resolve `execution` via the catalog.
 
-**Error mapping and runner inventory preparation:** `spec/proposals/0.4.0/errors.json`
-maps candidate decisions to existing active codes only where code, category and
-operation match the active error catalog. Three questions remain open and keep
-`errorMappings` `pending`: the `childRuns` admission-budget code, launch-time scope
-denial (`AGENT_TOOL_NOT_ALLOWED` lists only `tool.authorize`), and whether
-`reservation-denied` stays internal. `CONFIG_*` cleanup codes stay assembly
-diagnostics, not run wire codes. `runners.json` accounts for all 43 release bindings
-(30 native `0.3.0` verified locally, 1 MATLAB native not run, 7 `0.2.0` bridge/sample
-passed, 5 shared-runtime samples not run locally), all `keep-bound-until-upgraded`.
+**Error mapping decided (zero wire changes):** `spec/proposals/0.4.0/errors.json`
+now reuses only existing active codes (`activation.errorMappings` is `complete`),
+adding zero wire codes and changing zero `operations` vocabulary entries.
+Pre-run launch admission rejections (`childRuns` budget exhaustion and launch
+scope widening) map to `AGENT_INVALID_OPTIONS` (`run.validate`); runtime
+`tool.invoke` scope denial keeps `AGENT_TOOL_NOT_ALLOWED`, and runtime model/tool
+limits keep `AGENT_MODEL_CALL_LIMIT`/`AGENT_TOOL_CALL_LIMIT`. `reservation-denied`
+stays internal-only (`wireExposure: false`); `CONFIG_*` cleanup codes remain
+non-wire assembly diagnostics. All mappings are checked against active
+`spec/execution/errors.json`.
+
+`runners.json` accounts for all 43 release bindings (30 native `0.3.0` verified
+locally, 1 MATLAB native not run, 7 `0.2.0` bridge/sample passed, 5 shared-runtime
+samples not run locally), all `keep-bound-until-upgraded`.
+`migration.json` records migration invariants (`noTagRebinding`, existing
+release bindings unchanged at activation, unsupported required capabilities
+must reject, optional capabilities not forced on non-claimants). Go and Python
+target `0.4.0` governance plus their current partial private config/delegation
+candidates; TypeScript and Java target `0.4.0` governance with optional
+config/delegation `not-claimed`. `versionIsolation`, `runnerInventories`,
+`migrationReview` and `releaseBindings` remain `pending`.
 
 ### Private Candidate Artifact Checks (Partial)
 
@@ -186,7 +198,7 @@ package in this batch; their published-artifact upgrade evidence stays on
 `0.3.0`/`0.20.0`. Component `artifactAcceptance` remains `pending`.
 
 Activation still requires applying the catalog/execution-directory switch with
-`SPEC_VERSION`, resolving the remaining error-catalog decisions, migration review,
+`SPEC_VERSION`, completing public capability surface and migration review,
 and native positive/negative plus final-artifact consumer checks for each claimed
 capability. Preserve existing immutable tags and install pins.
 
