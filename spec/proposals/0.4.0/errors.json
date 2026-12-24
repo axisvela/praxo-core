@@ -2,7 +2,12 @@
   "status": "proposed",
   "targetSpecVersion": "0.4.0",
   "baseSpecVersion": "0.3.0",
-  "scope": "Candidate error-code mapping review. Approval codes are unchanged. Portable-config CONFIG_* codes remain assembly diagnostics, not Agent run wire error codes. Only reuseExisting entries name existing active execution codes; requiresCatalogDecision entries block activation until explicitly decided and, if new codes are added, added to the versioned catalog with vectors.",
+  "scope": "Candidate error-code mapping decision for review. Approval codes are unchanged. Portable-config CONFIG_* codes remain assembly diagnostics, not Agent run wire error codes. All mappings reuse existing active execution codes; no new wire code and no operations vocabulary change is proposed.",
+  "decision": {
+    "summary": "Zero new wire codes and zero operations vocabulary changes. Pre-run launch admission denials map to AGENT_INVALID_OPTIONS (run.validate); tool-invoke and runtime budget/policy denials keep their specific active codes; reservation-denied remains an internal-only state-machine precondition.",
+    "wireCodesAdded": 0,
+    "operationsVocabularyChanged": false
+  },
   "reuseExisting": [
     {"decision": "tool-scope-denied", "context": "tool.invoke on a tool outside frozen scope", "code": "AGENT_TOOL_NOT_ALLOWED", "category": "governance", "operation": "tool.authorize"},
     {"decision": "policy-denied", "context": "child or ancestor policy denies operation", "code": "AGENT_POLICY_DENIED", "category": "governance", "operation": "policy.authorize"},
@@ -13,12 +18,13 @@
     {"decision": "depth-denied", "context": "child depth would exceed immutable root maxDepth", "code": "AGENT_INVALID_OPTIONS", "category": "configuration", "operation": "run.validate"},
     {"decision": "reset-denied", "context": "launch attempts to replace root limits, depth or policy", "code": "AGENT_INVALID_OPTIONS", "category": "configuration", "operation": "run.validate"},
     {"decision": "parent-denied", "context": "unknown, foreign or forged parent binding", "code": "AGENT_INVALID_OPTIONS", "category": "configuration", "operation": "run.validate"},
-    {"decision": "run-cleanup-failed", "context": "owned runtime cleanup fails after run or assembly", "code": "EXECUTION_CLEANUP_FAILED", "category": "lifecycle", "operation": "run.cleanup"}
+    {"decision": "run-cleanup-failed", "context": "owned runtime cleanup fails after run or assembly", "code": "EXECUTION_CLEANUP_FAILED", "category": "lifecycle", "operation": "run.cleanup"},
+    {"decision": "childRuns-budget-denied", "context": "launch admission rejected by shared childRuns limit before queue publication", "code": "AGENT_INVALID_OPTIONS", "category": "configuration", "operation": "run.validate", "rationale": "Admission is a pre-run validation boundary; runtime model and tool call limits keep their specific resource codes."},
+    {"decision": "launch-scope-denied", "context": "launch requests tools outside parent delegable scope or host ceiling", "code": "AGENT_INVALID_OPTIONS", "category": "configuration", "operation": "run.validate", "rationale": "Launch-time widening is rejected as invalid launch scope before tool.authorize; tool.invoke denials keep AGENT_TOOL_NOT_ALLOWED."}
   ],
-  "requiresCatalogDecision": [
-    {"decision": "childRuns-budget-denied", "context": "launch admission rejected by childRuns limit", "openQuestion": "Introduce AGENT_SUBAGENT_BUDGET_EXCEEDED (resource, run.validate/subagent admission operation decision needed) or explicitly reuse AGENT_INVALID_OPTIONS without misclassifying budget as invalid options."},
-    {"decision": "launch-scope-denied", "context": "launch requests tools outside parent delegable scope or host ceiling", "openQuestion": "AGENT_TOOL_NOT_ALLOWED currently lists tool.authorize only; decide whether to extend operations with a shared operation vocabulary change, or use a dedicated launch/admission code rather than AGENT_INVALID_OPTIONS."},
-    {"decision": "reservation-denied", "context": "dispatch or release attempted on released or started reservation", "openQuestion": "Confirm this is an internal lifecycle precondition kept off the wire, or map to AGENT_INVALID_OPTIONS when surfaced to callers."}
+  "requiresCatalogDecision": [],
+  "internalOnlyDecisions": [
+    {"decision": "reservation-denied", "wireExposure": false, "callerValidationFallback": "AGENT_INVALID_OPTIONS", "reason": "Internal reservation state-machine precondition; not emitted as an Agent run wire error. A host adapter may surface its own caller validation with AGENT_INVALID_OPTIONS."}
   ],
   "portableConfigDiagnostics": [
     {"code": "CONFIG_CLEANUP_FAILED", "surface": "assembly-diagnostic", "wireError": false},

@@ -171,14 +171,29 @@ The `0.3.0` catalog entry now declares `"execution": "execution"`. The tested
 `0.4.0` becomes `active` on `vectors`/`wire`/`execution`; activation must apply
 it together with `SPEC_VERSION`, runner inventories and release coordination.
 
-Two review inputs are staged and machine-checked, but their `activation` flags
-remain `pending`:
-- [Error mapping proposal](errors.json): reuses existing active codes where
-  category and operation match; three items still need catalog decisions
-  (`childRuns` admission budget exhaustion code, launch-time scope-denied code
-  versus `tool.authorize`-only `AGENT_TOOL_NOT_ALLOWED`, and whether
-  `reservation-denied` stays internal). `CONFIG_*` cleanup diagnostics stay
-  assembly diagnostics, not run wire codes.
+The [error mapping decision](errors.json) is now complete with **zero new wire
+codes and zero `operations` vocabulary changes** (`activation.errorMappings` is
+`complete`). Pre-run launch admission denials (`childRuns` budget exhaustion and
+launch scope widening) map to `AGENT_INVALID_OPTIONS` (`run.validate`), because
+they occur before run admission; runtime `tool.invoke` scope denial keeps
+`AGENT_TOOL_NOT_ALLOWED` and runtime model/tool call limits keep
+`AGENT_MODEL_CALL_LIMIT`/`AGENT_TOOL_CALL_LIMIT`. `reservation-denied` is an
+internal-only precondition (`wireExposure: false`); `CONFIG_*` cleanup codes stay
+non-wire assembly diagnostics. Every referenced code, category and operation is
+machine-checked against active `spec/execution/errors.json`.
+
+The [migration and capability claim plan](migration.json) is staged
+(`migrationReview` and `releaseBindings` remain `pending` until public entry
+points and artifact acceptance exist). Its invariants forbid rebinding existing
+tags, forbid changing existing `implementation-bindings.json` entries at
+activation, and require rejecting unsupported mandatory capabilities while
+never forcing optional capabilities on implementations that do not claim them.
+Go and Python target `0.4.0` governance plus their current partial private
+config/delegation capabilities; TypeScript and Java target `0.4.0` governance
+with optional config/delegation explicitly `not-claimed` until native protocols
+are implemented.
+
+Review inputs that remain `pending`:
 - [Runner inventory](runners.json): accounts for all 43 release bindings (30
   native `0.3.0` verified locally, 1 MATLAB native not run, 7 `0.2.0` bridge/sample
   passed, 5 shared-runtime samples not run locally). Every entry stays
