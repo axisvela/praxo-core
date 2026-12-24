@@ -61,8 +61,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Python": ("0.26.0", "0.26.0"),
             "TypeScript": ("0.26.0", "0.26.0"),
             "Java": ("0.26.0", "0.20.0"),
-            "Rust": ("0.25.0", "0.25.0"),
-            "C#": ("0.23.0", "0.23.0"),
+            "Rust": ("0.26.0", "0.25.0"),
+            "C#": ("0.24.0", "0.23.0"),
             "Haskell": ("0.21.0", "0.21.0"),
         }
         for entry in SYNC.LANGUAGES:
@@ -91,7 +91,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         self.assertTrue(SYNC.published_available(entry))
         self.assertEqual(entry["published_version"], "0.24.0")
         self.assertIn("published 0.24.0 on Packagist", entry["status"])
-        self.assertIn("source tag php/v0.25.0", entry["status"])
+        self.assertIn("source tag php/v0.26.0", entry["status"])
         directory = ROOT / entry["dir"]
         registry = SYNC.render_registry(entry, directory)
         self.assertIn("published on Packagist", registry)

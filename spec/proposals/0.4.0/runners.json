@@ -2,7 +2,7 @@
   "status": "active",
   "targetSpecVersion": "0.4.0",
   "activeSpecVersion": "0.4.0",
-  "note": "Post-activation inventory matching implementation-bindings.json (language, releaseTag) pairs. Every pre-existing release binding is unchanged (0.3.0 bindings resolve to frozen vectors-0.3.0, 0.2.0 bindings to vectors-0.2.0). Four new source release tags are appended in the 0.4.0 group; their git tags and registry publication are NOT created by the activation change. spec04Claims records external public release capability claims (governance only, satisfying publicSurfaceGate); firstPartyPraxoCoreClaims records what first-party owner praxo-core consumes via host composition. localRegressionStatus records the 2026-12-24 local Windows source regression before activation.",
+  "note": "Inventory matching implementation-bindings.json (language, releaseTag) pairs after batch-2 expansion (Rust, C#, C, PHP, Ruby, Lua added to 0.4.0 with public native governance, configuration and delegation claims). Every pre-existing release binding is unchanged (0.3.0 tags including go/v2.23.0, python/v0.25.0, typescript/v0.25.0, java/v0.25.0 and batch-2 prior tags resolve to frozen vectors-0.3.0; 0.2.0 bindings to vectors-0.2.0). New 0.4.0 source tags (including batch-2 tags) are planned and not created by this change; published_version is unchanged. spec04Claims records external public release capability claims; firstPartyPraxoCoreClaims records what first-party praxo-core consumes or verifies.",
   "runners": [
     {
       "language": "Visual Basic",
@@ -558,6 +558,132 @@
         "governance": true,
         "portable-configuration": false,
         "governed-delegation": false
+      },
+      "sourceTagStatus": "planned-uncreated-at-activation"
+    },
+    {
+      "language": "Rust",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "rust/v0.26.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "planned-uncreated-at-activation"
+    },
+    {
+      "language": "C#",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "csharp/v0.24.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "planned-uncreated-at-activation"
+    },
+    {
+      "language": "C",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "c/v0.29.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "planned-uncreated-at-activation"
+    },
+    {
+      "language": "PHP",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "php/v0.26.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "planned-uncreated-at-activation"
+    },
+    {
+      "language": "Ruby",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "ruby/v0.25.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "planned-uncreated-at-activation"
+    },
+    {
+      "language": "Lua",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "lua/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
       },
       "sourceTagStatus": "planned-uncreated-at-activation"
     }

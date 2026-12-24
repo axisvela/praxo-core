@@ -10,9 +10,9 @@
 
 | 领域 | 激活范围 | 已验证证据边界 |
 | --- | --- | --- |
-| 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | Go、Python、TypeScript、Java 通过受支持的公共 Agent 入口完成原生与制品验收：真实 Agent 11 条共同向量与边缘覆盖，并通过 module zip、wheel、npm tarball 与 JAR 验证 |
-| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权与宿主绑定声明 | 第一方 `praxo-core` 组合根在 Go、Python 完成原生与制品验收（40 条 `0.4.0` 隔离清单、八项场景、MCP/fake-server 生命周期、打包 wheel/module zip 与缺文件控制）。TypeScript/Java 未声明；也不作为外部公共 SDK 发行能力声明 |
-| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 第一方 `praxo-core` 组合根在 Go、Python 完成原生与制品验收（17 条原生轨迹、并发/取消/预算测试、第一方宿主组合及打包制品检查）。TypeScript/Java 未声明；也不作为外部公共 SDK 发行能力声明 |
+| 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | Go、Python、TypeScript、Java、Rust、C#、C、PHP、Ruby、Lua 通过受支持的公开 Agent 入口完成原生与制品验收：真实 Agent 路径上的 11 条共同向量及边界覆盖，并已从打包的 module zip、wheel、npm tarball、JAR、Rust crate、C# nupkg、已安装 C 包以及 PHP/Ruby/Lua 独立包验证 |
+| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权及宿主绑定声明 | 第一方 `praxo-core` 的组合在 Go 与 Python 完成原生与制品验收；Rust、C#、C、PHP、Ruby、Lua 提供公开原生入口并通过原生与制品验收（40 条 `0.4.0` 隔离清单、8 个场景、MCP/生命周期及打包制品）。TypeScript/Java 未声明；Go/Python 仍为第一方内部宿主声明，第二批六种语言声明公开原生支持 |
+| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 第一方 `praxo-core` 的组合在 Go 与 Python 完成原生与制品验收；Rust、C#、C、PHP、Ruby、Lua 提供公开原生入口并通过原生与制品验收（17 条原生轨迹、并发/取消/预算测试及打包制品）。TypeScript/Java 未声明；Go/Python 仍为第一方内部宿主声明，第二批六种语言声明公开原生支持 |
 
 ## 已选择的语义
 
@@ -83,6 +83,19 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 
 通用 `SubagentManager` 不会因本候选自动获得治理；宿主须显式组合接入受治理委派。
 
+### 第二批公开原生实现（Rust、C#、C、PHP、Ruby、Lua）
+
+六种第二批实现现已面向 `SPEC_VERSION` `0.4.0`，为三组能力提供公开原生入口，并完成原生与打包制品验收：
+
+- Rust（`rust/v0.26.0`，`praxo-core` 0.26.0）：`contract04::governance` 在真实 `Agent` 路径运行 11 条共同向量；`contract04::config` 与公开 `portableconfig` 覆盖 40 条清单、8 个 MCP 场景与预检/自有/借用生命周期；`contract04::delegation` 覆盖 17 条轨迹、真实 Agent 共享预算与线程并发/取消。打包验收使用隔离 `.crate` 消费者。
+- C#（`csharp/v0.24.0`，`Praxo.Core` 0.24.0）：`Praxo.Core.Config04`、`Praxo.Core.Delegation` 与公开 Agent 路径覆盖11 条治理向量、40 条配置清单、8 个 MCP 场景、生命周期、并发/取消测试与打包 `.nupkg` 消费者验收。
+- C（`c/v0.29.0`，源码 0.29.0）：`include/praxo_config04.h` 与 `include/praxo_delegation04.h` 提供公开原生配置/MCP生命周期与受治理委派，覆盖 40 条清单、8 个场景、17 条轨迹、11 条治理向量、真实 Agent 预算/取消测试以及基于已安装头文件和静态库编译的安装包消费者验收。
+- PHP（`php/v0.26.0`，0.26.0）：`Praxo\Core\Contract04` 提供公开原生治理、配置/MCP 预检/生命周期与基于 Fiber 的委派，覆盖 11/40/8/17 原生测试与打包消费者验收。
+- Ruby（`ruby/v0.25.0`，0.25.0）：`Praxo::Contract04` 提供公开原生治理、配置/MCP 生命周期与受治理委派，覆盖 11/40/8/17 原生测试与安装 gem/独立包验收。
+- Lua（`lua/v0.22.0`，rock 0.22.0-1）：`praxo.contract04` 提供公开原生治理、配置/MCP 生命周期与受治理委派，覆盖 11/40/8/17 原生测试并在暂存独立包中执行。
+
+这些实现中的旧 `0.3.0` loader 与 candidate 绑定继续限定为 `0.3.0` 并拒绝 `0.4.0` 文档。
+
 ## 版本隔离与错误映射（已落地）
 
 激活将经过测试的 `plan_catalog_activation` 与 `spec/SPEC_VERSION`（`0.4.0`）一并应用：
@@ -93,8 +106,8 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 - `0.3.0` 为 `supported`，分别指向 `vectors-0.3.0`、`wire-0.3.0` 与 `execution-0.3.0`。
   三个冻结快照保留激活前 `0.3.0` 的精确内容（除 `PROVENANCE.md` 与 CRLF 归一化），
   `scripts.checks.check_contract_isolation` 强制 `0.3.0` 永不指向可变的活动目录。
-- `0.2.0` 继续作为 `supported` 指向 `vectors-0.2.0` 与 `wire-0.2.0`。未迁移实现
-  （如 Rust、C#、C 与 `0.2.0` 桥接）保留各自声明的 `SPEC_VERSION`，选择自己的目录项与冻结目录。
+- `0.2.0` 继续作为 `supported` 指向 `vectors-0.2.0` 与 `wire-0.2.0`。位于 `0.4.0` 发行组之外的其余实现
+  （包括 C++、Swift、Julia、Dart、Haskell、R、Fortran、MATLAB、Octave、Perl、Delphi、OCaml、Objective-C、Elixir、Erlang、Nim、V、D、Zig、COBOL 与 `0.2.0` 桥接）保留各自声明的 `SPEC_VERSION`，选择自己的目录项与冻结目录。
 
 **错误映射（零 wire 变更）：** `spec/proposals/0.4.0/errors.json` 只复用既有活动错误码
 （`activation.errorMappings` 为 `complete`），不新增 wire 码，不改 `operations` 词表。
@@ -114,12 +127,8 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 为如实满足 `migration.json` 的 `publicSurfaceGate`，`runners.json` 与 `migration.json` 明确区分
 两组声明：
 
-- **外部公共发行声明（`spec04Claims` / `publicReleaseClaims`）**：四个绑定 `0.4.0` 的新发行 tag
-  均仅声明治理（`governance: true`，`portable-configuration: false`、`governed-delegation: false`），
-  因为治理通过受支持公共 Agent API 提供，而 Go/Python 配置与委派仍为私有模块（`internal/`、
-  下划线模块），TypeScript/Java 未实现它们。
-- **第一方 `praxo-core` 声明（`firstPartyPraxoCoreClaims`）**：Go 与 Python 声明治理、可移植配置与
-  受治理委派（通过 `praxohost` / `_candidate_host.py` 组合）；TypeScript 与 Java 仅声明治理。
+- **外部公共发行声明（`spec04Claims` / `publicReleaseClaims`）**：原有四个 `0.4.0` 发行 tag 继续只声明治理（`governance: true`、`portable-configuration: false`、`governed-delegation: false`），因为治理通过受支持的公开 Agent API 提供，而 Go/Python 的配置与委派仍为私有模块（`internal/`、下划线模块），TypeScript/Java 未实现它们。第二批六个源码 tag（`rust/v0.26.0`、`csharp/v0.24.0`、`c/v0.29.0`、`php/v0.26.0`、`ruby/v0.25.0`、`lua/v0.22.0`）以公开原生入口声明三组能力，并完成原生与打包制品验收；这些 tag 绑定仅在源码中计划，本变更不创建或发布它们。
+- **第一方 `praxo-core` 声明（`firstPartyPraxoCoreClaims`）**：Go 与 Python 声明治理、可移植配置与受治理委派（通过 `praxohost` / `_candidate_host.py` 组合）；TypeScript 与 Java 仅声明治理；第二批六种发行通过公开原生入口声明三组能力。
 
 打包制品验收在各宿主 CI 运行：
 
@@ -137,6 +146,10 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 - Java JAR（`scripts.consumers.java.test_java_governance_artifact`，`ci-java.yml` 的
   `java-conformance`）：在隔离 classpath 跑 11 条治理共同向量，核对 `ProtectionDomain` code source
   为该精确 JAR。
+- Rust `.crate`（`scripts.release.rust_artifact_consumer`，`release-rust.yml`）：在隔离消费者中验证打包 crate，包括 `0.4.0` 配置/委派公开入口与受治理 allow/deny。
+- C# `.nupkg`（`scripts.release.csharp_artifact_consumer`，`release-csharp.yml`）：在隔离 NuGet 消费者中验证打包包，包括 `0.4.0` 配置装配、治理与受治理委派冒烟检查。
+- C 已安装包（`tests/install_consumer.c`，`ci-native.yml`）：针对已安装头文件与 `libpraxo_core.a` 编译运行，覆盖已安装的 `Config04` 与 `Delegation04` 入口。
+- PHP/Ruby/Lua 独立包（`ci-php.yml`、`ci-ruby.yml`、`ci-lua.yml`）：暂存拆分包并在包内运行完整原生测试套件（`tests/run.php`、`tests/run.rb`、`tests/run.lua`），包含全部 `0.4.0` 夹具与打包消费者测试。
 
 ### 发布标签与注册表发布（激活提交不创建）
 
@@ -145,7 +158,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Java `java/v0.25.0`
 仍在 `0.3.0` 组中并解析到 `vectors-0.3.0`。
 
-新增 `0.4.0` 组追加四个提升后的源码发布 tag：
+`0.4.0` 组包含四个激活源码发行 tag 与六个计划中的第二批源码发行 tag：
 
 | 语言 | 源码版本 | 源码 tag（绑定 `0.4.0`） | `SPEC_VERSION` | 记录的已发布注册表版本 |
 | --- | --- | --- | --- | --- |
@@ -153,21 +166,18 @@ Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Ja
 | Python | `0.26.0` | `python/v0.26.0` | `0.4.0` | PyPI `0.25.0` |
 | TypeScript | `0.26.0` | `typescript/v0.26.0` | `0.4.0` | npm `0.25.0` |
 | Java | `0.26.0` | `java/v0.26.0` | `0.4.0` | Maven Central `0.20.0` |
+| Rust | `0.26.0` | `rust/v0.26.0` | `0.4.0` | crates.io `0.25.0` |
+| C# | `0.24.0` | `csharp/v0.24.0` | `0.4.0` | NuGet `0.23.0` |
+| C | `0.29.0` | `c/v0.29.0` | `0.4.0` | source `0.16.0` |
+| PHP | `0.26.0` | `php/v0.26.0` | `0.4.0` | Packagist `0.24.0` |
+| Ruby | `0.25.0` | `ruby/v0.25.0` | `0.4.0` | RubyGems `0.24.0` |
+| Lua | `0.22.0-1` | `lua/v0.22.0` | `0.4.0` | LuaRocks `0.21.0-1` |
 
-SDK manifest、`SPEC_VERSION` 常量、API 快照（`2.24.0`、`0.26.0`）、`spec/languages.md`、
-`registry-metadata.json` 与 `runners.json` 均已引用这些新源码 tag。**激活提交本身不创建任何
-git tag，也不向注册表发布任何包。** 后续在激活合并提交上的步骤为：创建注解 tag `spec/v0.4.0`，
-并仅在准备发布制品时创建和推送 `go/v2.24.0`、`python/v0.26.0`、`typescript/v0.26.0`、
-`java/v0.26.0`（`python/v*` 会发布到 PyPI，`typescript/v*` 会 stage 到 npm，`go/v*` 创建
-GitHub Release，Java 上传 Maven Central 需要另走受保护的 manual dispatch）。由于 `python/v0.26.0`
-与 `typescript/v0.26.0` 推送流程要求同一提交的 `main` CI 全绿并通过 `check_language_releases`，
-必须等激活合并后的 `main` push 检查通过后再打 SDK 源码 tag；而 `spec/v*` 会触发
-`release-language-audit.yml`（不带 `--no-tags` 的 `check_language_releases`，要求绑定 tag 已存在），
-因此 `spec/v0.4.0` 最稳妥与四个 SDK 源码 tag 一起或在其后推送。
+SDK manifest、`SPEC_VERSION` 常量、API 快照、`spec/languages.md`、`registry-metadata.json` 与 `runners.json` 均引用这些源码 tag。原有四个激活 tag 已单独创建并发布；第二批六个源码 tag 绑定仅在源码中计划，本变更不为它们创建 git tag，也不向注册表发布任何包，其 `published_version` 保持上表所列的既有发布版本。旧 `0.3.0` tag（包括第二批语言的旧 tag）仍保留在 `0.3.0` 组中不变。
 
 `contract.json` 中全部五个 `activation` 门槛（`versionIsolation`、`runnerInventories`、
 `errorMappings`、`releaseBindings`、`migrationReview`）均为 `complete`。契约激活之外仍未完成的
-事项为：独立外部采用、托管真实模型验收，以及四个新 SDK 版本的注册表发布。
+事项为：独立外部采用、托管真实模型验收、四个激活 SDK 版本的注册表发布，以及第二批六个 SDK 版本的 tag 创建与发布。
 
 ## 维护与采用
 

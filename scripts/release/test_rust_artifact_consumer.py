@@ -71,6 +71,8 @@ class RustArtifactConsumerTests(unittest.TestCase):
             self.assertEqual(kwargs["env"]["CARGO_TERM_COLOR"], "never")
             self.assertIn("CARGO_TARGET_DIR", kwargs["env"])
             stdout = (
+                "config: assembled; legacy rejected\n"
+                "delegation: scope-denied; child completed; usage=1/2/1\n"
                 "rust artifact consumer passed\n"
                 "allow: recorded; effects=1\n"
                 "deny: policy rejected; effects=0\n"

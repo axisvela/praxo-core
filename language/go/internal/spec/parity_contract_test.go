@@ -88,17 +88,18 @@ func TestParityContractDoesNotFollowGlobalVersion(t *testing.T) {
 	}
 	writeContractCatalog(t, root, `{"schema":1,"versions":{
 		"0.2.0":{"status":"supported","vectors":"vectors"},
-		"0.3.0":{"status":"active","vectors":"new-vectors"}}}`)
+		"0.3.0":{"status":"active","vectors":"vectors"},
+		"0.4.0":{"status":"supported","vectors":"new-vectors"}}}`)
 	text := string(readFile(t, filepath.Join(repoRoot(t), vectorDir, "parity", "rust.md")))
 	version, err := splitParityContract(root, "rust", text)
-	if err != nil || version != "0.3.0" {
+	if err != nil || version != "0.4.0" {
 		t.Fatalf("version=%q error=%v", version, err)
 	}
 	if _, err := splitParityContract(root, "unknown", text); err == nil {
 		t.Fatal("unbound inventory accepted")
 	}
 	symbols := map[string]map[string]bool{}
-	problems := validateSplitParity(strings.Replace(text, "- SPEC_VERSION: 0.3.0", "- SPEC_VERSION: 0.2.0", 1), version, symbols)
+	problems := validateSplitParity(strings.Replace(text, "- SPEC_VERSION: 0.4.0", "- SPEC_VERSION: 0.2.0", 1), version, symbols)
 	if !strings.Contains(strings.Join(problems, "\n"), "SPEC_VERSION") {
 		t.Fatal("parity version mismatch accepted")
 	}

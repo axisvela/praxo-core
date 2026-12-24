@@ -678,7 +678,7 @@
     "package": "praxo-core",
     "published_version": "0.21.0-1",
     "registry": "LuaRocks",
-    "source_install": "luarocks make language/lua/praxo-core-0.22.0-1-1.rockspec",
+    "source_install": "luarocks make language/lua/praxo-core-0.22.0-1.rockspec",
     "source_version": "0.22.0-1",
     "spec_version": "0.4.0",
     "status": "published 0.21.0-1; source tag lua/v0.22.0",

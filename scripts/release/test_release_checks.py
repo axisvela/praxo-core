@@ -438,7 +438,12 @@ class ReleaseChecksTests(unittest.TestCase):
             text.index("dotnet nuget push"),
         )
         consumer = (ROOT / "scripts/release/CSharpArtifactConsumer.cs").read_text(encoding="utf-8")
-        self.assertIn("nupkg consumer governed allow/deny passed", consumer)
+        for marker in (
+            "nupkg consumer governed allow/deny passed",
+            "nupkg consumer config assembly passed",
+            "nupkg consumer delegation passed",
+        ):
+            self.assertIn(marker, consumer)
 
     def test_java_ci_runs_service_example(self):
         text = (ROOT / ".github/workflows/ci-java.yml").read_text(encoding="utf-8")

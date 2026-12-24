@@ -1,6 +1,4 @@
-package.path = table.concat({
-  "language/lua/?.lua", "language/lua/?/init.lua", "./?.lua", "./?/init.lua", package.path,
-}, ";")
+package.path = table.concat({ "language/lua/?.lua", "language/lua/?/init.lua", "./?.lua", "./?/init.lua", package.path }, ";")
 
 local support = require("tests.contract04_support")
 local js = require("praxo.contract04.json_strict")
@@ -58,16 +56,11 @@ local function host_tool(name, counter, should_fail)
 end
 
 local function default_limits(child, model, tool, depth)
-  return {
-    child_runs = child or 64, model_calls = model or 128,
-    tool_calls = tool or 64, max_depth = depth or 2,
-  }
+  return { child_runs = child or 64, model_calls = model or 128, tool_calls = tool or 64, max_depth = depth or 2 }
 end
 
 local function traces_17()
-  local fixture = support.read_json(
-    support.find_file("spec/proposals/0.4.0/delegation.json")
-  )
+  local fixture = support.read_json(support.find_file("spec/proposals/0.4.0/delegation.json"))
   check(#fixture.cases == 17, "17 delegation cases expected")
   for _, case in ipairs(fixture.cases) do
     local result = trace.replay_case(fixture.root, case)

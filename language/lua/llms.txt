@@ -10,7 +10,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - registry: [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core)
 - version: `0.22.0-1`
 - install: `luarocks install praxo-core`
-- install_source: `luarocks make language/lua/praxo-core-0.22.0-1-1.rockspec`
+- install_source: `luarocks make language/lua/praxo-core-0.22.0-1.rockspec`
 - source_tag: `lua/v0.22.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.4.0`

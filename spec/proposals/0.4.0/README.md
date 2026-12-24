@@ -9,10 +9,13 @@ configuration/MCP and governed delegation) with named consumer owner
 **`praxo-core`** as the first-party framework runtime (`consumer.owner` and
 `consumer.kind` in `contract.json`). This is a first-party owner selection, not
 independent external adoption (`externalAdoptionStatus` stays `pending` and is not
-an activation blocker). Declared-capability applicability is unchanged:
-governance is claimed by Go, Python, TypeScript and Java through supported public
-Agent entry points; portable configuration and governed delegation are claimed in
-`0.4.0` for Go and Python and not claimed by TypeScript and Java.
+an activation blocker). At activation, governance was claimed by Go, Python,
+TypeScript and Java through supported public Agent entry points; portable
+configuration and governed delegation were claimed in `0.4.0` for Go and Python
+and not claimed by TypeScript and Java. The batch-2 expansion adds Rust, C#, C,
+PHP, Ruby and Lua as public native claimants for all three components while
+TypeScript and Java remain not claimed for portable configuration and governed
+delegation.
 
 This contract includes approval integrity and final reauthorization, portable
 configuration with host-bound MCP declarations, and governed delegation with
@@ -27,6 +30,21 @@ SDK surface consumed by first-party `praxo-core` through `internal/praxohost` an
 `praxo/_candidate_host.py` (see `migration.json` `publicSurfaceGate` and
 `releaseClaims`). Public Go `pkg/...` APIs, public `SubagentManager` and legacy
 `0.3.0` config loaders are not widened.
+
+### Batch-2 Expansion (Rust, C#, C, PHP, Ruby, Lua)
+
+The batch-2 expansion adds six planned source release tags to the `0.4.0`
+release group: `rust/v0.26.0`, `csharp/v0.24.0`, `c/v0.29.0`, `php/v0.26.0`,
+`ruby/v0.25.0` and `lua/v0.22.0` (rock `0.22.0-1`). Each implementation moves
+to `SPEC_VERSION` `0.4.0` and exposes public native entry points for governance,
+portable configuration/MCP and governed delegation, with native and packaged
+artifact acceptance. Their planned release tags claim all three capabilities in
+`publicReleaseClaims` and `firstPartyPraxoCoreClaims`; `runners.json` now covers
+53 `(language, releaseTag)` bindings while every pre-existing binding remains
+unchanged. The six tags are planned in source only: this expansion creates no
+git tags and publishes no packages, and each language's recorded
+`published_version` stays at its previously published version. TypeScript and
+Java remain not claimed for portable configuration and governed delegation.
 
 ## Applicability
 
@@ -53,7 +71,8 @@ budgets, exactly-once effects and token/currency accounting are outside scope.
 
 Use [governance/v1.json](../governance/v1.json). Its **11 common vectors** are
 mandatory and pass on real Agent paths in Go, Python, TypeScript and Java (and from
-packaged module zip, wheel, npm tarball and JAR). The Go `on-tool-call` seam vector
+packaged module zip, wheel, npm tarball and JAR), plus Rust, C#, C, PHP, Ruby and
+Lua (native tests and packaged artifacts). The Go `on-tool-call` seam vector
 runs only on Go, which declares that seam; other languages explicitly skip that
 seam rather than counting it as a pass. Native coverage includes nested mutation,
 tool-name changes, policy backend errors and final history/result consistency.
@@ -75,8 +94,9 @@ Their existing `0.3.0` documents are experimental historical fixtures, not relea
 bindings or `0.4.0` acceptance. `0.4.0` uses the version-isolated
 [config-manifest.json](config-manifest.json) (40 cases drawn from the portable-config
 manifests with `"contractVersion": "0.4.0"`, plus strict-numeric and MCP cases), which
-Go and Python consume natively and from packaged artifacts, alongside the eight
-shared configuration scenarios.
+Go and Python consume natively and from packaged artifacts (and the batch-2 six
+consume natively and from packaged artifacts), alongside the eight shared
+configuration scenarios.
 
 Go replays all eight configuration cases and all 40 `0.4.0` manifest cases through
 native assembly (`AssembleCandidateWithReport` in `internal/portableconfig`), and
@@ -158,10 +178,11 @@ registry, budget or depth field can replace trusted parent state.
    `implementation-bindings.json` group is byte-for-byte unchanged: `0.3.0` tags
    (including `go/v2.23.0`, `python/v0.25.0`, `typescript/v0.25.0`, `java/v0.25.0`)
    remain bound to `0.3.0` and resolve to frozen `vectors-0.3.0`.
-3. Runner inventories and capability declarations are coordinated across 47
-   `(language, releaseTag)` bindings: the 43 pre-existing entries plus four new
-   source tags (`go/v2.24.0`, `python/v0.26.0`, `typescript/v0.26.0`, `java/v0.26.0`)
-   appended in a new `0.4.0` releaseGroup. Local regression before activation
+3. Runner inventories and capability declarations were coordinated at activation
+   across 47 `(language, releaseTag)` bindings: the 43 pre-existing entries plus
+   four new source tags (`go/v2.24.0`, `python/v0.26.0`, `typescript/v0.26.0`,
+   `java/v0.26.0`) appended in a new `0.4.0` releaseGroup. The batch-2 expansion
+   appends the six planned tags described above, for 53 bindings total. Local regression before activation
    passed 30/31 native `0.3.0` bindings (MATLAB native not installed) and 7/12
    `0.2.0` bindings (5 shared-runtime JVM/OpenCL samples not run locally).
 4. API snapshots were regenerated for Go `2.24.0`, Python `0.26.0`, TypeScript
@@ -201,6 +222,11 @@ APIs); first-party `praxo-core` consumes governance in Go, Python, TypeScript an
 Java, plus portable configuration and governed delegation in Go and Python through
 `praxohost` / `_candidate_host.py`. TypeScript and Java do not claim config or
 delegation and reject unsupported required capabilities rather than downgrading.
+The batch-2 six (`rust/v0.26.0`, `csharp/v0.24.0`, `c/v0.29.0`, `php/v0.26.0`,
+`ruby/v0.25.0`, `lua/v0.22.0`) claim governance, portable configuration and
+governed delegation through supported public native entry points, verified
+natively and from packaged artifacts; their tag bindings are planned in source
+only and not created or published by this expansion.
 
 Do not require an external consumer to approve a security fix or scoped contract
 activation. Independent external adoption and hosted real-model acceptance remain

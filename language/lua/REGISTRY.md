@@ -16,7 +16,7 @@ the installed package version before relying on a feature.
 | Registry | [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core) |
 | Version | `0.22.0-1` |
 | Install | `luarocks install praxo-core` |
-| Install (source/release prepared) | `luarocks make language/lua/praxo-core-0.22.0-1-1.rockspec` |
+| Install (source/release prepared) | `luarocks make language/lua/praxo-core-0.22.0-1.rockspec` |
 | Source tag | `lua/v0.22.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.4.0` |
