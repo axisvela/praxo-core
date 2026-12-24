@@ -1,7 +1,14 @@
 # Rust Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
+
+Source version `0.26.0` (`rust/v0.26.0`) targets `SPEC_VERSION` `0.4.0` with
+all 11 common `governance` vectors on real Agent runs, public native `0.4.0`
+portable configuration/MCP preflight and lifecycle (`contract04::config`), and
+public native `0.4.0` governed delegation over real Agent runs
+(`contract04::delegation`). The legacy `portableconfig` loader remains bound to
+`0.3.0`.
 
 | Go symbol | Rust symbol | Status | Phase |
 | --- | --- | --- | --- |

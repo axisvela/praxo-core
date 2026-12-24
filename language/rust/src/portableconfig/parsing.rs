@@ -80,6 +80,14 @@ fn has_duplicate_keys(text: &str) -> bool {
 }
 
 pub(crate) fn parse_document(data: &[u8]) -> std::result::Result<Value, Diagnostic> {
+    if data.len() > (1 << 20) {
+        return Err(diag(
+            "parse",
+            "CONFIG_JSON_TOO_LARGE",
+            Vec::new(),
+            "configuration exceeds the input limit",
+        ));
+    }
     let text = std::str::from_utf8(data).map_err(|_| {
         diag(
             "parse",

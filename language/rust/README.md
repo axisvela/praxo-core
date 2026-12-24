@@ -18,8 +18,8 @@ cancellation, bounded parallel tools, human-in-the-loop interrupt decisions,
 and the synchronous agent loop are included. An HTTP OpenAI-compatible client
 is available behind the optional `http-ureq` feature.
 
-Current source version is `0.25.0`; the crate package is `praxo-core`. The crate is
-bound to `SPEC_VERSION` `0.3.0` with governed defaults. See [CHANGELOG.md](CHANGELOG.md) and
+Current source version is `0.26.0`; the crate package is `praxo-core`. The crate is
+bound to `SPEC_VERSION` `0.4.0` with governed defaults. See [CHANGELOG.md](CHANGELOG.md) and
 [migration governance](../../docs/project/release/migration-governance.md) for
 upgrade notes.
 
@@ -166,7 +166,7 @@ Enable the optional feature and use `OpenAICompatible::with_ureq` in the
 published crate:
 
 ```toml
-praxo-core = { version = "0.25.0", features = ["http-ureq"] }
+praxo-core = { version = "0.26.0", features = ["http-ureq"] }
 ```
 
 ```rust
@@ -287,7 +287,7 @@ and direct trait implementations, and checks implemented symbols against
 are excluded. Auto traits, blanket implementations, and expanded alias internals
 are excluded to avoid compiler/platform-specific noise.
 
-The baseline is [`api/0.3.0.txt`](api/0.3.0.txt). Regenerate it with
+The baseline is [`api/0.26.0.txt`](api/0.26.0.txt). Regenerate it with
 `python api-snapshot.py` only after reviewing an intentional API change.
 This is not a binary ABI or automated semver-compatibility guarantee. Serde/wire
 attributes still require specification review and conformance tests; they are

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.26.0 - 2026-12-25
+
+Source tag `rust/v0.26.0`.
+
+- Raise `SPEC_VERSION` and `SDK_VERSION` to `0.4.0` / `0.26.0`; conformance vectors select active `spec/vectors` while the legacy portable-config loader stays bound to `0.3.0`.
+- Add public native `0.4.0` governance with all 11 common `v1.json` vectors on real Agent runs (`contract04::governance`).
+- Add public native `0.4.0` portable configuration and host-bound MCP validation, preflight and lifecycle support (`contract04::config`, `portableconfig`).
+- Add public native `0.4.0` governed delegation with root-owned budgets, inherited policies, frozen scopes and thread-based concurrency/cancellation (`contract04::delegation`).
+- Add packed-crate consumer acceptance covering the `0.4.0` contract.
+
 ## 0.25.0 - 2026-12-23
 
 Source tag `rust/v0.25.0`.
