@@ -43,7 +43,7 @@ class ExecutionErrorVectorTests(unittest.TestCase):
 
     def test_fixture_is_proposal_only(self):
         self.assertEqual(self.fixture["status"], "active")
-        self.assertEqual(self.fixture["baseSpecVersion"], "0.3.0")
+        self.assertEqual(self.fixture["baseSpecVersion"], "0.4.0")
         self.assertEqual(self.fixture["kind"], "execution-error-vectors")
         self.assertIn("Execution classification vectors", self.fixture["scope"])
 

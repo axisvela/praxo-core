@@ -1,0 +1,41 @@
+{
+  "schema": "praxo-language-release-plan",
+  "languages": {
+    "Go": {
+      "current": "2.23.0",
+      "target": "2.24.0",
+      "source_tag": "go/v2.24.0",
+      "mirror_repo": "axisvela/praxo-core-go",
+      "mirror_tag": "v2.24.0",
+      "registry_workflow": "release-go.yml",
+      "bump": "minor"
+    },
+    "Python": {
+      "current": "0.25.0",
+      "target": "0.26.0",
+      "source_tag": "python/v0.26.0",
+      "mirror_repo": "axisvela/praxo-core-python",
+      "mirror_tag": "v0.26.0",
+      "registry_workflow": "release-python.yml",
+      "bump": "minor"
+    },
+    "TypeScript": {
+      "current": "0.25.0",
+      "target": "0.26.0",
+      "source_tag": "typescript/v0.26.0",
+      "mirror_repo": "axisvela/praxo-core-typescript",
+      "mirror_tag": "v0.26.0",
+      "registry_workflow": "release-typescript.yml",
+      "bump": "minor"
+    },
+    "Java": {
+      "current": "0.25.0",
+      "target": "0.26.0",
+      "source_tag": "java/v0.26.0",
+      "mirror_repo": "axisvela/praxo-core-java",
+      "mirror_tag": "v0.26.0",
+      "registry_workflow": "release-java.yml",
+      "bump": "minor"
+    }
+  }
+}

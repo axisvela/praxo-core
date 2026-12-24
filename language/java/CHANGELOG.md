@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.26.0 - 2026-12-24
+
+Source tag `java/v0.26.0`.
+
 ## 0.25.0 - 2026-12-23
 
 Source tag `java/v0.25.0`.

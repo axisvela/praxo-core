@@ -110,12 +110,13 @@ func TestContractSelectionRetainsReferenceVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("0.3.0\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("9.9.0\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	writeContractCatalog(t, root, `{"schema":1,"versions":{
+	writeContractCatalog(t, root, fmt.Sprintf(`{"schema":1,"versions":{
 		"0.2.0":{"status":"supported","vectors":"old-vectors"},
-		"0.3.0":{"status":"active","vectors":"new-vectors"}}}`)
+		%q:{"status":"supported","vectors":"new-vectors"},
+		"9.9.0":{"status":"active","vectors":"global-vectors"}}}`, referenceContractVersion))
 	got, err := selectVectorDirectory(root, "0.2.0")
 	if err != nil || got != oldDir {
 		t.Fatalf("directory=%q error=%v, want %q", got, err, oldDir)
@@ -147,27 +148,33 @@ func TestContractSelectionRetainsReferenceVersion(t *testing.T) {
 }
 
 func TestContractSelectionFailsClosed(t *testing.T) {
-	for name, catalog := range map[string]string{
-		"missing":    "",
-		"schema":     `{"schema":2}`,
-		"unknown":    `{"schema":1,"versions":{"0.3.0":{"status":"active"}}}`,
-		"proposed":   `{"schema":1,"versions":{"0.3.0":{"status":"active"},"0.2.0":{"status":"proposed"}}}`,
-		"mismatch":   `{"schema":1,"versions":{"0.2.0":{"status":"active","vectors":"vectors"}}}`,
-		"empty path": `{"schema":1,"versions":{"0.3.0":{"status":"active"},"0.2.0":{"status":"supported"}}}`,
-		"escape":     `{"schema":1,"versions":{"0.3.0":{"status":"active"},"0.2.0":{"status":"supported","vectors":".."}}}`,
-	} {
+	activeForRef := fmt.Sprintf(`"schema":1,"versions":{%q:{"status":"active","vectors":"vectors"}`, referenceContractVersion)
+	cases := map[string]struct {
+		specFile      string
+		selectVersion string
+		catalog       string
+	}{
+		"missing":    {referenceContractVersion, referenceContractVersion, ""},
+		"schema":     {referenceContractVersion, referenceContractVersion, `{"schema":2}`},
+		"unknown":    {referenceContractVersion, "0.2.0", `{` + activeForRef + `}}`},
+		"proposed":   {referenceContractVersion, "0.2.0", `{` + activeForRef + `,"0.2.0":{"status":"proposed"}}`},
+		"mismatch":   {"9.9.0", referenceContractVersion, `{` + activeForRef + `}}`},
+		"empty path": {referenceContractVersion, "0.2.0", `{` + activeForRef + `,"0.2.0":{"status":"supported"}}`},
+		"escape":     {referenceContractVersion, "0.2.0", `{` + activeForRef + `,"0.2.0":{"status":"supported","vectors":".."}}`},
+	}
+	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			if err := os.Mkdir(filepath.Join(root, vectorDir), 0700); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("0.3.0"), 0600); err != nil {
+			if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte(tc.specFile), 0600); err != nil {
 				t.Fatal(err)
 			}
-			if catalog != "" {
-				writeContractCatalog(t, root, catalog)
+			if tc.catalog != "" {
+				writeContractCatalog(t, root, tc.catalog)
 			}
-			if _, err := selectVectorDirectory(root, referenceContractVersion); err == nil {
+			if _, err := selectVectorDirectory(root, tc.selectVersion); err == nil {
 				t.Fatal("expected contract selection failure")
 			}
 		})
@@ -198,12 +205,13 @@ func TestWireContractDoesNotFollowGlobalVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("0.3.0"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, vectorDir, "SPEC_VERSION"), []byte("9.9.0"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	writeContractCatalog(t, root, `{"schema":1,"versions":{
+	writeContractCatalog(t, root, fmt.Sprintf(`{"schema":1,"versions":{
 		"0.2.0":{"status":"supported","vectors":"vectors","wire":"old-wire"},
-		"0.3.0":{"status":"active","vectors":"new-vectors","wire":"new-wire"}}}`)
+		%q:{"status":"supported","vectors":"new-vectors","wire":"new-wire"},
+		"9.9.0":{"status":"active","vectors":"global-vectors","wire":"global-wire"}}}`, referenceContractVersion))
 	got, err := selectContractDirectory(root, "0.2.0", "wire")
 	if err != nil || got != oldDir {
 		t.Fatalf("wire=%q error=%v, want %q", got, err, oldDir)

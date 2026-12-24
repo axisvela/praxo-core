@@ -1,5 +1,6 @@
 package com.axisvela.praxo.conformance;
 
+import com.axisvela.praxo.Version;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -15,9 +16,9 @@ public final class ConformanceInventorySelfTest {
         Path root = Files.createTempDirectory("praxo-conformance-");
         try {
             Files.createDirectories(root.resolve("spec").resolve("vectors"));
-            Files.writeString(root.resolve("spec").resolve("SPEC_VERSION"), "0.3.0");
+            Files.writeString(root.resolve("spec").resolve("SPEC_VERSION"), Version.SPEC_VERSION);
             Files.writeString(root.resolve("spec").resolve("contract-versions.json"),
-                    "{\"schema\":1,\"versions\":{\"0.3.0\":{\"status\":\"active\",\"vectors\":\"vectors\"}}}");
+                    "{\"schema\":1,\"versions\":{\"" + Version.SPEC_VERSION + "\":{\"status\":\"active\",\"vectors\":\"vectors\"}}}");
             List<String> missing = Run.runAll(root);
             check(missing.stream().anyMatch(item -> item.startsWith("missing required group:")),
                     "missing group was not rejected");
@@ -42,7 +43,7 @@ public final class ConformanceInventorySelfTest {
 
     private static void write(Path path, String group) throws Exception {
         Files.writeString(path,
-                "{\"specVersion\":\"0.3.0\",\"group\":\"" + group + "\",\"vectors\":[]}");
+                "{\"specVersion\":\"" + Version.SPEC_VERSION + "\",\"group\":\"" + group + "\",\"vectors\":[]}");
     }
 
     private static void checkContractSelection() throws Exception {
@@ -60,11 +61,11 @@ public final class ConformanceInventorySelfTest {
             for (Path file : ConformanceUtil.vectorFiles(ConformanceUtil.repoRoot())) {
                 Files.copy(file, newVectors.resolve(file.getFileName()));
             }
-            Files.writeString(spec.resolve("SPEC_VERSION"), "0.3.0");
+            Files.writeString(spec.resolve("SPEC_VERSION"), Version.SPEC_VERSION);
             String api = ApiSnapshot.snapshot(root, Path.of("target", "classes"));
-            check(api.contains("# SPEC_VERSION 0.3.0\n"), "API snapshot followed global version");
+            check(api.contains("# SPEC_VERSION " + Version.SPEC_VERSION + "\n"), "API snapshot followed global version");
             Map<String, Object> versions = new java.util.LinkedHashMap<>();
-            versions.put("0.3.0", Map.of("status", "active", "vectors", "new-vectors"));
+            versions.put(Version.SPEC_VERSION, Map.of("status", "active", "vectors", "new-vectors"));
             versions.put("0.2.0", Map.of("status", "supported", "vectors", "vectors"));
             writeCatalog(spec, versions);
             check(Run.runAll(root, "0.2.0").isEmpty(), "old contract followed global active version");

@@ -58,7 +58,7 @@ SINK_DELIVERY_FAILED STREAM_DELIVERY_FAILED EXECUTION_CLEANUP_FAILED EXECUTION_I
 
 def validate_catalog(catalog, active):
     errors = []
-    if catalog.get("status") != "active" or catalog.get("baseSpecVersion") != "0.3.0":
+    if catalog.get("status") != "active" or catalog.get("baseSpecVersion") != "0.4.0":
         errors.append("proposal status/base version")
     for field, allowed in (("categories", CATEGORIES), ("operations", OPERATIONS)):
         values = catalog[field]

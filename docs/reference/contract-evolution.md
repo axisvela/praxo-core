@@ -1,13 +1,13 @@
 # Execution Contract Evolution
 
-**Status:** active in `SPEC_VERSION` 0.3.0. The execution contract now defines
+**Status:** active in `SPEC_VERSION` 0.4.0. The execution contract now defines
 governed-by-default semantics, stable error classification, and explicit
 independent opt-outs. This design does not by itself publish an SDK or establish
 production readiness.
 
-The [0.4.0 candidate](contract-0-4.md) includes approval integrity/final
+The [0.4.0 contract](contract-0-4.md) (active since 2026-12-24) includes approval integrity/final
 reauthorization, portable configuration/MCP declarations and governed delegation
-scope, shared budgets and depth. It is not active and does not change release bindings.
+scope, shared budgets and depth. It is now active and bound by new source release tags while preserving prior release bindings.
 
 ## Decisions
 
@@ -232,7 +232,7 @@ compatible opt-in path.
 
 Wire changes require consumer review, including unknown-field/code handling;
 an optional field is not automatically compatible. This activation sets
-`SPEC_VERSION` to 0.3.0 and retains the 0.2.0 vectors and wire snapshots. Further
+`SPEC_VERSION` to 0.4.0 and retains the 0.3.0 and 0.2.0 vectors and wire snapshots in frozen directories. Further
 requirements require implementation, vector, parity, migration and
 packaged-consumer evidence for the affected scope.
 
@@ -248,7 +248,7 @@ binding; do not retroactively relabel their conformance.
 ### Staged Language Migration
 
 Specification versions, SDK package versions and SDK 1.0 acceptance are separate
-decisions. Adopting specification 0.3.0 does not promote an SDK to 1.0.
+decisions. Adopting specification 0.4.0 does not promote an SDK to 1.0.
 
 Migrate independent implementations in batches. Unmigrated releases retain their
 original specification and evidence; shared-runtime wrappers verify their host
@@ -259,8 +259,8 @@ edit or a passing legacy vector suite.
 Activation requires version-specific vector selection and explicit
 implementation/release bindings, with rejection tests for missing, unknown and
 mismatched versions. The 0.2.0 suite remains for unmigrated implementations.
-The 0.3.0 runners select their own catalog entry; no implementation inherits a
-new contract from a global version edit.
+Unmigrated 0.3.0 runners select their own catalog entry (vectors-0.3.0);
+no implementation inherits a new contract from a global version edit.
 
 A merge containing changed constructor defaults must include the corresponding
 contract activation and migration evidence, or defer those default changes.

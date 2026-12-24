@@ -1,7 +1,7 @@
 # Contract and Evidence Status
 
 **Status:** public planning reference, source/default, GitHub release, and verified publication status reconciled 2026-12-24. Current core release:
-`2.23.0`. Historical evidence retains its original revisions and limits. This page defines the
+`2.24.0`. Historical evidence retains its original revisions and limits. This page defines the
 status words used in the roadmap and records the current state of major contract
 areas. It is not a release schedule and does not expand any API or profile.
 
@@ -13,7 +13,7 @@ source releases use `go/vX.Y.Z` in this monorepo and Go module tags remain
 unprefixed `vX.Y.Z` on `axisvela/praxo-core-go`. Source version, source tag,
 Release assets, registry availability, and consumer acceptance remain separate
 claims; older run records retain their own scope. The active source contract is
-`0.3.0`; see [migration](../release/migration-governance.md) and
+`0.4.0`; see [migration](../release/migration-governance.md) and
 [status reporting](../../contributing/status-reporting.md).
 
 ## Related Pages
@@ -45,10 +45,10 @@ or the delivery forms in the [language matrix](../../languages/matrix.md).
 
 | Area | Status | Scope and limits |
 | --- | --- | --- |
-| Standard Embedding | Implemented in source at `SPEC_VERSION` `0.3.0`; verification remains revision-scoped | Go `agent.New` requires Policy unless `AllowNoPolicy` is explicit, and requires an explicit `Scope` or named legacy `AllowedTools`; an explicit empty scope exposes zero tools. `NewLegacy` retains permissive defaults for migration. Older published packages keep their own contract; not a security certification |
+| Standard Embedding | Implemented in source at `SPEC_VERSION` `0.4.0`; verification remains revision-scoped | Go `agent.New` requires Policy unless `AllowNoPolicy` is explicit, and requires an explicit `Scope` or named legacy `AllowedTools`; an explicit empty scope exposes zero tools. `NewLegacy` retains permissive defaults for migration. Older published packages keep their own contract; not a security certification |
 | Execution Correctness Suite | Proposed inventory; EC-D mechanics scope runner implemented; full suite not run | EC-01 through EC-14; separate EC-D/EC-I/EC-O tracks; the implemented runner covers EC-01/03/04/06/08/10/14 local mechanics (EC-14 is resume ordering only) plus a separate EC-11 local containment scope, not a complete suite or Profile pass. EC-05/EC-07 have boundary tests that record known limits; they remain external and are not counted as scope passes. Core deadline/effect certainty/secondary-error retention and the optional outcome ledger are local observation boundaries; durable outcome/effect ledgers, approval recovery, leases/fencing and exactly-once remain application-owned (see [execution errors](../../reference/execution-errors.md#deadline-outcome-ledger-and-durable-execution-boundary)) |
 | Go reference API and shared wire artifacts (events, errors, JSON Schema subset, plugin) | Implemented; verified per release revision | Normative files and vectors in `spec/`; does not prove live providers or product deployments |
-| Tool, Model, and Checkpoint wire descriptions | Implemented; descriptive at `SPEC_VERSION` 0.3.0 | Shared tool/model shapes and the checkpoint allowlist envelope are wire; Go checkpoint and parsed-tool-call projections are documented as `"wire": false` and are not frozen cross-language contracts |
+| Tool, Model, and Checkpoint wire descriptions | Implemented; descriptive at `SPEC_VERSION` 0.4.0 | Shared tool/model shapes and the checkpoint allowlist envelope are wire; Go checkpoint and parsed-tool-call projections are documented as `"wire": false` and are not frozen cross-language contracts |
 | Go, Python, TypeScript, and Java consumer starters | Implemented; verified at their cited revisions | Published-package installation, build, and deterministic allow/deny checks; integration evidence, not adoption evidence |
 | Ruby, PHP, Elixir, and Lua consumer starters | Implemented; source-mode checks passed locally for all four; RubyGems, Hex, LuaRocks, and Composer installs of the published versions passed locally, and the PHP `0.4.1` starter runs without an autoload bridge | Published-package installation, build, and deterministic allow/deny checks; consumer starters, not the four-language governed pilot |
 | Python published-package upgrade | Implemented; verified by CI | Installs PyPI `0.2.4`, upgrades the unchanged consumer to `0.3.0`, and reruns governed compatibility checks; one version pair, not a general upgrade guarantee |

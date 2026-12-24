@@ -1,7 +1,7 @@
 # Framework Threat Model
 
-**Status:** working security baseline for the `2.23.x` Go reference line
-(current release `2.23.0`), reconciled 2026-12-01. This is a threat model,
+**Status:** working security baseline for the `2.24.x` Go reference line
+(current release `2.24.0`), reconciled 2026-12-01. This is a threat model,
 not independent security sign-off or re-verification of every SDK.
 
 ## Assets

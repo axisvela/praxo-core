@@ -7,10 +7,10 @@
 
 | 语言 | 包 | 当前推荐版本 | Starter |
 | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core-go/v2` | `2.23.0` | [Go 消费者](consumer-go.md) |
-| Python | `praxo-core` | `0.25.0` | [Python 消费者](consumer-python.md) |
-| TypeScript | `@axisvela/praxo-core` | `0.25.0` | [TypeScript 消费者](consumer-typescript.md) |
-| Java | `com.axisvela:praxo-core` | `0.25.0` | [Java 消费者](consumer-java.md) |
+| Go | `github.com/axisvela/praxo-core-go/v2` | `2.24.0` | [Go 消费者](consumer-go.md) |
+| Python | `praxo-core` | `0.26.0` | [Python 消费者](consumer-python.md) |
+| TypeScript | `@axisvela/praxo-core` | `0.26.0` | [TypeScript 消费者](consumer-typescript.md) |
+| Java | `com.axisvela:praxo-core` | `0.26.0` | [Java 消费者](consumer-java.md) |
 | Ruby | `praxo-core` | `0.24.0` | [Ruby Starter](https://github.com/axisvela/praxo-core/tree/main/language/ruby/examples/consumer) |
 | PHP | `axisvela/praxo-core` | `0.25.0` | [PHP Starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
 | Elixir | `praxo_core` | `0.24.0` | [Elixir Starter](https://github.com/axisvela/praxo-core/tree/main/language/elixir/examples/consumer) |

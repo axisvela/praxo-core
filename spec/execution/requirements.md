@@ -1,6 +1,6 @@
 # Execution Contract Requirements
 
-**Status:** active in `SPEC_VERSION 0.3.0`. Requirement IDs define contract
+**Status:** active in `SPEC_VERSION 0.4.0`. Requirement IDs define contract
 acceptance; an SDK claims them only through its own conformance and evidence.
 
 Design: [architecture](../../docs/reference/contract-evolution.md),
@@ -45,7 +45,7 @@ contract alone.
 
 ## Error Catalog
 
-[errors.json](errors.json) is the active catalog for `0.3.0`. It enumerates
+[errors.json](errors.json) is the active catalog for `0.4.0`. It enumerates
 every active sentinel unchanged, explicitly preserves inventoried SDK-specific
 identities, and assigns finite categories, operations and minimal boundary
 classifications. It defines classification, not a wire schema, and is not by

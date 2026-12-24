@@ -7,14 +7,16 @@
       "wire": "wire-0.2.0"
     },
     "0.3.0": {
+      "status": "supported",
+      "vectors": "vectors-0.3.0",
+      "wire": "wire-0.3.0",
+      "execution": "execution-0.3.0"
+    },
+    "0.4.0": {
       "status": "active",
       "vectors": "vectors",
       "wire": "wire",
       "execution": "execution"
-    },
-    "0.4.0": {
-      "status": "proposed",
-      "proposal": "proposals/0.4.0/README.md"
     }
   }
 }

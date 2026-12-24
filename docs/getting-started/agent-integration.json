@@ -1,5 +1,5 @@
 {
-  "specVersion": "0.3.0",
+  "specVersion": "0.4.0",
   "status": "Public package map for coding agents. Re-check the registry before installing; registry pages are release snapshots and may lag source documentation.",
   "languages": [
     {
@@ -7,7 +7,7 @@
       "package": "github.com/axisvela/praxo-core-go/v2",
       "registry": "Go module proxy / pkg.go.dev",
       "registryPage": "https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2",
-      "version": "2.23.0",
+      "version": "2.24.0",
       "requirements": "Go 1.26.11 tested; the module declares 1.25.0",
       "install": "go get github.com/axisvela/praxo-core-go/v2",
       "starter": "language/go/examples/consumer-go",
@@ -20,7 +20,7 @@
       "package": "praxo-core",
       "registry": "PyPI",
       "registryPage": "https://pypi.org/project/praxo-core/",
-      "version": "0.25.0",
+      "version": "0.26.0",
       "requirements": "Python 3.11 or newer",
       "install": "pip install praxo-core",
       "starter": "language/python/examples/consumer",
@@ -33,7 +33,7 @@
       "package": "@axisvela/praxo-core",
       "registry": "npm",
       "registryPage": "https://www.npmjs.com/package/@axisvela/praxo-core",
-      "version": "0.25.0",
+      "version": "0.26.0",
       "requirements": "Node.js 20 or newer",
       "install": "npm install @axisvela/praxo-core",
       "starter": "language/typescript/examples/consumer",
@@ -46,7 +46,7 @@
       "package": "com.axisvela:praxo-core",
       "registry": "Maven Central",
       "registryPage": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/",
-      "version": "0.25.0",
+      "version": "0.26.0",
       "requirements": "Java 21 or newer",
       "install": "Maven: com.axisvela:praxo-core",
       "starter": "language/java/examples/consumer",

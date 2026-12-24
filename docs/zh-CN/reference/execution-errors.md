@@ -1,11 +1,11 @@
 # 执行错误设计
 
-**状态：** 已在 `SPEC_VERSION` 0.3.0 生效。现有哨兵错误码的身份仍以
+**状态：** 已在 `SPEC_VERSION` 0.4.0 生效。现有哨兵错误码的身份仍以
 `spec/wire/errors.json` 为准。
 
 确切清单为
 [`spec/execution/errors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/execution/errors.json)，
-标记 `status: active`、`baseSpecVersion: 0.3.0`。它定义契约使用的执行分类。
+标记 `status: active`、`baseSpecVersion: 0.4.0`。它定义契约使用的执行分类。
 各 SDK 清单覆盖执行边界与核心错误工厂，不覆盖全部适配器领域。
 
 分类规则由语言中立的

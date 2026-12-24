@@ -1,11 +1,11 @@
 # Execution Errors
 
-**Status:** active in `SPEC_VERSION` 0.3.0. Existing codes in
+**Status:** active in `SPEC_VERSION` 0.4.0. Existing codes in
 `spec/wire/errors.json` remain authoritative for existing sentinel identities.
 
 The active inventory is
 [`spec/execution/errors.json`](https://github.com/axisvela/praxo-core/blob/main/spec/execution/errors.json),
-with `status: active` and `baseSpecVersion: 0.3.0`. It defines the execution
+with `status: active` and `baseSpecVersion: 0.4.0`. It defines the execution
 classification used by the contract. SDK-specific inventories cover execution
 boundaries and core error factories, not every adapter domain.
 

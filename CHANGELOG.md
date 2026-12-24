@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## [2.24.0] - 2026-12-24
+
+Source tag `go/v2.24.0` (prepared; tags and registry publication follow activation).
+
+- Activate execution contract `0.4.0` (`SPEC_VERSION` `0.4.0`); retain `0.3.0` as `supported` on frozen `vectors-0.3.0`, `wire-0.3.0` and `execution-0.3.0` directories.
+- Activate approval integrity/final reauthorization, portable configuration/MCP and governed delegation for declared scopes with first-party consumer owner `praxo-core`.
+- Bind new source release tags (`go/v2.24.0`, `python/v0.26.0`, `typescript/v0.26.0`, `java/v0.26.0`) in a new `0.4.0` group while leaving all prior release groups unchanged.
+
 ## [2.23.0] - 2026-12-23
 
 Source tag `go/v2.23.0`.

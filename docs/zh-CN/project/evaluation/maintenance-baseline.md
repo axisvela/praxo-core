@@ -1,7 +1,7 @@
 # 当前维护基线证据
 
 **状态：** 限定范围的维护者证据，2026-12-24；不是 STAB 批准或 `1.0`。
-活动契约为 `0.3.0`；[0.4.0](../../reference/contract-0-4.md) 仍为提案。
+活动契约为 `0.4.0`（于 2026-12-24 激活，见 [0.4.0](../../reference/contract-0-4.md)）；`0.3.0` 作为 `supported` 指向冻结快照。
 运行基于 `00812fc5d` 工作区加状态、规范与测试驱动变更，不是新不可变标签的验证。
 
 ## 发布包升级
@@ -74,9 +74,12 @@ Windows 相对可执行路径按父进程 cwd 解析、Windows PowerShell 5.1 �
 Fortran 编译 RE2 桥时 PATH 缺 `cmake`、OCaml 的 `cmd` 引号与 MSVC 环境 `Path` 大小写覆盖。
 串行执行 .NET 构建、改用绝对可执行路径并补齐环境后，12 个重跑全部完整通过。
 
-本次回归不等于完成 `0.4.0` 激活隔离。冻结版本化的 `0.3.0` 向量/wire 目录、
-协调 runner 清单、审阅错误映射与发行绑定及最终制品验收仍待完成
-（`spec/proposals/0.4.0/contract.json` 的 `activation` 保持 `pending`）。
+上述历史回归本身并不等于完成 `0.4.0` 激活隔离。此后在 `0.4.0` 激活变更中，
+已将 `0.3.0` 冻结到 `vectors-0.3.0`、`wire-0.3.0`、`execution-0.3.0`，将 `spec/SPEC_VERSION`
+更新为 `0.4.0`，并完成错误映射审阅、`runnerInventories`（47 个 `(language, releaseTag)` 对）、
+追加式新源码 tag 的 `0.4.0` 发行绑定（既有绑定全部不变）、迁移评审以及声明范围内的原生/制品验收
+（`spec/proposals/0.4.0/contract.json` 的 `activation` 门槛均已 `complete`）。契约激活不同于
+下方的框架/SDK `1.0` 维护准入门槛；后者保持 `pending`，不因契约激活而提升。
 
 ## STAB-01 至 STAB-09
 

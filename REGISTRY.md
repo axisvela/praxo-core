@@ -19,10 +19,10 @@ require separately configured providers and credentials.
 
 | Language | Package | Registry | Current version | Documentation |
 | --- | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core-go/v2` | [Go module proxy / pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | `v2.23.0` | https://axisvela.github.io/praxo-core/ |
-| Python | `praxo-core` | [PyPI](https://pypi.org/project/praxo-core/) | `0.25.0` | https://axisvela.github.io/praxo-core/languages/python/ |
-| TypeScript | `@axisvela/praxo-core` | [npm](https://www.npmjs.com/package/@axisvela/praxo-core) | `0.25.0` | https://axisvela.github.io/praxo-core/languages/typescript/ |
-| Java | `com.axisvela:praxo-core` | [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | `0.25.0` | https://axisvela.github.io/praxo-core/languages/java/ |
+| Go | `github.com/axisvela/praxo-core-go/v2` | [Go module proxy / pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | `v2.24.0` | https://axisvela.github.io/praxo-core/ |
+| Python | `praxo-core` | [PyPI](https://pypi.org/project/praxo-core/) | `0.26.0` | https://axisvela.github.io/praxo-core/languages/python/ |
+| TypeScript | `@axisvela/praxo-core` | [npm](https://www.npmjs.com/package/@axisvela/praxo-core) | `0.26.0` | https://axisvela.github.io/praxo-core/languages/typescript/ |
+| Java | `com.axisvela:praxo-core` | [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | `0.26.0` | https://axisvela.github.io/praxo-core/languages/java/ |
 | Rust | `praxo-core` | [crates.io](https://crates.io/crates/praxo-core) | `0.25.0` | https://axisvela.github.io/praxo-core/languages/rust/ |
 | C# | `Praxo.Core` | [NuGet](https://www.nuget.org/packages/Praxo.Core) | `0.23.0` | https://axisvela.github.io/praxo-core/languages/csharp/ |
 | Ruby | `praxo-core` | [RubyGems](https://rubygems.org/gems/praxo-core) | `0.24.0` | https://axisvela.github.io/praxo-core/languages/ruby/ |

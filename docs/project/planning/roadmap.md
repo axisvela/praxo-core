@@ -1,11 +1,11 @@
 # Public Roadmap
 
-Current core release: `2.23.0`.
+Current core release: `2.24.0` (source; contract `0.4.0` active, root release tag pending).
 
 ## Current Source and Distribution
 
 **Status reconciliation: 2026-12-24.** The active source contract is
-`SPEC_VERSION` `0.3.0`. Go `agent.New` requires an explicit tool scope and rejects
+`SPEC_VERSION` `0.4.0`. Go `agent.New` requires an explicit tool scope and rejects
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
 
@@ -24,7 +24,7 @@ the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
 monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate and is
 tracked in the [Language Release Index](../../languages/registry-status.md);
-Java source is `0.25.0`, Maven Central publishes `0.20.0` (verified against
+Java source is `0.26.0`, Maven Central publishes `0.20.0` (verified against
 Central metadata on 2026-12-24), and source and registry versions remain
 separate claims. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
@@ -76,13 +76,13 @@ dependency updates and reliable distribution. It does not mean that every Framew
 is stable, that current release acceptance is complete, or that new useful
 capabilities are prohibited.
 
-The immediate stabilization boundary is the active `SPEC_VERSION` `0.3.0`
+The immediate stabilization boundary is the active `SPEC_VERSION` `0.4.0`
 migration, artifact acceptance and upgrade verification for selected Framework Implementations.
-The [0.4.0 candidate](../../reference/contract-0-4.md) now scopes approval
-integrity, portable configuration/MCP declarations and governed delegation.
-Its explicit activation gates remain separate from the
-[current maintenance-baseline evidence](../evaluation/maintenance-baseline.md);
-source implementation does not activate the candidate.
+The [0.4.0 contract](../../reference/contract-0-4.md) activates approval integrity,
+portable configuration/MCP declarations and governed delegation for declared scopes
+with first-party consumer owner `praxo-core`. Unmigrated releases stay on their bound
+contracts; registry publication and external adoption stay separate from
+[maintenance-baseline evidence](../evaluation/maintenance-baseline.md).
 Apply the [Framework 1.0 readiness checklist](../status/compatibility-policy.md#sdk-1-0-readiness)
 per implementation; no portfolio-wide version bump, new SLA or maturity change
 follows from this decision. External adoption and production deployment remain
