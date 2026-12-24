@@ -6,22 +6,27 @@ import re
 import subprocess
 from urllib.parse import urlsplit
 
-
 ROOT = Path(__file__).resolve().parents[3]
+
+EXTRA_SPEC_FILES = (
+    "spec/contract-versions.json",
+    "spec/proposals/0.4.0/config-manifest.json",
+    "spec/proposals/0.4.0/configuration.json",
+    "spec/proposals/0.4.0/delegation.json",
+    "spec/proposals/governance/v1.json",
+)
+
 SOURCE_DIRS = ("lib", "api", "tests")
 FILES = (
     "README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE", "CHANGELOG.md",
     "VERSION", "CANDIDATE_VERSION", "PUBLISHING.md", "praxo-core.gemspec",
 )
 
-
 def portable(data):
     return data.replace(b"\r\n", b"\n")
 
-
 IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
 IGNORED_SUFFIXES = {".pyc", ".pyo"}
-
 
 def package_input(path):
     return (
@@ -29,7 +34,6 @@ def package_input(path):
         and not any(part in IGNORED_PARTS for part in path.parts)
         and path.suffix not in IGNORED_SUFFIXES
     )
-
 
 def payload(root=ROOT):
     sdk = root / "language/ruby"
@@ -52,6 +56,10 @@ def payload(root=ROOT):
     for path in sorted((root / "spec/proposals/portable-config").rglob("*")):
         if package_input(path):
             files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
+    for rel in EXTRA_SPEC_FILES:
+        path = root / rel
+        if path.is_file() and not path.is_symlink():
+            files[rel] = portable(path.read_bytes())
     for name in FILES:
         path = sdk / name
         if path.is_symlink() or not path.is_file():
@@ -62,7 +70,6 @@ def payload(root=ROOT):
     if f"api/{version}.txt" not in files:
         raise ValueError(f"Missing api/{version}.txt")
     return version, files
-
 
 def _actual(output, managed_only):
     actual = {}
@@ -81,7 +88,6 @@ def _actual(output, managed_only):
             actual[relative.as_posix()] = portable(path.read_bytes())
     return actual
 
-
 def check(output, files, managed_only=False):
     output = Path(output)
     if output.is_symlink() or not output.is_dir():
@@ -93,7 +99,6 @@ def check(output, files, managed_only=False):
     if missing or extra or changed:
         raise ValueError(f"Package mismatch: missing={missing}, extra={extra}, changed={changed}")
 
-
 def stage(output, files):
     output = Path(output)
     if output.is_symlink() or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
@@ -104,7 +109,6 @@ def stage(output, files):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(portable(data))
     check(output, files)
-
 
 def sync_checkout(output, files):
     output = Path(output).resolve()
@@ -144,7 +148,6 @@ def sync_checkout(output, files):
         target.write_bytes(portable(data))
     check(output, files, managed_only=True)
 
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -167,7 +170,6 @@ def main():
         parser.exit(1, f"{error}\n")
     action = "verified" if (args.check or args.check_managed) else ("synchronized" if args.sync_split else "staged")
     print(f"Ruby {version}: {action} {len(files)} files at {args.output}")
-
 
 if __name__ == "__main__":
     main()

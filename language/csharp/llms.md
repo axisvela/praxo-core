@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `Praxo.Core`
 - registry: [NuGet](https://www.nuget.org/packages/Praxo.Core)
-- version: `0.23.0`
+- version: `0.24.0`
 - install: `dotnet add package Praxo.Core`
 - install_source: `ProjectReference to language/csharp/Praxo.Core`
-- source_tag: `csharp/v0.23.0`
+- source_tag: `csharp/v0.24.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.3.0`
+- contract: `SPEC_VERSION` `0.4.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/csharp/
 
 ## Start
