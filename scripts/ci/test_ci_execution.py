@@ -68,7 +68,7 @@ class CiExecutionTests(unittest.TestCase):
         py_file = "scripts/consumers/python/test_python_candidate_artifact.py"
         self.assertIn("python-conformance", selected_jobs([py_file], "ci-python.yml", "pull_request"))
         py_steps = active_steps([py_file], "ci-python.yml", "python-conformance", "pull_request")
-        self.assertIn("python -m unittest scripts.consumers.python.test_python_candidate_artifact -v", [step.get("run") for step in py_steps])
+        self.assertTrue(any("python -m unittest scripts.consumers.python.test_python_candidate_artifact -v" in (step.get("run") or "") for step in py_steps))
         for workflow_name in ("ci-core.yml", "ci-rust.yml", "ci-java.yml"):
             self.assertEqual(selected_jobs([py_file], workflow_name, "pull_request"), set(), workflow_name)
 

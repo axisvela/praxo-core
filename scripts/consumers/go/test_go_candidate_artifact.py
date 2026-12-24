@@ -15,15 +15,18 @@ MODULE = "github.com/axisvela/praxo-core-go/v2"
 
 
 def _force_remove(func, path, _exc):
-    os.chmod(path, stat.S_IWRITE)
+    os.chmod(path, 0o755 if os.path.isdir(path) else 0o644)
     func(path)
 
 
 def _copy_writable(source: Path, destination: Path):
-    shutil.copytree(source, destination, ignore=shutil.ignore_patterns(".git"))
-    for path in destination.rglob("*"):
-        os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
-    os.chmod(destination, stat.S_IREAD | stat.S_IWRITE)
+    shutil.copytree(source, destination, copy_function=shutil.copyfile, ignore=shutil.ignore_patterns(".git"))
+    for dirpath, dirnames, filenames in os.walk(destination):
+        os.chmod(dirpath, 0o755)
+        for name in dirnames:
+            os.chmod(Path(dirpath) / name, 0o755)
+        for name in filenames:
+            os.chmod(Path(dirpath) / name, 0o644)
 
 
 class GoCandidateArtifactTests(unittest.TestCase):
