@@ -1,24 +1,24 @@
 # 行为实验
 
-**状态：** 证据工具，2026-11-01。该实验不是稳定的公开 API。
-?????????????????? agent ?????????????wired ??? Go?Python?TypeScript?Java?Rust?R?C#?C?PHP?Fortran?COBOL?Ruby?Elixir?Erlang?C++?Lua?????????????????????????[?????](compatibility-lab.md)?????????????????????????????????????????????????????run ?????PII?checkpoint??????????????
+**状态：** 证据工具，2026-11-02。该实验不是稳定的公开 API。
 
-???????????provider ???????????????????????????????
+行为实验运行跨十六个已接入实现的具名 agent 场景，并生成一份对比报告。已接入集合为 Go、Python、TypeScript、Java、Rust、R、C#、C、PHP、Fortran、COBOL、Ruby、Elixir、Erlang、C++ 和 Lua。其他已声明实现不在当前行为计划内。它回答的问题比[兼容性实验](compatibility-lab.md)更窄：当通过这些实现各自的测试套件运行时，它们是否在授权、生命周期、取消、校验、调用上限、并行工具执行、运行隔离、PII、检查点、容量和流失败等决策上保持一致？
+
 它不证明完整功能对齐、provider 行为、真实服务集成、生产就绪或安全性。报告通过只比较所列场景。
 
-## ??????
+## 证据模型
 
-?????????????????????
+不存在能力层级。实验为每个单元格记录证据类型：
 
-- ????????????????????????? Go?Python?TypeScript?Java?
-- ?????????????????????????????????
-- unsupported???????????????????
+- 场景隔离证据：每个场景有具名测试。严格门禁适用于 Go、Python、TypeScript 和 Java。
+- 原生套件证据：完整原生套件覆盖这些场景；失败不能定位到单一场景。
+- 不支持：记录在案的缺口，不是失败也不是通过。
 
-??? wired ???????????????COBOL?Lua?PHP?Fortran ??????????????????????????[??](behavior-lab-matrix.md)?
+全部十六个已接入语言在源码中覆盖全部二十个场景。COBOL、Lua、PHP 和 Fortran 的并行工具把并发执行委托给调用方提供的批处理回调。每个单元格见[矩阵](behavior-lab-matrix.md)。
 
 ## 范围
 
-下表展示四个原始核心实现的场景级证据。Rust、R、C# 以及其余 wired 语言见[矩阵](behavior-lab-matrix.md)。
+下表展示四个原始核心实现的场景隔离证据。Rust、R、C# 以及其余已接入语言报告在[矩阵](behavior-lab-matrix.md)中。
 
 | 场景 | 检查的行为 | Go | Python | TypeScript | Java |
 | --- | --- | --- | --- | --- | --- |
@@ -47,11 +47,7 @@
 
 ### Go 参考通知完整性
 
-`v2.7.0` 调整 Go 参考实现：批次中一个工具失败后，仍为每个已执行工具发送 task-end 流与
-`OnToolResult`，同时批次仍返回首个错误。这不在上述二十个场景内，也不对其他实现作声明。
-Python、TypeScript、Java 与其他 wired 语言没有相同的 `OnToolResult` 和 task-end 流表面；其并行
-结果收尾路径返回首个错误，跨语言通知完整性仍未验证。参见
-[Execution Correctness Suite](../project/planning/execution-correctness-model.md) 的 EC-01。
+`v2.7.0` 调整 Go 参考实现：批次中一个工具失败后，仍为每个已执行工具发送 task-end 流与 `OnToolResult`，同时批次仍返回首个错误。这不在上述二十个场景内，也不对其他实现作声明。Python、TypeScript、Java 与其他已接入语言没有相同的 `OnToolResult` 和 task-end 流表面；其并行结果收尾路径返回首个错误，跨语言通知完整性仍未验证。参见 [Execution Correctness Suite](../project/planning/execution-correctness-model.md) 的 EC-01。
 
 ## 扩展覆盖
 
@@ -64,11 +60,9 @@ Python、TypeScript、Java 与其他 wired 语言没有相同的 `OnToolResult` 
 | `capacity-failclosed` | scenario | native suite | native suite | native suite | native suite | native suite | native suite | native suite | native suite | native suite |
 | `run-state-isolation` | scenario | unsupported | native suite | native suite | native suite | native suite | native suite | native suite | native suite | unsupported |
 
-`native suite` 表示该实现的完整原生测试可执行文件通过；它不是场景隔离断言，因此不能仅凭该单元格定位具体场景失败。所有已接入语言均覆盖二十个场景；报告仍会显式列出每个单元格。
+`native suite` 表示该实现的完整原生测试可执行文件通过；它不是场景隔离断言，因此不能仅凭该单元格定位具体场景失败。全部十六个已接入语言现在都在源码中覆盖二十个场景；可选实现仍不在本计划内。
 
-C# 和 PHP 还对 `final-arguments`、`final-name`、`unchanged-single-auth` 和
-`initial-denial` 提供原生套件覆盖。C、PHP、Fortran、COBOL、Ruby、Elixir、Erlang、C++ 和 Lua 对全部二十个场景提供原生套件覆盖，包括取消、流式回调失败、SSE 截断/半包、并行工具和 run-state isolation。完整的单元格矩阵和逐语言报告见
-[行为实验矩阵](behavior-lab-matrix.md)。
+C# 对 `final-arguments`、`final-name`、`unchanged-single-auth` 和 `initial-denial` 提供原生套件覆盖。原生套件语言对全部二十个场景提供原生套件覆盖，包括取消、流式回调失败、SSE 截断与半包、并行工具和 run-state isolation。完整的逐单元格矩阵和逐语言报告见[行为实验矩阵](behavior-lab-matrix.md)。
 
 ## 运行
 
@@ -105,13 +99,13 @@ cmake --build language/c/build
 
 ## 当前证据
 
-Ruby、C++、Elixir、Erlang、Lua、PHP、Fortran、C 以及其他 wired SDK 也达到 20/20；全部十六个实现都包含 HITL decision 场景。
+2026-11-02 在 `b6218e5` 上的干净工作区 CI 运行（run `20261102T074406Z-700663b3`）通过了十六语言集合：320 通过、0 明确不支持、无失败，每个已接入语言均达到 20/20。[行为实验矩阵](behavior-lab-matrix.md)反映该报告并链接到 [`b6218e5` 的 behavior 任务](https://github.com/axisvela/praxo-core/actions/runs/41407891314/job/125153985339)。COBOL 通过原生套件覆盖达到 20/20，并行工具委托给调用方提供的批处理调度器。Ruby、C++、Elixir、Erlang、Lua、PHP、Fortran、C 以及其他已接入 SDK 也达到 20/20；全部十六个实现现在都包含 HITL decision 场景。
 
 ## 限制
 
 - 只覆盖二十个选定场景，不覆盖完整 agent 或契约对齐。
 - Go 和 Python 使用场景级测试；TypeScript 使用 `node --test` 名称过滤；部分 Java self-test 覆盖多个场景。
-所有 wired 语言与 C 均为 20/20；COBOL 也通过原生套件达到 20/20，其中 parallel-tools 将并发执行委托给调用方提供的批处理调度器，原生测试验证批处理上限和结果顺序，而不是 OS 线程。Ruby 通过原生线程和原生套件达到 20/20；C++ 通过 std::async 并行工具和原生套件达到 20/20；Elixir 通过 Task.async 并行工具和原生套件达到 20/20；Erlang 通过 spawned-process 并行工具和原生套件达到 20/20；Lua 通过调用方提供的协作批处理工具和原生套件达到 20/20；PHP 通过 batchToolInvoker 中的 Fiber 和原生套件达到 20/20；Fortran 通过调用方提供的并行批处理回调达到 20/20。以上均为套件级覆盖，不是场景隔离断言。
+- 全部十六个已接入语言在源码中通过全部二十个场景。COBOL 通过原生套件达到 20/20；其 parallel-tools 用例将并发执行委托给调用方提供的批处理调度器，因此原生测试验证的是批处理上限与结果顺序，而不是 OS 线程。Ruby 通过原生线程和原生套件达到 20/20；C++ 通过 `std::async` 并行工具和原生套件达到 20/20；Elixir 通过 `Task.async` 并行工具和原生套件达到 20/20；Erlang 通过 spawned-process 并行工具和原生套件达到 20/20；Lua 通过调用方提供的协作批处理工具和原生套件达到 20/20；PHP 通过 `batchToolInvoker` 中的 Fiber 和原生套件达到 20/20；Fortran 通过调用方提供的并行批处理回调和原生套件达到 20/20。以上均为套件级覆盖，不是场景隔离断言。
 - 并行场景使用确定性 barrier，不是吞吐或压力测试。SSE 测试使用本地 fixture，不调用 provider。
-- 不覆盖 provider、模型、网络、sandbox、持久 checkpoint 或效果恢复场景。
+- 不覆盖 provider、模型、网络、sandbox、HITL、持久 checkpoint 或效果恢复场景。
 - 报告通过不等于安全审查或生产认证。
