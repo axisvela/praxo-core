@@ -44,22 +44,54 @@ class ScriptModel {
   }
 }
 
+function deepMergeArgs(target, patch) {
+  for (const [key, value] of Object.entries(patch)) {
+    if (value && typeof value === "object" && !Array.isArray(value) &&
+        target[key] && typeof target[key] === "object" && !Array.isArray(target[key])) {
+      deepMergeArgs(target[key], value);
+    } else {
+      target[key] = value;
+    }
+  }
+}
+
+function nestedArgValue(args, path) {
+  let current = args || {};
+  for (const part of path.split(".")) {
+    if (!current || typeof current !== "object" || !(part in current)) {
+      return Symbol("missing");
+    }
+    current = current[part];
+  }
+  return current;
+}
+
 class CandidatePolicy {
-  constructor(spec) {
+  constructor(spec, errorTool = null) {
     this.allowArgument = spec.allowArgument;
+    this.allowNestedPath = spec.allowNestedPath;
     this.allowValues = [...(spec.allowValues || [])];
     this.denyTools = new Set(spec.denyTools || []);
+    this.errorTool = errorTool;
     this.actions = [];
   }
 
   async authorize(action) {
-    this.actions.push(action);
+    this.actions.push(JSON.parse(JSON.stringify(action)));
     if (action.kind === "model.generate") return { allowed: true };
     if (action.kind !== "tool.invoke") {
       return { allowed: false, reason: "unsupported action" };
     }
+    if (this.errorTool && action.toolName === this.errorTool) {
+      throw new praxo.PolicyError("policy backend unavailable");
+    }
     if (this.denyTools.has(action.toolName)) {
       return { allowed: false, reason: "candidate deny" };
+    }
+    if (this.allowNestedPath) {
+      const value = nestedArgValue(action.arguments, this.allowNestedPath);
+      if (this.allowValues.includes(value)) return { allowed: true };
+      return { allowed: false, reason: "candidate nested value denied" };
     }
     if (this.allowArgument) {
       const value = action.arguments ? action.arguments[this.allowArgument] : undefined;
@@ -115,19 +147,24 @@ async function runVector(vector) {
     tools.register(new CountingTool(name, invocations));
   }
   const sink = new RecordingSink();
+  const policyRef = new CandidatePolicy(vector.policy || {}, vector.policyErrorOnTool || null);
   const options = {
     model: new ScriptModel(vector.script),
     tools,
     events: sink,
-    policy: new CandidatePolicy(vector.policy || {}),
+    policy: policyRef,
     maxSteps: vector.maxSteps || 8,
   };
-  if (vector.beforeToolPatch) {
+  if (vector.beforeToolPatch || vector.beforeToolDeepPatch || vector.beforeToolRename) {
     const patch = vector.beforeToolPatch;
+    const deepPatch = vector.beforeToolDeepPatch;
+    const rename = vector.beforeToolRename;
     options.middleware = [
       {
         beforeTool(call) {
-          Object.assign(call.call.arguments, patch);
+          if (patch) Object.assign(call.call.arguments, patch);
+          if (deepPatch) deepMergeArgs(call.call.arguments, deepPatch);
+          if (rename) call.call.name = rename;
         },
       },
     ];
@@ -186,6 +223,17 @@ async function runVector(vector) {
   if (expect.events) {
     assert.deepEqual(events, expect.events);
   }
+  if (expect.invokedToolNames) {
+    assert.deepEqual(invocations.map(([name]) => name), expect.invokedToolNames);
+  }
+  if (Object.prototype.hasOwnProperty.call(expect, "lastAuthorizedToolName")) {
+    const toolCalls = policyToolCalls(policyRef);
+    assert.equal(toolCalls[toolCalls.length - 1] ?? null, expect.lastAuthorizedToolName);
+  }
+}
+
+function policyToolCalls(policy) {
+  return policy.actions.filter((action) => action.kind === "tool.invoke").map((action) => action.toolName);
 }
 
 function outcomeProblem(outcome, error, result, invocations, events) {

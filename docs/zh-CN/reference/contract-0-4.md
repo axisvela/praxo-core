@@ -9,9 +9,9 @@
 
 | 领域 | 候选范围 | 当前证据边界 |
 | --- | --- | --- |
-| 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | 共享治理提案测试已通过 Go、Python、TypeScript、Java 的真实 Agent 路径；属于源码证据，不是完整 `0.4.0` 制品验收 |
-| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权与宿主绑定声明 | 已有八项 Go 原生组装场景、严格数值检查及下述候选生命周期证据；完整能力与最终制品验收仍待完成 |
-| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 规范模型轨迹之外，已有下述 Go 与 Python 内部候选证据；完整能力与制品验收仍待完成 |
+| 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | 声明方 Go、Python、TypeScript、Java 的原生与制品验收已完成：真实 Agent 11 条共同向量与边缘覆盖，并通过 module zip、wheel、npm tarball 与 JAR 验证 |
+| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权与宿主绑定声明 | 声明方 Go、Python 的原生与制品验收已完成（40 条 `0.4.0` 隔离清单、MCP/fake-server 生命周期、打包 wheel/module zip 与缺文件控制）。TypeScript/Java 未声明 |
+| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 声明方 Go、Python 的原生与制品验收已完成（17 条原生轨迹、并发/取消/预算测试、第一方宿主组合及打包制品检查）。TypeScript/Java 未声明 |
 
 ## 已选择的语义
 
@@ -155,6 +155,31 @@ TypeScript 和 Java 目标为 `0.4.0` 治理，可选配置/委派明确 `not-cl
 开发期委派与 MCP 模型只测试规范决策，不是框架实现运行时、并发账本、Agent 循环、
 真实 transport 或外部消费者。原生并发、最终操作重新授权、清理失败及缺文件负向控制
 仍须单独验收。
+
+## 第一方消费 Owner 与剩余激活门槛
+
+具名消费 owner 为 **`praxo-core` 自身（第一方框架运行时）**
+（`consumer.owner: "praxo-core"`、`consumer.kind: "first-party-framework-runtime"`），
+由项目负责人为完整三组范围选定。第一方宿主入口 `language/go/internal/praxohost` 与
+`language/python/praxo/_candidate_host.py` 组合 `0.4.0` 候选配置与受治理委派，并通过原生和打包制品测试。
+公共 Go `pkg/...` API 与公共 `SubagentManager` 均未扩张。这不等于独立外部采用：
+外部采用仍为 `pending`，也不作为激活阻塞条件。
+
+原生与打包制品验收在各自宿主 CI 运行：
+
+- Go module zip（`test_go_candidate_artifact.py`）：`praxohost` 的 11 条治理共同向量、
+  第一方宿主测试、17 条委派轨迹与原生并发、40 条 `0.4.0` 配置清单与八项场景；缺文件编译失败。
+- Python wheel（`test_python_candidate_artifact.py` 加 `candidate_artifact_consumer.py`）：
+  离线 venv 从已安装 `site-packages` 跑同一组覆盖；三类缺文件负向控制均无 legacy 回退失败关闭。
+- TypeScript npm tarball（`test_typescript_governance_artifact.py`）：离线装入隔离消费者的 tarball
+  跑 11 条治理共同向量，并核对加载路径来自该消费者的 `node_modules`。
+- Java JAR（`test_java_governance_artifact.py`）：隔离 classpath 跑 11 条治理共同向量，
+  核对 `Agent` code source 为该精确 JAR。
+
+`errorMappings` 与 `runnerInventories` 已为 `complete`。只剩 `versionIsolation`
+（执行 `plan_catalog_activation` 并同步 `SPEC_VERSION`）、`releaseBindings`
+（仅绑定新发布 tag，不重绑旧 tag）与 `migrationReview`（审阅该最终原子 diff）仍为 `pending`。
+在激活变更落地前，`0.4.0` 保持 `proposed`。
 
 ## 维护与采用
 

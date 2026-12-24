@@ -3,9 +3,11 @@ package portableconfig
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -226,6 +228,140 @@ func TestCandidateConsumesStrictNumericManifest(t *testing.T) {
 		})
 	}
 }
+
+func TestCandidateConsumesVersionIsolatedConfigManifest(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(proposalDir, "../0.4.0/config-manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		TargetSpecVersion string `json:"targetSpecVersion"`
+		Cases             []struct {
+			Source            string       `json:"source"`
+			File              string       `json:"file"`
+			Valid             bool         `json:"valid"`
+			HostAllowNoPolicy bool         `json:"hostAllowNoPolicy"`
+			Expect            []Diagnostic `json:"expect"`
+		}
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if manifest.TargetSpecVersion != "0.4.0" || len(manifest.Cases) != 40 {
+		t.Fatalf("unexpected version-isolated manifest: version=%s cases=%d", manifest.TargetSpecVersion, len(manifest.Cases))
+	}
+	coveredSources := map[string]int{}
+	for _, vector := range manifest.Cases {
+		t.Run(vector.Source+"/"+vector.File, func(t *testing.T) {
+			coveredSources[vector.Source]++
+			raw, err := os.ReadFile(filepath.Join(proposalDir, vector.File))
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw = []byte(strings.ReplaceAll(string(raw), `"contractVersion": "0.3.0"`, `"contractVersion": "0.4.0"`))
+			binder := fullCandidateBinder(t, raw)
+			created, report, diagnostics := AssembleCandidateWithReport(raw, binder, vector.HostAllowNoPolicy, 0)
+			if report.Release != nil {
+				defer report.Release()
+			}
+			if vector.Valid {
+				if created == nil || len(diagnostics) != 0 {
+					t.Fatalf("valid 0.4.0 document rejected: %+v", diagnostics)
+				}
+			} else {
+				if created != nil || len(diagnostics) == 0 {
+					t.Fatalf("invalid document accepted: created=%v diagnostics=%+v", created, diagnostics)
+				}
+				got := map[string]bool{}
+				for _, d := range diagnostics {
+					got[d.Stage+"/"+d.Code] = true
+				}
+				for _, expected := range vector.Expect {
+					if !got[expected.Stage+"/"+expected.Code] {
+						t.Fatalf("missing %s/%s in %+v", expected.Stage, expected.Code, diagnostics)
+					}
+				}
+			}
+		})
+	}
+	for source, want := range map[string]int{"fixtures/manifest.json": 32, "fixtures/mcp-manifest.json": 6, "strict-numeric/manifest.json": 2} {
+		if coveredSources[source] != want {
+			t.Fatalf("source %s count = %d, want %d", source, coveredSources[source], want)
+		}
+	}
+}
+
+func fullCandidateBinder(t *testing.T, raw []byte) Binder {
+	t.Helper()
+	registry := NewBindingRegistry()
+	if err := registry.SetModelFactory(func(string, string) (model.Model, error) {
+		return &scriptModel{responses: []model.Response{
+			{Message: model.Message{Role: model.RoleAssistant, Content: "done"}},
+		}}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Agent struct {
+			Tools        []ToolBinding `json:"tools"`
+			Requirements []string      `json:"requirements"`
+			Governance   Governance    `json:"governance"`
+		} `json:"agent"`
+		MCPServers []MCPServer `json:"mcpServers"`
+		Extensions []Extension `json:"extensions"`
+	}
+	_ = json.Unmarshal(raw, &doc)
+	for _, item := range doc.Agent.Tools {
+		_ = registry.RegisterTool(RegisteredTool{ID: item.Binding, Name: item.Name, Tool: &countTool{name: item.Name}})
+	}
+	if doc.Agent.Governance.Policy != nil && doc.Agent.Governance.Policy.Binding != "" {
+		_ = registry.RegisterPolicy(RegisteredPolicy{ID: doc.Agent.Governance.Policy.Binding, Hook: allowPolicy{}})
+	}
+	_ = registry.RegisterPolicy(RegisteredPolicy{ID: "policy.catalog-read.v1", Hook: allowPolicy{}})
+	for _, extension := range doc.Extensions {
+		_ = registry.RegisterExtension(extension.ID, func(json.RawMessage) (any, error) { return struct{}{}, nil })
+	}
+	for _, requirement := range doc.Agent.Requirements {
+		_ = registry.AddCapability(requirement)
+	}
+	base := registry.Binder()
+	servers := map[string]MCPServerBinding{}
+	for _, server := range doc.MCPServers {
+		servers[server.Binding] = MCPServerBinding{ID: server.ID, Binding: server.Binding, Capabilities: server.Capabilities}
+	}
+	return lifecycleTestBinder{Binder: base, servers: servers}
+}
+
+type lifecycleTestBinder struct {
+	Binder
+	servers map[string]MCPServerBinding
+}
+
+func (b lifecycleTestBinder) MCPServer(id, binding string) (MCPServerBinding, error) {
+	instance, ok := b.servers[binding]
+	if !ok || instance.ID != id {
+		return MCPServerBinding{}, ErrMCPBindingAbsent
+	}
+	return instance, nil
+}
+
+func (lifecycleTestBinder) Plan(id string, _ json.RawMessage) (ExtensionPlan, error) {
+	return ExtensionPlan{ID: id, Version: "1.0.0", Digest: "sha256:fixture"}, nil
+}
+
+func (lifecycleTestBinder) Verify(plan ExtensionPlan) error {
+	if plan.ID == "" {
+		return errors.New("invalid extension plan")
+	}
+	return nil
+}
+
+func (lifecycleTestBinder) Install(plan ExtensionPlan) (any, error) {
+	return plan.ID, nil
+}
+
+func (lifecycleTestBinder) Activate(_ any) error { return nil }
+func (lifecycleTestBinder) Cleanup(_ any) error  { return nil }
 
 func TestMCPIdentifiersFollowSchemaWithoutWeakeningExtensionIDs(t *testing.T) {
 	data := readProposal(t, "valid/with-mcp-servers.json")

@@ -9,9 +9,9 @@ include all three areas below. Inclusion is not implementation acceptance.
 
 | Area | Candidate scope | Current evidence boundary |
 | --- | --- | --- |
-| Approval and final authorization | GOV4-01 through GOV4-03: final target/arguments, approval snapshot integrity, explicit edit reauthorization and matching history | Shared governance proposal tests pass through real Go, Python, TypeScript and Java Agent paths; this is source evidence, not a complete `0.4.0` artifact acceptance |
-| Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Eight native Go assembly cases, strict-numeric checks and the candidate lifecycle evidence below; complete capability and final-artifact acceptance remains pending |
-| Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Specification-model traces plus Go and Python internal candidate evidence below; complete capability and artifact acceptance remains pending |
+| Approval and final authorization | GOV4-01 through GOV4-03: final target/arguments, approval snapshot integrity, explicit edit reauthorization and matching history | Native and artifact acceptance complete for claimants Go, Python, TypeScript, Java: 11 common vectors on real Agent paths plus edge coverage, verified from packaged module zip, wheel, npm tarball and JAR |
+| Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Native and artifact acceptance complete for claimants Go and Python (40-case `0.4.0` isolated manifest, MCP/fake-server lifecycle, packaged wheel/module zip and omission controls). Not claimed by TypeScript/Java |
+| Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Native and artifact acceptance complete for claimants Go and Python (17 native traces, concurrency/cancellation/budget tests, first-party host composition, packaged artifact checks). Not claimed by TypeScript/Java |
 
 ## Selected Semantics
 
@@ -206,6 +206,40 @@ The development-time delegation and MCP models test specification decisions.
 They are not SDK runtimes, concurrent ledgers, Agent loops, real transports or
 external consumers. Native concurrency, final-operation reauthorization,
 cleanup failures and package omission controls remain separate acceptance.
+
+## First-Party Consumer Owner And Remaining Activation Gates
+
+The named consumer owner is **`praxo-core`** itself as the first-party framework
+runtime (`consumer.owner: "praxo-core"`, `consumer.kind: "first-party-framework-runtime"`),
+selected by the project owner for the full three-component scope. First-party
+host entry points `language/go/internal/praxohost` and
+`language/python/praxo/_candidate_host.py` compose `0.4.0` candidate configuration
+with governed delegation and pass native and packaged-artifact tests. Public Go
+`pkg/...` APIs and public `SubagentManager` are not widened. This is not
+independent external adoption: external adoption stays `pending` and is not
+required to activate.
+
+Native and packaged-artifact acceptance checks run in owner CI:
+
+- Go module zip (`test_go_candidate_artifact.py`): 11 governance common vectors in
+  `praxohost`, first-party host tests, 17 delegation traces and native concurrency,
+  and the 40-case `0.4.0` config manifest plus 8 scenarios; omitted runtime files
+  fail compilation.
+- Python wheel (`test_python_candidate_artifact.py` with
+  `candidate_artifact_consumer.py`): same native coverage from installed
+  `site-packages` in offline venvs; three omission cases fail closed without
+  legacy fallback.
+- TypeScript npm tarball (`test_typescript_governance_artifact.py`): 11 common
+  governance vectors from a tarball installed offline into an isolated consumer,
+  asserting module origin from that consumer's `node_modules`.
+- Java JAR (`test_java_governance_artifact.py`): 11 common governance vectors on an
+  isolated classpath, asserting `Agent` code source is the exact JAR.
+
+`errorMappings` and `runnerInventories` are now `complete`. Only `versionIsolation`
+(applying `plan_catalog_activation` and `SPEC_VERSION`), `releaseBindings`
+(binding only new release tags without rebinding old tags) and `migrationReview`
+(reviewing that final atomic diff) remain `pending`. `0.4.0` stays `proposed` until
+that activation change is applied.
 
 ## Maintenance And Adoption
 

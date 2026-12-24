@@ -64,5 +64,12 @@
       "governed-delegation": "not-claimed"
     }
   },
-  "publicSurfaceGate": "Candidates are currently private (Go internal/, Python underscore-prefixed). A release may be bound to 0.4.0 only after its claimed capabilities have supported native entry points, complete native and artifact acceptance, and an updated runner inventory. Implementations not declaring optional capabilities must not be forced to claim them, and must reject requests requiring unsupported capabilities."
+  "publicSurfaceGate": "Candidates are currently private (Go internal/, Python underscore-prefixed). A release may be bound to 0.4.0 only after its claimed capabilities have supported native entry points, complete native and artifact acceptance, and an updated runner inventory. Implementations not declaring optional capabilities must not be forced to claim them, and must reject requests requiring unsupported capabilities.",
+  "consumer": {
+    "owner": "praxo-core",
+    "kind": "first-party-framework-runtime",
+    "namedConsumerRequirement": "satisfied-by-first-party-owner",
+    "externalAdoptionRequiredForActivation": false,
+    "externalAdoptionStatus": "pending"
+  }
 }

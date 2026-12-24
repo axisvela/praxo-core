@@ -166,6 +166,9 @@ def render(path):
         if path.name == "ci-core.yml":
             patterns.append("spec/proposals/0.4.0/delegation.json")
             patterns.append("spec/proposals/0.4.0/configuration.json")
+            patterns.append("spec/proposals/0.4.0/config-manifest.json")
+        if path.name == "ci-python.yml":
+            patterns.append("spec/proposals/0.4.0/config-manifest.json")
         if path.name in {"ci-core.yml", "ci-python.yml", "ci-typescript.yml", "ci-optional.yml", "ci-optional2.yml", "ci-native.yml", "ci-delphi.yml"}:
             patterns.append("spec/proposals/portable-config/**")
             patterns.append("!spec/proposals/portable-config/**/*.md")

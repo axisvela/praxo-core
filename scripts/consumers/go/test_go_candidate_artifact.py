@@ -74,7 +74,8 @@ class GoCandidateArtifactTests(unittest.TestCase):
         for name in ("go.mod", "go.sum", "VERSION"):
             files[name] = (GO_SRC / name).read_bytes()
         for sub, include_tests in (("pkg", False), ("internal", False),
-                                   ("internal/governeddelegation", True), ("internal/portableconfig", True)):
+                                   ("internal/governeddelegation", True), ("internal/portableconfig", True),
+                                   ("internal/praxohost", True)):
             base = GO_SRC / sub
             for path in sorted(base.rglob("*.go")):
                 if not include_tests and path.name.endswith("_test.go"):
@@ -129,8 +130,11 @@ class GoCandidateArtifactTests(unittest.TestCase):
                         ignore=shutil.ignore_patterns("*.py", "__pycache__"))
         spec04 = spec_root / "0.4.0"
         spec04.mkdir(parents=True, exist_ok=True)
-        for name in ("delegation.json", "configuration.json"):
+        for name in ("delegation.json", "configuration.json", "config-manifest.json"):
             shutil.copy2(ROOT / "spec/proposals/0.4.0" / name, spec04 / name)
+        gov_dir = spec_root / "governance"
+        gov_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / "spec/proposals/governance/v1.json", gov_dir / "v1.json")
 
     def test_module_zip_candidate_passes_and_omissions_fail_to_compile(self):
         with tempfile.TemporaryDirectory(prefix="praxo-go-candidate-artifact-", dir=self.temp_root) as directory:
@@ -147,7 +151,7 @@ class GoCandidateArtifactTests(unittest.TestCase):
             self.assertEqual(Path(gomod.stdout.strip()).resolve(), module_dir.resolve())
 
             positive = self._run(
-                [self.go, "test", "-count=1", "./internal/governeddelegation", "./internal/portableconfig"],
+                [self.go, "test", "-count=1", "./internal/praxohost", "./internal/governeddelegation", "./internal/portableconfig"],
                 module_dir, {"GOPROXY": "off"}, timeout=240,
             )
             self.assertEqual(positive.returncode, 0, positive.stdout + positive.stderr)

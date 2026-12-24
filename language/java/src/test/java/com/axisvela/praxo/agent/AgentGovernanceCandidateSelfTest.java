@@ -26,6 +26,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 public final class AgentGovernanceCandidateSelfTest {
@@ -88,9 +89,41 @@ public final class AgentGovernanceCandidateSelfTest {
                 + proposalPassed);
     }
 
+    private static void deepMerge(Map<String, Object> target, Map<String, Object> patch) {
+        for (Map.Entry<String, Object> entry : patch.entrySet()) {
+            Object existing = target.get(entry.getKey());
+            if (entry.getValue() instanceof Map<?, ?> && existing instanceof Map<?, ?>) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> nestedTarget = (Map<String, Object>) existing;
+                @SuppressWarnings("unchecked")
+                Map<String, Object> nestedPatch = (Map<String, Object>) entry.getValue();
+                deepMerge(nestedTarget, nestedPatch);
+            } else {
+                target.put(entry.getKey(), entry.getValue());
+            }
+        }
+    }
+
+    private static Object nestedArgValue(Map<String, Object> args, String path) {
+        Object current = args;
+        for (String part : path.split("\\.")) {
+            if (!(current instanceof Map<?, ?>)) {
+                return new Object();
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> mapping = (Map<String, Object>) current;
+            if (!mapping.containsKey(part)) {
+                return new Object();
+            }
+            current = mapping.get(part);
+        }
+        return current;
+    }
+
     private static void runVector(Map<String, Object> vector) throws Exception {
         String id = (String) vector.get("id");
         List<Map<String, Object>> invocations = new ArrayList<>();
+        List<String> invokedNames = new ArrayList<>();
         Registry registry = new Registry();
         for (Object item : Json.asArray(vector.get("tools"))) {
             String name = (String) item;
@@ -107,7 +140,8 @@ public final class AgentGovernanceCandidateSelfTest {
 
                 @Override
                 public Object invoke(Map<String, Object> arguments) {
-                    invocations.add(new LinkedHashMap<>(arguments));
+                    invocations.add(Json.asObject(Json.parse(Json.stringify(arguments))));
+                    invokedNames.add(name);
                     return arguments;
                 }
             });
@@ -116,19 +150,28 @@ public final class AgentGovernanceCandidateSelfTest {
         List<Event> events = new ArrayList<>();
         AgentOptions options = AgentOptions.legacy(new ScriptModel(Json.asArray(vector.get("script"))));
         options.tools = registry;
-        options.policy = new CandidatePolicy(Json.asObject(vector.getOrDefault("policy", Map.of())));
+        CandidatePolicy policy = new CandidatePolicy(
+                Json.asObject(vector.getOrDefault("policy", Map.of())),
+                (String) vector.get("policyErrorOnTool"));
+        options.policy = policy;
         options.events = events::add;
         options.maxSteps = intValue(vector.get("maxSteps"), 8);
 
-        Object patch = vector.get("beforeToolPatch");
-        if (patch != null) {
-            Map<String, Object> changes = Json.asObject(patch);
+        Map<String, Object> patch = vector.get("beforeToolPatch") == null ? null : Json.asObject(vector.get("beforeToolPatch"));
+        Map<String, Object> deepPatch = vector.get("beforeToolDeepPatch") == null ? null : Json.asObject(vector.get("beforeToolDeepPatch"));
+        String rename = (String) vector.get("beforeToolRename");
+        if (patch != null || deepPatch != null || rename != null) {
             options.middleware.add(new Middleware() {
                 @Override
                 public void beforeTool(MiddlewareToolCall call) {
                     Map<String, Object> arguments = new LinkedHashMap<>(call.call.arguments());
-                    arguments.putAll(changes);
-                    call.call = new ToolCall(call.call.id(), call.call.name(), arguments);
+                    if (patch != null) {
+                        arguments.putAll(patch);
+                    }
+                    if (deepPatch != null) {
+                        deepMerge(arguments, deepPatch);
+                    }
+                    call.call = new ToolCall(call.call.id(), rename != null ? rename : call.call.name(), arguments);
                 }
             });
         }
@@ -180,6 +223,13 @@ public final class AgentGovernanceCandidateSelfTest {
         String problem = outcomeProblem(expect, error, result, invocations, actualEvents);
         if (problem != null) {
             check(false, id + ": " + problem);
+        }
+        if (expect.get("invokedToolNames") != null) {
+            check(invokedNames.equals(Json.asArray(expect.get("invokedToolNames"))), id + ": invoked tool names");
+        }
+        if (expect.containsKey("lastAuthorizedToolName")) {
+            String lastTool = policy.authorizedTools.isEmpty() ? null : policy.authorizedTools.get(policy.authorizedTools.size() - 1);
+            check(Objects.equals(lastTool, expect.get("lastAuthorizedToolName")), id + ": last authorized tool");
         }
     }
 
@@ -307,17 +357,22 @@ public final class AgentGovernanceCandidateSelfTest {
 
     private static final class CandidatePolicy implements Hook {
         private final String allowArgument;
+        private final String allowNestedPath;
         private final Set<Object> allowValues;
         private final Set<String> denyTools;
+        private final String errorTool;
+        private final List<String> authorizedTools = new ArrayList<>();
 
-        CandidatePolicy(Map<String, Object> spec) {
+        CandidatePolicy(Map<String, Object> spec, String errorTool) {
             allowArgument = (String) spec.get("allowArgument");
+            allowNestedPath = (String) spec.get("allowNestedPath");
             allowValues = spec.get("allowValues") == null
                     ? Set.of()
                     : new HashSet<>(Json.asArray(spec.get("allowValues")));
             denyTools = spec.get("denyTools") == null
                     ? Set.of()
                     : new HashSet<>((List<String>) (List<?>) Json.asArray(spec.get("denyTools")));
+            this.errorTool = errorTool;
         }
 
         @Override
@@ -328,8 +383,18 @@ public final class AgentGovernanceCandidateSelfTest {
             if (!action.kind().equals("tool.invoke")) {
                 return Decision.deny("unsupported action");
             }
+            authorizedTools.add(action.toolName());
+            if (errorTool != null && errorTool.equals(action.toolName())) {
+                throw new PraxoException("POLICY_ERROR", "policy backend unavailable");
+            }
             if (denyTools.contains(action.toolName())) {
                 return Decision.deny("candidate deny");
+            }
+            if (allowNestedPath != null) {
+                Object value = nestedArgValue(action.arguments(), allowNestedPath);
+                return allowValues.contains(value)
+                        ? Decision.allow("ok")
+                        : Decision.deny("candidate nested value denied");
             }
             if (allowArgument != null) {
                 Object value = action.arguments() == null

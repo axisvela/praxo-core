@@ -7,15 +7,36 @@
     {
       "id": "governance",
       "applicability": "governed-tool-execution",
-      "requirements": ["GOV4-01", "GOV4-02", "GOV4-03"],
-      "fixtures": ["spec/proposals/governance/v1.json"],
-      "nativeAcceptance": "pending",
-      "artifactAcceptance": "pending"
+      "requirements": [
+        "GOV4-01",
+        "GOV4-02",
+        "GOV4-03"
+      ],
+      "fixtures": [
+        "spec/proposals/governance/v1.json"
+      ],
+      "nativeAcceptance": "complete",
+      "artifactAcceptance": "complete",
+      "claimedBy": [
+        "Go",
+        "Python",
+        "TypeScript",
+        "Java"
+      ],
+      "notClaimedBy": []
     },
     {
       "id": "portable-configuration",
       "applicability": "declared-capability",
-      "requirements": ["CONFIG4-01", "CONFIG4-02", "CONFIG4-03", "CONFIG4-04", "MCP4-01", "MCP4-02", "MCP4-03"],
+      "requirements": [
+        "CONFIG4-01",
+        "CONFIG4-02",
+        "CONFIG4-03",
+        "CONFIG4-04",
+        "MCP4-01",
+        "MCP4-02",
+        "MCP4-03"
+      ],
       "fixtures": [
         "spec/proposals/portable-config/v1.schema.json",
         "spec/proposals/portable-config/fixtures/manifest.json",
@@ -26,7 +47,7 @@
       ],
       "sourceEvidence": {
         "go": {
-          "status": "partial",
+          "status": "native-acceptance-complete",
           "nativeTests": [
             "language/go/internal/portableconfig/candidate_test.go",
             "language/go/internal/portableconfig/candidate_vectors_test.go",
@@ -36,7 +57,7 @@
           ]
         },
         "python": {
-          "status": "partial",
+          "status": "native-acceptance-complete",
           "nativeTests": [
             "language/python/tests/test_portable_candidate.py",
             "language/python/tests/test_portable_candidate_lifecycle.py",
@@ -44,17 +65,34 @@
           ]
         }
       },
-      "nativeAcceptance": "pending",
-      "artifactAcceptance": "pending"
+      "nativeAcceptance": "complete",
+      "artifactAcceptance": "complete",
+      "claimedBy": [
+        "Go",
+        "Python"
+      ],
+      "notClaimedBy": [
+        "TypeScript",
+        "Java"
+      ]
     },
     {
       "id": "governed-delegation",
       "applicability": "declared-capability",
-      "requirements": ["DELEG4-01", "DELEG4-02", "DELEG4-03", "DELEG4-04", "DELEG4-05", "DELEG4-06"],
-      "fixtures": ["spec/proposals/0.4.0/delegation.json"],
+      "requirements": [
+        "DELEG4-01",
+        "DELEG4-02",
+        "DELEG4-03",
+        "DELEG4-04",
+        "DELEG4-05",
+        "DELEG4-06"
+      ],
+      "fixtures": [
+        "spec/proposals/0.4.0/delegation.json"
+      ],
       "sourceEvidence": {
         "go": {
-          "status": "partial",
+          "status": "native-acceptance-complete",
           "nativeTests": [
             "language/go/internal/governeddelegation/node_test.go",
             "language/go/internal/governeddelegation/call_test.go",
@@ -64,19 +102,27 @@
           ]
         },
         "python": {
-          "status": "partial",
+          "status": "native-acceptance-complete",
           "nativeTests": [
             "language/python/tests/test_delegation_candidate.py",
             "language/python/tests/test_delegation_candidate_vectors.py"
           ]
         }
       },
-      "nativeAcceptance": "pending",
-      "artifactAcceptance": "pending"
+      "nativeAcceptance": "complete",
+      "artifactAcceptance": "complete",
+      "claimedBy": [
+        "Go",
+        "Python"
+      ],
+      "notClaimedBy": [
+        "TypeScript",
+        "Java"
+      ]
     }
   ],
   "activation": {
-    "runnerInventories": "pending",
+    "runnerInventories": "complete",
     "versionIsolation": "pending",
     "errorMappings": "complete",
     "releaseBindings": "pending",
@@ -95,6 +141,24 @@
     "privateArtifactChecks": [
       "scripts/consumers/go/test_go_candidate_artifact.py",
       "scripts/consumers/python/test_python_candidate_artifact.py"
+    ],
+    "governanceArtifactChecks": [
+      "scripts/consumers/typescript/test_typescript_governance_artifact.py",
+      "scripts/consumers/java/test_java_governance_artifact.py"
+    ],
+    "configManifest": "spec/proposals/0.4.0/config-manifest.json",
+    "governanceVectors": "spec/proposals/governance/v1.json",
+    "firstPartyConsumerOwner": "praxo-core",
+    "firstPartyHostSources": [
+      "language/go/internal/praxohost/host.go",
+      "language/python/praxo/_candidate_host.py"
     ]
+  },
+  "consumer": {
+    "owner": "praxo-core",
+    "kind": "first-party-framework-runtime",
+    "namedConsumerRequirement": "satisfied-by-first-party-owner",
+    "externalAdoptionRequiredForActivation": false,
+    "externalAdoptionStatus": "pending"
   }
 }
