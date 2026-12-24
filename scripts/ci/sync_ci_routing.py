@@ -179,6 +179,7 @@ def render(path):
                      and not (path.name == "ci-core.yml" and "go" in dependencies)]
         if path.name == "ci-core.yml":
             patterns.append("scripts/release/powershell/**")
+            patterns.append("scripts/consumers/go/test_go_candidate_artifact.py")
         if path.name == "ci-adapters.yml":
             patterns += sorted(ADAPTER_CONSUMER_FILES)
             patterns += [prefix + "**" for prefix in ADAPTER_CONSUMER_PREFIXES]

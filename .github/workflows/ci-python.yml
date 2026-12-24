@@ -184,6 +184,9 @@ jobs:
           "$RUNNER_TEMP/praxo-py-sdist/bin/python" -m pip install --no-deps dist/*.tar.gz
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/praxo-py-sdist/bin/python" "$GITHUB_WORKSPACE/language/python/tests/installed_smoke.py"
+      - name: Run candidate wheel isolation and omission checks
+        working-directory: .
+        run: python -m unittest scripts.consumers.python.test_python_candidate_artifact -v
 
   current-python-consumer:
     needs: changes

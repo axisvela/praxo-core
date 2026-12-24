@@ -140,7 +140,8 @@ paths under `spec/proposals/`.
 `spec/wire-0.3.0` and `spec/execution-0.3.0` are staged as byte-identical snapshots
 of the active `0.3.0` directories. `0.3.0` now declares `"execution": "execution"`.
 While `0.3.0` is active, `scripts.checks.check_contract_isolation` verifies the
-snapshots match the active directories byte-for-byte (apart from `PROVENANCE.md`)
+snapshots match the active directories in content (normalizing CRLF checkout line
+endings to LF, apart from `PROVENANCE.md`)
 and enforces that a `supported` `0.3.0` resolves only to those frozen directories.
 The tested `plan_catalog_activation` helper prepares the atomic catalog flip, but
 has not been applied to `contract-versions.json` or `SPEC_VERSION`. Go, Julia, Lua
@@ -155,6 +156,34 @@ denial (`AGENT_TOOL_NOT_ALLOWED` lists only `tool.authorize`), and whether
 diagnostics, not run wire codes. `runners.json` accounts for all 43 release bindings
 (30 native `0.3.0` verified locally, 1 MATLAB native not run, 7 `0.2.0` bridge/sample
 passed, 5 shared-runtime samples not run locally), all `keep-bound-until-upgraded`.
+
+### Private Candidate Artifact Checks (Partial)
+
+Two isolated package checks verify the Go and Python candidates as packaged
+artifacts rather than source-tree imports:
+
+- `python -m unittest scripts.consumers.python.test_python_candidate_artifact -v`
+  builds the Python wheel from a temporary source copy, installs it with
+  `pip install --no-index --no-deps` into three separate venvs and runs from an
+  external working directory with a scrubbed environment. It verifies that
+  `praxo` loads from the venv, `SPEC_VERSION` is `0.3.0`, all 17 delegation traces
+  and eight configuration cases pass natively, and real Agent allow/deny holds.
+  Deleting `_delegation_candidate.py` causes `ModuleNotFoundError`; deleting
+  `_candidate_resources.py` prevents candidate import while the legacy
+  `load_with_report` still rejects `contractVersion: "0.4.0"` (no silent fallback).
+- `python -m unittest scripts.consumers.go.test_go_candidate_artifact -v` builds a
+  local `file://` GOPROXY module zip and downloads it through Go's own
+  `go mod download` into an isolated `GOMODCACHE`. The unpacked module runs both
+  candidate suites offline (`GOPROXY=off`, `GOTOOLCHAIN=local`). Omitting
+  `internal/governeddelegation/ledger.go` or `internal/portableconfig/candidate.go`
+  from the zip causes compile-time `undefined:` failures, never a legacy pass.
+
+Both run in owner CI (`ci-core.yml` `go/candidate-artifact` and `ci-python.yml`
+`python-conformance`) and pass locally. Go packages are `internal/` and Python
+modules are underscore-private, so an external consumer cannot import a new
+public `0.4.0` API from them. TypeScript and Java have no native `0.4.0` candidate
+package in this batch; their published-artifact upgrade evidence stays on
+`0.3.0`/`0.20.0`. Component `artifactAcceptance` remains `pending`.
 
 Activation still requires applying the catalog/execution-directory switch with
 `SPEC_VERSION`, resolving the remaining error-catalog decisions, migration review,

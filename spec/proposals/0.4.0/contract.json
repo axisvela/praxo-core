@@ -90,6 +90,10 @@
     ],
     "isolationChecker": "scripts/checks/check_contract_isolation.py",
     "errorMappingProposal": "spec/proposals/0.4.0/errors.json",
-    "runnerInventoryProposal": "spec/proposals/0.4.0/runners.json"
+    "runnerInventoryProposal": "spec/proposals/0.4.0/runners.json",
+    "privateArtifactChecks": [
+      "scripts/consumers/go/test_go_candidate_artifact.py",
+      "scripts/consumers/python/test_python_candidate_artifact.py"
+    ]
   }
 }

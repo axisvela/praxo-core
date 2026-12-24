@@ -202,6 +202,17 @@ class Spec04Tests(unittest.TestCase):
         self.assertNotEqual(self.contract["activation"]["runnerInventories"], "complete")
         self.assertEqual(inventory["activeSpecVersion"], "0.3.0")
 
+    def test_private_artifact_checks_exist_in_owner_ci_jobs_without_promoting_components(self):
+        for relative in self.contract["preparation"]["privateArtifactChecks"]:
+            self.assertTrue((ROOT / relative).is_file(), relative)
+        go_ci = (ROOT / ".github/workflows/ci-core.yml").read_text(encoding="utf-8")
+        py_ci = (ROOT / ".github/workflows/ci-python.yml").read_text(encoding="utf-8")
+        self.assertIn("scripts.consumers.go.test_go_candidate_artifact", go_ci)
+        self.assertIn("scripts.consumers.python.test_python_candidate_artifact", py_ci)
+        for component in self.contract["components"]:
+            self.assertEqual(component["artifactAcceptance"], "pending")
+        self.assertEqual(self.contract["status"], "proposed")
+
     def test_unknown_operation_is_not_a_pass(self):
         model = DelegationModel(self.fixture["root"])
         with self.assertRaises(ValueError):

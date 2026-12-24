@@ -91,8 +91,9 @@ governed delegation scope, shared budgets and depth. It does not change the
 active `0.3.0` contract or any published release binding.
 
 `0.3.0` also declares `"execution": "execution"`. While `0.3.0` is active, the
-`vectors-0.3.0`, `wire-0.3.0` and `execution-0.3.0` snapshots are verified
-byte-for-byte (apart from `PROVENANCE.md`) against the active `vectors`, `wire`
+`vectors-0.3.0`, `wire-0.3.0` and `execution-0.3.0` snapshots are verified for
+identical content (normalizing CRLF checkout line endings to LF, apart from
+`PROVENANCE.md`) against the active `vectors`, `wire`
 and `execution` directories by
 `python -m scripts.checks.check_contract_isolation`. Activation must switch
 `0.3.0` to `supported` pointing at those three frozen directories using the
