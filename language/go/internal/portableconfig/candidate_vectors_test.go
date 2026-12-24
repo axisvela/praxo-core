@@ -363,19 +363,6 @@ func (lifecycleTestBinder) Install(plan ExtensionPlan) (any, error) {
 func (lifecycleTestBinder) Activate(_ any) error { return nil }
 func (lifecycleTestBinder) Cleanup(_ any) error  { return nil }
 
-type serverMapBinder struct {
-	Binder
-	servers map[string]MCPServerBinding
-}
-
-func (b serverMapBinder) MCPServer(id, binding string) (MCPServerBinding, error) {
-	instance, ok := b.servers[binding]
-	if !ok || instance.ID != id {
-		return MCPServerBinding{}, ErrMCPBindingAbsent
-	}
-	return instance, nil
-}
-
 func TestMCPIdentifiersFollowSchemaWithoutWeakeningExtensionIDs(t *testing.T) {
 	data := readProposal(t, "valid/with-mcp-servers.json")
 	var document map[string]any

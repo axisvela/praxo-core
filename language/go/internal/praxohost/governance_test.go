@@ -95,11 +95,10 @@ func runGovVector(t *testing.T, vector map[string]any) {
 		if errorTool != "" && action.ToolName == errorTool {
 			return policy.Decision{}, errors.New("policy backend unavailable")
 		}
-		if deniedAny, ok := polSpec["denyTools"].([]any); ok {
-			for _, item := range deniedAny {
-				if item == action.ToolName {
-					return policy.Decision{Allowed: false, Reason: "candidate deny"}, nil
-				}
+		deniedAny, _ := polSpec["denyTools"].([]any)
+		for _, item := range deniedAny {
+			if item == action.ToolName {
+				return policy.Decision{Allowed: false, Reason: "candidate deny"}, nil
 			}
 		}
 		contains := func(value string) bool {
@@ -166,10 +165,8 @@ func runGovVector(t *testing.T, vector map[string]any) {
 		args, _ := vector["interruptArguments"].(map[string]any)
 		cbPatch, _ := vector["approvalCallbackPatch"].(map[string]any)
 		options.OnInterruptDecision = func(_ context.Context, intr agent.Interrupt) (agent.InterruptDecision, error) {
-			if cbPatch != nil {
-				for key, value := range cbPatch {
-					intr.Call.Arguments[key] = value
-				}
+			for key, value := range cbPatch {
+				intr.Call.Arguments[key] = value
 			}
 			switch interrupt {
 			case "approve":

@@ -303,7 +303,8 @@ func TestManagerInvalidHandlesAndConstruction(t *testing.T) {
 	if _, err := (nativeRunner{}).Run(context.Background(), delegation.SubagentRequest{}); !errors.Is(err, errParent) {
 		t.Fatal(err)
 	}
-	if _, err := New(nil, modelFunc(complete), nil, nil, nil, policyFunc(allow), Limits{}); !errors.Is(err, errInput) {
+	var nilContext context.Context
+	if _, err := New(nilContext, modelFunc(complete), nil, nil, nil, policyFunc(allow), Limits{}); !errors.Is(err, errInput) {
 		t.Fatal(err)
 	}
 }

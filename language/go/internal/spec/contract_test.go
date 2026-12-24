@@ -54,7 +54,7 @@ func selectContractDirectory(root, version, kind string) (string, error) {
 	if !ok || (entry.Status != "active" && entry.Status != "supported") {
 		return "", fmt.Errorf("reference contract %q is not active or supported", version)
 	}
-	directory := entry.Vectors
+	var directory string
 	switch kind {
 	case "vectors":
 		directory = entry.Vectors
