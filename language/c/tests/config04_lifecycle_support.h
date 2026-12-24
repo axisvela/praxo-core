@@ -1,7 +1,13 @@
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "praxo_config04.h"
 
 #if defined(_WIN32)
 #include <windows.h>
+#else
+#include <time.h>
 #endif
 
 #include <assert.h>
@@ -321,7 +327,10 @@ static bool lc_close(void *resource, void *ctx) {
 #if defined(_WIN32)
         Sleep(150);
 #else
-        usleep(150000);
+        struct timespec delay;
+        delay.tv_sec = 0;
+        delay.tv_nsec = 150000000L;
+        nanosleep(&delay, NULL);
 #endif
     }
     if (remote && state->remote_close_fail) {

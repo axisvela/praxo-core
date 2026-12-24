@@ -47,11 +47,20 @@ typedef struct {
 #endif
 
 static inline long long px_sync04_now_ms(void) {
+#if defined(_WIN32)
+    FILETIME ft;
+    ULARGE_INTEGER ticks;
+    GetSystemTimeAsFileTime(&ft);
+    ticks.LowPart = ft.dwLowDateTime;
+    ticks.HighPart = ft.dwHighDateTime;
+    return (long long)((ticks.QuadPart - 116444736000000000ULL) / 10000ULL);
+#else
     struct timespec ts;
-    if (timespec_get(&ts, TIME_UTC) != TIME_UTC) {
+    if (clock_gettime(CLOCK_REALTIME, &ts) != 0) {
         return 0;
     }
     return (long long)ts.tv_sec * 1000LL + (long long)(ts.tv_nsec / 1000000L);
+#endif
 }
 
 static inline void px_sync04_sleep_ms(long long ms) {

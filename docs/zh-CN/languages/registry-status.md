@@ -18,7 +18,7 @@ Go `v2.24.0` 是当前源码版本，也是 Go proxy 上已发布的模块版本
 Go `2.24.0`、Python `0.26.0`、TypeScript `0.26.0`、Java `0.26.0` 为当前源码版本，
 对应源码标签（`go/v2.24.0`、`python/v0.26.0`、`typescript/v0.26.0`、`java/v0.26.0`）均已推送。
 Go 模块代理 `v2.24.0`、PyPI `0.26.0` 与 npm `0.26.0` 已发布并通过隔离消费者验证；
-Java Maven Central 仍为 `0.20.0`（Maven Central 0.26.0 发布延后）。Rust `0.25.0` 不变。
+Java Maven Central 仍为 `0.20.0`（Maven Central 0.26.0 发布延后）。Rust `0.26.0`、C# `0.24.0`、C `0.29.0`、PHP `0.26.0`、Ruby `0.25.0` 与 Lua `0.22.0-1` 是绑定契约 `0.4.0` 的第二批源码版本；这些源码 tag 仅在计划中、尚未推送，注册表发布仍保持上表记录版本。
 Haskell 路径策略的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
 
 MATLAB 与 Octave 的当前源码版本为 `matlab/v0.21.0` 与 `octave/v0.21.0`。
@@ -44,15 +44,15 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | Python | PyPI | `0.26.0` | https://pypi.org/project/praxo-core/0.26.0/ | 已发布 2026-12-24；源码标签 `python/v0.26.0` |
 | TypeScript | npm | `0.26.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.26.0 | 已发布 0.26.0；源码标签 `typescript/v0.26.0`；可移植配置 |
 | Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | 已发布 0.20.0；源码标签 `java/v0.26.0` 待创建；可移植配置 |
-| Rust | crates.io | `0.25.0` | https://crates.io/crates/praxo-core/0.25.0 | 已发布 0.25.0；源码标签 `rust/v0.25.0`；可移植配置 |
-| C# | NuGet | `0.23.0` | https://www.nuget.org/packages/Praxo.Core/0.23.0 | 已发布 0.23.0；源码标签 `csharp/v0.23.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
-| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.28.0`；vcpkg 与 Conan 待完成 |
+| Rust | crates.io | `0.25.0` | https://crates.io/crates/praxo-core/0.25.0 | 已发布 0.25.0；源码标签 `rust/v0.26.0`；可移植配置 |
+| C# | NuGet | `0.23.0` | https://www.nuget.org/packages/Praxo.Core/0.23.0 | 已发布 0.23.0；源码标签 `csharp/v0.24.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
+| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.29.0`；vcpkg 与 Conan 待完成 |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码标签 `cpp/v0.23.0`；vcpkg 与 Conan 待完成 |
 | Elixir | Hex / HexDocs | `0.24.0` | https://hex.pm/packages/praxo_core/0.24.0; https://praxo-core.hexdocs.pm/0.24.0/ | 已发布 0.24.0；源码标签 `elixir/v0.24.0` |
 | Erlang | Hex | `0.23.0` | https://hex.pm/packages/praxo_core_erlang/0.23.0 | 已发布 0.23.0；源码标签 `erlang/v0.23.0` |
-| Ruby | RubyGems | `0.24.0` | https://rubygems.org/gems/praxo-core/versions/0.24.0 | 已发布 0.24.0；源码标签 `ruby/v0.24.0` |
-| Lua | LuaRocks | `0.21.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.21.0-1 | 已发布 0.21.0-1；源码标签 `lua/v0.21.0` |
-| PHP | Packagist | `0.24.0` | https://packagist.org/packages/axisvela/praxo-core#v0.24.0 | 已发布 0.24.0；源码标签 `php/v0.25.0`；可移植配置 |
+| Ruby | RubyGems | `0.24.0` | https://rubygems.org/gems/praxo-core/versions/0.24.0 | 已发布 0.24.0；源码标签 `ruby/v0.25.0` |
+| Lua | LuaRocks | `0.21.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.21.0-1 | 已发布 0.21.0-1；源码标签 `lua/v0.22.0` |
+| PHP | Packagist | `0.24.0` | https://packagist.org/packages/axisvela/praxo-core#v0.24.0 | 已发布 0.24.0；源码标签 `php/v0.26.0`；可移植配置 |
 | Dart | pub.dev | `0.20.0` | https://pub.dev/packages/praxo_core/versions/0.20.0 | 已发布 0.20.0；源码标签 `dart/v0.20.0`；公共 API 已有 dartdoc 覆盖 |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | 已发布 0.11.0；源码标签 `d/v0.20.0`；0.12.0 索引待完成；DMD 插件进程测试通过 |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已发布 0.13.0；源码标签 `swift/v0.22.0`；0.14.0 split/索引待完成；未记录消费者 smoke |
