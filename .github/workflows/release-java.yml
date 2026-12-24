@@ -91,6 +91,7 @@ jobs:
           cp language/java/pom.xml dist/java/
           python3 -m scripts.release.artifact_digest seal dist/java
           python3 -m scripts.release.java_artifact_consumer "dist/java/praxo-core-${version}.jar" --expected-version "$version"
+          python3 -m scripts.release.java_service_desk_candidate "dist/java/praxo-core-${version}.jar" --expected-version "$version"
           PRAXO_RELEASE_JAR="dist/java/praxo-core-${version}.jar" python3 -m unittest scripts.release.test_release_correctness.JavaConsumerRegressionTests -v
           java -cp "dist/java/praxo-core-${version}.jar" com.axisvela.praxo.conformance.Run
           python3 -m scripts.release.artifact_digest verify dist/java

@@ -1,7 +1,7 @@
 # 注册表发布状态
 
 公开审计：2026-11-29。以下版本化 URL 记录发布可用性，不代表包介绍验收或消费者安装验证。
-2026-12-01 依据已有记录核对当前状态，不是新一轮在线审计。
+2026-12-24 依据 Go proxy、Java Maven Central 与 R r-universe 元数据核对当前状态，其余行依据已有记录，不是新一轮全面在线审计。
 Go `v2.23.0` 是当前源码发布，也是记录中的已发布参考版本。
 未更新的待处理行保留较早证据。
 
@@ -15,8 +15,8 @@ Go `v2.23.0` 是当前源码发布，也是记录中的已发布参考版本。
 [语言 Registry 与编程 Agent 入口](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md)。这些是源码入口，
 不是 Registry 页面已刷新的证据。
 
-Go `2.22.0`、Python `0.24.0`、TypeScript `0.24.0`、Java `0.24.0`、Rust
-`0.24.0` 为当前源码版本；注册表制品以其最新发布为准。
+Go `2.23.0`、Python `0.25.0`、TypeScript `0.25.0`、Java `0.25.0` 和 Rust
+`0.25.0` 为当前源码标签；注册表制品以其最新发布为准。
 Haskell 路径策略的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
 
 MATLAB 与 Octave 的当前源码版本为 `matlab/v0.21.0` 与 `octave/v0.21.0`。
@@ -38,14 +38,14 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.22.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.22.0 | 已发布 v2.22.0；源码标签 `go/v2.23.0`；可移植配置 |
-| Python | PyPI | `0.25.0` | https://pypi.org/project/praxo-core/0.25.0/ | 已发布 2026-12-22；源码标签 `python/v0.25.0` |
+| Go | Go module proxy / pkg.go.dev | `v2.23.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.23.0 | 已发布 v2.23.0；源码标签 `go/v2.23.0`；可移植配置 |
+| Python | PyPI | `0.25.0` | https://pypi.org/project/praxo-core/0.25.0/ | 已发布 2026-12-23；源码标签 `python/v0.25.0` |
 | TypeScript | npm | `0.25.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.25.0 | 已发布 0.25.0；源码标签 `typescript/v0.25.0`；可移植配置 |
-| Java | Maven Central | `0.17.1` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/ | 已发布 0.17.1；源码标签 `java/v0.25.0`；可移植配置；0.25.0 发布延后到 2027 年 1 月初 |
+| Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | 已发布 0.20.0；源码标签 `java/v0.25.0`；可移植配置 |
 | Rust | crates.io | `0.25.0` | https://crates.io/crates/praxo-core/0.25.0 | 已发布 0.25.0；源码标签 `rust/v0.25.0`；可移植配置 |
 | C# | NuGet | `0.23.0` | https://www.nuget.org/packages/Praxo.Core/0.23.0 | 已发布 0.23.0；源码标签 `csharp/v0.23.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
-| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.24.0`；vcpkg 与 Conan 待完成 |
-| C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码标签 `cpp/v0.19.0`；vcpkg 与 Conan 待完成 |
+| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.28.0`；vcpkg 与 Conan 待完成 |
+| C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码标签 `cpp/v0.23.0`；vcpkg 与 Conan 待完成 |
 | Elixir | Hex / HexDocs | `0.24.0` | https://hex.pm/packages/praxo_core/0.24.0; https://praxo-core.hexdocs.pm/0.24.0/ | 已发布 0.24.0；源码标签 `elixir/v0.24.0` |
 | Erlang | Hex | `0.23.0` | https://hex.pm/packages/praxo_core_erlang/0.23.0 | 已发布 0.23.0；源码标签 `erlang/v0.23.0` |
 | Ruby | RubyGems | `0.24.0` | https://rubygems.org/gems/praxo-core/versions/0.24.0 | 已发布 0.24.0；源码标签 `ruby/v0.24.0` |
@@ -56,11 +56,11 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已发布 0.13.0；源码标签 `swift/v0.22.0`；0.14.0 split/索引待完成；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 2026-12-01 已发布；源码标签 `matlab/v0.21.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
 | Octave | Octave Packages | `0.12.0` | https://gnu-octave.github.io/packages/praxo-core/ | 2026-12-06 已索引；源码标签 `octave/v0.21.0`；0.14.0 包 PR #907 待合并；未记录消费者安装 smoke |
-| PowerShell Core | PowerShell Gallery | `0.19.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.19.0 | 已发布 0.12.0；源码标签 `powershell/v0.19.0`；已核对发布内容与验证产物一致 |
+| PowerShell Core | PowerShell Gallery | `0.19.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.19.0 | 已发布 0.19.0；源码标签 `powershell/v0.19.0`；已核对发布内容与验证产物一致 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.20.0` | https://metacpan.org/dist/Praxo-Core | 已发布 0.20.0；源码标签 `perl/v0.20.0`；可移植配置 |
 | Haskell | Hackage | `0.21.0` | https://hackage.haskell.org/package/praxo-core | 已发布 0.21.0；源码标签 `haskell/v0.21.0`；可移植配置库；0.15.0 发布待完成 |
-| R | r-universe | `0.24.1` | https://axisvela.r-universe.dev/praxocore | 已发布 0.24.1；源码标签 `r/v0.25.0`；可移植配置；CRAN 未发布 |
+| R | r-universe | `0.25.0` | https://axisvela.r-universe.dev/praxocore | 已发布 0.25.0；源码标签 `r/v0.25.0`；可移植配置；CRAN 未发布 |
 | Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | split 仓库 `v0.9.0` 已打 tag；nimpkgs 重新抓取待完成；源码标签 `nim/v0.20.0` |
 
 ### PHP 0.10.1 缺陷与 0.10.2 修正（2026-11-28）

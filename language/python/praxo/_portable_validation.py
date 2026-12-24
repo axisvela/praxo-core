@@ -23,6 +23,7 @@ _SEMVER = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 _ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _REQUIREMENT = re.compile(r"^[a-z0-9][a-z0-9.-]*$")
 _EXTENSION_ID = re.compile(r"^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+\.v[0-9]+$")
+_MCP_ID = re.compile(r"^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)*\.v[0-9]+$")
 
 _STAGE_ORDER = {"parse": 0, "schema": 1, "semantics": 2, "binding": 3, "run": 4}
 
@@ -318,7 +319,7 @@ def _schema_diagnostics(document: dict) -> list[Diagnostic]:
                     continue
                 unknown(server, {"id", "transport", "required", "capabilities", "binding"}, ("mcpServers", index))
                 server_id = server.get("id")
-                if not isinstance(server_id, str) or not _EXTENSION_ID.match(server_id):
+                if not isinstance(server_id, str) or not _MCP_ID.match(server_id):
                     add(("mcpServers", index, "id"), "MCP server id must be a versioned stable identifier")
                 if server.get("transport") != "host-bound":
                     add(("mcpServers", index, "transport"), "only host-bound MCP transport is supported")

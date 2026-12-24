@@ -156,7 +156,7 @@
   "integrationContract": [
     "Install a published package from the registry. Do not use a source checkout, local replacement, system scope, or file/link dependency for acceptance.",
     "Start with a deterministic model and an in-memory tool so installation and authorization can be verified without credentials or a model service.",
-    "Configure explicit tool scope and policy. In the current Core API an empty tool scope is unrestricted, not deny-all.",
+    "Configure explicit tool scope and policy. Governed construction rejects omitted scope; explicit None scope permits zero tools. Legacy allowlist behavior is version- and entry-point-specific.",
     "Authorize the final tool name and arguments. Middleware or approval edits that change them must be reauthorized.",
     "A failure of a required policy or identity service must fail closed, not permit execution.",
     "Keep allow and deny tests. A denied call must produce no tool effect.",

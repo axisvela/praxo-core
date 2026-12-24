@@ -56,6 +56,10 @@ python -m scripts.checks.audit_registry_versions --check
 `unknown`，不记为缺失；`--check` 在 `unknown` 或 `recorded-missing` 时失败。离线测试注入
 注册表响应。它不是安装、页面验收或消费者证据，也不在默认文档门禁中。
 
+Java 观察使用 Maven Central 的 `maven-metadata.xml`，不用独立更新的搜索索引。
+`check_registry_state` 检查中英文状态表中的发布版本和源码标签注记。
+Java README 安装示例按已发布版本校验，不使用较新的源码版本。
+
 ## 验收边界
 
 当前源码默认值写入契约状态与迁移说明，旧行为必须明确标为 Legacy。路线图优先级描述

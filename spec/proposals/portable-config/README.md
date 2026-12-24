@@ -2,6 +2,11 @@
 
 **Status: experimental prototype; not active contract; 2026-12-12.**
 
+The [0.4.0 candidate](../0.4.0/README.md) includes portable configuration and
+host-bound MCP declarations, including strict nested numeric validation,
+preflight, immutable binding and teardown requirements. Existing experimental
+fixtures and loaders do not establish that candidate's acceptance.
+
 This directory is an isolated fixture and schema artifact for the
 [Portable Configuration Design](../../../docs/reference/portable-configuration.md).
 Go, Python, and TypeScript have experimental loaders over this proposal subset.

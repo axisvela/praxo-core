@@ -7,6 +7,25 @@ from scripts.checks import audit_registry_versions as audit
 
 
 class RegistryAuditTests(unittest.TestCase):
+    def test_java_uses_central_metadata_not_search_index(self):
+        registry, url, _parse = audit.SOURCES["Java"]
+        self.assertEqual(registry, "Maven Central")
+        self.assertEqual(url, "https://repo1.maven.org/maven2/com/axisvela/praxo-core/maven-metadata.xml")
+        payload = b"<metadata><versioning><versions><version>0.17.1</version><version>0.20.0</version></versions></versioning></metadata>"
+        rows = audit.audit(
+            {"Java": {"published_version": "0.20.0"}},
+            lambda source: audit.decode_metadata(source, payload), {"Java"}
+        )
+        self.assertEqual(rows[0]["latest"], "0.20.0")
+        self.assertEqual(rows[0]["status"], "recorded-present")
+
+    def test_java_malformed_metadata_is_unknown(self):
+        rows = audit.audit(
+            {"Java": {"published_version": "0.20.0"}},
+            lambda source: audit.decode_metadata(source, b"<metadata>"), {"Java"}
+        )
+        self.assertEqual(rows[0]["status"], "unknown")
+
     def test_recorded_version_present_and_latest_reported(self):
         metadata = {"Python": {"published_version": "0.14.0"}}
         data = {"releases": {"0.14.0": [], "0.15.0": []}}

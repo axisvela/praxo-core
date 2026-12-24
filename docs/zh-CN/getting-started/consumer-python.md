@@ -69,7 +69,7 @@ deny: policy rejected; effects=0
 ```
 
 模型是确定性 fixture，不是真实 LLM。`allowed_tools` 限制工具名，Policy 额外检查目标
-参数。当前 API 的空范围不表示 deny-all。被拒绝的 private 目标不得到达内存效果计数器。
+参数。显式 None 范围表示零工具；受治理构造拒绝省略范围。被拒绝的 private 目标不得到达内存效果计数器。
 替换为真实模型适配器后仍需保留这些测试。
 
 ## 治理验收
@@ -89,7 +89,9 @@ deny: policy rejected; effects=0
 | Policy 服务错误 | 运行 fail closed；工具零副作用 |
 
 使用[受测源码](https://github.com/axisvela/praxo-core/blob/main/language/python/examples/consumer/test_governed.py)。
-守卫属于应用层：Core 保留普通 nil-policy 行为。这些检查不证明真实身份、持久审批、
+Fixture 守卫属于应用层，并拒绝空列表；它不等同于 Core 合法的显式 None 范围。
+受治理构造要求 Policy 与范围；legacy 行为和独立 Policy 退出均须显式选择。
+这些检查不证明真实身份、持久审批、
 效果对账或通用安全 Profile。
 
 这些检查仅证明指定发布包与 fixture 行为，不证明真实模型质量、生产安全或持久执行保证。

@@ -57,6 +57,21 @@ def runner_counts(files, event="pull_request"):
 
 
 class CiExecutionTests(unittest.TestCase):
+    def test_mcp_candidate_lifecycle_routes_only_its_dependencies(self):
+        workflow = "ci-mcp-candidate.yml"
+        for file in ("language/go/internal/portableconfig/candidate_lifecycle.go",
+                     "language/go/tests/portable-config/lifecycle/lifecycle_test.go",
+                     "language/go/adapters/mcp/transport.go",
+                     "spec/proposals/portable-config/fixtures/fake_mcp_server.py"):
+            with self.subTest(file=file):
+                self.assertIn("mcp-candidate-lifecycle", selected_jobs([file], workflow, "pull_request"))
+        for file in ("docs/reference/contract-0-4.md", "spec/proposals/portable-config/README.md",
+                     "language/go/tests/portable-config/lifecycle/README.md",
+                     "language/go/adapters/anthropic/adapter.go", "language/python/praxo/agent.py",
+                     "language/go/internal/governeddelegation/node.go"):
+            with self.subTest(file=file):
+                self.assertFalse(workflow_triggered([file], workflow, "pull_request"))
+
     def test_typescript_candidate_runtime_matrix_covers_advertised_versions(self):
         config = workflow("ci-typescript.yml")
         job = config["jobs"]["typescript-source-runtime"]

@@ -41,7 +41,7 @@ $env:PRAXO_MODEL = "llama3.2"
 
 | 语言 | 包 | 命令 |
 | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core-go/v2@v2.22.0` | `cd language/go/examples/live-model/go; go run .` |
+| Go | `github.com/axisvela/praxo-core-go/v2@v2.23.0` | `cd language/go/examples/live-model/go; go run .` |
 | Python | PyPI `praxo-core==0.9.1` | `cd language/python/examples/live-model; python -m venv .venv; .venv/bin/python -m pip install -r requirements.txt; .venv/bin/python live_starter.py` |
 | TypeScript | npm `@axisvela/praxo-core@0.8.1` | `cd language/typescript/examples/live-model; npm install; npm start` |
 | Java | Maven `com.axisvela:praxo-core:0.9.1` | `cd language/java/examples/live-model; mvn -q compile exec:java` |

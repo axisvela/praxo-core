@@ -69,6 +69,19 @@ class ContractVersionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "escapes"):
             self.check()
 
+    def test_rejects_proposal_directories_for_active_or_supported(self):
+        proposals = self.spec / "proposals" / "vectors"
+        proposals.mkdir(parents=True)
+        (proposals / "case.json").write_text("{}", encoding="utf-8")
+        (self.spec / "proposals" / "wire").mkdir(parents=True)
+        self.catalog["versions"]["0.2.0"]["vectors"] = "proposals/vectors"
+        with self.assertRaisesRegex(ValueError, "proposals"):
+            self.check()
+        self.catalog["versions"]["0.2.0"]["vectors"] = "vectors"
+        self.catalog["versions"]["0.2.0"]["wire"] = "proposals/wire"
+        with self.assertRaisesRegex(ValueError, "proposals"):
+            self.check()
+
     def test_rejects_multiple_active_versions(self):
         self.catalog["versions"]["0.3.0"] = {"status": "active", "vectors": "vectors"}
         with self.assertRaisesRegex(ValueError, "must match"):

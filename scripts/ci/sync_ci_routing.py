@@ -8,7 +8,7 @@ from scripts.ci.ci_changes import (
     ADAPTER_CONSUMER_FILES, ADAPTER_CONSUMER_PREFIXES,
     APPLICATION_SOURCE_PREFIXES, CI_SCRIPT_PREFIXES, DISCOVERY_INPUTS, DOC_MARKDOWN_PATTERNS,
     DOCS_SCRIPT_PREFIXES, LAB_LANGUAGES, LAB_SCRIPT_PREFIXES,
-    LANGUAGE_DOC_FILES, LANGUAGE_SCRIPT_PREFIXES,
+    LANGUAGE_DOC_FILES, LANGUAGE_SCRIPT_PREFIXES, SHARED_CONSUMER_FILES,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -96,6 +96,18 @@ def render(path):
     workflow = f".github/workflows/{path.name}"
     tutorial_scope = path.name == "ci-tutorials.yml" or path.name.startswith("ci-tutorial-")
     targeted = {
+        "ci-mcp-candidate.yml": [
+            "spec/**", "scripts/**",
+            "language/go/tests/portable-config/lifecycle/**",
+            "language/go/internal/portableconfig/**", "language/go/pkg/**",
+            "language/go/go.mod", "language/go/go.sum", "language/go/adapters/mcp/**",
+            workflow, "!spec/proposals/**", "spec/proposals/portable-config/**",
+            *[f"!{prefix}**" for prefix in DOCS_SCRIPT_PREFIXES + CI_SCRIPT_PREFIXES + LAB_SCRIPT_PREFIXES],
+            *[f"!{prefix}**" for prefix in LANGUAGE_SCRIPT_PREFIXES],
+            *[f"!{name}" for name in sorted(SHARED_CONSUMER_FILES)],
+            *[f"!{name}" for name in sorted(DISCOVERY_INPUTS)],
+            "!language/**/*.md", "!scripts/**/*.md", "!spec/proposals/**/*.md",
+        ],
         "ci-applications.yml": [
             "language/*/application/**",
             *[prefix + "**" if prefix.endswith("/") else prefix
@@ -151,13 +163,20 @@ def render(path):
             patterns += [f"!{prefix}**" for prefix in CI_SCRIPT_PREFIXES + LAB_SCRIPT_PREFIXES]
         patterns += [f"!{name}" for name in sorted(DISCOVERY_INPUTS)]
         patterns.append("!spec/proposals/**")
+        if path.name == "ci-core.yml":
+            patterns.append("spec/proposals/0.4.0/delegation.json")
+            patterns.append("spec/proposals/0.4.0/configuration.json")
         if path.name in {"ci-core.yml", "ci-python.yml", "ci-typescript.yml", "ci-optional.yml", "ci-optional2.yml", "ci-native.yml", "ci-delphi.yml"}:
             patterns.append("spec/proposals/portable-config/**")
+            patterns.append("!spec/proposals/portable-config/**/*.md")
         patterns += [f"!language/**/{name}" for name in sorted(LANGUAGE_DOC_FILES)]
         patterns.append("!language/*/application/**")
         patterns += [f"!{pattern}" for pattern in DOC_MARKDOWN_PATTERNS]
         patterns += [f"!{prefix}**" for prefix, language in sorted(LANGUAGE_SCRIPT_PREFIXES.items())
                      if language not in owned]
+        patterns += [f"!{name}" for name, dependencies in sorted(SHARED_CONSUMER_FILES.items())
+                     if path.name != "ci.yml" and not (dependencies & owned)
+                     and not (path.name == "ci-core.yml" and "go" in dependencies)]
         if path.name == "ci-core.yml":
             patterns.append("scripts/release/powershell/**")
         if path.name == "ci-adapters.yml":

@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import unittest
 
+from scripts.consumers.upgrade_baseline import select_baseline
+
 
 ROOT = Path(__file__).resolve().parents[3]
 MODULE = 'github.com/axisvela/praxo-core-go/v2'
@@ -20,6 +22,8 @@ class GoUpgradeTests(unittest.TestCase):
         historical = (ROOT / 'language/go/tests/consumer/go.mod').read_text(encoding='utf-8')
         baseline = re.search(r'^\s*' + re.escape(LEGACY_MODULE) + r' (v\d+\.\d+\.\d+)\s*$',
                              historical, re.MULTILINE).group(1)
+        baseline_module = MODULE if "PRAXO_UPGRADE_BASELINE" in os.environ else LEGACY_MODULE
+        baseline = select_baseline(baseline, go=True)
         metadata = json.loads((ROOT / 'language/registry-metadata.json').read_text(encoding='utf-8'))
         current = 'v' + str(metadata['Go']['published_version']).removeprefix('v')
         self.assertNotEqual(baseline, current, 'Upgrade evidence needs two distinct published versions')
@@ -53,13 +57,13 @@ class GoUpgradeTests(unittest.TestCase):
 
             for name in files:
                 text = (application / name).read_text(encoding='utf-8')
-                text = text.replace('github.com/axisvela/praxo-core-go/v2', LEGACY_MODULE)
+                text = text.replace(MODULE, baseline_module)
                 (application / name).write_text(text, encoding='utf-8')
 
             run('mod', 'init', 'example.com/praxo-upgrade')
-            run('get', LEGACY_MODULE + '@' + baseline)
+            run('get', baseline_module + '@' + baseline)
             run('mod', 'tidy')
-            check_dependency(LEGACY_MODULE, baseline)
+            check_dependency(baseline_module, baseline)
             baseline_tests = run('test', '-mod=readonly', '-count=1', '-v', '-run',
                                  '^Test(AllowedTool|DeniedToolHasNoEffect|StarterOutput)$', './...')
             for name in ('TestAllowedTool', 'TestDeniedToolHasNoEffect', 'TestStarterOutput'):
@@ -81,8 +85,9 @@ class GoUpgradeTests(unittest.TestCase):
                              'allow: recorded; effects=1\ndeny: policy rejected; effects=0\n')
             for name, original in source.items():
                 self.assertEqual((application / name).read_bytes(), original, name)
-            print(f'Published module migration {LEGACY_MODULE}@{baseline} -> '
-                  f'{MODULE}@{current}: migrated imports, no replacements, governed checks passed')
+            mode = "unchanged consumer" if baseline_module == MODULE else "migrated imports"
+            print(f'Published module upgrade {baseline_module}@{baseline} -> '
+                  f'{MODULE}@{current}: {mode}, no replacements, governed checks passed')
 
 
 if __name__ == '__main__':

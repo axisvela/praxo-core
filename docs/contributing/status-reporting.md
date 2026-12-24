@@ -64,6 +64,12 @@ registry APIs. A network failure is reported as `unknown`, not as missing;
 registry responses. This is not installation, page acceptance, or consumer
 evidence, and it is not part of the default documentation gate.
 
+Java observations use Maven Central's `maven-metadata.xml`, not its separately
+updated search index. `check_registry_state` checks recorded publication versions
+and source-tag notes in both English and Chinese status tables. The Java README
+installation example is checked against the published version, not the newer
+source version.
+
 ## Acceptance Boundaries
 
 Current source defaults belong in contract status and migration documentation;

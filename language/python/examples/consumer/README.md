@@ -45,9 +45,10 @@ durable effects.
 `test_governed.py` adds five negative checks against the published package:
 missing mandatory policy, empty tool scope, middleware final-argument change,
 approval-edit reauthorization, and policy-service failure. Every rejected path
-must leave the tool's in-memory counter at zero. The guard is application-level;
-Core keeps its ordinary nil-policy behavior and this is not a general security
-profile.
+must leave the tool's in-memory counter at zero. The application-level fixture
+guard rejects an empty list, unlike Core's valid explicit None scope. Governed
+construction requires Policy and scope; legacy and policy opt-out paths are
+explicit choices. This is not a general security profile.
 
 For a new application outside this repository, use the
 [consumer guide](../../docs/getting-started/consumer-python.md). From the repository

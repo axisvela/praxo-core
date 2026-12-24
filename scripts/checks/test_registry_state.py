@@ -50,6 +50,9 @@ class RegistryStateTests(unittest.TestCase):
         (root / "docs/languages/registry-status.md").write_text(
             "\n".join(rows) + "\n", encoding="utf-8"
         )
+        translated = root / "docs/zh-CN/languages/registry-status.md"
+        translated.parent.mkdir(parents=True)
+        translated.write_text("\n".join(rows) + "\n", encoding="utf-8")
         self.root = root
 
     def tearDown(self):
@@ -76,6 +79,40 @@ class RegistryStateTests(unittest.TestCase):
     def test_go_source_must_match_version(self):
         self.build(go_source="v2.6.0")
         self.assertTrue(any("VERSION" in error for error in self.errors()))
+
+    def test_translated_publication_mismatch_is_rejected(self):
+        self.build()
+        path = self.root / "docs/zh-CN/languages/registry-status.md"
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            "| Java | Maven | `0.4.1`", "| Java | Maven | `0.3.0`"
+        ), encoding="utf-8")
+        self.assertTrue(any("zh-CN" in error and "Java" in error for error in self.errors()))
+
+    def test_translated_source_tag_mismatch_is_rejected(self):
+        self.build()
+        metadata_path = self.root / "language/registry-metadata.json"
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        metadata["Java"]["tag"] = "java/v0.5.0"
+        metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+        path = self.root / "docs/zh-CN/languages/registry-status.md"
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            "| Java | Maven | `0.4.1` | x | published |",
+            "| Java | Maven | `0.4.1` | x | published; 源码标签 `java/v0.4.1` |"
+        ), encoding="utf-8")
+        self.assertTrue(any("source tag" in error and "Java" in error for error in self.errors()))
+
+    def test_nonpilot_publication_versions_are_checked(self):
+        self.build()
+        metadata_path = self.root / "language/registry-metadata.json"
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        metadata["R"] = {"published_version": "0.25.0"}
+        metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+        for prefix, version in (("", "0.25.0"), ("zh-CN/", "0.24.1")):
+            path = self.root / "docs" / prefix / "languages/registry-status.md"
+            path.write_text(path.read_text(encoding="utf-8") + (
+                f"| R | r-universe | `{version}` | x | published |\n"
+            ), encoding="utf-8")
+        self.assertTrue(any("zh-CN" in error and "R publication" in error for error in self.errors()))
 
 
 if __name__ == "__main__":

@@ -6,6 +6,9 @@ candidate follow-ups 2026-12-08. Source contract `0.3.0` is active. Historical
 This page does not publish a new SDK version or claim release acceptance.
 Gate definitions are in [SDK Stability Acceptance](../../contributing/sdk-stability.md).
 
+For the 2026-12-24 adjacent published-package upgrades and their still-pending
+full STAB acceptance, see [Current Maintenance Baseline](maintenance-baseline.md).
+
 Historical baseline revision: `1ed0f3079c5374034ef9faf7719346b8f769ef7f`. All CI workflows passed
 for that revision. Its evidence below is repository and packaged-artifact evidence,
 not independent production verification.
@@ -155,6 +158,10 @@ full acceptance still requires a retrieved published baseline, broader platform
 evidence and the STAB review.
 
 ## Gate Status
+
+This is the historical baseline and dated follow-up assessment above, not a
+current-version STAB acceptance matrix. Later source tags and registry updates
+do not refresh these gate results.
 
 `pass` means the gate is supported at the stated scope. `partial` means useful
 evidence exists but a named condition is still missing. `pending` means no

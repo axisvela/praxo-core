@@ -2,12 +2,15 @@ package portableconfig
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/axisvela/praxo-core-go/v2/pkg/model"
 	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
 	"github.com/axisvela/praxo-core-go/v2/pkg/tool"
 )
+
+var ErrMCPBindingAbsent = errors.New("MCP binding absent")
 
 // ModelHints are non-secret model settings declared by the definition. A host
 // may use them to select an endpoint or credential source; it must not treat

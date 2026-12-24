@@ -9,7 +9,7 @@
 
 ## 当前源码与分发
 
-**状态核对：2026-12-23。** 活动源码契约为 `SPEC_VERSION` `0.3.0`。
+**状态核对：2026-12-24。** 活动源码契约为 `SPEC_VERSION` `0.3.0`。
 Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式设置 `AllowNoPolicy`；`NewLegacy`
 在迁移期间保留旧默认值。参见[治理迁移说明](../release/migration-governance.md)。
 
@@ -24,8 +24,8 @@ Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式
 源码在本单仓库中使用 `go/vX.Y.Z` 标签；Go 模块发布在 `axisvela/praxo-core-go`
 上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理并记录在
 [语言发布索引](../../languages/registry-status.md)；Java 源码为 `0.25.0`，Maven
-Central 仍为已发布版本 `0.17.1`，Java `0.25.0` Maven Central 发布因外部阻塞延后到
-2027 年 1 月初。源码版本、源码标签、
+Central 已发布 `0.20.0`（2026-12-24 依据 Maven Central 元数据核对），源码版本与
+注册表版本仍是独立声明。源码版本、源码标签、
 Release 资产、注册表可获取性和消费者验收是独立声明。
 参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。
 
@@ -66,6 +66,9 @@ API 数量。独立消费者证据继续单独跟踪。
 已稳定、当前发布验收已完成，也不禁止有真实价值的新能力。
 
 当前稳定化边界是活动 `SPEC_VERSION` `0.3.0` 迁移，以及所选框架实现的制品验收与升级验证。
+[0.4.0 候选](../../reference/contract-0-4.md)现纳入审批完整性、
+可移植配置/MCP 声明及受治理委派；其显式激活门槛与
+[当前维护基线证据](../evaluation/maintenance-baseline.md)分开，源码实现不激活候选。
 按实现应用 [Framework 1.0 准入清单](../status/compatibility-policy.md#sdk-1-0-readiness)；本决策不
 批量提升版本、不新增 SLA，也不改变成熟度。外部采用与生产部署是独立里程碑，不是维护
 或 `1.0` 的统一前置条件。下方早期规划更新保留为历史背景；应用扩张顺序以当前优先项为准。

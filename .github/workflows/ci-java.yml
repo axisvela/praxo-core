@@ -257,6 +257,7 @@ jobs:
       - run: python -m scripts.consumers.java.test_java_consumer -v
       - run: python -m scripts.consumers.java.test_java_upgrade -v
       - run: python -m scripts.consumers.java.test_java_service_desk_consumer -v
+      - run: python -m scripts.consumers.java.test_java_service_desk_upgrade -v
 
   kotlin-sample:
     needs: changes

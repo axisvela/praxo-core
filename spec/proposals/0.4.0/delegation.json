@@ -1,0 +1,184 @@
+{
+  "status": "proposed",
+  "targetSpecVersion": "0.4.0",
+  "evidenceLevel": "specification-model-and-native-boundaries",
+  "root": {
+    "tools": ["read", "write"],
+    "delegable": ["read"],
+    "ceiling": ["read", "write"],
+    "limits": {"childRuns": 2, "modelCalls": 1, "toolCalls": 1},
+    "maxDepth": 1
+  },
+  "cases": [
+    {
+      "id": "delegation.narrowed-child",
+      "requirements": ["DELEG4-01", "DELEG4-02"],
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "expect": "admitted"},
+        {"op": "call", "id": "a", "unit": "toolCalls", "tool": "read", "expect": "dispatched"}
+      ],
+      "expect": {"effects": 1, "consumed": {"childRuns": 1, "modelCalls": 0, "toolCalls": 1}}
+    },
+    {
+      "id": "delegation.widening-denied",
+      "requirements": ["DELEG4-01"],
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["write"], "expect": "scope-denied"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 0, "modelCalls": 0, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.empty-scope",
+      "requirements": ["DELEG4-01"],
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": [], "expect": "admitted"},
+        {"op": "call", "id": "a", "unit": "toolCalls", "tool": "read", "expect": "scope-denied"},
+        {"op": "call", "id": "a", "unit": "modelCalls", "expect": "dispatched"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 1, "modelCalls": 1, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.parent-policy-denied",
+      "requirements": ["DELEG4-02"],
+      "root": {"deniedTools": ["read"]},
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "expect": "admitted"},
+        {"op": "call", "id": "a", "unit": "toolCalls", "tool": "read", "expect": "policy-denied"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 1, "modelCalls": 0, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.child-policy-denied",
+      "requirements": ["DELEG4-02"],
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "deniedTools": ["read"], "expect": "admitted"},
+        {"op": "call", "id": "a", "unit": "toolCalls", "tool": "read", "expect": "policy-denied"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 1, "modelCalls": 0, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.policy-error",
+      "requirements": ["DELEG4-02"],
+      "root": {"policyError": true},
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "expect": "admitted"},
+        {"op": "call", "id": "a", "unit": "toolCalls", "tool": "read", "expect": "policy-error"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 1, "modelCalls": 0, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.sibling-shared-budget",
+      "requirements": ["DELEG4-03"],
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "expect": "admitted"},
+        {"op": "launch", "id": "b", "parent": "root", "tools": ["read"], "expect": "admitted"},
+        {"op": "call", "id": "a", "unit": "toolCalls", "tool": "read", "expect": "dispatched"},
+        {"op": "call", "id": "b", "unit": "toolCalls", "tool": "read", "expect": "budget-denied"}
+      ],
+      "expect": {"effects": 1, "consumed": {"childRuns": 2, "modelCalls": 0, "toolCalls": 1}}
+    },
+    {
+      "id": "delegation.descendant-shared-budget",
+      "requirements": ["DELEG4-03", "DELEG4-05"],
+      "root": {"maxDepth": 2},
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "expect": "admitted"},
+        {"op": "launch", "id": "b", "parent": "a", "tools": ["read"], "expect": "admitted"},
+        {"op": "call", "id": "root", "unit": "modelCalls", "expect": "dispatched"},
+        {"op": "call", "id": "b", "unit": "modelCalls", "expect": "budget-denied"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 2, "modelCalls": 1, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.depth-overflow",
+      "requirements": ["DELEG4-05"],
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "expect": "admitted"},
+        {"op": "launch", "id": "b", "parent": "a", "tools": ["read"], "expect": "depth-denied"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 1, "modelCalls": 0, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.reset-denied",
+      "requirements": ["DELEG4-02", "DELEG4-03", "DELEG4-05"],
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "depth": 0, "expect": "reset-denied"},
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "limits": {"toolCalls": 99}, "expect": "reset-denied"},
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "allowNoPolicy": true, "expect": "reset-denied"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 0, "modelCalls": 0, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.queued-cancel",
+      "requirements": ["DELEG4-04", "DELEG4-06"],
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "expect": "admitted"},
+        {"op": "cancel", "id": "a", "expect": "cancelled"},
+        {"op": "call", "id": "a", "unit": "toolCalls", "tool": "read", "expect": "cancelled"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 1, "modelCalls": 0, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.admission-not-refunded",
+      "requirements": ["DELEG4-04"],
+      "root": {"limits": {"childRuns": 1, "modelCalls": 1, "toolCalls": 1}},
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "expect": "admitted"},
+        {"op": "cancel", "id": "a", "expect": "cancelled"},
+        {"op": "launch", "id": "b", "parent": "root", "tools": ["read"], "expect": "budget-denied"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 1, "modelCalls": 0, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.reservation-release-before-dispatch",
+      "requirements": ["DELEG4-03", "DELEG4-04"],
+      "steps": [
+        {"op": "reserve", "id": "root", "unit": "modelCalls", "reservation": "r1", "expect": "reserved"},
+        {"op": "reserve", "id": "root", "unit": "modelCalls", "reservation": "r2", "expect": "budget-denied"},
+        {"op": "release", "reservation": "r1", "expect": "released"},
+        {"op": "call", "id": "root", "unit": "modelCalls", "expect": "dispatched"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 0, "modelCalls": 1, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.started-operation-no-refund",
+      "requirements": ["DELEG4-04", "DELEG4-06"],
+      "steps": [
+        {"op": "reserve", "id": "root", "unit": "toolCalls", "tool": "read", "reservation": "r1", "expect": "reserved"},
+        {"op": "dispatch", "reservation": "r1", "expect": "dispatched"},
+        {"op": "release", "reservation": "r1", "expect": "reservation-denied"},
+        {"op": "call", "id": "root", "unit": "toolCalls", "tool": "read", "expect": "budget-denied"}
+      ],
+      "expect": {"effects": 1, "consumed": {"childRuns": 0, "modelCalls": 0, "toolCalls": 1}}
+    },
+    {
+      "id": "delegation.cancel-releases-undispatched-reservation",
+      "requirements": ["DELEG4-04", "DELEG4-06"],
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "expect": "admitted"},
+        {"op": "reserve", "id": "a", "unit": "modelCalls", "reservation": "r1", "expect": "reserved"},
+        {"op": "cancel", "id": "a", "expect": "cancelled"},
+        {"op": "dispatch", "reservation": "r1", "expect": "reservation-denied"},
+        {"op": "call", "id": "root", "unit": "modelCalls", "expect": "dispatched"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 1, "modelCalls": 1, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.host-ceiling",
+      "requirements": ["DELEG4-01"],
+      "root": {"ceiling": []},
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "root", "tools": ["read"], "expect": "scope-denied"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 0, "modelCalls": 0, "toolCalls": 0}}
+    },
+    {
+      "id": "delegation.unknown-parent",
+      "requirements": ["DELEG4-05"],
+      "steps": [
+        {"op": "launch", "id": "a", "parent": "unknown", "tools": ["read"], "expect": "parent-denied"}
+      ],
+      "expect": {"effects": 0, "consumed": {"childRuns": 0, "modelCalls": 0, "toolCalls": 0}}
+    }
+  ]
+}

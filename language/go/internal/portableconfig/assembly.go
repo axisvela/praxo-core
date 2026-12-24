@@ -1,7 +1,7 @@
 package portableconfig
 
 import (
-	"fmt"
+	"context"
 	"reflect"
 	"sync"
 
@@ -14,14 +14,13 @@ import (
 const supportedContract = "0.3.0"
 
 type AssemblyReport struct {
-	Extensions        []string `json:"extensions,omitempty"`
-	SkippedExtensions []string `json:"skippedExtensions,omitempty"`
-	MCPServers        []string `json:"mcpServers,omitempty"`
-	SkippedMCPServers []string `json:"skippedMcpServers,omitempty"`
-	// Release cleans up resources installed by this assembly. It is nil when no
-	// extension was activated or the host has no cleaner. Callers must invoke it
-	// once after in-flight runs using this assembly have finished.
-	Release func() `json:"-"`
+	Extensions        []string                           `json:"extensions,omitempty"`
+	SkippedExtensions []string                           `json:"skippedExtensions,omitempty"`
+	MCPServers        []string                           `json:"mcpServers,omitempty"`
+	SkippedMCPServers []string                           `json:"skippedMcpServers,omitempty"`
+	Revision          string                             `json:"revision,omitempty"`
+	ReleaseContext    func(context.Context) []Diagnostic `json:"-"`
+	Release           func()                             `json:"-"`
 }
 
 func Assemble(data []byte, deps Dependencies) (*agent.Agent, []Diagnostic) {
@@ -56,54 +55,19 @@ func AssembleConfig(config Config, binder Binder, hostAllowNoPolicy bool, maxSte
 }
 
 func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int) (*agent.Agent, AssemblyReport, []Diagnostic) {
+	return assembleContract(config, binder, hostAllowNoPolicy, maxStepsCeiling, supportedContract, nil)
+}
+
+func assembleContract(config Config, binder Binder, hostAllowNoPolicy bool, maxStepsCeiling int, contract string, lifetime *candidateLifetime) (*agent.Agent, AssemblyReport, []Diagnostic) {
 	report := AssemblyReport{}
 	if diagnostics := append(schemaDiagnostics(config), semanticDiagnostics(config, hostAllowNoPolicy)...); len(diagnostics) > 0 {
 		return nil, report, diagnostics
 	}
-	if config.ContractVersion != supportedContract {
+	if config.ContractVersion != contract {
 		return nil, report, []Diagnostic{diag("semantics", "CONFIG_CONTRACT_UNSUPPORTED", []string{"contractVersion"}, "execution contract is not supported by this implementation")}
 	}
-	if len(config.MCPServers) > 0 {
-		serverBinder, _ := binder.(MCPServerBinder)
-		for index, server := range config.MCPServers {
-			if serverBinder == nil {
-				if server.IsRequired() {
-					return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"mcpServers", fmt.Sprint(index)}, "MCP server binding is not supplied by the host")}
-				}
-				report.SkippedMCPServers = append(report.SkippedMCPServers, server.ID)
-				continue
-			}
-			instance, err := serverBinder.MCPServer(server.ID, server.Binding)
-			if err != nil || instance.ID != server.ID || instance.Binding != server.Binding {
-				if !server.IsRequired() {
-					report.SkippedMCPServers = append(report.SkippedMCPServers, server.ID)
-					continue
-				}
-				return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"mcpServers", fmt.Sprint(index)}, "MCP server binding is not supplied by the host")}
-			}
-			missingCapability := ""
-			for _, capability := range server.Capabilities {
-				found := false
-				for _, supplied := range instance.Capabilities {
-					if supplied == capability {
-						found = true
-						break
-					}
-				}
-				if !found {
-					missingCapability = capability
-					break
-				}
-			}
-			if missingCapability != "" {
-				if !server.IsRequired() {
-					report.SkippedMCPServers = append(report.SkippedMCPServers, server.ID)
-					continue
-				}
-				return nil, report, []Diagnostic{diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"mcpServers", fmt.Sprint(index), "capabilities"}, "MCP server capability is not supplied by the host")}
-			}
-			report.MCPServers = append(report.MCPServers, server.ID)
-		}
+	if diagnostics := resolveMCP(config, binder, &report, lifetime); len(diagnostics) > 0 {
+		return nil, report, diagnostics
 	}
 	limit := 8
 	if config.Agent.Limits.MaxSteps != nil {
@@ -133,6 +97,14 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 			}
 			report.SkippedExtensions = append(report.SkippedExtensions, extension.ID)
 			continue
+		}
+		if lifetime != nil {
+			_, cleaner := binder.(ExtensionCleaner)
+			_, contextCleaner := binder.(ContextExtensionCleaner)
+			_, verifier := binder.(ExtensionVerifier)
+			if !installable || (!cleaner && !contextCleaner) || !verifier {
+				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_LIFECYCLE_UNSUPPORTED", []string{"extensions"}, "candidate extension requires planning, verification and owned cleanup")}
+			}
 		}
 		if installable {
 			plan, err := installer.Plan(extension.ID, extension.Config)
@@ -209,15 +181,40 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 	if err != nil {
 		return nil, report, []Diagnostic{diag("binding", "CONFIG_ASSEMBLY_FAILED", []string{"agent"}, "governed assembly rejected the resolved configuration")}
 	}
+	if lifetime != nil {
+		if diagnostics := lifetime.open(); len(diagnostics) > 0 {
+			failedReport, diagnostics := lifetime.fail(report, diagnostics[0])
+			return nil, failedReport, diagnostics
+		}
+	}
 	installedValues := make([]any, 0, len(resolvedExtensions))
 	for index, extension := range resolvedExtensions {
+		if lifetime != nil && lifetime.ctx.Err() != nil {
+			failedReport, diagnostics := lifetime.fail(report, diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"extensions"}, "candidate preparation was canceled"))
+			return nil, failedReport, diagnostics
+		}
 		if installable {
 			installed, err := installer.Install(plans[index])
+			if lifetime != nil {
+				lifetime.ownExtension(binder, installed)
+				if err != nil || nilBinding(installed) {
+					failedReport, diagnostics := lifetime.fail(report, diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension installation is not supplied by the host"))
+					return nil, failedReport, diagnostics
+				}
+				if lifetime.ctx.Err() != nil {
+					failedReport, diagnostics := lifetime.fail(report, diag("binding", "CONFIG_BINDING_UNRESOLVED", []string{"extensions"}, "candidate preparation was canceled"))
+					return nil, failedReport, diagnostics
+				}
+			}
 			if err != nil {
 				cleanupExtensions(binder, installedValues)
 				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension installation is not supplied by the host")}
 			}
 			if err := installer.Activate(installed); err != nil {
+				if lifetime != nil {
+					failedReport, diagnostics := lifetime.fail(report, diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension activation is not supplied by the host"))
+					return nil, failedReport, diagnostics
+				}
 				cleanupExtensions(binder, append(installedValues, installed))
 				return nil, report, []Diagnostic{diag("binding", "CONFIG_EXTENSION_UNRESOLVED", []string{"extensions"}, "extension activation is not supplied by the host")}
 			}
@@ -228,7 +225,13 @@ func AssembleConfigWithReport(config Config, binder Binder, hostAllowNoPolicy bo
 		}
 		report.Extensions = append(report.Extensions, extension.ID)
 	}
-	if len(installedValues) > 0 {
+	if lifetime != nil {
+		if lifetime.ctx.Err() != nil {
+			failedReport, diagnostics := lifetime.fail(report, diag("binding", "CONFIG_BINDING_UNRESOLVED", nil, "candidate preparation was canceled"))
+			return nil, failedReport, diagnostics
+		}
+		lifetime.attach(&report)
+	} else if len(installedValues) > 0 {
 		if cleaner, ok := binder.(ExtensionCleaner); ok {
 			values := append([]any(nil), installedValues...)
 			var once sync.Once

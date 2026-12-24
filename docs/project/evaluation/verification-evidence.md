@@ -1,6 +1,6 @@
 # Verification Evidence
 
-**Status:** public evidence summary, current-state reconciliation 2026-12-01. Current core release:
+**Status:** public evidence summary, current-state reconciliation 2026-12-24. Current core release:
 `2.23.0`. Earlier records retain
 their original revisions and limits.
 
@@ -96,7 +96,7 @@ name the version that was actually installed.
 - [praxo-core-ps 0.19.0 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.19.0)
 - [Praxo-Core 0.20.0 on MetaCPAN](https://metacpan.org/release/HANHHUIWEN/Praxo-Core-0.20.0)
 - [praxo-core 0.11.0 on DUB](https://code.dlang.org/packages/praxo-core/versions/0.11.0)
-- [com.axisvela:praxo-core 0.17.1 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.17.1/)
+- [com.axisvela:praxo-core 0.20.0 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/)
 - [Governed workspace example](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)
 - [Governed execution design](../../reference/governed-execution.md)
 - [OpenTelemetry runnable example](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/otel/example)

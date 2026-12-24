@@ -5,6 +5,10 @@ governed-by-default semantics, stable error classification, and explicit
 independent opt-outs. This design does not by itself publish an SDK or establish
 production readiness.
 
+The [0.4.0 candidate](contract-0-4.md) includes approval integrity/final
+reauthorization, portable configuration/MCP declarations and governed delegation
+scope, shared budgets and depth. It is not active and does not change release bindings.
+
 ## Decisions
 
 PRAXO-CORE (praxo-core, praxocore) converges execution semantics before freezing

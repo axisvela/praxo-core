@@ -19,9 +19,11 @@ capability. Go remains on its v2 module line; independent SDKs choose their own
 stable-release scope. Contract conformance, artifact availability, platform
 verification, and production evidence are separate claims.
 
-Governance remains explicitly configured. This proposal does not make a missing
-policy or an empty tool scope deny by default. Plugin provenance, tenant policy,
-credential storage, and tool-internal authorization remain integrator-owned.
+Governance follows the active `0.3.0` execution contract: missing Policy rejects
+unless explicitly opted out, omitted scope rejects, and explicit None scope
+permits zero tools. This boundary proposal does not change those defaults.
+Plugin provenance, tenant policy, credential storage, and tool-internal
+authorization remain integrator-owned.
 
 ## Authorization Binding
 

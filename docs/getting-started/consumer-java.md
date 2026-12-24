@@ -1,6 +1,6 @@
 # Independent Java Consumer
 
-Use the published `com.axisvela:praxo-core:0.17.1` artifact from Maven Central in
+Use the published `com.axisvela:praxo-core:0.20.0` artifact from Maven Central in
 your own application. Java 21 or newer and Maven 3.9 or newer are required. No
 PRAXO-CORE source checkout, API key, model service, or AxisVela product is
 needed. Installation needs Maven Central access or a populated local repository.
@@ -20,13 +20,13 @@ Declare the exact dependency in `pom.xml`:
 <dependency>
   <groupId>com.axisvela</groupId>
   <artifactId>praxo-core</artifactId>
-  <version>0.17.1</version>
+  <version>0.20.0</version>
 </dependency>
 ```
 
 Do not use a `system` scope, a local JAR path, or a substitute build of the
 repository source. The tests verify the Framework version and that `Version` loaded
-from the published `praxo-core-0.17.1.jar`.
+from the published `praxo-core-0.20.0.jar`.
 
 ## Application Source
 
@@ -59,8 +59,10 @@ deny: policy rejected; effects=0
 The model is a deterministic fixture, not an LLM. `allowedTools` limits the tool
 name; Policy also checks the target argument. A denied call raises
 `PraxoException` with code `AGENT_POLICY_DENIED` and must not increment the
-in-memory counter. An empty allowlist is not deny-all in the current API. Keep
-these tests when replacing the fixture with a real model adapter.
+in-memory counter. The starter uses a named `allowedTools` compatibility form.
+Use explicit `ToolScope.none()` for a valid model-only run with zero tools;
+omitted scope is not an empty scope. Keep these tests when replacing the fixture
+with a real model adapter.
 
 ## Governed Acceptance
 
@@ -80,7 +82,9 @@ mvn -B -Dtest=GovernedAcceptanceTest test
 
 Use the
 [tested source](https://github.com/axisvela/praxo-core/blob/main/language/java/examples/consumer/src/test/java/starter/GovernedAcceptanceTest.java).
-The guard is application-level: Core keeps its ordinary nil-policy behavior.
+The fixture guard is application-level and deliberately rejects an empty list.
+It is not Core's explicit None scope: published `0.20.0` requires Policy and
+scope unless the documented legacy or independent policy opt-out is selected.
 These checks do not prove authentic identity, durable approvals, effect
 reconciliation, or a general security profile.
 

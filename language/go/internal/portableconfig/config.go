@@ -27,16 +27,17 @@ var (
 	envNameRE     = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	requirementRE = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
 	extensionIDRE = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+\.v[0-9]+$`)
+	mcpIDRE       = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)*\.v[0-9]+$`)
 )
 
 // Config is the proposed portable definition shape. It is internal to this
 // prototype and is not a public package API.
 type Config struct {
-	APIVersion      string        `json:"apiVersion"`
-	ContractVersion string        `json:"contractVersion"`
-	Agent           AgentConfig   `json:"agent"`
-	Extensions      []Extension   `json:"extensions"`
-	MCPServers      []MCPServer   `json:"mcpServers"`
+	APIVersion      string      `json:"apiVersion"`
+	ContractVersion string      `json:"contractVersion"`
+	Agent           AgentConfig `json:"agent"`
+	Extensions      []Extension `json:"extensions"`
+	MCPServers      []MCPServer `json:"mcpServers"`
 }
 
 type MCPServer struct {
@@ -330,7 +331,7 @@ func schemaDiagnostics(config Config) []Diagnostic {
 	}
 	for index, server := range config.MCPServers {
 		prefix := []string{"mcpServers", fmt.Sprint(index)}
-		if !extensionIDRE.MatchString(server.ID) {
+		if !mcpIDRE.MatchString(server.ID) {
 			add(append(append([]string(nil), prefix...), "id"), "MCP server id must be a versioned stable identifier")
 		}
 		if server.Transport != "host-bound" {

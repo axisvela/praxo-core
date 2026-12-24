@@ -10,6 +10,21 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class MaintenanceDocumentationTests(unittest.TestCase):
+    def test_primary_starters_do_not_claim_legacy_governance_defaults(self):
+        integration = json.loads(
+            (ROOT / "docs/getting-started/agent-integration.json").read_text(encoding="utf-8")
+        )
+        self.assertIn("explicit None scope permits zero tools", integration["integrationContract"][2])
+        for prefix in ("", "zh-CN/"):
+            for language in ("go", "python", "typescript", "java"):
+                path = ROOT / "docs" / prefix / f"getting-started/consumer-{language}.md"
+                text = path.read_text(encoding="utf-8")
+                with self.subTest(page=path):
+                    self.assertNotIn("Core keeps its ordinary nil-policy", text)
+                    self.assertNotIn("Core 保留普通 nil-policy", text)
+                    self.assertNotIn("empty tool scope is unrestricted", text)
+                    self.assertIn("None", text)
+
     def test_configured_service_design_is_bilingual_and_discoverable(self):
         config = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
         reference = next(group["Reference"] for group in config["nav"] if "Reference" in group)
@@ -201,7 +216,7 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                         self.assertRegex(assembly, r"Scope:\s+&agent.ToolScope\{Mode: agent.ToolScopeNone\}")
             adoption = (ROOT / "docs" / prefix / "getting-started/adoption.md").read_text(encoding="utf-8")
             self.assertIn("AllowedTools:", adoption)
-            self.assertIn("@v2.22.0", adoption)
+            self.assertIn("@v2.23.0", adoption)
 
     def test_published_chinese_fragments_keep_their_subjects(self):
         expected = {

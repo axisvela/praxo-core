@@ -41,6 +41,9 @@ LANGUAGE_SCRIPT_PREFIXES = {
     "scripts/consumers/ruby/": "ruby",
     "scripts/consumers/typescript/": "typescript",
 }
+SHARED_CONSUMER_FILES = {
+    "scripts/consumers/upgrade_baseline.py": {"go", "python", "typescript", "java"},
+}
 DISCOVERY_INPUTS = {"language/discovery.json", "language/registry-metadata.json", "spec/languages.md",
                     "spec/implementation-bindings.json"}
 LANGUAGE_DOC_FILES = {"README.md", "README.zh-CN.md", "README.pod", "REGISTRY.md", "llms.md", "llms.txt",
@@ -121,6 +124,31 @@ def workflow_execution_changed(name: str) -> bool:
     return execution[0] != execution[1]
 
 
+def proposal_only_contract_change(name: str) -> bool:
+    if name != "spec/contract-versions.json":
+        return False
+    event = os.environ.get("EVENT_NAME", "")
+    base = os.environ.get("PR_BASE_SHA" if event == "pull_request" else "PUSH_BEFORE", "")
+    head = os.environ.get("HEAD_SHA", "")
+    if event not in {"pull_request", "push"} or not base or not head or set(base) == {"0"}:
+        return False
+    try:
+        before, after = [json.loads(subprocess.check_output(
+            ["git", "show", f"{revision}:{name}"], cwd=ROOT, text=True,
+            stderr=subprocess.PIPE, timeout=30,
+        )) for revision in (base, head)]
+        for catalog in (before, after):
+            if not isinstance(catalog, dict) or not isinstance(catalog.get("versions"), dict):
+                return False
+        without_proposals = lambda catalog: {**catalog, "versions": {
+            key: value for key, value in catalog["versions"].items()
+            if not (isinstance(value, dict) and value.get("status") == "proposed")
+        }}
+        return before != after and without_proposals(before) == without_proposals(after)
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return False
+
+
 def main() -> int:
     event = os.environ.get("EVENT_NAME", "")
     ref_type = os.environ.get("REF_TYPE", "")
@@ -140,12 +168,24 @@ def main() -> int:
 
     for name in files:
         parts = name.split("/")
+        if name in SHARED_CONSUMER_FILES:
+            languages.update(SHARED_CONSUMER_FILES[name])
+            consumers = docs = True
+            continue
         if name.startswith("scripts/release/powershell/"):
             release_powershell = True
+        if name in {"spec/proposals/0.4.0/delegation.json", "spec/proposals/0.4.0/configuration.json"}:
+            core = docs = True
+            continue
         if name.startswith("spec/proposals/portable-config/"):
             docs = True
+            if name.endswith(".md"):
+                continue
             languages.update({"c", "cpp", "d", "delphi", "go", "nim", "objc", "ocaml",
                               "python", "swift", "typescript", "v", "zig"})
+            continue
+        if name == "spec/README.md" or proposal_only_contract_change(name):
+            docs = True
             continue
         if name.startswith("spec/proposals/") or name.startswith(DOCS_SCRIPT_PREFIXES) or name in DISCOVERY_INPUTS or (
             parts[0] == "language" and (parts[-1] in LANGUAGE_DOC_FILES or (
