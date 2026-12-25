@@ -244,6 +244,7 @@ def _apply_wave_metadata(root: Path, spec: dict) -> None:
             r"\g<1>`" + item["version"] + "`",
             notes,
         )
+        notes = notes.replace(f"source tag `{item['oldTag']}`", f"source tag `{item['tag']}`")
         notes = notes.replace("execution contract 0.3.0", "execution contract 0.4.0")
         marker = f"staged 0.4.0 source tag {item['tag']} (tag not created, registry version unchanged)"
         if marker not in notes:

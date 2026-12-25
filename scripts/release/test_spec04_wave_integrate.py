@@ -91,7 +91,7 @@ class Spec04WaveIntegrateTests(unittest.TestCase):
             "| Language | Tier | Status | Tag | Maturity | Notes |\n"
             "| --- | --- | --- | --- | --- | --- |\n"
             "| Go | Core | released | `go/v2.24.0` | reference | go notes |\n\n"
-            "| C++ | Core | released | `cpp/v0.23.0` | complete | execution contract 0.3.0 (EXEC-01) |\n"
+            "| C++ | Core | released | `cpp/v0.23.0` | complete | source tag `cpp/v0.23.0`; execution contract 0.3.0 (EXEC-01) |\n"
             "\n## CI Coverage\n\n"
         ))
         write("docs/languages/registry-status.md", (
@@ -125,6 +125,7 @@ class Spec04WaveIntegrateTests(unittest.TestCase):
                 self.assertTrue(l.startswith("| "), l)
         self.assertIn("`cpp/v0.24.0`", mat)
         self.assertNotIn("`cpp/v0.23.0`", mat)
+        self.assertIn("source tag `cpp/v0.24.0`", mat)
         self.assertIn("execution contract 0.4.0", mat)
 
     def test_refuses_overwriting_different_0_4_tag(self):
