@@ -179,7 +179,15 @@ proc toolAllowed(options: AgentOptions, name: string): bool =
 proc authorize(options: AgentOptions, action: Action) =
   if options.policy.isNil:
     return
-  let decision = options.policy(action)
+  var policyAction = action
+  policyAction.arguments = copyJson(action.arguments)
+  let decision =
+    try:
+      options.policy(policyAction)
+    except PraxoError:
+      raise
+    except CatchableError:
+      raisePraxo("POLICY_ERROR", "policy backend unavailable")
   if decision.allowed:
     return
   var message = "agent: " & action.kind & " denied"
@@ -308,6 +316,7 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
       total = addUsage(total, response.usage)
       if options.maxTokens > 0 and total.inputTokens + total.outputTokens > options.maxTokens:
         raisePraxo("AGENT_MAX_TOKENS", "token budget exceeded")
+      let assistantIndex = messages.len
       messages.add(response.message)
       if response.message.toolCalls.len == 0:
         var output = response.message.content
@@ -321,6 +330,7 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
           runResultWire(result))
         emitEvent(options.events, "run.completed", session.id, runId, newJNull())
         return result
+      var effectiveCalls: seq[ToolCall] = @[]
       for call in response.message.toolCalls:
         let originalName = call.name
         let originalArguments = copyJson(call.arguments)
@@ -328,13 +338,14 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
           raisePraxo("AGENT_TOOL_NOT_ALLOWED", "agent: tool " & originalName & " is not allowed")
         authorize(options, newAction("tool.invoke", session.id, originalName,
                                      copyJson(originalArguments)))
-        var active = call
+        var active = newToolCall(call.id, call.name, copyJson(call.arguments))
         for handler in options.middleware:
           handler(runId, session.id, active)
         if not toolAllowed(options, active.name):
           raisePraxo("AGENT_TOOL_NOT_ALLOWED", "agent: tool " & active.name & " is not allowed")
         let outcome = applyInterrupt(options, active, runId, session.id)
         if outcome.skip:
+          effectiveCalls.add(active)
           emitStream(options, runId, session.id, "tasks", step,
             streamTaskEndData(active.name, %outcome.response, ""))
           messages.add(newMessageTool(encodeJson(%outcome.response), active.id))
@@ -371,9 +382,12 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
         emitStream(options, runId, session.id, "tasks", step,
           streamTaskEndData(active.name, value, ""))
         let storedValue = if options.pii: redactValue(value) else: value
+        effectiveCalls.add(newToolCall(active.id, active.name,
+          copyJson(active.arguments)))
         messages.add(newMessageTool(encodeJson(storedValue), active.id))
         emitStream(options, runId, session.id, "updates", step,
           streamUpdatesData(messages.len, active.name))
+      messages[assistantIndex].toolCalls = effectiveCalls
     raisePraxo("AGENT_MAX_STEPS", "maximum steps exceeded")
   except CatchableError as error:
     var data = newJObject()

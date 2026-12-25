@@ -350,8 +350,10 @@ def main() -> int:
             raise AssertionError(f"temp dir must be outside repo: {temp}")
         env = clean_env(tools)
         prefix, resources = stage_package(temp, tools, env, no_exe)
+        generated: list[Path] = []
         first = run_consumer_case(temp, prefix, resources, tools, env, no_exe, "baseline", True)
         assert first is not None
+        generated.append(first)
 
         header = prefix / "include" / "praxo" / "contract04_delegation.hpp"
         saved_header = header.with_suffix(".hpp.omitted")
@@ -361,7 +363,9 @@ def main() -> int:
                               marker="contract04_delegation.hpp")
         finally:
             saved_header.rename(header)
-        run_consumer_case(temp, prefix, resources, tools, env, no_exe, "header-restored", True)
+        header_restored = run_consumer_case(temp, prefix, resources, tools, env, no_exe, "header-restored", True)
+        assert header_restored is not None
+        generated.append(header_restored)
 
         config_src = prefix / "share" / "praxo-cpp" / "tests" / "contract04_config.cpp"
         saved_src = config_src.with_suffix(".cpp.omitted")
@@ -392,6 +396,7 @@ def main() -> int:
 
         restored_lib = run_consumer_case(temp, prefix, resources, tools, env, no_exe, "final-restored", True)
         assert restored_lib is not None
+        generated.append(restored_lib)
 
         exes = [str(p) for p in temp.rglob("*.exe")]
         if no_exe:
@@ -399,22 +404,12 @@ def main() -> int:
                 raise AssertionError(f"generated .exe files in no-exe mode: {exes}")
             generated_exe = 0
         else:
-            consumer_bins = [p for p in temp.rglob("consumer") if p.is_file() and "build" in p.parts and p.parent == temp / p.relative_to(temp).parts[0] / "build"]
-            exe_bins = [p for p in temp.rglob("consumer.exe") if p.is_file()]
-            if WINDOWS:
-                generated_exe = len(exe_bins)
-            else:
-                built = []
-                for p in temp.glob("consumer-*/build"):
-                    for name in ("consumer", "consumer.exe"):
-                        cand = p / name
-                        if cand.is_file():
-                            built.append(cand)
-                generated_exe = len(built)
-                if generated_exe < 4:
-                    raise AssertionError(f"expected native executables built from staged package, found {generated_exe}: {exes}")
-            if exes and not WINDOWS and generated_exe == 0:
-                raise AssertionError("no native executables found on CI artifact mode")
+            generated_exe = sum(1 for p in generated if p.is_file())
+            if generated_exe != len(generated) or generated_exe < 3:
+                raise AssertionError(
+                    f"expected native executables built from staged package, found {generated}: {generated_exe}")
+            if not WINDOWS and any(p.suffix == ".exe" for p in generated):
+                raise AssertionError("unexpected .exe suffix on non-Windows CI")
         mode_name = "no-exe" if no_exe else "native"
         print(f"artifact consumer passed: governance=11 manifest=40 scenarios=8 traces=17 "
               f"mode={mode_name} generatedExe={generated_exe} omission=3 restoration=2", flush=True)
