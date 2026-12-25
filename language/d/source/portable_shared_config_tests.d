@@ -17,10 +17,10 @@ private void check(bool condition, string message) {
 }
 
 private string proposalRoot() {
-    if (exists("../../spec/proposals/portable-config")) {
-        return "../../spec/proposals/portable-config";
+    if (exists("../../spec/portable-config")) {
+        return "../../spec/portable-config";
     }
-    return "spec/proposals/portable-config";
+    return "spec/portable-config";
 }
 
 private string readBytes(string path) {

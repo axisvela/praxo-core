@@ -405,7 +405,7 @@ void test_extension_installer(const fs::path& proposal);
 
 int main() {
     const fs::path root = find_repo_root();
-    const fs::path proposal = root / "spec" / "proposals" / "portable-config";
+    const fs::path proposal = root / "spec" / "portable-config";
     test_manifest(proposal);
     test_mcp_binding(proposal);
     test_valid_run(proposal);

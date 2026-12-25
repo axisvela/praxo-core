@@ -25,7 +25,7 @@ from praxo.portable_config import (
 )
 
 ROOT = Path(__file__).resolve().parents[3]
-PROPOSAL = ROOT / "spec/proposals/portable-config"
+PROPOSAL = ROOT / "spec/portable-config"
 MANIFEST = PROPOSAL / "fixtures/manifest.json"
 
 

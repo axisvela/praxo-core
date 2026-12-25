@@ -26,8 +26,8 @@ public static class Spec04ConfigVectorChecks
 
     public static int RunManifest(string repoRoot, bool planner)
     {
-        var dir = Path.Combine(repoRoot, "spec", "proposals", "portable-config");
-        var manifestPath = Path.Combine(repoRoot, "spec", "proposals", "0.4.0", "config-manifest.json");
+        var dir = Path.Combine(repoRoot, "spec", "portable-config");
+        var manifestPath = Path.Combine(repoRoot, "spec", "contract-0.4.0", "config-manifest.json");
         var manifest = JsonNode.Parse(File.ReadAllText(manifestPath))!.AsObject();
         Require(manifest["targetSpecVersion"]?.GetValue<string>() == "0.4.0", "config manifest targetSpecVersion");
         var cases = manifest["cases"]!.AsArray();
@@ -83,7 +83,7 @@ public static class Spec04ConfigVectorChecks
 
     public static int RunConfigurationScenarios(string repoRoot, bool planner)
     {
-        var path = Path.Combine(repoRoot, "spec", "proposals", "0.4.0", "configuration.json");
+        var path = Path.Combine(repoRoot, "spec", "contract-0.4.0", "configuration.json");
         var fixture = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
         Require(fixture["targetSpecVersion"]?.GetValue<string>() == "0.4.0", "configuration targetSpecVersion");
         var cases = fixture["cases"]!.AsArray();
@@ -244,7 +244,7 @@ public static class Spec04ConfigVectorChecks
 
     private static void RunParserAndSchemaExtras(string repoRoot)
     {
-        var basePath = Path.Combine(repoRoot, "spec", "proposals", "portable-config", "valid", "with-mcp-servers.json");
+        var basePath = Path.Combine(repoRoot, "spec", "portable-config", "valid", "with-mcp-servers.json");
         var mcpDoc = JsonNode.Parse(ToSpec04Bytes(File.ReadAllBytes(basePath)))!.AsObject();
         mcpDoc["mcpServers"]![0]!["id"] = "catalog.v1";
         var mcpJson = mcpDoc.ToJsonString();
@@ -268,7 +268,7 @@ public static class Spec04ConfigVectorChecks
         Require(PortableConfig04.Validate(new byte[(1 << 20) + 1]).Any(d => d.Code == "CONFIG_JSON_TOO_LARGE"),
             "oversize input must report CONFIG_JSON_TOO_LARGE");
 
-        var strictDir = Path.Combine(repoRoot, "spec", "proposals", "portable-config");
+        var strictDir = Path.Combine(repoRoot, "spec", "portable-config");
         var strictManifest = JsonNode.Parse(File.ReadAllText(Path.Combine(strictDir, "strict-numeric", "manifest.json")))!.AsObject();
         foreach (var node in strictManifest["cases"]!.AsArray())
         {

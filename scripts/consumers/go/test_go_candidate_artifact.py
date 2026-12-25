@@ -125,16 +125,13 @@ class GoCandidateArtifactTests(unittest.TestCase):
         return module_dir
 
     def _stage_fixtures(self, tag: str):
-        spec_root = self.work / tag / "spec" / "proposals"
-        shutil.copytree(ROOT / "spec/proposals/portable-config", spec_root / "portable-config",
+        spec_root = self.work / tag / "spec"
+        shutil.copytree(ROOT / "spec/portable-config", spec_root / "portable-config",
                         ignore=shutil.ignore_patterns("*.py", "__pycache__"))
-        spec04 = spec_root / "0.4.0"
+        spec04 = spec_root / "contract-0.4.0"
         spec04.mkdir(parents=True, exist_ok=True)
-        for name in ("delegation.json", "configuration.json", "config-manifest.json"):
-            shutil.copy2(ROOT / "spec/proposals/0.4.0" / name, spec04 / name)
-        gov_dir = spec_root / "governance"
-        gov_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ROOT / "spec/proposals/governance/v1.json", gov_dir / "v1.json")
+        for name in ("governance.json", "delegation.json", "configuration.json", "config-manifest.json"):
+            shutil.copy2(ROOT / "spec/contract-0.4.0" / name, spec04 / name)
 
     def test_module_zip_candidate_passes_and_omissions_fail_to_compile(self):
         with tempfile.TemporaryDirectory(prefix="praxo-go-candidate-artifact-", dir=self.temp_root) as directory:

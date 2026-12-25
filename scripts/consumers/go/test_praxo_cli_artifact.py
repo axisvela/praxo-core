@@ -11,7 +11,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[3]
-PROPOSAL = ROOT / "spec/proposals/portable-config"
+PROPOSAL = ROOT / "spec/portable-config"
 
 
 class GoCLIArtifactTests(unittest.TestCase):

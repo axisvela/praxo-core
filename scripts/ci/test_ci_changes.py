@@ -101,7 +101,7 @@ def selected_jobs(files, workflow, event="pull_request"):
 
 class CiChangesTests(unittest.TestCase):
     def test_spec04_native_delegation_vectors_select_only_go_core(self):
-        files = ["spec/proposals/0.4.0/delegation.json"]
+        files = ["spec/contract-0.4.0/delegation.json"]
         values = classify(files)
         self.assertEqual(values["core"], "true")
         self.assertEqual(values["docs"], "true")
@@ -124,7 +124,7 @@ class CiChangesTests(unittest.TestCase):
         self.assertFalse(workflow_triggered(files, "ci-rust.yml"))
 
     def test_portable_proposal_readme_is_docs_only(self):
-        values = classify(["spec/proposals/portable-config/README.md"])
+        values = classify(["spec/portable-config/README.md"])
         self.assertEqual(values["docs"], "true")
         self.assertEqual(values["full"], "false")
         self.assertEqual(json.loads(values["languages"]), [])
@@ -190,7 +190,7 @@ class CiChangesTests(unittest.TestCase):
                                 self.assertFalse(workflow_triggered([file], path.name, event))
 
     def test_portable_config_fixtures_run_declared_loader_gates(self):
-        files = ["spec/proposals/portable-config/v1.schema.json"]
+        files = ["spec/portable-config/v1.schema.json"]
         values = classify(files, "ci-core.yml")
         self.assertEqual(values["docs"], "true")
         self.assertEqual(values["full"], "false")
@@ -200,7 +200,7 @@ class CiChangesTests(unittest.TestCase):
                           "nim", "objc", "ocaml", "opencl", "python", "swift", "typescript",
                           "v", "zig"])
         self.assertIn("cpp-conformance", selected_jobs(
-            ["spec/proposals/portable-config/v1.schema.json"], "ci-native.yml", "pull_request"))
+            ["spec/portable-config/v1.schema.json"], "ci-native.yml", "pull_request"))
         for event in ("push", "pull_request"):
             with self.subTest(event=event):
                 self.assertIn("test", selected_jobs(files, "ci-core.yml", event))

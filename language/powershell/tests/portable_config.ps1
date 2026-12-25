@@ -6,7 +6,7 @@ function Assert-PortableTrue {
 }
 
 $repo = Resolve-Path (Join-Path $PSScriptRoot '../../..')
-$proposal = Join-Path $repo 'spec/proposals/portable-config'
+$proposal = Join-Path $repo 'spec/portable-config'
 $project = Join-Path $repo 'language/powershell/Praxo.PowerShell/Praxo.PowerShell.csproj'
 $output = Join-Path $repo 'language/powershell/Praxo.PowerShell/bin/Debug/net8.0'
 

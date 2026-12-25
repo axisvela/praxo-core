@@ -33,6 +33,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "!spec/contract-0.4.0/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"

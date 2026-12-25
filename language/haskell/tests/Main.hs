@@ -1885,8 +1885,8 @@ portableConfigTests = do
 
 fixtureManifestTests :: IO ()
 fixtureManifestTests = do
-    repositoryManifest <- doesFileExist "../../spec/proposals/portable-config/fixtures/manifest.json"
-    let base = if repositoryManifest then "../../spec/proposals/portable-config/" else "tests/fixtures/portable-config/"
+    repositoryManifest <- doesFileExist "../../spec/portable-config/fixtures/manifest.json"
+    let base = if repositoryManifest then "../../spec/portable-config/" else "tests/fixtures/portable-config/"
     forM_ ["manifest.json", "mcp-manifest.json"] $ \manifestName -> do
         raw <- readFile (base ++ "fixtures/" ++ manifestName)
         let manifest = json raw
@@ -1914,8 +1914,8 @@ fixtureManifestTests = do
 
 portableMcpBindingTest :: IO ()
 portableMcpBindingTest = do
-    repositoryManifest <- doesFileExist "../../spec/proposals/portable-config/fixtures/manifest.json"
-    let base = if repositoryManifest then "../../spec/proposals/portable-config/" else "tests/fixtures/portable-config/"
+    repositoryManifest <- doesFileExist "../../spec/portable-config/fixtures/manifest.json"
+    let base = if repositoryManifest then "../../spec/portable-config/" else "tests/fixtures/portable-config/"
     raw <- readFile (base ++ "valid/with-mcp-servers.json")
     case PC.load False raw of
         Left diagnostics -> fail ("MCP fixture load: " ++ show (map PC.diagnosticCode diagnostics))

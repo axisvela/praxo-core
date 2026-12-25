@@ -28,8 +28,8 @@ class PhpPackageTests(unittest.TestCase):
         for name in ("src", "api", "tests"):
             shutil.copytree(package.ROOT / "language/php" / name, sdk / name)
         shutil.copytree(
-            package.ROOT / "spec/proposals/portable-config",
-            canonical / "spec/proposals/portable-config",
+            package.ROOT / "spec/portable-config",
+            canonical / "spec/portable-config",
         )
         return canonical
 

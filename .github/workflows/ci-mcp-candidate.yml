@@ -14,7 +14,8 @@ on:
       - "language/go/adapters/mcp/**"
       - ".github/workflows/ci-mcp-candidate.yml"
       - "!spec/proposals/**"
-      - "spec/proposals/portable-config/**"
+      - "!spec/contract-0.4.0/**"
+      - "spec/portable-config/**"
       - "!scripts/discovery/**"
       - "!scripts/checks/**"
       - "!scripts/release/**"
@@ -46,6 +47,7 @@ on:
       - "!language/**/*.md"
       - "!scripts/**/*.md"
       - "!spec/proposals/**/*.md"
+      - "!spec/portable-config/**/*.md"
   pull_request:
     paths:
       - "spec/**"
@@ -58,7 +60,8 @@ on:
       - "language/go/adapters/mcp/**"
       - ".github/workflows/ci-mcp-candidate.yml"
       - "!spec/proposals/**"
-      - "spec/proposals/portable-config/**"
+      - "!spec/contract-0.4.0/**"
+      - "spec/portable-config/**"
       - "!scripts/discovery/**"
       - "!scripts/checks/**"
       - "!scripts/release/**"
@@ -90,6 +93,7 @@ on:
       - "!language/**/*.md"
       - "!scripts/**/*.md"
       - "!spec/proposals/**/*.md"
+      - "!spec/portable-config/**/*.md"
   workflow_dispatch:
 
 permissions:

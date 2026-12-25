@@ -238,7 +238,7 @@ func runGovVector(t *testing.T, vector map[string]any) {
 
 func TestPraxoCoreHostNativeGovernanceCommonVectors(t *testing.T) {
 	_, file, _, _ := runtime.Caller(0)
-	data, err := os.ReadFile(filepath.Join(filepath.Dir(file), "../../../../spec/proposals/governance/v1.json"))
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(file), "../../../../spec/contract-0.4.0/governance.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

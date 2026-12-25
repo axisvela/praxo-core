@@ -11,8 +11,8 @@ local js = require("praxo.contract04.json_strict")
 local json = require("praxo.json")
 
 local check = support.check
-local prop_dir = support.find_file("spec/proposals/portable-config/v1.schema.json"):gsub("v1%.schema%.json$", "")
-local manifest_path = support.find_file("spec/proposals/0.4.0/config-manifest.json")
+local prop_dir = support.find_file("spec/portable-config/v1.schema.json"):gsub("v1%.schema%.json$", "")
+local manifest_path = support.find_file("spec/contract-0.4.0/config-manifest.json")
 local manifest = support.read_json(manifest_path)
 
 local function legacy_bindings()
@@ -180,7 +180,7 @@ end
 
 local function test_mcp_scenarios()
   local mcp_doc = js.parse(support.to_04_json(prop_dir .. "valid/with-mcp-servers.json"))
-  local cfg_path = support.find_file("spec/proposals/0.4.0/configuration.json")
+  local cfg_path = support.find_file("spec/contract-0.4.0/configuration.json")
   local fixture = support.read_json(cfg_path)
   check(fixture.targetSpecVersion == "0.4.0" and #fixture.cases == 8, "8 MCP scenarios expected")
 

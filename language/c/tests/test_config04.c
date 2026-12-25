@@ -264,7 +264,7 @@ static const char *decision_of(const PxConfig04Diagnostics *diags) {
 
 static void test_manifest_40(const char *root) {
     char path[1024];
-    snprintf(path, sizeof(path), "%s/spec/proposals/0.4.0/config-manifest.json",
+    snprintf(path, sizeof(path), "%s/spec/contract-0.4.0/config-manifest.json",
         root);
     char *manifest_text = px_read_file(path);
     assert(manifest_text != NULL);
@@ -284,7 +284,7 @@ static void test_manifest_40(const char *root) {
         (void)source;
         char fixture[1024];
         snprintf(fixture, sizeof(fixture),
-            "%s/spec/proposals/portable-config/%s", root, file);
+            "%s/spec/portable-config/%s", root, file);
         char *raw = px_read_file(fixture);
         assert(raw != NULL);
         char *upgraded = upgrade04(raw);
@@ -350,7 +350,7 @@ static void test_manifest_40(const char *root) {
 
 static void test_configuration_scenarios(const char *root) {
     char path[1024];
-    snprintf(path, sizeof(path), "%s/spec/proposals/0.4.0/configuration.json",
+    snprintf(path, sizeof(path), "%s/spec/contract-0.4.0/configuration.json",
         root);
     char *fixture_text = px_read_file(path);
     assert(fixture_text != NULL);

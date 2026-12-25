@@ -9,7 +9,7 @@ public static class Spec04DelegationVectorChecks
 {
     public static int Run(string repoRoot)
     {
-        var path = Path.Combine(repoRoot, "spec", "proposals", "0.4.0", "delegation.json");
+        var path = Path.Combine(repoRoot, "spec", "contract-0.4.0", "delegation.json");
         var fixture = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
         Require(fixture["targetSpecVersion"]?.GetValue<string>() == "0.4.0", "delegation targetSpecVersion");
         var rootFields = fixture["root"]!.AsObject();

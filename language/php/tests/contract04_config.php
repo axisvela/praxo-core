@@ -20,8 +20,8 @@ check(\Praxo\Core\SPEC_VERSION === '0.4.0', 'active SPEC_VERSION must be 0.4.0')
 check(ConfigLoader::SUPPORTED_CONTRACT === '0.4.0', '0.4.0 loader contract');
 check(LegacyConfigLoader::SUPPORTED_CONTRACT === '0.3.0', 'legacy loader contract');
 
-$propDir = fixturePath('spec/proposals/portable-config') . '/';
-$manifest = readJsonFile(fixturePath('spec/proposals/0.4.0/config-manifest.json'));
+$propDir = fixturePath('spec/portable-config') . '/';
+$manifest = readJsonFile(fixturePath('spec/contract-0.4.0/config-manifest.json'));
 check($manifest['targetSpecVersion'] === '0.4.0' && count($manifest['cases']) === 40,
     'config manifest must have 40 cases for 0.4.0');
 $counts = [];
@@ -104,7 +104,7 @@ check(!$newLegacy->isSuccess()
     && hasDiag($newLegacy->diagnostics, 'semantics', 'CONFIG_CONTRACT_UNSUPPORTED'),
     '0.4.0 loader accepted legacy 0.3.0 document');
 
-$configFixture = readJsonFile(fixturePath('spec/proposals/0.4.0/configuration.json'));
+$configFixture = readJsonFile(fixturePath('spec/contract-0.4.0/configuration.json'));
 check(count($configFixture['cases']) === 8, '8 MCP scenarios expected');
 foreach ($configFixture['cases'] as $case) {
     $document = json_decode(json_encode($configFixture['document'], JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);

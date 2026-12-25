@@ -9,8 +9,8 @@ from praxo.portable_config import Bindings, ExtensionPlan
 
 
 ROOT = Path(__file__).resolve().parents[3]
-PROPOSAL = ROOT / "spec/proposals/portable-config"
-SPEC04 = ROOT / "spec/proposals/0.4.0"
+PROPOSAL = ROOT / "spec/portable-config"
+SPEC04 = ROOT / "spec/contract-0.4.0"
 
 
 class Model:

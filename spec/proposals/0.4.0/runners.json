@@ -2,7 +2,7 @@
   "status": "active",
   "targetSpecVersion": "0.4.0",
   "activeSpecVersion": "0.4.0",
-  "note": "Inventory matching implementation-bindings.json (language, releaseTag) pairs after batch-2 expansion (Rust, C#, C, PHP, Ruby, Lua added to 0.4.0 with public native governance, configuration and delegation claims). Every pre-existing release binding is unchanged (0.3.0 tags including go/v2.23.0, python/v0.25.0, typescript/v0.25.0, java/v0.25.0 and batch-2 prior tags resolve to frozen vectors-0.3.0; 0.2.0 bindings to vectors-0.2.0). New 0.4.0 source tags (including batch-2 tags) are planned and not created by this change; published_version is unchanged. spec04Claims records external public release capability claims; firstPartyPraxoCoreClaims records what first-party praxo-core consumes or verifies.",
+  "note": "Inventory matching implementation-bindings.json (language, releaseTag) pairs. Every pre-existing release binding is unchanged (0.3.0 tags resolve to frozen vectors-0.3.0; 0.2.0 bindings to vectors-0.2.0). sourceTagStatus is pushed-source-tag for source tags verified on origin and planned-source-tag-not-created for staged expansion tags recorded in source only (not created or pushed). spec04Claims records external public release capability claims; firstPartyPraxoCoreClaims records what first-party praxo-core consumes or verifies.",
   "runners": [
     {
       "language": "Visual Basic",
@@ -496,7 +496,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-uncreated-at-activation"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Python",
@@ -517,7 +517,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-uncreated-at-activation"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "TypeScript",
@@ -538,7 +538,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-uncreated-at-activation"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Java",
@@ -559,7 +559,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-uncreated-at-activation"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Rust",
@@ -580,7 +580,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-uncreated-at-activation"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "C#",
@@ -601,7 +601,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-uncreated-at-activation"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "C",
@@ -622,7 +622,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-uncreated-at-activation"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "PHP",
@@ -643,7 +643,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-uncreated-at-activation"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Ruby",
@@ -664,7 +664,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-uncreated-at-activation"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Lua",
@@ -685,7 +685,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-uncreated-at-activation"
+      "sourceTagStatus": "pushed-source-tag"
     }
   ],
   "activationBindingPolicy": "new-release-tags-only; existing release tags and their 0.3.0/0.2.0 bindings are never rebound",

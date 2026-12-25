@@ -1,12 +1,12 @@
 {
   "proposal": "governance-v1",
-  "status": "proposed",
+  "status": "active",
   "baseSpecVersion": "0.3.0",
   "targetSpecVersion": "0.4.0",
   "adjudication": {
     "commonApprovalIntegrity": "Observable snapshot integrity of approved target and arguments; no requirement to expose the Go OnToolCall hook.",
     "goOnToolCallSeam": "Applies only to implementations that expose the post-approval tool-call hook; unsupported is not a pass.",
-    "trustAndDelegation": "Memory role and queued-cancel are reference negatives; delegation narrowing, shared budget and depth are specified in the 0.4.0 candidate with native and artifact acceptance pending.",
+    "trustAndDelegation": "Memory role and queued-cancel are reference negatives; declarative delegation scope narrowing, shared budgets and immutable depth are active in the 0.4.0 governed-delegation component (delegation.json). Generic SubagentManager instances remain ungoverned unless explicitly composed.",
     "nativeEdgeCoverage": "Common native vectors cover nested argument mutation, tool-name changes, policy backend errors and final-tool/argument execution consistency; on-tool-call seam remains Go-only."
   },
   "seams": {
@@ -573,17 +573,15 @@
     {
       "id": "delegation.scope-narrowing-denied",
       "scope": "delegation",
-      "status": "specified",
-      "blocker": "native_and_artifact_acceptance",
-      "dependsOn": "DELEG-02",
+      "status": "covered-by-component",
+      "coveredBy": "spec/contract-0.4.0/delegation.json",
       "expect": "A child request cannot widen parent delegable scope, replace parent Policy, or run outside the intersection."
     },
     {
       "id": "delegation.shared-budget-depth-denied",
       "scope": "delegation",
-      "status": "specified",
-      "blocker": "native_and_artifact_acceptance",
-      "dependsOn": "DELEG-02",
+      "status": "covered-by-component",
+      "coveredBy": "spec/contract-0.4.0/delegation.json",
       "expect": "Sibling/descendant tasks share one atomic budget ledger and immutable MaxDepth; over-budget or over-depth launches fail closed without effect."
     }
   ]

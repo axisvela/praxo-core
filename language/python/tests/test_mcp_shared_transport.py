@@ -15,7 +15,7 @@ from praxo.adapters.mcp_http import StreamableHTTPConfig, StreamableHTTPTranspor
 from praxo.errors import MCPTimeoutError, MCPToolError
 
 ROOT = Path(__file__).resolve().parents[3]
-FIXTURES = ROOT / "spec/proposals/portable-config/fixtures"
+FIXTURES = ROOT / "spec/portable-config/fixtures"
 STDIO_SERVER = FIXTURES / "fake_mcp_server.py"
 HTTP_SERVER = FIXTURES / "fake_mcp_http_server.py"
 CONTRACT = FIXTURES / "mcp-fake-server-contract.json"

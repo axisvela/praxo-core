@@ -7,7 +7,7 @@ defmodule Praxo.PortableConfigTests do
 
   @root Path.join(
           Path.expand(System.get_env("PRAXO_SPEC_ROOT") || "../../../spec", __DIR__),
-          "proposals/portable-config"
+          "portable-config"
         )
 
   def run do

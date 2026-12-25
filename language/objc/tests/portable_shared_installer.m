@@ -40,7 +40,7 @@ static NSString *PSIRepoRoot(void) {
 
 static NSString *PSIProposal(NSString *root) {
     return [root stringByAppendingPathComponent:
-        @"spec/proposals/portable-config"];
+        @"spec/portable-config"];
 }
 
 static BOOL PSIHasDiagnostic(NSArray<PXRPortableSharedDiagnostic *> *diagnostics,

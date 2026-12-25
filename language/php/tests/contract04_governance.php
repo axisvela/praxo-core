@@ -9,8 +9,8 @@ require_once __DIR__ . '/contract04_support.php';
 use Praxo\Core\Contract04\Governance;
 use Praxo\Core\Json;
 
-$fixture = readJsonFile(fixturePath('spec/proposals/governance/v1.json'));
-check($fixture['status'] === 'proposed' && $fixture['targetSpecVersion'] === '0.4.0',
+$fixture = readJsonFile(fixturePath('spec/contract-0.4.0/governance.json'));
+check($fixture['status'] === 'active' && $fixture['targetSpecVersion'] === '0.4.0',
     'governance proposal metadata');
 $common = Governance::commonVectors($fixture);
 check(count($common) === 11, 'expected 11 common governance vectors');

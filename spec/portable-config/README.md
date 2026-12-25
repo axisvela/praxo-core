@@ -1,14 +1,14 @@
 # Portable Configuration Proposal
 
-**Status: experimental prototype; not active contract; 2026-12-12.**
+**Status: shared schema and parser fixtures; historical prototype loader remains experimental for `0.3.0` loaders (2026-12-25).**
 
-The [0.4.0 candidate](../0.4.0/README.md) includes portable configuration and
+The [0.4.0 active specification](../contract-0.4.0/README.md) includes portable configuration and
 host-bound MCP declarations, including strict nested numeric validation,
 preflight, immutable binding and teardown requirements. Existing experimental
 fixtures and loaders do not establish that candidate's acceptance.
 
 This directory is an isolated fixture and schema artifact for the
-[Portable Configuration Design](../../../docs/reference/portable-configuration.md).
+[Portable Configuration Design](../../docs/reference/portable-configuration.md).
 Go, Python, and TypeScript have experimental loaders over this proposal subset.
 Nim, D, V, OCaml, Zig, C, C++, Objective-C, Swift, and Delphi pilot loaders
 live in
@@ -26,9 +26,11 @@ manifest; they are internal and are not package APIs. The directory
 still does not activate a contract, change `SPEC_VERSION`, add an active vector
 group, publish a package, or prove artifact or cross-language acceptance.
 
-It is intentionally under `spec/proposals/` so existing contract checks and
-runners do not select it. Do not add it to `contract-versions.json` or a runner
-inventory without coordinated compatibility review.
+This directory holds shared `praxo.config/v1` schema and parser fixtures (moved
+out of `spec/proposals/` on 2026-12-25). It is not a `vectors/` directory and its
+historical `0.3.0` fixture evidence is not promoted. Contract selection is bound
+by `spec/contract-versions.json` and `spec/implementation-bindings.json`; active
+`0.4.0` component manifests are in `../contract-0.4.0/`.
 
 ## Files
 
@@ -46,7 +48,7 @@ inventory without coordinated compatibility review.
 
 ## Assumptions (proposed, adjustable)
 
-The [configured service design](../../../docs/reference/configured-service.md)
+The [configured service design](../../docs/reference/configured-service.md)
 keeps one `agent` per definition. Multiple definitions may be independently
 assembled and selected through a host-owned service catalog; that catalog is not
 part of `v1.schema.json`. A shared HTTP API, configurable service, and independent

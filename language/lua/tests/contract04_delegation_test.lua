@@ -60,7 +60,7 @@ local function default_limits(child, model, tool, depth)
 end
 
 local function traces_17()
-  local fixture = support.read_json(support.find_file("spec/proposals/0.4.0/delegation.json"))
+  local fixture = support.read_json(support.find_file("spec/contract-0.4.0/delegation.json"))
   check(#fixture.cases == 17, "17 delegation cases expected")
   for _, case in ipairs(fixture.cases) do
     local result = trace.replay_case(fixture.root, case)

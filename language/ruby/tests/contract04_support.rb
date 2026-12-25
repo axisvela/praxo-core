@@ -6,13 +6,13 @@ module Contract04Support
   module_function
 
   def spec_root
-    if ENV['PRAXO_SPEC_ROOT'] && File.file?(File.join(ENV['PRAXO_SPEC_ROOT'], 'proposals/0.4.0/config-manifest.json'))
+    if ENV['PRAXO_SPEC_ROOT'] && File.file?(File.join(ENV['PRAXO_SPEC_ROOT'], 'contract-0.4.0/config-manifest.json'))
       return File.realpath(ENV['PRAXO_SPEC_ROOT'])
     end
     directory = __dir__
     loop do
       candidate = File.join(directory, 'spec')
-      return File.realpath(candidate) if File.file?(File.join(candidate, 'proposals/0.4.0/config-manifest.json'))
+      return File.realpath(candidate) if File.file?(File.join(candidate, 'contract-0.4.0/config-manifest.json'))
 
       parent = File.dirname(directory)
       break if parent == directory
@@ -23,11 +23,11 @@ module Contract04Support
   end
 
   def proposal_root
-    File.join(spec_root, 'proposals/portable-config')
+    File.join(spec_root, 'portable-config')
   end
 
   def spec04_root
-    File.join(spec_root, 'proposals/0.4.0')
+    File.join(spec_root, 'contract-0.4.0')
   end
 
   def read_json(path)

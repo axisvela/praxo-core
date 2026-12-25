@@ -7,14 +7,14 @@ local portable = require("tool.portable_config")
 
 local function resolve_root()
   for _, prefix in ipairs({ "", "../../" }) do
-    local path = prefix .. "spec/proposals/portable-config"
+    local path = prefix .. "spec/portable-config"
     local handle = io.open(path .. "/fixtures/manifest.json", "rb")
     if handle ~= nil then
       handle:close()
       return path
     end
   end
-  return "spec/proposals/portable-config"
+  return "spec/portable-config"
 end
 
 local ROOT = resolve_root()

@@ -7,7 +7,7 @@
 Source tag `lua/v0.22.0`.
 
 - Bind `SPEC_VERSION` and `praxo.spec.version` to `0.4.0`; conformance vectors resolve `spec/vectors` through `spec/contract-versions.json`.
-- Pass all 11 common `0.4.0` governance vectors (`spec/proposals/governance/v1.json`) on the native Agent loop through `praxo.contract04.governance`, explicitly skipping the unsupported Go-only `on-tool-call` seam.
+- Pass all 11 common `0.4.0` governance vectors (`spec/contract-0.4.0/governance.json`) on the native Agent loop through `praxo.contract04.governance`, explicitly skipping the unsupported Go-only `on-tool-call` seam.
 - Add public native `0.4.0` portable configuration and host-bound MCP assembly (`praxo.contract04.config`) with strict duplicate-key, UTF-8, non-finite, and trailing-data JSON rejection, native `v1.schema.json` and semantic validation, preflight-before-open planning, owned-only lease cleanup with bounded timeouts and non-wire `CONFIG_CLEANUP_FAILED` / `CONFIG_CLEANUP_INCOMPLETE` diagnostics, and frozen revision digests and tool scope.
 - Add public native `0.4.0` governed delegation (`praxo.contract04.delegation`) with a shared root budget ledger, reservation/dispatch boundaries, strict integer limits, and a bounded worker manager running real child Agent loops with inherited policy and frozen scope.
 - Keep the legacy `tool.portable_config` loader bound to contract `0.3.0` (`SUPPORTED_CONTRACT = "0.3.0"`, rejecting `0.4.0` documents at load) and `praxo.candidate` legacy target/release spec constants at `0.3.0`.

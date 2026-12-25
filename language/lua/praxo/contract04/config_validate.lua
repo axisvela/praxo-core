@@ -5,7 +5,7 @@ local schema_mod = require("praxo.contract04.schema")
 local M = {}
 
 M.MAX_INPUT_BYTES = 1048576
-M.SCHEMA_REL_PATH = "spec/proposals/portable-config/v1.schema.json"
+M.SCHEMA_REL_PATH = "spec/portable-config/v1.schema.json"
 
 local STAGE_ORDER = { parse = 0, schema = 1, semantics = 2 }
 

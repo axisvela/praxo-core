@@ -1,9 +1,20 @@
-# Governance Vectors v1 Proposal
+# Governance Vectors v1 Proposal (Promoted Historical Pointer)
 
-**Status:** proposed; not an active contract group. Target contract: `0.4.0`.
-Base active contract: `0.3.0`. This proposal does not activate `SPEC_VERSION`,
-change release bindings, or make `spec/testdata/governance-candidate.json` a
-normative group.
+**Status:** superseded by the active `0.4.0` component fixture. The fixture was
+promoted to [../../contract-0.4.0/governance.json](../../contract-0.4.0/governance.json)
+(`status: active`) and the normative active component specification is
+[../../contract-0.4.0/README.md](../../contract-0.4.0/README.md). The historical
+proposal narrative below is retained for provenance only and does not describe
+current fixture status.
+
+## Historical Proposal Narrative
+
+Target contract was `0.4.0` (base `0.3.0` at proposal time). The activation review
+coordinated contract catalog, runner inventories, parity rows, error-catalog
+bindings, release bindings and docs before activation; the `on-tool-call` seam
+remains Go-only, and declarative delegation narrowing, shared budgets and immutable
+depth are now specified and accepted in the active `0.4.0` governed-delegation
+component rather than pending `DELEG-02` approval.
 
 ## Adjudication
 

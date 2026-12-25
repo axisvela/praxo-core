@@ -20,6 +20,18 @@ class RoadmapTests(unittest.TestCase):
                 stages = re.findall(r"^\| ([0-5])\. ", text, re.MULTILINE)
                 self.assertEqual(stages, list("012345"))
 
+    def test_language_matrix_renders_as_single_table(self):
+        text = (ROOT / "spec" / "languages.md").read_text(encoding="utf-8")
+        matrix = text.split("## Matrix\n", 1)[1].split("\n## CI Coverage", 1)[0]
+        rows = [line for line in matrix.splitlines() if line.strip()]
+        self.assertEqual(len(rows), 51)
+        for line in rows:
+            self.assertTrue(line.startswith("| "), f"matrix line is not a table row: {line[:40]!r}")
+        markdown = __import__("markdown")
+        html = markdown.markdown(matrix, extensions=["tables"])
+        self.assertEqual(html.count("<table>"), 1)
+        self.assertEqual(html.count("<tr>"), 50)
+
     def test_memory_status_names_source_and_published_scope(self):
         for prefix in ("", "zh-CN/"):
             with self.subTest(language=prefix):

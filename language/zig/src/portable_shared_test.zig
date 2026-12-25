@@ -5,7 +5,7 @@ const json = @import("json.zig");
 const models = @import("models.zig");
 const validation = @import("portable_shared_validation.zig");
 
-const proposal_root = "../../spec/proposals/portable-config";
+const proposal_root = "../../spec/portable-config";
 
 fn readFile(allocator: std.mem.Allocator, path: []const u8) ![]u8 {
     return std.Io.Dir.cwd().readFileAlloc(std.Io.Threaded.global_single_threaded.io(),

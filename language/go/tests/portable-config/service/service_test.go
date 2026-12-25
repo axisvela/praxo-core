@@ -82,7 +82,7 @@ func fixturePath(name string) string {
 	}
 	dir := filepath.Dir(file)
 	for {
-		candidate := filepath.Join(dir, "spec", "proposals", "portable-config")
+		candidate := filepath.Join(dir, "spec", "portable-config")
 		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
 			return filepath.Join(candidate, filepath.FromSlash(name))
 		}

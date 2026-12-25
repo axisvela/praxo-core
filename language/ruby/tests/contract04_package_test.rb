@@ -27,18 +27,13 @@ module Contract04PackageTests
       end
 
       dest_spec = File.join(pkg_dir, 'spec')
-      FileUtils.mkdir_p(File.join(dest_spec, 'proposals'))
-      FileUtils.cp_r(File.join(spec_root, 'proposals/portable-config'), File.join(dest_spec, 'proposals/portable-config'))
-      FileUtils.mkdir_p(File.join(dest_spec, 'proposals/0.4.0'))
-      FileUtils.cp_r(File.join(spec_root, 'proposals/0.4.0/config-manifest.json'),
-                     File.join(dest_spec, 'proposals/0.4.0/config-manifest.json'))
-      %w[configuration.json delegation.json].each do |name|
-        src = File.join(spec_root, 'proposals/0.4.0', name)
-        FileUtils.cp(src, File.join(dest_spec, 'proposals/0.4.0', name)) if File.file?(src)
+      FileUtils.mkdir_p(dest_spec)
+      FileUtils.cp_r(File.join(spec_root, 'portable-config'), File.join(dest_spec, 'portable-config'))
+      FileUtils.mkdir_p(File.join(dest_spec, 'contract-0.4.0'))
+      %w[governance.json configuration.json delegation.json config-manifest.json].each do |name|
+        src = File.join(spec_root, 'contract-0.4.0', name)
+        FileUtils.cp(src, File.join(dest_spec, 'contract-0.4.0', name)) if File.file?(src)
       end
-      FileUtils.mkdir_p(File.join(dest_spec, 'proposals/governance'))
-      FileUtils.cp(File.join(spec_root, 'proposals/governance/v1.json'),
-                   File.join(dest_spec, 'proposals/governance/v1.json'))
       FileUtils.cp(File.join(spec_root, 'contract-versions.json'), File.join(dest_spec, 'contract-versions.json'))
 
       gem_file = build_gem(pkg_dir, version)
@@ -92,9 +87,9 @@ module Contract04PackageTests
       'lib/praxo.rb', 'lib/praxo/contract04.rb', 'lib/praxo/contract04/config_assembly.rb',
       'lib/praxo/contract04/delegation_manager.rb', 'lib/praxo/contract04/governance.rb',
       "api/#{version}.txt", 'VERSION',
-      'spec/proposals/0.4.0/config-manifest.json', 'spec/proposals/0.4.0/configuration.json',
-      'spec/proposals/0.4.0/delegation.json', 'spec/proposals/governance/v1.json',
-      'spec/proposals/portable-config/v1.schema.json', 'spec/contract-versions.json'
+      'spec/contract-0.4.0/config-manifest.json', 'spec/contract-0.4.0/configuration.json',
+      'spec/contract-0.4.0/delegation.json', 'spec/contract-0.4.0/governance.json',
+      'spec/portable-config/v1.schema.json', 'spec/contract-versions.json'
     ]
     missing = required - names
     raise "built gem missing required entries: #{missing.inspect}" unless missing.empty?

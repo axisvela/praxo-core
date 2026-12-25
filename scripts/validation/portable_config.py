@@ -3,7 +3,7 @@
 Proposal stage only. This module parses and validates data; it does not create
 an Agent, call a model, invoke a tool, start a process, or perform network I/O.
 It is a development-time reference, not an SDK runtime and not an active
-contract. See ``spec/proposals/portable-config`` and the public design page
+contract. See ``spec/portable-config`` and the public design page
 ``docs/reference/portable-configuration.md``.
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[2]
-SCHEMA_PATH = ROOT / "spec/proposals/portable-config/v1.schema.json"
+SCHEMA_PATH = ROOT / "spec/portable-config/v1.schema.json"
 
 STAGE_ORDER = {"parse": 0, "schema": 1, "semantics": 2}
 MAX_INPUT_BYTES = 1 << 20

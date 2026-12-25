@@ -9,9 +9,9 @@ local js = require("praxo.contract04.json_strict")
 local check = support.check
 
 local fixture = support.read_json(
-  support.find_file("spec/proposals/governance/v1.json")
+  support.find_file("spec/contract-0.4.0/governance.json")
 )
-check(fixture.status == "proposed" and fixture.targetSpecVersion == "0.4.0",
+check(fixture.status == "active" and fixture.targetSpecVersion == "0.4.0",
   "governance proposal metadata")
 
 local common = governance.common_vectors(fixture)

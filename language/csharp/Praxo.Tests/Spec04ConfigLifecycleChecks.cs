@@ -19,7 +19,7 @@ public static class Spec04ConfigLifecycleChecks
 
     private static JsonObject LifecycleDocument(string repoRoot, bool extensions)
     {
-        var path = Path.Combine(repoRoot, "spec", "proposals", "portable-config", "valid", "with-mcp-servers.json");
+        var path = Path.Combine(repoRoot, "spec", "portable-config", "valid", "with-mcp-servers.json");
         var document = JsonNode.Parse(Encoding.UTF8.GetString(ToSpec04Bytes(File.ReadAllBytes(path))))!.AsObject();
         document["mcpServers"]!.AsArray().Add(new JsonObject
         {
@@ -31,7 +31,7 @@ public static class Spec04ConfigLifecycleChecks
         });
         if (extensions)
         {
-            var extensionPath = Path.Combine(repoRoot, "spec", "proposals", "portable-config", "valid", "with-extensions.json");
+            var extensionPath = Path.Combine(repoRoot, "spec", "portable-config", "valid", "with-extensions.json");
             var extensionDoc = JsonNode.Parse(Encoding.UTF8.GetString(ToSpec04Bytes(File.ReadAllBytes(extensionPath))))!.AsObject();
             foreach (var node in extensionDoc["extensions"]!.AsArray())
             {

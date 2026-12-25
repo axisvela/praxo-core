@@ -10,7 +10,7 @@ transcript per scenario.
 It is not an active contract, conformance suite, product integration, or
 production-readiness claim. It adds no public API. See
 [the design](../../docs/reference/portable-configuration.md) and
-[the proposal schema](../spec/proposals/portable-config/README.md).
+[the proposal schema](../spec/portable-config/README.md).
 
 ## Scenarios
 

@@ -16,7 +16,8 @@
       "status": "active",
       "vectors": "vectors",
       "wire": "wire",
-      "execution": "execution"
+      "execution": "execution",
+      "components": "contract-0.4.0"
     }
   }
 }

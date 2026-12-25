@@ -1,8 +1,8 @@
 {
-  "status": "proposed",
+  "status": "active",
   "targetSpecVersion": "0.4.0",
   "apiVersion": "praxo.config/v1",
-  "protocol": "Apply byte replacement of \"contractVersion\": \"0.3.0\" to \"contractVersion\": \"0.4.0\" on each file under spec/proposals/portable-config/, then run the native 0.4.0 candidate loader with hostAllowNoPolicy. For valid=true the loader must succeed; for valid=false diagnostics must contain every expect stage/code pair. All three source manifests are version-isolated here so 0.3.0 fixture evidence is not promoted.",
+  "protocol": "Apply byte replacement of \"contractVersion\": \"0.3.0\" to \"contractVersion\": \"0.4.0\" on each file under spec/portable-config/, then run the native 0.4.0 candidate loader with hostAllowNoPolicy. For valid=true the loader must succeed; for valid=false diagnostics must contain every expect stage/code pair. All three source manifests are version-isolated here so 0.3.0 fixture evidence is not promoted.",
   "cases": [
     {
       "source": "fixtures/manifest.json",

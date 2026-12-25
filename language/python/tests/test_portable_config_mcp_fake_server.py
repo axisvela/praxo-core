@@ -17,7 +17,7 @@ from praxo.portable_config import (
 )
 
 ROOT = Path(__file__).resolve().parents[3]
-PROPOSAL = ROOT / "spec/proposals/portable-config"
+PROPOSAL = ROOT / "spec/portable-config"
 SERVER = PROPOSAL / "fixtures/fake_mcp_server.py"
 CONTRACT = PROPOSAL / "fixtures/mcp-fake-server-contract.json"
 CONFIG = PROPOSAL / "valid/with-mcp-servers.json"

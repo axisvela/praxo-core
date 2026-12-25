@@ -88,14 +88,14 @@ final class PortableTestBindings implements PortableConfigBindings
 
 $root = null;
 for ($directory = __DIR__; dirname($directory) !== $directory; $directory = dirname($directory)) {
-    $candidate = $directory . '/spec/proposals/portable-config';
+    $candidate = $directory . '/spec/portable-config';
     if (is_dir($candidate)) {
         $root = $candidate;
         break;
     }
 }
 if ($root === null) {
-    $root = realpath(__DIR__ . '/../../../spec/proposals/portable-config');
+    $root = realpath(__DIR__ . '/../../../spec/portable-config');
 }
 foreach (['manifest.json', 'mcp-manifest.json'] as $manifestName) {
     $manifest = json_decode(

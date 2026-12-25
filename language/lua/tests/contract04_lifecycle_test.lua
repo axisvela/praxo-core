@@ -12,7 +12,7 @@ local errors = require("praxo.errors")
 local Boundary = require("praxo.candidate.errors")
 
 local check = support.check
-local prop_dir = support.find_file("spec/proposals/portable-config/v1.schema.json"):gsub("v1%.schema%.json$", "")
+local prop_dir = support.find_file("spec/portable-config/v1.schema.json"):gsub("v1%.schema%.json$", "")
 
 local function lifecycle_document(extensions, servers)
   local base = js.parse(support.to_04_json(prop_dir .. "valid/with-mcp-servers.json"))

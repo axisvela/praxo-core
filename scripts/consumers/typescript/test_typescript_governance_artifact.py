@@ -47,7 +47,7 @@ class TypeScriptGovernanceArtifactTests(unittest.TestCase):
             self.assertEqual(install.returncode, 0, install.stdout + install.stderr)
 
             vectors_copy = consumer / "governance-v1.json"
-            shutil.copy2(ROOT / "spec/proposals/governance/v1.json", vectors_copy)
+            shutil.copy2(ROOT / "spec/contract-0.4.0/governance.json", vectors_copy)
             run_env = dict(env, PRAXO_CONSUMER_ROOT=str(consumer), PRAXO_GOVERNANCE_VECTORS=str(vectors_copy))
             run = subprocess.run(
                 [node, str(Path(__file__).resolve().with_name("governance_artifact_consumer.cjs"))],

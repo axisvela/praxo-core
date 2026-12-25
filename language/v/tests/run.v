@@ -2917,10 +2917,10 @@ fn test_portable_config() {
 }
 
 fn shared_proposal_root() string {
-	if os.exists('spec/proposals/portable-config') {
-		return 'spec/proposals/portable-config'
+	if os.exists('spec/portable-config') {
+		return 'spec/portable-config'
 	}
-	return '../../spec/proposals/portable-config'
+	return '../../spec/portable-config'
 }
 
 fn shared_read(path string) string {

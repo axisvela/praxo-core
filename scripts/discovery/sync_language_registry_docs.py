@@ -50,11 +50,33 @@ LANGUAGES = [
 ]
 
 
+def _tag_spec_versions() -> dict[tuple[str, str], str]:
+    data = json.loads((ROOT / "spec" / "implementation-bindings.json").read_text(encoding="utf-8"))
+    pairs: dict[tuple[str, str], str] = {}
+    for group in data["releaseGroups"]:
+        for language, tag in group["releases"].items():
+            key = (language, tag)
+            if key in pairs and pairs[key] != group["specVersion"]:
+                raise ValueError(f"conflicting spec bindings for {key}")
+            pairs[key] = group["specVersion"]
+    return pairs
+
+
+_SPEC_BY_NAME_TAG = _tag_spec_versions()
+_BINDING_KEYS = {"GNU Octave": "Octave", "OCaml": "OCaml / Caml", "Delphi / Free Pascal": "Delphi"}
+
 for entry in LANGUAGES:
     entry.setdefault("source_version", entry["version"])
     entry.setdefault("source_install", entry["install"])
     entry.setdefault("published_version", "")
-    entry["spec_version"] = "0.4.0" if entry["name"] in {"Go","Python","TypeScript","Java","Rust","C#","C","PHP","Ruby","Lua"} else ("0.3.0" if entry["name"] in {"PowerShell","C++","Swift","Julia","Dart","Haskell","R","Fortran","MATLAB","GNU Octave","Perl","Delphi / Free Pascal","OCaml","Objective-C","Elixir","Erlang","Nim","V","D","Zig","COBOL"} else "0.2.0")
+    if entry["name"] == "MATLAB/Octave shared core":
+        entry["spec_version"] = "0.2.0"
+    else:
+        bkey = _BINDING_KEYS.get(entry["name"], entry["name"])
+        try:
+            entry["spec_version"] = _SPEC_BY_NAME_TAG[(bkey, entry["tag"])]
+        except KeyError as error:
+            raise ValueError(f"no release binding for seed entry {entry['name']} {entry['tag']}") from error
 
 MANIFEST = ROOT / "language" / "registry-metadata.json"
 ADAPTER_STATUS = ROOT / "docs" / "languages" / "adapter-status.md"

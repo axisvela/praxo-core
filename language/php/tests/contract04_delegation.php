@@ -196,7 +196,7 @@ function replayTrace(array $rootSpec, array $caseSpec): array
     ];
 }
 
-$fixture = readJsonFile(fixturePath('spec/proposals/0.4.0/delegation.json'));
+$fixture = readJsonFile(fixturePath('spec/contract-0.4.0/delegation.json'));
 check(count($fixture['cases']) === 17, '17 delegation cases expected');
 foreach ($fixture['cases'] as $case) {
     $result = replayTrace($fixture['root'], $case);

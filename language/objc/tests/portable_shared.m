@@ -57,7 +57,7 @@ static NSString *PSRepoRoot(void) {
 
 static NSString *PSProposal(NSString *root) {
     return [root stringByAppendingPathComponent:
-        @"spec/proposals/portable-config"];
+        @"spec/portable-config"];
 }
 
 static BOOL PSHasDiagnostic(NSArray<PXRPortableSharedDiagnostic *> *diagnostics,

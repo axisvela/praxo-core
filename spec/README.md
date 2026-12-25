@@ -2,8 +2,8 @@
 
 `spec/` is the normative, language-neutral contract for the Python, TypeScript,
 Java, and independent Core implementations listed in
-[`languages.md`](languages.md). Go remains the reference implementation in
-`pkg/...`.
+[`languages.md`](languages.md). Go remains the reference implementation; its
+source lives under `language/go` (`language/go/pkg/...`).
 
 When this directory and the Go implementation disagree, that is a bug. The
 specification is normative; Go is used to discover and verify it.
@@ -21,12 +21,14 @@ spec/
   wire/                         active JSON envelopes, events, errors, schema, plugin contract
   vectors/                      active language-neutral behavior fixtures
   execution/                    active execution-correctness requirements, error catalog, and vectors
+  contract-0.4.0/               active 0.4.0 component fixtures (governance, configuration, delegation)
+  portable-config/              shared praxo.config/v1 schema and parser fixtures
   wire-0.2.0/                   frozen wire artifacts for the supported 0.2.0 contract
   vectors-0.2.0/                frozen behavior fixtures for the supported 0.2.0 contract
-  vectors-0.3.0/                pre-frozen snapshot of 0.3.0 vectors for future activation
-  wire-0.3.0/                   pre-frozen snapshot of 0.3.0 wire for future activation
-  execution-0.3.0/              pre-frozen snapshot of 0.3.0 execution errors and requirements
-  proposals/                    non-active design proposals
+  vectors-0.3.0/                frozen vectors for the supported 0.3.0 contract
+  wire-0.3.0/                   frozen wire artifacts for the supported 0.3.0 contract
+  execution-0.3.0/              frozen execution errors and requirements for the supported 0.3.0 contract
+  proposals/                    non-active design proposals and historical activation review records
   contract-versions.json        active/supported/proposed contract catalog
   implementation-bindings.json  language-to-release-tag bindings per contract version
 ```
@@ -38,7 +40,7 @@ Implemented:
   are not frozen cross-language wire.
 - `vectors/` groups for agent loop, toolcall, JSON Schema, plugin, memory,
   event, stream, checkpoint, policy, context, and middleware
-- Go runner and parity linter in `internal/spec`, run by CI job
+- Go runner and parity linter in `language/go/internal/spec`, run by CI job
   `spec-conformance`
 - Python runner and parity check in `language/python/praxo/conformance.py`, run by CI job
   `python-conformance`
@@ -78,39 +80,40 @@ experimental profile may reference these contracts but cannot relax them.
 
 ## Versioning
 
-- `SPEC_VERSION` starts at `0.1.0`; the current contract is `0.3.0`.
+- `SPEC_VERSION` starts at `0.1.0`; the current active contract is `0.4.0` (`0.3.0` and `0.2.0` are `supported`).
 - Additive contract changes bump the minor version.
 - Removing or renaming a wire artifact bumps the major version.
 - `spec/vX.Y.Z` tags never move.
 - Each Core implementation release declares the `SPEC_VERSION` it implements.
 
 `contract-versions.json` distinguishes active, supported and proposed contracts.
-The proposed [0.4.0 candidate](proposals/0.4.0/README.md) includes approval
-integrity/final reauthorization, portable configuration/MCP declarations and
-governed delegation scope, shared budgets and depth. It does not change the
-active `0.3.0` contract or any published release binding.
+The active `0.4.0` contract includes approval integrity/final reauthorization,
+portable configuration/MCP declarations and governed delegation scope, shared
+budgets and depth in declared scopes. Its active component fixtures live in
+[`contract-0.4.0/`](contract-0.4.0/README.md) and are bound by the `0.4.0` entry's
+`"components": "contract-0.4.0"` field; `proposals/` never supplies active
+contract fixtures.
 
-`0.3.0` also declares `"execution": "execution"`. While `0.3.0` is active, the
-`vectors-0.3.0`, `wire-0.3.0` and `execution-0.3.0` snapshots are verified for
-identical content (normalizing CRLF checkout line endings to LF, apart from
-`PROVENANCE.md`) against the active `vectors`, `wire`
-and `execution` directories by
-`python -m scripts.checks.check_contract_isolation`. Activation must switch
-`0.3.0` to `supported` pointing at those three frozen directories using the
-tested `plan_catalog_activation` transition, never leaving `0.3.0` on mutable
-active directories.
+`0.3.0` is `supported` on its frozen `vectors-0.3.0`, `wire-0.3.0` and
+`execution-0.3.0` snapshots and declares `"execution": "execution-0.3.0"` in
+the catalog. `0.2.0` remains `supported` on `vectors-0.2.0` and `wire-0.2.0`.
+`python -m scripts.checks.check_contract_isolation` verifies supported `0.3.0`
+directory isolation and active `specVersion` labels.
 
 Validate it with `python -m scripts.checks.check_contract_versions`. A proposed
-entry cannot declare active vectors. Version-specific runners select the catalog
-entry for their declared contract; staged adoption requires isolated fixture
-selection and explicit implementation/release bindings. Supported `0.2.0`
-artifacts retain their own suite. Never relabel an unmigrated SDK by changing
-only the global version.
+entry cannot declare active vectors, wire, execution or components directories.
+Version-specific runners select the catalog entry for their declared contract;
+staged adoption requires isolated fixture selection and explicit
+implementation/release bindings. Supported `0.2.0` artifacts retain their own
+suite. Never relabel an unmigrated Framework Implementation by changing only the
+global version.
 
 `implementation-bindings.json` records the source release tags currently listed
-in the language matrix. Samples and bridges record their baseline contract
+in the language matrix plus prior release tags retained unchanged in their
+original contract groups. Samples and bridges record their baseline contract
 context, not independent Core conformance. Run
-`python -m scripts.checks.check_implementation_bindings` to check matrix coverage.
+`python -m scripts.checks.check_implementation_bindings` to check matrix coverage
+and runner inventory consistency.
 Selection requires both implementation name and exact release tag; unknown
 releases have no global fallback. This is release metadata, not permission for
 candidate working-tree code to claim a published release's conformance.

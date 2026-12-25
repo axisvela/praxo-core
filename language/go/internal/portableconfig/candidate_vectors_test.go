@@ -41,7 +41,7 @@ type nativeConfigEntry struct {
 }
 
 func loadConfigManifest() (json.RawMessage, MCPServerBinding, []configCaseVector, error) {
-	data, err := os.ReadFile(filepath.Join(proposalDir, "../0.4.0/configuration.json"))
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(proposalDir), "contract-0.4.0/configuration.json"))
 	if err != nil {
 		return nil, MCPServerBinding{}, nil, err
 	}
@@ -230,7 +230,7 @@ func TestCandidateConsumesStrictNumericManifest(t *testing.T) {
 }
 
 func TestCandidateConsumesVersionIsolatedConfigManifest(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join(proposalDir, "../0.4.0/config-manifest.json"))
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(proposalDir), "contract-0.4.0/config-manifest.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

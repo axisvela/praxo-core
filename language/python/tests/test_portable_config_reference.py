@@ -14,7 +14,7 @@ from praxo.policy import Decision
 from praxo.tool import Registry
 
 ROOT = Path(__file__).resolve().parents[3]
-PROPOSAL = ROOT / "spec/proposals/portable-config"
+PROPOSAL = ROOT / "spec/portable-config"
 
 
 def proposal(name: str) -> dict:

@@ -256,5 +256,6 @@
     "publicSurfaceGate": "supported-public-native-entry-points-verified-natively-and-from-packaged-artifacts",
     "sourceTagsPlannedNotPushed": true,
     "registryPublicationPerformed": false
-  }
+  },
+  "expansionPolicy": "Additional Framework Implementation expansions are recorded in contract.json expansions and appended additively to releaseClaims and the 0.4.0 implementation-bindings group only after their claimed capabilities have native and packaged-artifact acceptance. Prior releaseGroups entries and tags remain unchanged. For the 2026-12-25 Core expansion (21 remaining 0.3.0 Core implementations, user/owner-directed), all 21 claim all three capabilities as public native entry points; TS and Java remain not-claimed for optional capabilities."
 }

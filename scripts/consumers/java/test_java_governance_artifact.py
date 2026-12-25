@@ -65,7 +65,7 @@ class JavaGovernanceArtifactTests(unittest.TestCase):
             self.assertEqual(compile_result.returncode, 0, compile_result.stdout + compile_result.stderr)
 
             vectors = work / "governance-v1.json"
-            shutil.copy2(ROOT / "spec/proposals/governance/v1.json", vectors)
+            shutil.copy2(ROOT / "spec/contract-0.4.0/governance.json", vectors)
             cp = str(jar) + os.pathsep + str(classes)
             run = subprocess.run(
                 [launcher, "-cp", cp, "GovernanceArtifactConsumer", str(jar), str(vectors)],

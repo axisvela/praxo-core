@@ -104,12 +104,12 @@ def payload(root=ROOT):
     for path in sorted((root / "spec/vectors").rglob("*")):
         if package_input(path):
             copy(path, "tests/spec/vectors/" + path.relative_to(root / "spec/vectors").as_posix())
-    proposals = root / "spec/proposals/portable-config"
+    proposals = root / "spec/portable-config"
     if not proposals.is_dir():
-        raise ValueError("Missing shared spec/proposals/portable-config directory")
+        raise ValueError("Missing shared spec/portable-config directory")
     for path in sorted(proposals.rglob("*")):
         if package_input(path):
-            copy(path, "tests/spec/proposals/portable-config/" + path.relative_to(proposals).as_posix())
+            copy(path, "tests/spec/portable-config/" + path.relative_to(proposals).as_posix())
     inputs[GENERATOR] = (root / GENERATOR).read_bytes()
 
     metadata = f'''PRAXO-CORE (also written praxocore) is an embeddable, MIT-licensed OCaml AI agent framework.
@@ -217,7 +217,7 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
  (modules praxo_portable_shared_tests)
  (libraries praxo-core unix)
  (deps (source_tree spec))
- (action (run %{test} spec/proposals/portable-config)))
+ (action (run %{test} spec/portable-config)))
 """
     files["praxo-core.opam"] = f'''opam-version: "2.0"
 name: "praxo-core"

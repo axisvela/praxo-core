@@ -258,7 +258,7 @@ internal static class PortableConfigTests
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory != null
-            && !Directory.Exists(Path.Combine(directory.FullName, "spec", "proposals", "portable-config")))
+            && !Directory.Exists(Path.Combine(directory.FullName, "spec", "portable-config")))
         {
             directory = directory.Parent;
         }
@@ -266,7 +266,7 @@ internal static class PortableConfigTests
         {
             throw new InvalidOperationException("portable config fixtures not found");
         }
-        return Path.Combine(directory.FullName, "spec", "proposals", "portable-config");
+        return Path.Combine(directory.FullName, "spec", "portable-config");
     }
 
     private static Response ContentResponse(string text)

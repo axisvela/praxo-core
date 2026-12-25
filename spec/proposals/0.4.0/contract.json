@@ -13,7 +13,7 @@
         "GOV4-03"
       ],
       "fixtures": [
-        "spec/proposals/governance/v1.json"
+        "spec/contract-0.4.0/governance.json"
       ],
       "nativeAcceptance": "complete",
       "artifactAcceptance": "complete",
@@ -95,12 +95,12 @@
         "MCP4-03"
       ],
       "fixtures": [
-        "spec/proposals/portable-config/v1.schema.json",
-        "spec/proposals/portable-config/fixtures/manifest.json",
-        "spec/proposals/portable-config/strict-numeric/manifest.json",
-        "spec/proposals/portable-config/fixtures/mcp-manifest.json",
-        "spec/proposals/portable-config/fixtures/mcp-fake-server-contract.json",
-        "spec/proposals/0.4.0/configuration.json"
+        "spec/portable-config/v1.schema.json",
+        "spec/portable-config/fixtures/manifest.json",
+        "spec/portable-config/strict-numeric/manifest.json",
+        "spec/portable-config/fixtures/mcp-manifest.json",
+        "spec/portable-config/fixtures/mcp-fake-server-contract.json",
+        "spec/contract-0.4.0/configuration.json"
       ],
       "sourceEvidence": {
         "go": {
@@ -209,7 +209,7 @@
         "DELEG4-06"
       ],
       "fixtures": [
-        "spec/proposals/0.4.0/delegation.json"
+        "spec/contract-0.4.0/delegation.json"
       ],
       "sourceEvidence": {
         "go": {
@@ -325,8 +325,8 @@
       "scripts/consumers/typescript/test_typescript_governance_artifact.py",
       "scripts/consumers/java/test_java_governance_artifact.py"
     ],
-    "configManifest": "spec/proposals/0.4.0/config-manifest.json",
-    "governanceVectors": "spec/proposals/governance/v1.json",
+    "configManifest": "spec/contract-0.4.0/config-manifest.json",
+    "governanceVectors": "spec/contract-0.4.0/governance.json",
     "firstPartyConsumerOwner": "praxo-core",
     "firstPartyHostSources": [
       "language/go/internal/praxohost/host.go",
@@ -384,5 +384,6 @@
     ],
     "sourceTagsPlannedNotPushed": true,
     "registryPublicationPerformed": false
-  }
+  },
+  "expansions": []
 }

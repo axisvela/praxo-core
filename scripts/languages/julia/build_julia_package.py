@@ -74,7 +74,7 @@ def payload(root=ROOT):
         files[name] = files[name].replace(ROOT_LOOKUP, b'joinpath(@__DIR__, "..")')
     for name in ("SPEC_VERSION", "contract-versions.json", "execution/errors.json", "parity/julia.md"):
         copy(root / "spec" / name, "spec/" + name)
-    tree(root / "spec/proposals/portable-config", "spec/proposals/portable-config")
+    tree(root / "spec/portable-config", "spec/portable-config")
     catalog = json.loads(files["spec/contract-versions.json"])
     for entry in catalog["versions"].values():
         if entry.get("status") == "proposed":
