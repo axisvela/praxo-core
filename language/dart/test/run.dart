@@ -12,6 +12,7 @@ import 'kelivela_adapter.dart' as kelivela_adapter;
 import 'portable_config.dart' as portable_config;
 import 'portable_pattern.dart' as portable_pattern;
 import 'plugin_queue.dart' as plugin_queue;
+import 'spec04.dart' as spec04;
 
 void check(bool condition, String message) {
   if (!condition) throw StateError(message);
@@ -58,6 +59,7 @@ String _pythonExecutable() {
 }
 
 Future<void> main() async {
+  await spec04.main();
   await plugin_queue.main();
   check(await readBoundedUtf8(Stream.value(utf8.encode('abcd')), 4, 'test') ==
       'abcd', 'http exact response limit');

@@ -1,4 +1,14 @@
-# Dart Execution Contract 0.3.0
+# Dart Governed Execution
+
+Current source `0.21.0` stages contract `0.4.0` at `dart/v0.21.0`.
+`candidateVersion`, `targetSpecVersion` and `releasedSpecVersion` retain the
+historical `0.3.0` path binding; the public `SPEC_VERSION` is now `0.4.0`.
+See [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md)
+for native governance, `Contract04Config` and `Contract04Delegation` migration
+and Windows-only verification. The legacy portable loader remains `0.3.0`.
+The remainder records the original `0.3.0` migration, not current release metadata.
+
+## Historical Execution Contract 0.3.0
 
 This document records the Dart migration to execution contract `0.3.0`. The
 release is Dart package `0.11.0`, `SPEC_VERSION` is `0.3.0`, source tag

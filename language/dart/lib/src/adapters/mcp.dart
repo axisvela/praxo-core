@@ -180,6 +180,8 @@ class StdioMcpTransport implements McpTransport {
   bool _processGroup = false;
   bool _closed = false;
 
+  int get processId => _processId;
+
   /// Creates a StdioMcpTransport instance.
   StdioMcpTransport(
     this.command, {
@@ -240,11 +242,17 @@ class StdioMcpTransport implements McpTransport {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
-    await _subscription?.cancel();
     final process = _process;
     if (process != null) {
       _killTree(process, ProcessSignal.sigterm);
+      try {
+        await process.exitCode.timeout(const Duration(seconds: 2));
+      } on TimeoutException {
+        _killTree(process, ProcessSignal.sigkill);
+        await process.exitCode.timeout(const Duration(seconds: 2));
+      }
     }
+    await _subscription?.cancel();
     _process = null;
     _processId = 0;
     _processGroup = false;
