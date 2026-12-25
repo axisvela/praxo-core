@@ -59,7 +59,7 @@ exactly-once 保证或托管平台。
 `ReleaseContext` 有界等待清理，保留准备失败的主错误并返回脱敏的清理失败/未完成诊断；
 不声称忽略取消的回调已停止或远程效果已回滚。
 
-八项共享配置场景与版本隔离的 `spec/proposals/0.4.0/config-manifest.json` 全部 40 条在 Go
+八项共享配置场景与版本隔离的 `spec/contract-0.4.0/config-manifest.json` 全部 40 条在 Go
 原生组装通过。隔离模块 `language/go/tests/portable-config/lifecycle` 使用真实 MCP stdio 与
 loopback HTTP transport 连接共享 fake server（六项场景覆盖 allow/deny、stdio 进程回收、
 HTTP DELETE 与后续扩展失败后的清理）。专用 `ci-mcp-candidate.yml` 保留为按需门禁。

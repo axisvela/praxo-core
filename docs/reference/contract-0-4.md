@@ -80,7 +80,7 @@ incomplete diagnostics. It does not claim that an uncooperative callback stopped
 or that a remote effect was rolled back.
 
 All eight shared configuration cases and all 40 cases of the version-isolated
-`spec/proposals/0.4.0/config-manifest.json` pass native assembly in Go. The
+`spec/contract-0.4.0/config-manifest.json` pass native assembly in Go. The
 isolated `language/go/tests/portable-config/lifecycle` module uses real MCP stdio
 and loopback HTTP transports against the shared fake servers (six scenarios
 covering allow/deny, stdio reaping, HTTP DELETE and cleanup after later extension
