@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+## 0.25.0 - 2026-12-25
+
+Source tag `elixir/v0.25.0`.
+
+- Staged source release, not published to Hex. Installation pins remain on
+  published `0.24.0`; runtime version is `0.25.0`, `SPEC_VERSION` is `0.4.0`.
+- Add public native `Praxo.Contract04.Agent.new/2` and `run/3`,
+  `Config.load/3`, revision-pinned `Assembly.run/3` / `release/1`, and
+  `Delegation.start/2` / `run_child/6` with opaque parent handles, GenServer
+  ledger, reservations, cancellation and admission-before-queue workers.
+- Final prepared tool calls are reauthorized, including explicit HITL edits;
+  approval callbacks retain immutable original snapshots. Policy errors fail
+  closed and recorded final calls/result IDs match execution.
+- Intentional changes: reject present optional MCP identity/capability mismatch,
+  nested non-finite numbers, duplicate keys, unknown fields and integer overflow;
+  use the MCP schema's ID grammar (including `catalog.v1`). Preflight all
+  dependencies, close owned resources in reverse order with bounded cleanup,
+  preserve borrowed resources, and pin active runs until teardown.
+- Governed delegation requires explicit depth and all three nonnegative integer
+  budgets; siblings and descendants share atomic cumulative accounting.
+  Cancellation never refunds admissions or started model/tool operations.
+- Migration: use `Contract04.Config` for exact `0.4.0` documents. The legacy
+  experimental portable loader accepts only `0.3.0`; its candidate-specific
+  target constant remains `0.3.0`. Generic `SubagentManager` is unchanged.
+- Add complete active-fixture suites, real Agent policy/budget cases, concurrent
+  admission, live stdio/HTTP MCP lifecycle checks and isolated Hex consumption
+  with a missing-runtime-file negative control. These generate `.beam`, not
+  `.exe`; tested on Windows Elixir 1.20.4 / OTP 29 only.
+
 ## 0.24.0 - 2026-12-23
 
 Source tag `elixir/v0.24.0`.

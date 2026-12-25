@@ -134,7 +134,7 @@ defmodule Praxo.Candidate.Tools do
     end
   end
 
-  defp finish_prepare_tool(options, active, original_name, original_arguments, run_id, limit) do
+  defp finish_prepare_tool(options, active, _original_name, _original_arguments, run_id, limit) do
     cond do
       not allowed?(options, active.name) ->
         {
@@ -143,7 +143,7 @@ defmodule Praxo.Candidate.Tools do
           options
         }
 
-      active.name != original_name or active.arguments != original_arguments ->
+      true ->
         case Execution.authorize(
                options,
                Models.action("tool.invoke", options.session_id, active.name, active.arguments)
@@ -155,8 +155,6 @@ defmodule Praxo.Candidate.Tools do
             prepare_selected_tool(options, active, run_id, limit)
         end
 
-      true ->
-        prepare_selected_tool(options, active, run_id, limit)
     end
   end
 
