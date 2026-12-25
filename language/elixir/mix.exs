@@ -4,7 +4,7 @@ defmodule Praxo.MixProject do
   def project do
     [
       app: :praxo_core,
-      version: "0.24.0",
+      version: "0.25.0",
       elixir: "~> 1.14",
       start_permanent: Mix.env() == :prod,
       description: "PRAXO-CORE (praxocore): embeddable native Elixir AI agent framework with tool calling, policy hooks, approvals, checkpoints, and events",
@@ -22,7 +22,7 @@ defmodule Praxo.MixProject do
     [
       licenses: ["MIT"],
       links: %{"GitHub" => "https://github.com/axisvela/praxo-core"},
-      files: ~w(lib api tool README.md REGISTRY.md llms.txt llms.md CHANGELOG.md PUBLISHING.md LICENSE mix.exs)
+      files: ~w(lib api tool tests/spec04_*.exs tests/run_spec04.exs README.md REGISTRY.md llms.txt llms.md CHANGELOG.md PUBLISHING.md LICENSE mix.exs)
     ]
   end
 

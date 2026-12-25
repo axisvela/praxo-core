@@ -1,7 +1,7 @@
 # PRAXO-CORE Elixir Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Elixir Core with source tag `elixir/v0.24.0`. It passes all eleven shared
+native Elixir Core with source tag `elixir/v0.25.0`. It passes all eleven shared
 vector groups with `Elixir 1.20.4` on `Erlang/OTP 29` and includes the native
 agent loop, context compaction, memory store, path policy, checkpoint allowlist,
 tool-call parsing, and opt-in tool selection, PII redaction, structured output
@@ -24,7 +24,10 @@ to return raw SSE text. Set `on_delta` in `AgentOptions` to use it. Default
 `:httpc` provider responses are limited to 16 MiB, streams and HTTP MCP
 responses to 64 MiB, and Harmovela/OTel responses to 16 MiB.
 
-Current version is `0.24.0`. Hex package: `praxo_core`; HexDocs:
+Source version: `0.25.0` (staged, not yet published). Hex remains `0.24.0`;
+the installation pins below intentionally select that published release.
+`SPEC_VERSION`: `0.4.0`. Tag shape: `elixir/v0.25.0`.
+Hex package: `praxo_core`; HexDocs:
 <https://praxo-core.hexdocs.pm/>.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Elixir, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -85,7 +88,80 @@ schema = Praxo.Json.parse!(~s({"type":"string","pattern":"^a+$"}))
 assert Praxo.JsonSchema.validate(schema, "aaa") == []
 ```
 
-Public declarations are inventoried in [`api/0.5.1.txt`](api/0.5.1.txt).
+Public declarations are inventoried in [`api/0.25.0.txt`](api/0.25.0.txt).
+
+### Execution contract 0.4.0
+
+Use the public `Praxo.Contract04.Agent.new/2` and `run/3` entry for governed
+execution. It uses the native released execution engine, with independent
+explicit policy and scope requirements. `allowed_tools: []` means no tools;
+`allow_no_policy: true` is a separate trusted-host opt-out. `all_registered/1`
+freezes both tool names and bindings. Preparation and explicit HITL edits are
+reauthorized before invocation. Elixir immutable values preserve the original
+approval snapshot even when a callback constructs a modified local copy.
+Final history calls and tool result IDs describe the operation actually run.
+
+```elixir
+options = Praxo.Contract04.Agent.new(Praxo.Agent.static_model("hello"),
+  allowed_tools: [], allow_no_policy: true)
+{:ok, result, _} =
+  Praxo.Contract04.Agent.run(options, Praxo.Models.session("s1"), "go")
+```
+
+`Praxo.Contract04.Config.load/3` accepts bounded strict UTF-8 JSON for exactly
+`0.4.0` and trusted host callbacks (`model`, `tool`, `policy`,
+`supports_capability`, `supports_extension`, `extension`, `mcp_server`).
+It returns `{:ok, assembly, report}` or `{:error, diagnostics}`. MCP resolvers
+return `%{id: id, binding: binding, capabilities: names, open: open_fun}` or
+`nil`. Resolver and capability callbacks are preflight-only; the host must not
+open transports inside them. Only absent optional bindings may be skipped.
+`open_fun` returns `%{owned: boolean, close: close_fun}`. All declarations are
+preflighted before opening; owned leases roll back in reverse order and each
+cleanup is bounded to two seconds. Borrowed leases are never closed.
+`Praxo.Contract04.Assembly.run/3` pins the immutable revision and returns
+`{revision, run_result}`. `release/1` is idempotent; pinned runs finish before
+owned cleanup, and new runs on released handles reject.
+
+`Praxo.Contract04.Delegation.start/2` accepts a trusted root map with explicit
+`"maxDepth"`, exact `"limits"` (`"childRuns"`, `"modelCalls"`, `"toolCalls"`),
+`"tools"`, `"delegable"` and `"ceiling"` lists, plus optional atom-key
+`:policies` containing host policy functions. Obtain the private root handle
+with `root/1`; pass handles only through trusted host code, never deserialize
+them from JSON. `run_child/6` admits before queuing a real governed Agent run.
+Child request maps carry tools and optional denial restrictions, not parent
+handles, replacement policy, depth or budgets. Options and their frozen tool
+bindings are host-assembled, not untrusted request input. The GenServer owns
+one atomic shared ledger, reservations and bounded admission queue; `workers`
+defaults to two and cumulative `childRuns` bounds admitted work. `launch/3`,
+`reserve/6`, `dispatch/2`, `release/2`, `cancel/2`, `status/2` and `await/3`
+expose the native admission/execution lifecycle. Cancelled queued work never
+enters its runner. Started or failed operations and cancelled admissions do
+not refund consumed budget. In-flight cancellation does not claim remote rollback.
+
+Migration: change only new configuration documents to `"contractVersion":
+"0.4.0"` and select `Contract04.Config`; the experimental legacy loader stays
+bound to `0.3.0` and rejects `0.4.0`. `Praxo.Candidate.target_spec_version/0`
+continues to identify that historical `0.3.0` surface, while
+`Praxo.spec_version/0` reports `0.4.0`. The generic `Praxo.SubagentManager`
+is unchanged and does not acquire governed delegation.
+
+Verification (existing Elixir/OTP runtime only; no new `.exe`):
+
+```bash
+python language/elixir/run-tests.py
+python language/elixir/tests/run_spec04_artifact_consumer.py
+python language/elixir/api-snapshot.py --check
+```
+
+The native and isolated Hex-artifact suites execute 11 common governance
+vectors (one Go-only seam explicitly skipped), 40 configuration manifests,
+8 MCP scenarios, 17 delegation traces, 8 real-Agent cases, one 24-request
+concurrent admission test and six lifecycle cases. MCP uses real Python stdio
+and loopback HTTP fake servers, including owned close, DELETE session cleanup
+and activation rollback. The artifact test supplies fixture inputs separately,
+compiles only installed package sources into `.beam`, checks module origins,
+and requires missing `Config.beam` to fail. Verified locally on Windows with
+Elixir 1.20.4 / OTP 29; other operating systems/runtime versions are unverified.
 
 An agent model can be a function accepting a `Praxo.Request` and returning
 `{:ok, %Praxo.Response{}}` or `{:error, code}`, where `code` is a string:
