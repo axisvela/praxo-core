@@ -256,11 +256,31 @@ Landed in the Go reference with regression tests (no wire or contract change):
   instead of stopping at the first failure.
 - `vfs/localfs.New` applies conservative read, grep, and result defaults;
   unbounded access now requires `NewWithOptions` with zero limits.
+- Plugin process hosts isolate the default inherited environment and apply the
+  declared permission boundary; process plugin tests cover the default-env and
+  permission paths.
 
-Still open from the plan above: plugin environment/permission
-enforcement, manifest signature verification, auxiliary-call governance, retry
-idempotency, tool-call parser completeness, and the release/documentation drift
-items.
+Still open from the plan above:
+
+- **Auxiliary-call governance (Proposed, compatibility review required):**
+  `pkg/agent/context.ModelSummarizer`, `pkg/agent/middleware.ModelToolSelector`
+  and `pkg/agent/middleware.FallbackModel` call the caller-supplied
+  `model.Model.Generate` directly, outside `Policy`, `Retry`, `ModelMiddleware`
+  and streaming seams (`context/compactor.go:92`,
+  `middleware/toolselect_model.go:45`, `middleware/fallback.go:24`). Wrapping
+  these fields automatically during assembly would change the default behavior
+  of existing Go v2 consumers, so this audit does not silently land that
+  change. A future additive option or explicit wrapper API should let hosts
+  route auxiliary calls through policy/middleware with deny-zero-request tests;
+  until then, treat these auxiliary fields as caller-governed model calls.
+- Manifest signature verification remains a product/host responsibility.
+- Retry idempotency has no Core effect ledger; `tool.Retry` remains a
+  documented application boundary.
+- Tool-call parser completeness and the remaining release/documentation drift
+  items remain tracked follow-ups; the 2026-12-25 status reconciliation addressed
+  the registry-version, roadmap, contract-status and package-map drift recorded
+  separately.
+
 Behavior-changing and contract-affecting fixes require compatibility review per
 the compatibility policy.
 
