@@ -34,7 +34,9 @@
         "R",
         "Erlang",
         "Julia",
-        "PowerShell"
+        "PowerShell",
+        "MATLAB",
+        "Octave"
       ],
       "notClaimedBy": [],
       "claimScope": "supported-public-agent-api",
@@ -55,7 +57,9 @@
         "R",
         "Erlang",
         "Julia",
-        "PowerShell"
+        "PowerShell",
+        "MATLAB",
+        "Octave"
       ],
       "sourceEvidence": {
         "Rust": {
@@ -155,6 +159,24 @@
           ],
           "artifactTests": [
             "language/powershell/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "MATLAB": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/matlab-octave-core/tests/test_contract04_governance.m"
+          ],
+          "artifactTests": [
+            "language/matlab/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Octave": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/matlab-octave-core/tests/test_contract04_governance.m"
+          ],
+          "artifactTests": [
+            "language/octave/tests/run_spec04_artifact_consumer.py"
           ]
         }
       }
@@ -319,6 +341,28 @@
           "artifactTests": [
             "language/powershell/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "MATLAB": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/matlab-octave-core/tests/test_contract04_config.m",
+            "language/matlab-octave-core/tests/test_contract04_mcp_lifecycle.m",
+            "language/matlab-octave-core/tests/test_contract04_mcp_transport.m"
+          ],
+          "artifactTests": [
+            "language/matlab/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Octave": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/matlab-octave-core/tests/test_contract04_config.m",
+            "language/matlab-octave-core/tests/test_contract04_mcp_lifecycle.m",
+            "language/matlab-octave-core/tests/test_contract04_mcp_transport.m"
+          ],
+          "artifactTests": [
+            "language/octave/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -338,7 +382,9 @@
         "R",
         "Erlang",
         "Julia",
-        "PowerShell"
+        "PowerShell",
+        "MATLAB",
+        "Octave"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -358,7 +404,9 @@
         "R",
         "Erlang",
         "Julia",
-        "PowerShell"
+        "PowerShell",
+        "MATLAB",
+        "Octave"
       ]
     },
     {
@@ -505,6 +553,26 @@
           "artifactTests": [
             "language/powershell/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "MATLAB": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/matlab-octave-core/tests/test_contract04_delegation.m",
+            "language/matlab-octave-core/tests/test_contract04_delegation_agent.m"
+          ],
+          "artifactTests": [
+            "language/matlab/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Octave": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/matlab-octave-core/tests/test_contract04_delegation.m",
+            "language/matlab-octave-core/tests/test_contract04_delegation_agent.m"
+          ],
+          "artifactTests": [
+            "language/octave/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -524,7 +592,9 @@
         "R",
         "Erlang",
         "Julia",
-        "PowerShell"
+        "PowerShell",
+        "MATLAB",
+        "Octave"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -544,7 +614,9 @@
         "R",
         "Erlang",
         "Julia",
-        "PowerShell"
+        "PowerShell",
+        "MATLAB",
+        "Octave"
       ]
     }
   ],
@@ -687,6 +759,24 @@
       },
       "publicReleaseClaimsAllThree": [
         "PowerShell"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-expansion-matlab-octave-2026-12-25",
+      "date": "2026-12-25",
+      "languages": [
+        "MATLAB",
+        "Octave"
+      ],
+      "plannedSourceTags": {
+        "MATLAB": "matlab/v0.22.0",
+        "Octave": "octave/v0.22.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "MATLAB",
+        "Octave"
       ],
       "sourceTagsCreated": false,
       "registryPublicationPerformed": false

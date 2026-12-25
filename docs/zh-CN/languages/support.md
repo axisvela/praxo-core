@@ -96,8 +96,8 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | D | `d/v0.20.0` | DUB `praxo-core==0.11.0` 已发布 | DMD conformance 与 plugin-process 测试本地通过 |
 | Swift | `swift/v0.22.0` | SPI 已索引 `0.13.0`；0.14.0 split/索引待完成 | 未记录；split 发布不等于消费者 smoke |
 | Julia | `julia/v0.23.0` | mirror 标签 `0.10.0`；General Registry PR #178224 待合并 | 源码 0.23.0 暂存（原生与打包制品已于 2026-12-25 本地验证）；未验证已发布制品安装 |
-| MATLAB | `matlab/v0.21.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`） | 引用 `0.10.0`；广泛兼容性和原生 MATLAB 执行未验证 |
-| Octave | `octave/v0.21.0` | 已作为 `0.12.0` 索引到 Octave Packages（2026-12-06）；0.14.0 包 PR #907 待合并 | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
+| MATLAB | `matlab/v0.22.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`） | 源码 0.22.0 暂存；共享核心与隔离 MATLAB 源码包已于 2026-12-25 在 GNU Octave 11.3.0 下验证；原生 MATLAB 执行未验证；注册表 0.10.0 |
+| Octave | `octave/v0.22.0` | 已作为 `0.12.0` 索引到 Octave Packages（2026-12-06）；0.14.0 包 PR #907 待合并 | 源码 0.22.0 暂存；原生 GNU Octave 11.3.0 测试与隔离 `pkg install` 已于 2026-12-25 验证；未记录已发布消费者安装 smoke |
 | R | `r/v0.26.0` | r-universe `praxocore==0.25.0` 已发布；CRAN 未发布 | 源码 0.26.0 暂存（原生与打包制品已于 2026-12-25 本地验证）；注册表 0.25.0；可移植配置 |
 | Perl | `perl/v0.21.0` | CPAN `Praxo-Core==0.20.0` 已发布 | 源码 0.21.0 暂存（原生与打包制品已于 2026-12-25 本地验证）；注册表 0.20.0；可移植配置 |
 | PowerShell | `powershell/v0.20.0` | PowerShell Gallery `praxo-core-ps==0.19.0` 已发布 | 源码 0.20.0 暂存（原生与打包制品已于 2026-12-25 本地验证）；注册表 0.19.0；已核对发布内容与验证产物一致 |
@@ -124,13 +124,13 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Elixir | `0.25.0` | [Hex `0.24.0`](https://hex.pm/packages/praxo_core) | 记录版本不同 |
 | Erlang | `0.24.0` | [Hex `0.23.0`](https://hex.pm/packages/praxo_core_erlang) | 记录版本不同 |
 | Fortran | `0.22.0` | 未记录发布 | 不推断可获取性 |
-| Octave | `0.21.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
+| Octave | `0.22.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
 | Go | `2.24.0` | [Go module proxy / pkg.go.dev `v2.24.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本一致 |
 | Haskell | `0.21.0` | [Hackage `0.21.0`](https://hackage.haskell.org/package/praxo-core) | 记录版本一致 |
 | Java | `0.26.0` | [Maven Central `0.20.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | 记录版本不同 |
 | Julia | `0.23.0` | 未记录发布 | 不推断可获取性 |
 | Lua | `0.22.0-1` | [LuaRocks `0.21.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | 记录版本不同 |
-| MATLAB | `0.21.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | 记录版本不同 |
+| MATLAB | `0.22.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | 记录版本不同 |
 | Nim | `0.20.0` | 未记录发布 | 不推断可获取性 |
 | OCaml | `0.22.0` | 未记录发布 | 不推断可获取性 |
 | Objective-C | `0.20.0` | 未记录发布 | 不推断可获取性 |

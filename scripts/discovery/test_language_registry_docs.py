@@ -46,7 +46,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertTrue(SYNC.published_available(entry))
                 self.assertEqual(entry["published_version"], expected[entry["name"]])
         matlab = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "MATLAB")
-        self.assertEqual(matlab["source_version"], "0.21.0")
+        self.assertEqual(matlab["source_version"], "0.22.0")
 
     def test_status_matches_published_version(self):
         for entry in SYNC.LANGUAGES:

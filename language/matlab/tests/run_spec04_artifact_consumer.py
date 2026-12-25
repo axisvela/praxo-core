@@ -12,7 +12,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 CORE = ROOT.parent / "matlab-octave-core"
-OCTAVE = Path(os.environ.get("OCTAVE", r"D:/dev/octave-11.3.0-w64/mingw64/bin/octave-cli.exe"))
+OCTAVE = Path(os.environ.get("OCTAVE") or shutil.which("octave-cli") or r"D:/dev/octave-11.3.0-w64/mingw64/bin/octave-cli.exe")
 TEMP_PARENT = Path(r"D:/Users/hanhw1/AppData/Local/Temp/opencode")
 
 WRAPPER = """function artifact_suite(origin_root)

@@ -173,6 +173,9 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y octave
       - run: python language/matlab/run-tests.py --octave octave-cli
+      - run: python language/matlab/api-snapshot.py --check
+      - run: python language/matlab/api-snapshot.py --candidate --check
+      - run: python language/matlab/tests/run_spec04_artifact_consumer.py
       - run: octave-cli --no-gui --quiet language/matlab/application/signal-trends-review/run.m
 
   octave-conformance:
@@ -186,6 +189,10 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y octave default-jre-headless
       - run: python language/octave/run-tests.py --octave octave-cli
+      - run: python language/octave/api-snapshot.py --check
+      - run: python language/octave/api-snapshot.py --check-candidate
+      - run: python language/octave/test_api_snapshot.py
+      - run: python language/octave/tests/run_spec04_artifact_consumer.py
       - run: octave-cli --no-gui --quiet language/octave/application/signal-trends-review/run.m
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

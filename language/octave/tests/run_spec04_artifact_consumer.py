@@ -12,8 +12,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 CORE = ROOT.parent / "matlab-octave-core"
-OCTAVE = Path(os.environ.get("OCTAVE", r"D:/dev/octave-11.3.0-w64/mingw64/bin/octave-cli.exe"))
-OCTAVE_USR_BIN = OCTAVE.parents[2] / "usr" / "bin"
+OCTAVE = Path(os.environ.get("OCTAVE") or shutil.which("octave-cli") or r"D:/dev/octave-11.3.0-w64/mingw64/bin/octave-cli.exe")
+OCTAVE_USR_BIN = OCTAVE.parents[2] / "usr" / "bin" if len(OCTAVE.parents) > 2 else None
 TEMP_PARENT = Path(r"D:/Users/hanhw1/AppData/Local/Temp/opencode")
 
 WRAPPER = """function artifact_suite(origin_root)
@@ -84,7 +84,8 @@ def octave_environment(destination):
     environment["PRAXO_SPEC_ROOT"] = str(destination / "spec")
     environment["PRAXO_PYTHON"] = sys.executable
     environment["OCTAVE"] = str(OCTAVE)
-    environment["PATH"] = str(OCTAVE_USR_BIN) + os.pathsep + environment.get("PATH", "")
+    if OCTAVE_USR_BIN is not None and OCTAVE_USR_BIN.is_dir():
+        environment["PATH"] = str(OCTAVE_USR_BIN) + os.pathsep + environment.get("PATH", "")
     environment["TMP"] = str(temporary)
     environment["TEMP"] = str(temporary)
     environment["TMPDIR"] = str(temporary)

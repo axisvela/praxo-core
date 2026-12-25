@@ -324,6 +324,32 @@
         "portable-configuration": true,
         "governed-delegation": true
       }
+    },
+    "MATLAB": {
+      "releaseTag": "matlab/v0.22.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Octave": {
+      "releaseTag": "octave/v0.22.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
     }
   },
   "batch2Expansion": {

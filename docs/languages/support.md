@@ -142,8 +142,8 @@ other rows do not claim new consumer smoke or remote corrections.
 | D | `d/v0.20.0` | DUB `praxo-core==0.11.0` published | DMD conformance and plugin-process tests pass locally |
 | Swift | `swift/v0.22.0` | SPI `0.13.0` indexed; 0.14.0 split/index pending | Not recorded; split publication is not consumer smoke |
 | Julia | `julia/v0.23.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | source 0.23.0 staged (native and packaged artifact verified locally 2026-12-25); published artifact installation not verified |
-| MATLAB | `matlab/v0.21.0` | MATLAB File Exchange `185166` published (`0.10.0`) | Citation `0.10.0`; broad compatibility and native MATLAB execution unverified |
-| Octave | `octave/v0.21.0` | Indexed in Octave Packages as `0.12.0` (2026-12-06); 0.14.0 package PR #907 open | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
+| MATLAB | `matlab/v0.22.0` | MATLAB File Exchange `185166` published (`0.10.0`) | source 0.22.0 staged; shared core and isolated MATLAB source package verified under GNU Octave 11.3.0 on 2026-12-25; native MATLAB execution unverified; registry 0.10.0 |
+| Octave | `octave/v0.22.0` | Indexed in Octave Packages as `0.12.0` (2026-12-06); 0.14.0 package PR #907 open | source 0.22.0 staged; native GNU Octave 11.3.0 tests and isolated `pkg install` verified on 2026-12-25; published consumer install smoke not recorded |
 | R | `r/v0.26.0` | r-universe `praxocore==0.25.0` published; CRAN not published | source 0.26.0 staged (native and packaged artifact verified locally 2026-12-25); registry 0.25.0; portable configuration |
 | Perl | `perl/v0.21.0` | CPAN `Praxo-Core==0.20.0` published | source 0.21.0 staged (native and packaged artifact verified locally 2026-12-25); registry 0.20.0; portable configuration |
 | PowerShell | `powershell/v0.20.0` | PowerShell Gallery `praxo-core-ps==0.19.0` published | source 0.20.0 staged (native and packaged artifact verified locally 2026-12-25); registry 0.19.0; published payload verified against the validated artifact |
@@ -171,13 +171,13 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Elixir | `0.25.0` | [Hex `0.24.0`](https://hex.pm/packages/praxo_core) | recorded versions differ |
 | Erlang | `0.24.0` | [Hex `0.23.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions differ |
 | Fortran | `0.22.0` | no recorded publication | availability not inferred |
-| Octave | `0.21.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
+| Octave | `0.22.0` | [Octave Packages `0.12.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.24.0` | [Go module proxy / pkg.go.dev `v2.24.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions equal |
 | Haskell | `0.21.0` | [Hackage `0.21.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions equal |
 | Java | `0.26.0` | [Maven Central `0.20.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
 | Julia | `0.23.0` | no recorded publication | availability not inferred |
 | Lua | `0.22.0-1` | [LuaRocks `0.21.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | recorded versions differ |
-| MATLAB | `0.21.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
+| MATLAB | `0.22.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
 | Nim | `0.20.0` | no recorded publication | availability not inferred |
 | OCaml | `0.22.0` | no recorded publication | availability not inferred |
 | Objective-C | `0.20.0` | no recorded publication | availability not inferred |

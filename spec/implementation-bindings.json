@@ -73,7 +73,9 @@
         "R": "r/v0.26.0",
         "Erlang": "erlang/v0.24.0",
         "Julia": "julia/v0.23.0",
-        "PowerShell": "powershell/v0.20.0"
+        "PowerShell": "powershell/v0.20.0",
+        "MATLAB": "matlab/v0.22.0",
+        "Octave": "octave/v0.22.0"
       }
     }
   ]

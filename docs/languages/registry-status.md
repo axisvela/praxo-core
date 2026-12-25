@@ -66,8 +66,8 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | Dart | pub.dev | `0.20.0` | https://pub.dev/packages/praxo_core/versions/0.20.0 | published 0.20.0; source tag `dart/v0.21.0`; public API has dartdoc coverage; staged source binding (tag not pushed) |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | published 0.11.0; source tag `d/v0.20.0`; 0.12.0 index pending; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | published 0.13.0; source tag `swift/v0.22.0`; 0.14.0 split/index pending; consumer smoke not recorded |
-| MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.21.0`; citation `0.10.0`; MATLAB compatibility unverified |
-| Octave | Octave Packages | `0.12.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-12-06; source tag `octave/v0.21.0`; 0.14.0 package PR #907 open; consumer install smoke not recorded |
+| MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.22.0`; citation `0.10.0`; MATLAB compatibility unverified; staged source binding (tag not pushed) |
+| Octave | Octave Packages | `0.12.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-12-06; source tag `octave/v0.22.0`; 0.14.0 package PR #907 open; consumer install smoke not recorded; staged source binding (tag not pushed) |
 | PowerShell Core | PowerShell Gallery | `0.19.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.19.0 | published 0.19.0; source tag `powershell/v0.19.0`; published payload verified against the validated artifact |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.20.0` | https://metacpan.org/dist/Praxo-Core | published 0.20.0 on CPAN; source tag `perl/v0.21.0`; portable configuration; staged source binding (tag not pushed) |
