@@ -146,7 +146,7 @@ other rows do not claim new consumer smoke or remote corrections.
 | Octave | `octave/v0.21.0` | Indexed in Octave Packages as `0.12.0` (2026-12-06); 0.14.0 package PR #907 open | Consumer install smoke not recorded; Octave 11.3.0 local execution only |
 | R | `r/v0.26.0` | r-universe `praxocore==0.25.0` published; CRAN not published | source 0.26.0 staged (native and packaged artifact verified locally 2026-12-25); registry 0.25.0; portable configuration |
 | Perl | `perl/v0.21.0` | CPAN `Praxo-Core==0.20.0` published | source 0.21.0 staged (native and packaged artifact verified locally 2026-12-25); registry 0.20.0; portable configuration |
-| PowerShell | `powershell/v0.19.0` | PowerShell Gallery `praxo-core-ps==0.19.0` published | Source 0.19.0 adds governed 0.3.0 options, explicit tool scopes, and named EXEC/ERR/OBS acceptance; published payload verified against the validated artifact |
+| PowerShell | `powershell/v0.20.0` | PowerShell Gallery `praxo-core-ps==0.19.0` published | source 0.20.0 staged (native and packaged artifact verified locally 2026-12-25); registry 0.19.0; published payload verified against the validated artifact |
 | Nim | `nim/v0.20.0` | Split repository tagged; nimpkgs recrawl pending | Consumer installation not recorded |
 | OCaml | `ocaml/v0.22.0` | Not published to opam; replacement submission pending | Split source aligned to `0.11.1`; native-fixture package suite validated locally; registry acceptance pending |
 | Haskell | `haskell/v0.21.0` | Hackage `praxo-core==0.21.0` published | portable configuration |
@@ -183,7 +183,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Objective-C | `0.20.0` | no recorded publication | availability not inferred |
 | PHP | `0.26.0` | [Packagist `0.24.0`](https://packagist.org/packages/axisvela/praxo-core) | recorded versions differ |
 | Perl | `0.21.0` | [CPAN (MetaCPAN index) `0.20.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
-| PowerShell | `0.19.0` | [PowerShell Gallery `0.19.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions equal |
+| PowerShell | `0.20.0` | [PowerShell Gallery `0.19.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions differ |
 | Python | `0.26.0` | [PyPI `0.26.0`](https://pypi.org/project/praxo-core/) | recorded versions equal |
 | R | `0.26.0` | [r-universe `0.25.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
 | Ruby | `0.25.0` | [RubyGems `0.24.0`](https://rubygems.org/gems/praxo-core) | recorded versions differ |

@@ -33,7 +33,8 @@
         "Perl",
         "R",
         "Erlang",
-        "Julia"
+        "Julia",
+        "PowerShell"
       ],
       "notClaimedBy": [],
       "claimScope": "supported-public-agent-api",
@@ -53,7 +54,8 @@
         "Perl",
         "R",
         "Erlang",
-        "Julia"
+        "Julia",
+        "PowerShell"
       ],
       "sourceEvidence": {
         "Rust": {
@@ -144,6 +146,15 @@
           ],
           "artifactTests": [
             "language/julia/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "PowerShell": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/powershell/tests/spec04_governance.ps1"
+          ],
+          "artifactTests": [
+            "language/powershell/tests/run_spec04_artifact_consumer.py"
           ]
         }
       }
@@ -297,6 +308,17 @@
           "artifactTests": [
             "language/julia/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "PowerShell": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/powershell/tests/spec04_config.ps1",
+            "language/powershell/tests/spec04_config_lifecycle.ps1",
+            "language/powershell/tests/spec04_mcp_transport.ps1"
+          ],
+          "artifactTests": [
+            "language/powershell/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -315,7 +337,8 @@
         "Perl",
         "R",
         "Erlang",
-        "Julia"
+        "Julia",
+        "PowerShell"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -334,7 +357,8 @@
         "Perl",
         "R",
         "Erlang",
-        "Julia"
+        "Julia",
+        "PowerShell"
       ]
     },
     {
@@ -471,6 +495,16 @@
           "artifactTests": [
             "language/julia/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "PowerShell": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/powershell/tests/spec04_delegation.ps1",
+            "language/powershell/tests/spec04_delegation_agent.ps1"
+          ],
+          "artifactTests": [
+            "language/powershell/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -489,7 +523,8 @@
         "Perl",
         "R",
         "Erlang",
-        "Julia"
+        "Julia",
+        "PowerShell"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -508,7 +543,8 @@
         "Perl",
         "R",
         "Erlang",
-        "Julia"
+        "Julia",
+        "PowerShell"
       ]
     }
   ],
@@ -636,6 +672,21 @@
       "publicReleaseClaimsAllThree": [
         "Erlang",
         "Julia"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-expansion-powershell-2026-12-25",
+      "date": "2026-12-25",
+      "languages": [
+        "PowerShell"
+      ],
+      "plannedSourceTags": {
+        "PowerShell": "powershell/v0.20.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "PowerShell"
       ],
       "sourceTagsCreated": false,
       "registryPublicationPerformed": false

@@ -311,6 +311,19 @@
         "portable-configuration": true,
         "governed-delegation": true
       }
+    },
+    "PowerShell": {
+      "releaseTag": "powershell/v0.20.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
     }
   },
   "batch2Expansion": {

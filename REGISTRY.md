@@ -39,7 +39,7 @@ require separately configured providers and credentials.
 | Nim | `praxo_core` | [Nimble/nim-lang packages (unverified)](https://github.com/axisvela/praxo-core-nim) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/nim/ |
 | V | `axisvela.praxocore` | [VPM](https://vpm.vlang.io/packages/axisvela.praxocore) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/v/ |
 | D | `praxo-core` | [DUB](https://code.dlang.org/packages/praxo-core) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/d/ |
-| PowerShell | `praxo-core-ps` | [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps) | `0.19.0` | https://axisvela.github.io/praxo-core/languages/powershell/ |
+| PowerShell | `praxo-core-ps` | [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/powershell/ |
 | R | `praxocore` | [r-universe](https://axisvela.r-universe.dev/praxocore) | `0.26.0` | https://axisvela.github.io/praxo-core/languages/r/ |
 | MATLAB | `PRAXO-CORE` | [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/matlab/ |
 | GNU Octave | `praxo-core` | [Octave Packages](https://gnu-octave.github.io/packages/praxo-core/) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/octave/ |

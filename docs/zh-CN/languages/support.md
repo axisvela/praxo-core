@@ -100,7 +100,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Octave | `octave/v0.21.0` | 已作为 `0.12.0` 索引到 Octave Packages（2026-12-06）；0.14.0 包 PR #907 待合并 | 未记录消费者安装 smoke；仅记录 Octave 11.3.0 本地执行 |
 | R | `r/v0.26.0` | r-universe `praxocore==0.25.0` 已发布；CRAN 未发布 | 源码 0.26.0 暂存（原生与打包制品已于 2026-12-25 本地验证）；注册表 0.25.0；可移植配置 |
 | Perl | `perl/v0.21.0` | CPAN `Praxo-Core==0.20.0` 已发布 | 源码 0.21.0 暂存（原生与打包制品已于 2026-12-25 本地验证）；注册表 0.20.0；可移植配置 |
-| PowerShell | `powershell/v0.19.0` | PowerShell Gallery `praxo-core-ps==0.19.0` 已发布 | 源码 0.19.0 增加治理化 0.3.0 选项、显式工具范围和命名 EXEC/ERR/OBS 验收；已核对发布内容与验证产物一致 |
+| PowerShell | `powershell/v0.20.0` | PowerShell Gallery `praxo-core-ps==0.19.0` 已发布 | 源码 0.20.0 暂存（原生与打包制品已于 2026-12-25 本地验证）；注册表 0.19.0；已核对发布内容与验证产物一致 |
 | Nim | `nim/v0.20.0` | split 仓库已打 tag；nimpkgs 待重新抓取 | 未记录消费者安装 |
 | OCaml | `ocaml/v0.22.0` | 未发布到 opam；替代提交待审核 | split 源码已对齐到 `0.11.1`；原生 fixture 包测试已在本地验证；等待 registry 接受 |
 | Haskell | `haskell/v0.21.0` | Hackage `praxo-core==0.21.0` 已发布 | 可移植配置；0.14.0 发布待完成 |
@@ -136,7 +136,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Objective-C | `0.20.0` | 未记录发布 | 不推断可获取性 |
 | PHP | `0.26.0` | [Packagist `0.24.0`](https://packagist.org/packages/axisvela/praxo-core) | 记录版本不同 |
 | Perl | `0.21.0` | [CPAN (MetaCPAN index) `0.20.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本不同 |
-| PowerShell | `0.19.0` | [PowerShell Gallery `0.19.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | 记录版本一致 |
+| PowerShell | `0.20.0` | [PowerShell Gallery `0.19.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | 记录版本不同 |
 | Python | `0.26.0` | [PyPI `0.26.0`](https://pypi.org/project/praxo-core/) | 记录版本一致 |
 | R | `0.26.0` | [r-universe `0.25.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
 | Ruby | `0.25.0` | [RubyGems `0.24.0`](https://rubygems.org/gems/praxo-core) | 记录版本不同 |

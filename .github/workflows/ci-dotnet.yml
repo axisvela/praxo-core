@@ -184,9 +184,11 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - run: dotnet build language/csharp/Praxo.Core/Praxo.Core.csproj -c Release
+      - run: dotnet build language/powershell/Praxo.PowerShell/Praxo.PowerShell.csproj -c Release
       - run: dotnet run --project language/csharp/Praxo.Conformance -c Release
       - run: dotnet run --project language/csharp/Praxo.Tests -c Release
       - run: pwsh -NoProfile -File language/powershell/tests/run.ps1
+      - run: python3 language/powershell/tests/run_spec04_artifact_consumer.py
       - run: pwsh -NoProfile -File language/powershell/application/finops-review/finops.ps1 -SourceMode -Test
       - run: pwsh -NoProfile -File language/powershell/examples/consumer/consumer.tests.ps1
       - run: pwsh -NoProfile -File language/powershell/api-snapshot.ps1 -Check
