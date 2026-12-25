@@ -48,21 +48,21 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | C# | NuGet | `0.23.0` | https://www.nuget.org/packages/Praxo.Core/0.23.0 | 已发布 0.23.0；源码标签 `csharp/v0.24.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.29.0`；vcpkg 与 Conan 待完成 |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码标签 `cpp/v0.23.0`；vcpkg 与 Conan 待完成 |
-| Elixir | Hex / HexDocs | `0.24.0` | https://hex.pm/packages/praxo_core/0.24.0; https://praxo-core.hexdocs.pm/0.24.0/ | 已发布 0.24.0；源码标签 `elixir/v0.24.0` |
+| Elixir | Hex / HexDocs | `0.24.0` | https://hex.pm/packages/praxo_core/0.24.0; https://praxo-core.hexdocs.pm/0.24.0/ | 已发布 0.24.0；源码标签 `elixir/v0.25.0`；暂存源码绑定（标签未推送） |
 | Erlang | Hex | `0.23.0` | https://hex.pm/packages/praxo_core_erlang/0.23.0 | 已发布 0.23.0；源码标签 `erlang/v0.23.0` |
 | Ruby | RubyGems | `0.24.0` | https://rubygems.org/gems/praxo-core/versions/0.24.0 | 已发布 0.24.0；源码标签 `ruby/v0.25.0` |
 | Lua | LuaRocks | `0.21.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.21.0-1 | 已发布 0.21.0-1；源码标签 `lua/v0.22.0` |
 | PHP | Packagist | `0.24.0` | https://packagist.org/packages/axisvela/praxo-core#v0.24.0 | 已发布 0.24.0；源码标签 `php/v0.26.0`；可移植配置 |
-| Dart | pub.dev | `0.20.0` | https://pub.dev/packages/praxo_core/versions/0.20.0 | 已发布 0.20.0；源码标签 `dart/v0.20.0`；公共 API 已有 dartdoc 覆盖 |
+| Dart | pub.dev | `0.20.0` | https://pub.dev/packages/praxo_core/versions/0.20.0 | 已发布 0.20.0；源码标签 `dart/v0.21.0`；公共 API 已有 dartdoc 覆盖；暂存源码绑定（标签未推送） |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | 已发布 0.11.0；源码标签 `d/v0.20.0`；0.12.0 索引待完成；DMD 插件进程测试通过 |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已发布 0.13.0；源码标签 `swift/v0.22.0`；0.14.0 split/索引待完成；未记录消费者 smoke |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 2026-12-01 已发布；源码标签 `matlab/v0.21.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
 | Octave | Octave Packages | `0.12.0` | https://gnu-octave.github.io/packages/praxo-core/ | 2026-12-06 已索引；源码标签 `octave/v0.21.0`；0.14.0 包 PR #907 待合并；未记录消费者安装 smoke |
 | PowerShell Core | PowerShell Gallery | `0.19.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.19.0 | 已发布 0.19.0；源码标签 `powershell/v0.19.0`；已核对发布内容与验证产物一致 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
-| Perl | CPAN | `0.20.0` | https://metacpan.org/dist/Praxo-Core | 已发布 0.20.0；源码标签 `perl/v0.20.0`；可移植配置 |
+| Perl | CPAN | `0.20.0` | https://metacpan.org/dist/Praxo-Core | 已发布 0.20.0；源码标签 `perl/v0.21.0`；可移植配置；暂存源码绑定（标签未推送） |
 | Haskell | Hackage | `0.21.0` | https://hackage.haskell.org/package/praxo-core | 已发布 0.21.0；源码标签 `haskell/v0.21.0`；可移植配置库；0.15.0 发布待完成 |
-| R | r-universe | `0.25.0` | https://axisvela.r-universe.dev/praxocore | 已发布 0.25.0；源码标签 `r/v0.25.0`；可移植配置；CRAN 未发布 |
+| R | r-universe | `0.25.0` | https://axisvela.r-universe.dev/praxocore | 已发布 0.25.0；源码标签 `r/v0.26.0`；可移植配置；CRAN 未发布；暂存源码绑定（标签未推送） |
 | Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | split 仓库 `v0.9.0` 已打 tag；nimpkgs 重新抓取待完成；源码标签 `nim/v0.20.0` |
 
 ### PHP 0.10.1 缺陷与 0.10.2 修正（2026-11-28）

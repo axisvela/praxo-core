@@ -58,21 +58,21 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | C# | NuGet | `0.23.0` | https://www.nuget.org/packages/Praxo.Core/0.23.0 | published 0.23.0; source tag `csharp/v0.24.0`; portable configuration; adapter `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.29.0`; vcpkg and Conan pending |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake 0.12.0; source tag `cpp/v0.23.0`; vcpkg and Conan pending |
-| Elixir | Hex / HexDocs | `0.24.0` | https://hex.pm/packages/praxo_core/0.24.0; https://praxo-core.hexdocs.pm/0.24.0/ | published 0.24.0; source tag `elixir/v0.24.0` |
+| Elixir | Hex / HexDocs | `0.24.0` | https://hex.pm/packages/praxo_core/0.24.0; https://praxo-core.hexdocs.pm/0.24.0/ | published 0.24.0; source tag `elixir/v0.25.0`; staged source binding (tag not pushed) |
 | Erlang | Hex | `0.23.0` | https://hex.pm/packages/praxo_core_erlang/0.23.0 | published 0.23.0; source tag `erlang/v0.23.0` |
 | Ruby | RubyGems | `0.24.0` | https://rubygems.org/gems/praxo-core/versions/0.24.0 | published 0.24.0; source tag `ruby/v0.25.0` |
 | Lua | LuaRocks | `0.21.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.21.0-1 | published 0.21.0-1; source tag `lua/v0.22.0` |
 | PHP | Packagist | `0.24.0` | https://packagist.org/packages/axisvela/praxo-core#v0.24.0 | published 0.24.0; source tag `php/v0.26.0`; portable configuration |
-| Dart | pub.dev | `0.20.0` | https://pub.dev/packages/praxo_core/versions/0.20.0 | published 0.20.0; source tag `dart/v0.20.0`; public API has dartdoc coverage |
+| Dart | pub.dev | `0.20.0` | https://pub.dev/packages/praxo_core/versions/0.20.0 | published 0.20.0; source tag `dart/v0.21.0`; public API has dartdoc coverage; staged source binding (tag not pushed) |
 | D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | published 0.11.0; source tag `d/v0.20.0`; 0.12.0 index pending; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | published 0.13.0; source tag `swift/v0.22.0`; 0.14.0 split/index pending; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.21.0`; citation `0.10.0`; MATLAB compatibility unverified |
 | Octave | Octave Packages | `0.12.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-12-06; source tag `octave/v0.21.0`; 0.14.0 package PR #907 open; consumer install smoke not recorded |
 | PowerShell Core | PowerShell Gallery | `0.19.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.19.0 | published 0.19.0; source tag `powershell/v0.19.0`; published payload verified against the validated artifact |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
-| Perl | CPAN | `0.20.0` | https://metacpan.org/dist/Praxo-Core | published 0.20.0 on CPAN; source tag `perl/v0.20.0`; portable configuration |
+| Perl | CPAN | `0.20.0` | https://metacpan.org/dist/Praxo-Core | published 0.20.0 on CPAN; source tag `perl/v0.21.0`; portable configuration; staged source binding (tag not pushed) |
 | Haskell | Hackage | `0.21.0` | https://hackage.haskell.org/package/praxo-core | published 0.21.0; source tag `haskell/v0.21.0`; portable configuration library |
-| R | r-universe | `0.25.0` | https://axisvela.r-universe.dev/praxocore | published 0.25.0 on r-universe; source tag `r/v0.25.0`; portable configuration; CRAN not published |
+| R | r-universe | `0.25.0` | https://axisvela.r-universe.dev/praxocore | published 0.25.0 on r-universe; source tag `r/v0.26.0`; portable configuration; CRAN not published; staged source binding (tag not pushed) |
 | Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.9.0` tagged; nimpkgs recrawl pending; source tag `nim/v0.20.0` |
 
 ### PHP 0.10.1 Defect and 0.10.2 Correction (2026-11-28)

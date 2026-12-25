@@ -27,11 +27,11 @@ require separately configured providers and credentials.
 | C# | `Praxo.Core` | [NuGet](https://www.nuget.org/packages/Praxo.Core) | `0.24.0` | https://axisvela.github.io/praxo-core/languages/csharp/ |
 | Ruby | `praxo-core` | [RubyGems](https://rubygems.org/gems/praxo-core) | `0.25.0` | https://axisvela.github.io/praxo-core/languages/ruby/ |
 | PHP | `axisvela/praxo-core` | [Packagist](https://packagist.org/packages/axisvela/praxo-core) | `0.26.0` | https://axisvela.github.io/praxo-core/languages/php/ |
-| Dart | `praxo_core` | [pub.dev](https://pub.dev/packages/praxo_core) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/dart/ |
-| Elixir | `praxo_core` | [Hex](https://hex.pm/packages/praxo_core) | `0.24.0` | https://axisvela.github.io/praxo-core/languages/elixir/ |
+| Dart | `praxo_core` | [pub.dev](https://pub.dev/packages/praxo_core) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/dart/ |
+| Elixir | `praxo_core` | [Hex](https://hex.pm/packages/praxo_core) | `0.25.0` | https://axisvela.github.io/praxo-core/languages/elixir/ |
 | Erlang | `praxo_core_erlang` | [Hex](https://hex.pm/packages/praxo_core_erlang) | `0.23.0` | https://axisvela.github.io/praxo-core/languages/erlang/ |
 | Lua | `praxo-core` | [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core) | `0.22.0-1` | https://axisvela.github.io/praxo-core/languages/lua/ |
-| Perl | `Praxo::Core` | [CPAN (MetaCPAN index)](https://metacpan.org/dist/Praxo-Core) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/perl/ |
+| Perl | `Praxo::Core` | [CPAN (MetaCPAN index)](https://metacpan.org/dist/Praxo-Core) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/perl/ |
 | OCaml | `praxo-core` | [opam (pending)](https://github.com/axisvela/praxo-core-ocaml) | `0.22.0` | https://axisvela.github.io/praxo-core/languages/ocaml/ |
 | Haskell | `praxo-core` | [Hackage](https://hackage.haskell.org/package/praxo-core) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/haskell/ |
 | Julia | `PraxoCore` | [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl) | `0.22.0` | https://axisvela.github.io/praxo-core/languages/julia/ |
@@ -40,7 +40,7 @@ require separately configured providers and credentials.
 | V | `axisvela.praxocore` | [VPM](https://vpm.vlang.io/packages/axisvela.praxocore) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/v/ |
 | D | `praxo-core` | [DUB](https://code.dlang.org/packages/praxo-core) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/d/ |
 | PowerShell | `praxo-core-ps` | [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps) | `0.19.0` | https://axisvela.github.io/praxo-core/languages/powershell/ |
-| R | `praxocore` | [r-universe](https://axisvela.r-universe.dev/praxocore) | `0.25.0` | https://axisvela.github.io/praxo-core/languages/r/ |
+| R | `praxocore` | [r-universe](https://axisvela.r-universe.dev/praxocore) | `0.26.0` | https://axisvela.github.io/praxo-core/languages/r/ |
 | MATLAB | `PRAXO-CORE` | [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/matlab/ |
 | GNU Octave | `praxo-core` | [Octave Packages](https://gnu-octave.github.io/packages/praxo-core/) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/octave/ |
 | Delphi / Free Pascal | `PRAXO-CORE` | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/delphi/ |

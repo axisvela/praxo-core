@@ -27,7 +27,11 @@
         "C",
         "PHP",
         "Ruby",
-        "Lua"
+        "Lua",
+        "Dart",
+        "Elixir",
+        "Perl",
+        "R"
       ],
       "notClaimedBy": [],
       "claimScope": "supported-public-agent-api",
@@ -41,7 +45,11 @@
         "C",
         "PHP",
         "Ruby",
-        "Lua"
+        "Lua",
+        "Dart",
+        "Elixir",
+        "Perl",
+        "R"
       ],
       "sourceEvidence": {
         "Rust": {
@@ -78,6 +86,42 @@
           "status": "native-acceptance-complete",
           "nativeTests": [
             "language/lua/tests/contract04_governance_test.lua"
+          ]
+        },
+        "Dart": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/dart/test/spec04_governance.dart"
+          ],
+          "artifactTests": [
+            "language/dart/test/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Elixir": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/elixir/tests/spec04_governance.exs"
+          ],
+          "artifactTests": [
+            "language/elixir/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Perl": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/perl/tests/spec04_governance.pl"
+          ],
+          "artifactTests": [
+            "language/perl/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "R": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/r/tests/spec04_governance.R"
+          ],
+          "artifactTests": [
+            "language/r/tests/run_spec04_artifact_consumer.py"
           ]
         }
       }
@@ -169,6 +213,47 @@
             "language/lua/tests/contract04_lifecycle_test.lua",
             "language/lua/tests/contract04_support.lua"
           ]
+        },
+        "Dart": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/dart/test/spec04_configuration.dart",
+            "language/dart/test/spec04_lifecycle.dart",
+            "language/dart/test/spec04_mcp.dart"
+          ],
+          "artifactTests": [
+            "language/dart/test/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Elixir": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/elixir/tests/spec04_config.exs",
+            "language/elixir/tests/spec04_lifecycle.exs"
+          ],
+          "artifactTests": [
+            "language/elixir/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Perl": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/perl/tests/spec04_config.pl",
+            "language/perl/tests/spec04_lifecycle.pl"
+          ],
+          "artifactTests": [
+            "language/perl/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "R": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/r/tests/spec04_config.R",
+            "language/r/tests/spec04_lifecycle.R"
+          ],
+          "artifactTests": [
+            "language/r/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -181,7 +266,11 @@
         "C",
         "PHP",
         "Ruby",
-        "Lua"
+        "Lua",
+        "Dart",
+        "Elixir",
+        "Perl",
+        "R"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -194,7 +283,11 @@
         "C",
         "PHP",
         "Ruby",
-        "Lua"
+        "Lua",
+        "Dart",
+        "Elixir",
+        "Perl",
+        "R"
       ]
     },
     {
@@ -271,6 +364,46 @@
           "nativeTests": [
             "language/lua/tests/contract04_delegation_test.lua"
           ]
+        },
+        "Dart": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/dart/test/spec04_delegation.dart",
+            "language/dart/test/spec04_delegation_agent.dart"
+          ],
+          "artifactTests": [
+            "language/dart/test/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Elixir": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/elixir/tests/spec04_delegation.exs",
+            "language/elixir/tests/spec04_delegation_agent.exs"
+          ],
+          "artifactTests": [
+            "language/elixir/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Perl": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/perl/tests/spec04_delegation.pl",
+            "language/perl/tests/spec04_agent.pl"
+          ],
+          "artifactTests": [
+            "language/perl/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "R": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/r/tests/spec04_delegation.R",
+            "language/r/tests/spec04_coordinator.R"
+          ],
+          "artifactTests": [
+            "language/r/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -283,7 +416,11 @@
         "C",
         "PHP",
         "Ruby",
-        "Lua"
+        "Lua",
+        "Dart",
+        "Elixir",
+        "Perl",
+        "R"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -296,7 +433,11 @@
         "C",
         "PHP",
         "Ruby",
-        "Lua"
+        "Lua",
+        "Dart",
+        "Elixir",
+        "Perl",
+        "R"
       ]
     }
   ],
@@ -385,5 +526,30 @@
     "sourceTagsPlannedNotPushed": true,
     "registryPublicationPerformed": false
   },
-  "expansions": []
+  "expansions": [
+    {
+      "id": "spec04-expansion-wave-1-2026-12-25",
+      "date": "2026-12-25",
+      "languages": [
+        "Dart",
+        "Elixir",
+        "Perl",
+        "R"
+      ],
+      "plannedSourceTags": {
+        "Dart": "dart/v0.21.0",
+        "Elixir": "elixir/v0.25.0",
+        "Perl": "perl/v0.21.0",
+        "R": "r/v0.26.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "Dart",
+        "Elixir",
+        "Perl",
+        "R"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    }
+  ]
 }

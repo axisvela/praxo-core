@@ -66,7 +66,11 @@
         "C": "c/v0.29.0",
         "PHP": "php/v0.26.0",
         "Ruby": "ruby/v0.25.0",
-        "Lua": "lua/v0.22.0"
+        "Lua": "lua/v0.22.0",
+        "Dart": "dart/v0.21.0",
+        "Elixir": "elixir/v0.25.0",
+        "Perl": "perl/v0.21.0",
+        "R": "r/v0.26.0"
       }
     }
   ]

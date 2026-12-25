@@ -213,6 +213,9 @@ jobs:
       - run: dart run conformance/run.dart
       - run: python3 api-snapshot.py --check
       - run: dart run test/run.dart
+      - run: python3 test/check_spec04_parity.py
+      - run: python3 language/dart/test/run_spec04_artifact_consumer.py
+        working-directory: ${{ github.workspace }}
       - run: dart pub get
         working-directory: language/dart/application/field-service-review
       - run: dart run test/run_tests.dart
@@ -255,5 +258,7 @@ jobs:
       - run: Rscript language/r/conformance/run.R
       - run: Rscript language/r/api-snapshot.R --check
       - run: Rscript language/r/tests/run_tests.R
+      - run: Rscript language/r/tests/spec04.R
+      - run: python3 language/r/tests/run_spec04_artifact_consumer.py
       - run: python3 language/r/tests/default_http_integration.py
       - run: Rscript language/r/tests/governance_candidate.R

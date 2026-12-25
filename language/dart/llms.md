@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo_core`
 - registry: [pub.dev](https://pub.dev/packages/praxo_core)
-- version: `0.20.0`
+- version: `0.21.0`
 - install: `dart pub add praxo_core`
 - install_source: `dart pub add praxo_core --path language/dart`
-- source_tag: `dart/v0.20.0`
+- source_tag: `dart/v0.21.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.3.0`
+- contract: `SPEC_VERSION` `0.4.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/dart/
 
 ## Start

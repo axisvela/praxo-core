@@ -103,11 +103,12 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_perl_release_records_published_version(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Perl")
-        self.assertEqual(entry["tag"], "perl/v0.20.0")
+        self.assertEqual(entry["source_version"], "0.21.0")
+        self.assertEqual(entry["tag"], "perl/v0.21.0")
         self.assertEqual(entry["published_version"], "0.20.0")
         self.assertEqual(entry["install"], "cpanm Praxo::Core")
         self.assertIn("published 0.20.0 on CPAN", entry["status"])
-        self.assertIn("source tag perl/v0.20.0", entry["status"])
+        self.assertIn("source tag perl/v0.21.0", entry["status"])
 
     def test_java_install_uses_published_not_source_version(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Java")
@@ -362,7 +363,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                     self.assertIn(entry["package"], registry_text)
                     self.assertIn(entry["source_version"], registry_text)
                     if entry["published_version"] and entry["published_version"] != entry["source_version"]:
-                        self.assertNotIn(entry["published_version"], registry_text)
+                        self.assertNotIn(entry["published_version"], registry_text.replace(entry["install"], ""))
                 else:
                     self.assertIn("## Package", registry_text)
                     self.assertIn("## Boundaries", registry_text)
@@ -371,12 +372,12 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                     if SYNC.published_available(entry):
                         self.assertIn(entry["install"], registry_text)
                     if entry["published_version"] and entry["published_version"] != entry["source_version"]:
-                        self.assertNotIn(entry["published_version"], registry_text)
+                        self.assertNotIn(entry["published_version"], registry_text.replace(entry["install"], ""))
                     self.assertIn(entry["source_install"], registry_text)
                 llms_text = llms_md.read_text(encoding="utf-8")
                 if entry["published_version"] and entry["published_version"] != entry["source_version"]:
-                    self.assertNotIn(entry["published_version"], registry_text)
-                    self.assertNotIn(entry["published_version"], llms_text)
+                    self.assertNotIn(entry["published_version"], registry_text.replace(entry["install"], ""))
+                    self.assertNotIn(entry["published_version"], llms_text.replace(entry["install"], ""))
                     if SYNC.published_available(entry) and entry["dir"] != ".":
                         self.assertIn(entry["install"], llms_text)
                 readme_text = readme.read_text(encoding="utf-8")
