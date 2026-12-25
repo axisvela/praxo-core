@@ -114,19 +114,19 @@ legacy_unchanged() ->
         <<"go">>
     ),
     check(maps:get(output, Result) =:= <<"legacy">>, legacy_output),
-    check(praxo_models:spec_version() =:= <<"0.3.0">>, release_spec_version).
+    check(praxo_models:spec_version() =:= <<"0.4.0">>, release_spec_version).
 
 metadata() ->
-    check(praxo_candidate:version() =:= <<"0.23.0">>, candidate_version),
+    check(praxo_candidate:version() =:= <<"0.24.0">>, candidate_version),
     check(
         praxo_candidate:target_spec_version() =:= <<"0.3.0">>,
         candidate_target_spec_version
     ),
     check(
-        praxo_candidate:released_spec_version() =:= <<"0.3.0">>,
+        praxo_candidate:released_spec_version() =:= <<"0.4.0">>,
         candidate_released_spec_version
     ),
-    check(praxo_models:sdk_version() =:= <<"0.23.0">>, released_sdk_version).
+    check(praxo_models:sdk_version() =:= <<"0.24.0">>, released_sdk_version).
 
 validation() ->
     Parent = self(),

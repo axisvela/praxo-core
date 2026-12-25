@@ -2,6 +2,56 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-25
+
+Source tag `erlang/v0.24.0`.
+
+- Staged source release, not published to Hex. The registry installation pins
+  remain on published `0.23.0`; runtime version is `0.24.0`, `SPEC_VERSION` is
+  `0.4.0`.
+- Add public native `praxo_contract04_agent:new/1,2`, `run/3`,
+  `praxo_contract04_config:load/2,3`, revision-pinned
+  `praxo_contract04_assembly:run/3` and idempotent `release/1`, and
+  `praxo_contract04_delegation:start/2`, opaque parent handles, admission
+  reservations, cancellation, bounded worker queue and real governed Agent
+  children.
+- Governance: final prepared tool calls are reauthorized, including explicit
+  HITL edits; approval callbacks keep immutable original snapshots; policy
+  backend errors fail closed; final history calls and tool result IDs match
+  execution.
+- Configuration/MCP: bounded strict UTF-8 JSON parser rejects duplicate keys,
+  unknown fields, nested non-finite/overflow numbers, boolean integers and
+  invalid integer ranges; exact `0.4.0` contract binding; mandatory
+  capability checks; frozen declared tool identities; preflight before
+  activation; owned lease rollback in reverse order with bounded cleanup and
+  preserved primary error; borrowed resources never closed; run pinning and
+  idempotent teardown.
+- Governed delegation: trusted root with immutable `maxDepth` and explicit
+  nonnegative integer `childRuns`/`modelCalls`/`toolCalls`; inherited parent
+  policy chain and narrowed frozen scope; atomic shared ledger across siblings
+  and descendants; cumulative admission debited before queueing; reserve before
+  dispatch; started, failed and canceled admissions are not refunded; queued
+  cancellation never enters the runner; concurrent admission cannot
+  oversubscribe.
+- Migration: select `praxo_contract04_config` for exact `0.4.0` documents and
+  compose governed delegation explicitly. Legacy `praxo_portable_config:load/2,3`
+  accepts only `0.3.0` and rejects `0.4.0`; generic
+  `praxo_delegation:subagent_run/2` remains unchanged. Historical
+  `praxo_candidate:target_spec_version/0` stays `0.3.0`, while
+  `praxo_models:spec_version/0` and `praxo_candidate:released_spec_version/0`
+  report `0.4.0`.
+- Intentional changes: present optional MCP identity/capability mismatches now
+  reject while only absent optional bindings skip; nested non-finite numbers
+  reject; MCP IDs use the schema grammar including `catalog.v1`; delegation
+  requires explicit budgets and depth.
+- Evidence: 11 common governance vectors (one Go-only seam explicitly skipped),
+  40 config manifests, 8 MCP scenarios, 17 delegation traces, 8 real-Agent
+  scenarios, one 24-request concurrent admission test, 9 invalid-root checks,
+  6 lifecycle cases with real stdio/loopback HTTP fake MCP servers, and an
+  isolated staged artifact consumer with omission negative control. Windows
+  Erlang/OTP 29 verified; other operating systems are unverified. No new `.exe`
+  is generated.
+
 ## 0.23.0 - 2026-12-23
 
 Source tag `erlang/v0.23.0`.

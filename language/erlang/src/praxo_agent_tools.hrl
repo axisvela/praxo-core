@@ -111,7 +111,9 @@ prepare_tool(Options, Call, RunId, Limit) ->
                                         Name1,
                                         Arguments1
                                     ),
-                                    case Changed of
+                                    Reauthorize = Changed orelse
+                                        maps:get(candidate, Options1, false),
+                                    case Reauthorize of
                                         true ->
                                             case authorize(Options1, FinalAction) of
                                                 {error, Code} ->

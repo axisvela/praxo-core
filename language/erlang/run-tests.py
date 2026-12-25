@@ -140,6 +140,29 @@ def main():
         check=True,
         timeout=120,
     )
+    for module in (
+        "praxo_spec04_governance",
+        "praxo_spec04_config",
+        "praxo_spec04_delegation",
+        "praxo_spec04_delegation_agent",
+        "praxo_spec04_lifecycle",
+    ):
+        subprocess.run(
+            [
+                erl,
+                "-noshell",
+                "-pa",
+                str(build),
+                "-eval",
+                f"{module}:run().",
+                "-s",
+                "init",
+                "stop",
+            ],
+            cwd=ROOT,
+            check=True,
+            timeout=240,
+        )
 
 
 if __name__ == "__main__":

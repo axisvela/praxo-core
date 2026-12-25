@@ -1,11 +1,18 @@
 # Erlang Execution Contract 0.3.0
 
-Erlang 0.13.0 releases execution contract `SPEC_VERSION` 0.3.0. The governed
-`praxo_candidate` modules are part of the released API snapshot and bind
-`praxo_candidate:target_spec_version/0` and
-`praxo_candidate:released_spec_version/0` to `0.3.0`. The shipped
+This document describes the historical `0.3.0` compatibility surface and
+experimental loader. Staged source `erlang/v0.24.0` declares `SPEC_VERSION`
+`0.4.0` through the public native `praxo_contract04_*` entries documented in
+README.md. `praxo_candidate:target_spec_version/0` remains `0.3.0`, while
+`praxo_models:spec_version/0` and `praxo_candidate:released_spec_version/0`
+report `0.4.0`.
+
+Erlang 0.13.0 historically released execution contract `SPEC_VERSION` 0.3.0. The governed
+`praxo_candidate` modules are part of the API snapshot; the historical
+`praxo_candidate:target_spec_version/0` stays `0.3.0` while
+`praxo_candidate:released_spec_version/0` now reports `0.4.0`. The shipped
 `praxo_agent` entry remains the permissive compatibility path. This document
-describes the released scope and the boundaries that remain.
+describes the historical `0.3.0` scope and the boundaries that remain.
 
 ## Governed Entry
 
