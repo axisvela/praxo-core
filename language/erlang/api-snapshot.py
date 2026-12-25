@@ -42,7 +42,7 @@ def snapshot(candidate=False):
         lines = [
             "# PRAXO-CORE Erlang Candidate API " + sdk,
             "# TARGET_SPEC_VERSION " + spec,
-            "# Candidate surface; released execution contract 0.3.0",
+            "# Candidate surface; target contract 0.3.0; released execution contract 0.4.0",
             "",
         ]
     else:

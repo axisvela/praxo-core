@@ -1,19 +1,67 @@
 # Erlang Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-Released source tag `erlang/v0.23.0` ships the native core loop on Erlang/OTP 29
-bound to execution contract `SPEC_VERSION` 0.3.0, with HITL interrupt decisions,
+Staged source tag `erlang/v0.24.0` ships the native core loop on Erlang/OTP 29
+bound to execution contract `SPEC_VERSION` 0.4.0, with HITL interrupt decisions,
 middleware/lifecycle authorization, cancellation, stream callbacks, a native SSE
-parser, bounded parallel tools, run-scoped call limits, and the released
-governed `praxo_candidate` entry. The Core passes all eleven active 0.3.0 vector
-groups, the native core, candidate and execution tests, the released public API
-snapshot, parity, and an isolated packaged consumer. `partial` marks a surface
-that covers the vector behavior and common path but not every optional Go hook or
-provider adapter. `n/a` marks a Go surface with no Erlang equivalent claim.
-Built-in provider adapters live under `src/adapters/`; plugin hosts and durable
-effects remain application responsibilities.
+parser, bounded parallel tools, run-scoped call limits, the governed
+`praxo_candidate` entry, and public native `0.4.0` governance, portable
+configuration/MCP, and governed delegation entries. The Core passes all eleven
+active vector groups, the native core, candidate, execution, and SPEC04 tests,
+the released public API snapshot, parity, and an isolated packaged consumer.
+`partial` marks a surface that covers the vector behavior and common path but
+not every optional Go hook or provider adapter. `n/a` marks a Go surface with no
+Erlang equivalent claim. Built-in provider adapters live under `src/adapters/`;
+plugin hosts and durable effects remain application responsibilities.
+
+## Execution Contract 0.4.0
+
+Public native entries are `praxo_contract04_agent:new/1`, `new/2`, `run/3`,
+`praxo_contract04_config:load/2`, `load/3`, `praxo_contract04_assembly:run/3`,
+`release/1`, `options/1`, `praxo_contract04_delegation:start/2`, `run_child/6`,
+`launch/3`, `reserve/6`, `dispatch/2`, `release/2`, `cancel/2`, `status/2`,
+`snapshot/1`, `await/3`, and `praxo_models:spec_version/0` (`0.4.0`).
+`praxo_candidate:released_spec_version/0` reports the `0.4.0` binding while
+`praxo_candidate:target_spec_version/0` keeps the historical `0.3.0` candidate
+surface. The legacy `praxo_portable_config:load/2,3` loader accepts only
+`0.3.0` documents and rejects `0.4.0` with `CONFIG_CONTRACT_UNSUPPORTED`; the
+generic `praxo_delegation:subagent_run/2` adapter remains unchanged and
+ungoverned. `api/0.24.0.txt` inventories the public declarations.
+
+| Requirement | Erlang native mapping | Status |
+| --- | --- | --- |
+| GOV4-01 | `praxo_contract04_agent:run/3`, final `praxo_agent` tool authorization | parity |
+| GOV4-02 | Immutable approval snapshots; explicit HITL edit decisions reauthorize | parity |
+| GOV4-03 | Effective history calls and tool result IDs match execution | parity |
+| CONFIG4-01 | `praxo_contract04_json`, `praxo_contract04_schema` strict validation | parity |
+| CONFIG4-02 | `praxo_contract04_config:load/3` exact `0.4.0` release binding | parity |
+| CONFIG4-03 | Frozen declared tool identities and explicit scope/policy | parity |
+| CONFIG4-04 | `praxo_contract04_assembly` revision pins and bounded owned cleanup | parity |
+| MCP4-01 | Host-bound-only declaration schema | parity |
+| MCP4-02 | Required resolution, present mismatch rejection, absent optional skip | parity |
+| MCP4-03 | Preflight and native stdio/HTTP ownership lifecycle | parity |
+| DELEG4-01 | Opaque parent handles, frozen child bindings, scope intersection | parity |
+| DELEG4-02 | Mandatory inherited policies and final argument authorization | parity |
+| DELEG4-03 | `praxo_contract04_delegation` process-owned atomic shared ledger | parity |
+| DELEG4-04 | Admission-before-queue and reserve/dispatch/release boundaries | parity |
+| DELEG4-05 | Root-owned immutable depth and budget reset rejection | parity |
+| DELEG4-06 | Queued cancellation, descendant propagation, concurrent admission | parity |
+
+`python language/erlang/run-tests.py` compiles all sources with `erlc`, checks
+the API snapshot and parity, then runs the existing suites and
+`tests/praxo_spec04_*.erl`: 11 common governance vectors (one Go-only seam
+explicitly skipped), 40 configuration manifests, 8 MCP scenarios, 17 native
+manager traces, 8 real-Agent scenarios, one 24-request concurrent admission
+test, 9 invalid-root checks and 6 lifecycle cases. Real MCP stdio and loopback
+HTTP fake-server tests cover allow/deny, reverse rollback, reaping and DELETE
+session teardown. `tests/run_spec04_artifact_consumer.py` stages the packaged
+runtime and fixtures in an isolated directory outside the checkout, runs the
+full native suites from installed code only, and requires omitting
+`praxo_contract04_config.beam` to fail. Windows Erlang/OTP 29 is verified;
+other operating systems and runtime versions are unverified. No new `.exe` file
+is generated; all builds produce `.beam` only.
 
 | Go symbol | Erlang symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -106,21 +154,21 @@ Released execution acceptance for requirements without an additional Go symbol:
 - SPEC-01: no optional capability beyond the listed surface is claimed. Status:
   n/a. Phase: P1.
 
-## Execution Contract 0.3.0
+## Historical Execution Contract 0.3.0
 
-Erlang package `0.14.0` releases contract `SPEC_VERSION` 0.3.0. The
-`praxo_candidate` modules are part of the released API snapshot; `praxo_agent`
-remains the shipped permissive compatibility path. The default
+Erlang package `0.14.0` historically released contract `SPEC_VERSION` 0.3.0.
+The `praxo_candidate` modules are part of the released API snapshot;
+`praxo_agent` remains the shipped permissive compatibility path. Current
 `python language/erlang/api-snapshot.py --check` verifies
-`language/erlang/api/0.14.0.txt`, which includes the formerly candidate-only
-symbols. `--candidate` stays coherent at the same version and verifies
-`language/erlang/api/candidate-0.14.0.txt`. Migration notes and remaining
+`language/erlang/api/0.24.0.txt`, and `--candidate` verifies
+`language/erlang/api/candidate-0.24.0.txt`. Migration notes and remaining
 boundaries: `language/erlang/CANDIDATE.md` and `language/erlang/CHANGELOG.md`.
 
 Released public symbol inventory beyond the rows above:
 
-- `released_spec_version/0` reports the `0.3.0` released contract binding;
-  `version/0` and `target_spec_version/0` report the `0.14.0` API.
+- `released_spec_version/0` reports the `0.4.0` released contract binding;
+  `version/0` and `target_spec_version/0` report the `0.24.0` API and the
+  historical `0.3.0` candidate target respectively.
 - `new_options/1` wraps the legacy option map. Omitted scope is `undefined`,
   explicit empty scope is `[]`, and `allow_no_policy/2` and `allow_all_tools/2`
   are independent boolean opt-outs.
@@ -160,6 +208,10 @@ Packaged consumer: `language/erlang/packaged-consumer.py` builds the OTP
 application with `rebar3 compile`, stages `_build/default/lib/praxo_core` in an
 isolated temporary directory outside the checkout, and runs governed allow and
 Policy-deny scenarios from the staged artifact with no source load fallback.
+SPEC 0.4.0 artifact consumer: `language/erlang/tests/run_spec04_artifact_consumer.py`
+stages sources, tests and active fixtures outside the checkout, compiles `.beam`
+files in the isolated install, verifies module origins, version and contract,
+runs all native SPEC04 suites, and runs the omission negative control.
 
 Remaining gaps stay `partial` or `n/a` rather than accepted: full exporter
 privacy for arbitrary application sinks, durable effects or an effect ledger,
