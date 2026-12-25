@@ -485,19 +485,31 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertNotIn("NPM_TOKEN", text)
 
     def test_manual_dispatch_cannot_publish(self):
-        for workflow, trigger, condition in (
-            ("release.yml", '"v*"', "startsWith(github.ref, 'refs/tags/v')"),
-            ("release-go.yml", '"go/v*"', "startsWith(github.ref, 'refs/tags/go/v')"),
-        ):
-            with self.subTest(workflow=workflow):
-                text = (ROOT / f".github/workflows/{workflow}").read_text(encoding="utf-8")
-                triggers = text.split("\npermissions:", 1)[0]
-                self.assertIn(trigger, triggers)
-                self.assertIn("  workflow_dispatch:\n", triggers)
-                release = text.split("\n  release:\n", 1)[1]
-                self.assertIn(
-                    f"    if: github.event_name == 'push' && {condition}\n", release
-                )
+        root = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        triggers = root.split("\npermissions:", 1)[0]
+        self.assertIn('"v*"', triggers)
+        self.assertIn("  workflow_dispatch:\n", triggers)
+        self.assertIn("          - verify-only\n", triggers)
+        self.assertIn("          - publish\n", triggers)
+        self.assertIn("        default: verify-only\n", triggers)
+        release = root.split("\n  release:\n", 1)[1]
+        self.assertIn(
+            "    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || "
+            "(github.event_name == 'workflow_dispatch' && inputs.target == 'publish' && "
+            "github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && github.ref_protected)\n",
+            release,
+        )
+        self.assertIn("verify-only dispatch: checks ran, no release was published", root)
+
+        go = (ROOT / ".github/workflows/release-go.yml").read_text(encoding="utf-8")
+        triggers = go.split("\npermissions:", 1)[0]
+        self.assertIn('"go/v*"', triggers)
+        self.assertIn("  workflow_dispatch:\n", triggers)
+        go_release = go.split("\n  release:\n", 1)[1]
+        self.assertIn(
+            "    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/go/v')\n",
+            go_release,
+        )
 
     def test_docs_main_push_is_not_path_filtered(self):
         text = (ROOT / ".github/workflows/docs.yml").read_text(encoding="utf-8")
