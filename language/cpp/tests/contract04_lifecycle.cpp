@@ -207,6 +207,91 @@ void lifecycle() {
         check(*closed_count == 1, "timed cleanup is not retried");
         ++cases;
     }
+    {
+        std::atomic<int> localEffects{0}, localOpened{0};
+        auto host = bindings(std::make_shared<StaticModel>("ok"), localEffects);
+        auto doc = definition();
+        auto secondServer = doc["mcpServers"].as_array()[0];
+        secondServer["id"] = "second.v1";
+        secondServer["binding"] = "mcp.second.v1";
+        doc["mcpServers"].push_back(secondServer);
+        host.mcp_server = [](const auto& id, const auto& binding) {
+            if (id == "second.v1") return McpResolution{};
+            return McpResolution{McpLookupStatus::Found, {id, binding, {"tools.list", "tools.call"}, true}};
+        };
+        host.open_transport = [&](const auto&, const auto&) {
+            ++localOpened; return std::make_shared<int>(1);
+        };
+        host.close_transport = [](const auto&) { return true; };
+        auto r = assemble(doc.dump(), host);
+        check(!r.ok() && localOpened == 0, "all MCP bindings resolved before any transport opens");
+        ++cases;
+    }
+    {
+        std::atomic<int> localEffects{0};
+        std::vector<std::string> openedIds, closedIds;
+        auto host = bindings(std::make_shared<StaticModel>("ok"), localEffects);
+        auto doc = definition();
+        auto secondServer = doc["mcpServers"].as_array()[0];
+        secondServer["id"] = "second.v1";
+        secondServer["binding"] = "mcp.second.v1";
+        doc["mcpServers"].push_back(secondServer);
+        host.mcp_server = [](const auto& id, const auto& binding) {
+            return McpResolution{McpLookupStatus::Found, {id, binding, {"tools.list", "tools.call"}, true}};
+        };
+        host.open_transport = [&](const auto& id, const auto&) -> std::shared_ptr<void> {
+            openedIds.push_back(id);
+            if (id == "second.v1") return {};
+            return std::make_shared<std::string>(id);
+        };
+        host.close_transport = [&](const auto& p) {
+            closedIds.push_back(*std::static_pointer_cast<std::string>(p));
+            return true;
+        };
+        auto r = assemble(doc.dump(), host);
+        check(!r.ok() && r.diagnostics[0].code == "CONFIG_BINDING_UNRESOLVED",
+              "partial open failure reports primary binding error");
+        check(openedIds == std::vector<std::string>({"catalog.v1", "second.v1"}) && closedIds == std::vector<std::string>({"catalog.v1"}),
+              "partial open failure closes already opened owned resource once");
+        ++cases;
+    }
+    {
+        std::atomic<int> localEffects{0};
+        auto loop = std::make_shared<Loopback>(false);
+        auto client = std::make_shared<std::shared_ptr<McpClient>>();
+        auto model = std::make_shared<ScriptModel>(tool_script("read"));
+        auto host = bindings(model, localEffects);
+        host.mcp_server = [](const auto& id, const auto& binding) {
+            return McpResolution{McpLookupStatus::Found, {id, binding, {"tools.list", "tools.call"}, true}};
+        };
+        host.open_transport = [loop, client](const auto&, const auto&) -> std::shared_ptr<void> {
+            *client = std::make_shared<McpClient>([loop](const auto& m, const auto& p) { return loop->exchange(m, p); });
+            (void)(*client)->list_tools();
+            return *client;
+        };
+        host.close_transport = [](const auto& resource) {
+            auto c = std::static_pointer_cast<McpClient>(resource);
+            c->close();
+            return c->closed();
+        };
+        host.tool = [client](const auto& name, const auto&) {
+            return std::make_shared<FuncTool>(name, "mcp tool", [client](const Json& j) {
+                return (*client)->call_tool("read", j);
+            });
+        };
+        auto doc = definition();
+        doc["agent"]["governance"]["toolScope"]["mode"] = "none";
+        auto r = assemble(doc.dump(), host);
+        check(r.ok() && r.assembly->options().tools->specs().empty(), "MCP declared with empty scope assembles");
+        bool scopeDenied = false;
+        try { r.assembly->run("mcp-no-authority", "go"); }
+        catch (const PraxoError& e) { scopeDenied = e.code() == "AGENT_TOOL_NOT_ALLOWED"; }
+        check(scopeDenied && loop->calls == 0 && model->requests[0].tools.empty(),
+              "MCP declaration grants zero tool authority without explicit scope");
+        r.assembly->release();
+        ++cases;
+    }
+    check(cases == 13, "lifecycle case count");
     std::cout << "configuration lifecycle=" << cases << " MCP framing=caller-supplied threaded NDJSON/HTTP loopback (no sockets)\n";
 }
 }

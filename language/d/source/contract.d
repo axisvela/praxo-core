@@ -5,7 +5,8 @@ import std.algorithm : sort;
 import std.file : exists, readText;
 import std.string : indexOf, strip;
 
-immutable string praxoSpecVersion = "0.3.0";
+immutable string praxoSpecVersion = "0.4.0";
+immutable string praxoSdkVersion = "0.21.0";
 
 string contractVectors(string root = ".") {
     if (root == "." && !exists("./spec/contract-versions.json")) {

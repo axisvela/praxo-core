@@ -1,10 +1,12 @@
 #include "contract04_support.hpp"
 #include <map>
+#include <set>
 
 namespace s04 {
 void delegation() {
     auto f = fixture("delegation.json");
     int count = 0, steps = 0;
+    std::set<std::string> ops_seen;
     for (const auto& c : f.at("cases").as_array()) {
         auto root = f.at("root");
         if (c.contains("root"))
@@ -21,6 +23,7 @@ void delegation() {
         std::map<std::string, std::shared_ptr<DelegationCall>> reservations;
         for (const auto& step : c.at("steps").as_array()) {
             auto op = text(step,"op");
+            ops_seen.insert(op);
             std::string outcome;
             if (op == "launch") {
                 auto request = step;
@@ -32,13 +35,15 @@ void delegation() {
                 if (r.ok()) nodes[text(step,"id")] = r.handle;
             } else if (op == "cancel") outcome = manager.cancel(nodes[text(step,"id")]);
             else if (op == "reserve" || op == "call") {
+                auto key = op == "call" ? "$trace-call-" + std::to_string(steps) : text(step,"reservation");
                 auto r = manager.reserve(nodes[text(step,"id")], text(step,"unit"), text(step,"tool"),
-                                         Json::object(), text(step,"reservation"));
+                                         Json::object(), key);
                 outcome = r.outcome;
                 if (op == "call" && r.ok()) outcome = manager.dispatch(r.call);
                 else if (r.ok()) reservations[text(step,"reservation")] = r.call;
             } else if (op == "dispatch") outcome = manager.dispatch(reservations[text(step,"reservation")]);
             else if (op == "release") outcome = manager.release(reservations[text(step,"reservation")]);
+            else throw std::runtime_error("unknown delegation trace op: " + op);
             check(outcome == text(step,"expect"), text(c,"id") + " " + op + ": " + outcome);
             ++steps;
         }
@@ -51,6 +56,37 @@ void delegation() {
         check(observed == c.at("expect"), text(c,"id") + " ledger " + observed.dump());
         ++count;
     }
+    for (const char* op : {"launch", "cancel", "reserve", "dispatch", "release", "call"})
+        check(ops_seen.count(op) == 1, std::string("delegation op replayed: ") + op);
+    {
+        DelegationRootConfig config;
+        config.limits = {10, 10, 10, 3};
+        config.tools = {"read"};
+        config.delegable = {"read"};
+        config.ceiling = {"read"};
+        DelegationManager m1(config, 0), m2(config, 0);
+        for (const auto& extra : {std::string("\"maxDepth\":9"), std::string("\"ledger\":{}"),
+                                  std::string("\"policy\":{}"), std::string("\"max_depth\":0")}) {
+            std::string payload = std::string("{\"tools\":[\"read\"],") + extra + "}";
+            auto r = m1.launch_json(m1.root(), payload);
+            check(r.outcome == (extra.find("max_depth") != std::string::npos ? "scope-denied" : "reset-denied"),
+                  "forbidden launch field rejected: " + payload);
+        }
+        check(m1.launch(m2.root(), "go", {"read"}).outcome == "parent-denied", "foreign manager parent denied");
+        check(m1.launch_json(m2.root(), "{\"tools\":[\"read\"]}").outcome == "parent-denied",
+              "foreign manager JSON parent denied");
+        check(!m1.owns(m2.root()) && m1.owns(m1.root()), "handle ownership identity");
+        DelegationTaskInfo nullInfo;
+        check(m1.cancel(nullptr) == "parent-denied" && m1.wait(nullptr, 10, nullInfo) == "parent-denied",
+              "null parent handle denied");
+        check(m1.usage().child_runs == 0 && m1.usage().effects == 0, "parent denials have zero budget effects");
+    }
+    check(delegation_wire_code("cancelled") == "AGENT_CANCELLED", "wire code cancelled");
+    check(delegation_wire_code("scope-denied") == "AGENT_TOOL_NOT_ALLOWED", "wire code scope");
+    check(delegation_wire_code("policy-denied") == "AGENT_POLICY_DENIED", "wire code policy");
+    check(delegation_wire_code("policy-error") == "AGENT_POLICY_FAILED", "wire code policy error");
+    check(delegation_wire_code("budget-denied") == "AGENT_INVALID_OPTIONS", "wire code budget");
+    check(delegation_wire_code("depth-denied") == "AGENT_INVALID_OPTIONS", "wire code depth");
     DelegationLimits limits;
     int negatives = 0;
     for (const auto& v : {Json(nullptr), Json(true), Json(0.5), Json(-1), Json(2147483648.0)}) {
@@ -63,6 +99,7 @@ void delegation() {
     r["limits"].as_object().erase("toolCalls");
     check(!delegation_limits_from_root(r, limits), "missing budget rejected");
     check(count == 17, "delegation trace count");
-    std::cout << "delegation traces=" << count << " steps=" << steps << " invalid limits=" << negatives+1 << '\n';
+    std::cout << "delegation traces=" << count << " steps=" << steps << " invalid limits=" << negatives+1
+              << " boundary negatives=9\n";
 }
 }

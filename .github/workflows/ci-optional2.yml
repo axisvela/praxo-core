@@ -354,6 +354,9 @@ jobs:
       - run: ./build/plugin_process_tests
       - run: dmd -c -Isource application/portfolio-risk-review/risk.d -of=build/portfolio-risk-review.o
       - run: python3 api-snapshot.py --check
+      - name: D SPEC 0.4.0 artifact consumer
+        working-directory: ${{ github.workspace }}
+        run: python3 language/d/tests/run_spec04_artifact_consumer.py
 
   zig-conformance:
     needs: changes

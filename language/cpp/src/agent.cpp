@@ -420,6 +420,12 @@ void Agent::authorize(const Action& action) const {
     Decision decision;
     try {
         decision = options_.policy(action);
+    } catch (const PraxoError&) {
+        throw;
+    } catch (const std::exception& error) {
+        PraxoError failure("AGENT_POLICY_FAILED", error.what());
+        failure.add_secondary(std::current_exception());
+        throw failure;
     } catch (...) {
         throw PraxoError("AGENT_POLICY_FAILED", "policy backend failed");
     }

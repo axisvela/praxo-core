@@ -614,16 +614,21 @@ class Runner {
         data["name"] = JSONValue(call.name);
         data["arguments"] = copyJson(call.arguments);
         emit(o, "tool.interrupt", sessionId, runId, JSONValue(data));
-        auto interrupt = Interrupt(runId, sessionId, call);
+        auto snapshotCall = cloneToolCall(call);
+        auto interrupt = Interrupt(runId, sessionId, cloneToolCall(snapshotCall));
         if (o.onInterruptDecision !is null) {
             auto decision = o.onInterruptDecision(interrupt);
-            if (decision.action == INTERRUPT_APPROVE) return outcome;
+            ensureApprovalSnapshotUnchanged(call, snapshotCall, interrupt.call);
+            if (decision.action == INTERRUPT_APPROVE) {
+                call = cloneToolCall(snapshotCall);
+                return outcome;
+            }
             if (decision.action == INTERRUPT_EDIT) {
                 if (decision.arguments.type == JSONType.null_) {
                     throw new InterruptDecisionInvalidError(
                         "candidate: edit requires arguments");
                 }
-                call.arguments = decision.arguments;
+                call.arguments = copyJson(decision.arguments);
                 outcome.edited = true;
                 return outcome;
             }
@@ -640,11 +645,28 @@ class Runner {
             throw new InterruptDecisionInvalidError(
                 "candidate: invalid interrupt decision: " ~ decision.action);
         }
-        if (!o.onInterrupt(interrupt)) {
+        bool approved = o.onInterrupt(interrupt);
+        ensureApprovalSnapshotUnchanged(call, snapshotCall, interrupt.call);
+        if (!approved) {
             throw new ApprovalDeniedError(
                 "candidate: tool call denied by approval: " ~ call.name);
         }
+        call = cloneToolCall(snapshotCall);
         return outcome;
+    }
+
+    private static void ensureApprovalSnapshotUnchanged(ToolCall current,
+        ToolCall snapshot, ToolCall interruptCall) {
+        bool same = current.id == snapshot.id && current.name == snapshot.name
+            && equals(current.arguments, snapshot.arguments)
+            && interruptCall.id == snapshot.id
+            && interruptCall.name == snapshot.name
+            && equals(interruptCall.arguments, snapshot.arguments);
+        if (!same) {
+            throw new ApprovalDeniedError(
+                "candidate: tool call denied by approval: " ~ snapshot.name
+                ~ ": arguments changed after approval");
+        }
     }
 
     private void authorize(Effective o, Action action) {

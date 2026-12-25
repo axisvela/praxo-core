@@ -48,6 +48,8 @@ install(TARGETS praxo_cpp
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY include/praxo
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES src/portable_shared.hpp
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/praxo)
 install(DIRECTORY tests/
     DESTINATION ${CMAKE_INSTALL_DATADIR}/praxo-cpp/tests
     FILES_MATCHING PATTERN "contract04*.cpp" PATTERN "contract04*.hpp")
@@ -81,10 +83,13 @@ add_executable(praxo-cpp-contract04-tests
     tests/contract04_lifecycle.cpp
     tests/contract04_delegation.cpp
     tests/contract04_delegation_agent.cpp)
+target_include_directories(praxo-cpp-contract04-tests PRIVATE src)
 target_link_libraries(praxo-cpp-contract04-tests PRIVATE praxo_cpp)
 add_test(NAME praxo-cpp-contract04-tests COMMAND praxo-cpp-contract04-tests)
 set_tests_properties(praxo-cpp-contract04-tests PROPERTIES
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    ENVIRONMENT "PRAXO_SPEC_ROOT=${CMAKE_CURRENT_SOURCE_DIR}/../../spec"
+    PASS_REGULAR_EXPRESSION "token=contract04-all-suites-passed")
 
 add_executable(praxo-cpp-conformance
     conformance/main.cpp

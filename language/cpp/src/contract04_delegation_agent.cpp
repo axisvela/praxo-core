@@ -85,6 +85,10 @@ void worker(const std::shared_ptr<DelegationState>& s) {
             std::lock_guard lock(s->mutex);
             n->status = n->cancelled ? "cancelled" : "completed";
             n->output = r.output;
+        } catch (const PraxoError& e) {
+            std::lock_guard lock(s->mutex);
+            n->status = n->cancelled ? "cancelled" : "failed";
+            n->error = e.code() + ": " + e.what();
         } catch (const std::exception& e) {
             std::lock_guard lock(s->mutex);
             n->status = n->cancelled ? "cancelled" : "failed";

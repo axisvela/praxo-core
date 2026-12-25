@@ -35,6 +35,7 @@ import kelivela_tests : runKelivelaTests;
 import praxo.experimental.portable_config;
 import portable_shared_config_tests : runPortableSharedConfigTests;
 import policy_link_tests : runPolicyLinkTests;
+import spec04.run : runSpec04All;
 
 void check(bool condition, string message) {
     if (!condition) throw new Error(message);
@@ -1145,6 +1146,7 @@ void main() {
     runCurlTransportTests();
     testPortableConfig();
     runPortableSharedConfigTests();
+    runSpec04All();
 
     testExec01EffectiveCallHistory();
     testExec02SharedModelMiddlewareOrdering();

@@ -22,6 +22,7 @@ def snapshot() -> str:
     entries: set[str] = set()
     paths = sorted((ROOT / "source" / "praxo").glob("*.d"))
     paths += sorted((ROOT / "source" / "praxo" / "candidate").glob("*.d"))
+    paths += sorted((ROOT / "source" / "praxo" / "contract04").glob("*.d"))
     for path in paths:
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
