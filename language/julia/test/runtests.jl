@@ -1151,3 +1151,6 @@ end
     @test error.code == "AGENT_APPROVAL_DENIED"
     @test isempty(calls)
 end
+
+include("spec04_run.jl")
+spec04_run_all()

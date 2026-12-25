@@ -2,8 +2,8 @@
 
 **Native Julia Framework for PRAXO-CORE.** Julia implementation of the governed agent contract.
 
-- Released contract target: `0.3.0`; the opt-in execution API is separate from legacy `AgentOptions` defaults.
-- Framework version: `0.22.0`; source tag `julia/v0.22.0`
+- `SPEC_VERSION`: `0.4.0`; public governed entries are `PraxoCore.Candidate.Options` / `Runner` and `PraxoCore.Contract04`; legacy `AgentOptions` defaults are separate.
+- Framework version: `0.23.0`; source tag `julia/v0.23.0`
 - Standalone split package: Julia General Registry pending; see [PUBLISHING.md](PUBLISHING.md)
 - Tier: core
 - License: MIT
@@ -263,7 +263,8 @@ The package exposes the framework seams used by the examples and adapters:
 | Protocol | JSON Schema subset, plugin manifests, process plugin host |
 | Providers | OpenAI-compatible, Anthropic, Gemini, SSE streaming |
 | Composition | retriever and synchronous delegation seams |
-| Candidate contract | opt-in execution contract `0.3.0` |
+| Contract 0.4.0 | `Contract04` native portable configuration/MCP assembly and governed delegation; public `SPEC_VERSION` `0.4.0` |
+| Candidate compatibility | historical `Candidate.TARGET_SPEC_VERSION` / `RELEASED_SPEC_VERSION` `0.3.0` metadata retained |
 
 Wire codecs preserve the Go field names used by the shared contract. The public
 API snapshot in `api/` is the release inventory for this package.
@@ -280,6 +281,7 @@ julia --project=language/julia -e 'using Pkg; Pkg.instantiate()'
 julia --project=language/julia language/julia/conformance/run.jl
 julia --project=language/julia language/julia/api-snapshot.jl --check
 julia --project=language/julia language/julia/test/runtests.jl
+python language/julia/tests/run_spec04_artifact_consumer.py
 ```
 
 Local toolchain used by the repository maintainers lives at `D:\dev\julia`.
@@ -293,8 +295,18 @@ Local toolchain used by the repository maintainers lives at `D:\dev\julia`.
 
 ### Release
 
-Monorepo source tag: `julia/v0.22.0`, targeting contract `0.3.0`. The standalone publication-source repository `axisvela/PraxoCore.jl` registers the package through
-JuliaRegistrator; see [PUBLISHING.md](PUBLISHING.md).
+Monorepo source tag: `julia/v0.23.0`, targeting contract `0.4.0`. The source
+release is staged; the Julia General Registry publication remains pending and
+no new registry version is claimed here. The standalone publication-source
+repository `axisvela/PraxoCore.jl` registers the package through
+JuliaRegistrator; see [PUBLISHING.md](PUBLISHING.md). The legacy
+`tool/portable_config.jl` loader accepts only `0.3.0` and rejects `0.4.0`
+documents; generic `SubagentManager`/`subagent_run` remains ungoverned. Governance,
+portable configuration/MCP and governed delegation are native in
+`PraxoCore.Contract04`; live stdio and loopback HTTP lifecycle tests use the
+existing caller-supplied MCP transport seam with native pipe/socket test
+transports. Windows Julia 1.13.2 only was executed locally; other platforms and
+runtimes remain unverified.
 
 </details>
 
