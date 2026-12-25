@@ -74,12 +74,18 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
                 self.assertEqual((self.output / "tests/spec/vectors" / source.relative_to(vectors)).read_bytes(), source.read_bytes())
         proposals = package.ROOT / "spec/portable-config"
         for source in proposals.rglob("*"):
-            if source.is_file():
+            if source.is_file() and package.package_input(source):
                 target = self.output / "tests/spec/portable-config" / source.relative_to(proposals)
+                self.assertEqual(target.read_bytes(), source.read_bytes())
+        components = package.ROOT / "spec/contract-0.4.0"
+        for source in components.rglob("*"):
+            if source.is_file() and package.package_input(source):
+                target = self.output / "tests/spec/contract-0.4.0" / source.relative_to(components)
                 self.assertEqual(target.read_bytes(), source.read_bytes())
         fixture = "tests/process_plugin.ml"
         self.assertEqual(self.files[fixture], (sdk / "tests/process_plugin.ml").read_bytes())
         self.assertIn("tests/spec/portable-config/fixtures/manifest.json", expected)
+        self.assertIn("tests/spec/contract-0.4.0/governance.json", expected)
         self.assertIn(f"api/{self.version}.txt", expected)
         self.assertEqual(
             self.files["src/praxo_plugin_io_stubs.c"],

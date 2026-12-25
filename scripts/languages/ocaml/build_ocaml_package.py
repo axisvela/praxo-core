@@ -110,6 +110,12 @@ def payload(root=ROOT):
     for path in sorted(proposals.rglob("*")):
         if package_input(path):
             copy(path, "tests/spec/portable-config/" + path.relative_to(proposals).as_posix())
+    components = root / "spec/contract-0.4.0"
+    if not components.is_dir():
+        raise ValueError("Missing shared spec/contract-0.4.0 directory")
+    for path in sorted(components.rglob("*")):
+        if package_input(path):
+            copy(path, "tests/spec/contract-0.4.0/" + path.relative_to(components).as_posix())
     inputs[GENERATOR] = (root / GENERATOR).read_bytes()
 
     metadata = f'''PRAXO-CORE (also written praxocore) is an embeddable, MIT-licensed OCaml AI agent framework.
