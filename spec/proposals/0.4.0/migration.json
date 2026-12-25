@@ -285,6 +285,32 @@
         "portable-configuration": true,
         "governed-delegation": true
       }
+    },
+    "Erlang": {
+      "releaseTag": "erlang/v0.24.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Julia": {
+      "releaseTag": "julia/v0.23.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
     }
   },
   "batch2Expansion": {

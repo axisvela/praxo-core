@@ -49,7 +49,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.29.0`；vcpkg 与 Conan 待完成 |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码标签 `cpp/v0.23.0`；vcpkg 与 Conan 待完成 |
 | Elixir | Hex / HexDocs | `0.24.0` | https://hex.pm/packages/praxo_core/0.24.0; https://praxo-core.hexdocs.pm/0.24.0/ | 已发布 0.24.0；源码标签 `elixir/v0.25.0`；暂存源码绑定（标签未推送） |
-| Erlang | Hex | `0.23.0` | https://hex.pm/packages/praxo_core_erlang/0.23.0 | 已发布 0.23.0；源码标签 `erlang/v0.23.0` |
+| Erlang | Hex | `0.23.0` | https://hex.pm/packages/praxo_core_erlang/0.23.0 | 已发布 0.23.0；源码标签 `erlang/v0.24.0`；暂存源码绑定（标签未推送） |
 | Ruby | RubyGems | `0.24.0` | https://rubygems.org/gems/praxo-core/versions/0.24.0 | 已发布 0.24.0；源码标签 `ruby/v0.25.0` |
 | Lua | LuaRocks | `0.21.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.21.0-1 | 已发布 0.21.0-1；源码标签 `lua/v0.22.0` |
 | PHP | Packagist | `0.24.0` | https://packagist.org/packages/axisvela/praxo-core#v0.24.0 | 已发布 0.24.0；源码标签 `php/v0.26.0`；可移植配置 |
@@ -81,7 +81,7 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Julia | Julia General Registry | not registered | https://github.com/JuliaRegistries/General/pull/178224 | mirror 标签 `0.10.0`；General PR 待审核；mirror tag 不等于 General 可用 |
+| Julia | Julia General Registry | not registered | https://github.com/JuliaRegistries/General/pull/178224 | 源码标签 `julia/v0.23.0`（暂存，标签未推送）；mirror 标签 `0.10.0`；General PR 待审核；mirror tag 不等于 General 可用 |
 | V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | registry 可用性未验证；split 仓库 `0.8.0` 已打 tag；VPM 提交待完成 |
 | Delphi / Free Pascal | OPM / GitHub release | `0.12.2` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2 | 已验证的 GitHub 资产基线为 0.12.2.0（含示例项目）；已发布的 0.12.0 描述符有缺陷；源码 `delphi/v0.12.2` 打包补丁准备中，未创建标签或发布；OPM 收录、Lazarus IDE 和 widgetsets 未验证 |
 

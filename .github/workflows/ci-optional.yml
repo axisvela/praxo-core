@@ -238,6 +238,9 @@ jobs:
       - run: julia --project=language/julia language/julia/conformance/run.jl
       - run: julia --project=language/julia language/julia/api-snapshot.jl --check
       - run: julia --project=language/julia language/julia/test/runtests.jl
+      - run: python language/julia/check-spec04-parity.py
+      - run: julia --compile=min --threads=4 --project=language/julia -e 'using PraxoCore; include("test/spec04_run.jl"); spec04_run_all()'
+      - run: python language/julia/tests/run_spec04_artifact_consumer.py
       - run: julia --project=language/julia language/julia/tests/plugin_process.jl
       - run: python -m unittest scripts.languages.julia.test_julia_package -v
       - run: python -m scripts.languages.julia.build_julia_package --output "$RUNNER_TEMP/julia-package"

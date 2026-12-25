@@ -10,7 +10,7 @@ import tempfile
 
 PACKAGE = Path(__file__).resolve().parents[1]
 REPO = PACKAGE.parents[1]
-JULIA = os.environ.get("JULIA") or r"D:/dev/julia/bin/julia.exe"
+JULIA = os.environ.get("JULIA") or shutil.which("julia") or r"D:/dev/julia/bin/julia.exe"
 TEMPDIR = Path(r"D:/Users/hanhw1/AppData/Local/Temp/opencode")
 
 

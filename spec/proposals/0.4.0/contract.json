@@ -31,7 +31,9 @@
         "Dart",
         "Elixir",
         "Perl",
-        "R"
+        "R",
+        "Erlang",
+        "Julia"
       ],
       "notClaimedBy": [],
       "claimScope": "supported-public-agent-api",
@@ -49,7 +51,9 @@
         "Dart",
         "Elixir",
         "Perl",
-        "R"
+        "R",
+        "Erlang",
+        "Julia"
       ],
       "sourceEvidence": {
         "Rust": {
@@ -122,6 +126,24 @@
           ],
           "artifactTests": [
             "language/r/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Erlang": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/erlang/tests/praxo_spec04_governance.erl"
+          ],
+          "artifactTests": [
+            "language/erlang/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Julia": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/julia/test/spec04_governance.jl"
+          ],
+          "artifactTests": [
+            "language/julia/tests/run_spec04_artifact_consumer.py"
           ]
         }
       }
@@ -254,6 +276,27 @@
           "artifactTests": [
             "language/r/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "Erlang": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/erlang/tests/praxo_spec04_config.erl",
+            "language/erlang/tests/praxo_spec04_lifecycle.erl"
+          ],
+          "artifactTests": [
+            "language/erlang/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Julia": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/julia/test/spec04_config.jl",
+            "language/julia/test/spec04_lifecycle.jl",
+            "language/julia/test/spec04_mcp.jl"
+          ],
+          "artifactTests": [
+            "language/julia/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -270,7 +313,9 @@
         "Dart",
         "Elixir",
         "Perl",
-        "R"
+        "R",
+        "Erlang",
+        "Julia"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -287,7 +332,9 @@
         "Dart",
         "Elixir",
         "Perl",
-        "R"
+        "R",
+        "Erlang",
+        "Julia"
       ]
     },
     {
@@ -404,6 +451,26 @@
           "artifactTests": [
             "language/r/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "Erlang": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/erlang/tests/praxo_spec04_delegation.erl",
+            "language/erlang/tests/praxo_spec04_delegation_agent.erl"
+          ],
+          "artifactTests": [
+            "language/erlang/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Julia": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/julia/test/spec04_delegation.jl",
+            "language/julia/test/spec04_delegation_agent.jl"
+          ],
+          "artifactTests": [
+            "language/julia/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -420,7 +487,9 @@
         "Dart",
         "Elixir",
         "Perl",
-        "R"
+        "R",
+        "Erlang",
+        "Julia"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -437,7 +506,9 @@
         "Dart",
         "Elixir",
         "Perl",
-        "R"
+        "R",
+        "Erlang",
+        "Julia"
       ]
     }
   ],
@@ -547,6 +618,24 @@
         "Elixir",
         "Perl",
         "R"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-expansion-wave-2-2026-12-25",
+      "date": "2026-12-25",
+      "languages": [
+        "Erlang",
+        "Julia"
+      ],
+      "plannedSourceTags": {
+        "Erlang": "erlang/v0.24.0",
+        "Julia": "julia/v0.23.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "Erlang",
+        "Julia"
       ],
       "sourceTagsCreated": false,
       "registryPublicationPerformed": false

@@ -168,5 +168,6 @@ jobs:
       - run: erlc -o language/erlang/build/ebin kelivela-open/sdk/erlang/src/kelivela_open.erl
       - run: python language/erlang/run-tests.py
       - run: python language/erlang/api-snapshot.py --check
+      - run: python language/erlang/tests/run_spec04_artifact_consumer.py
       - run: escript language/erlang/examples/advanced-delegation/governance.escript
       - run: escript language/erlang/examples/representative-chain/chain.escript

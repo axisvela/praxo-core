@@ -36,12 +36,12 @@
 - PHP: `axisvela/praxo-core` — [Packagist](https://packagist.org/packages/axisvela/praxo-core) — `0.26.0` — https://axisvela.github.io/praxo-core/languages/php/
 - Dart: `praxo_core` — [pub.dev](https://pub.dev/packages/praxo_core) — `0.21.0` — https://axisvela.github.io/praxo-core/languages/dart/
 - Elixir: `praxo_core` — [Hex](https://hex.pm/packages/praxo_core) — `0.25.0` — https://axisvela.github.io/praxo-core/languages/elixir/
-- Erlang: `praxo_core_erlang` — [Hex](https://hex.pm/packages/praxo_core_erlang) — `0.23.0` — https://axisvela.github.io/praxo-core/languages/erlang/
+- Erlang: `praxo_core_erlang` — [Hex](https://hex.pm/packages/praxo_core_erlang) — `0.24.0` — https://axisvela.github.io/praxo-core/languages/erlang/
 - Lua: `praxo-core` — [LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core) — `0.22.0-1` — https://axisvela.github.io/praxo-core/languages/lua/
 - Perl: `Praxo::Core` — [CPAN (MetaCPAN index)](https://metacpan.org/dist/Praxo-Core) — `0.21.0` — https://axisvela.github.io/praxo-core/languages/perl/
 - OCaml: `praxo-core` — [opam (pending)](https://github.com/axisvela/praxo-core-ocaml) — `0.22.0` — https://axisvela.github.io/praxo-core/languages/ocaml/
 - Haskell: `praxo-core` — [Hackage](https://hackage.haskell.org/package/praxo-core) — `0.21.0` — https://axisvela.github.io/praxo-core/languages/haskell/
-- Julia: `PraxoCore` — [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl) — `0.22.0` — https://axisvela.github.io/praxo-core/languages/julia/
+- Julia: `PraxoCore` — [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl) — `0.23.0` — https://axisvela.github.io/praxo-core/languages/julia/
 - Swift: `praxo-core-swift` — [Swift Package Index](https://swiftpackageindex.com/axisvela/praxo-core-swift) — `0.22.0` — https://axisvela.github.io/praxo-core/languages/swift/
 - Nim: `praxo_core` — [Nimble/nim-lang packages (unverified)](https://github.com/axisvela/praxo-core-nim) — `0.20.0` — https://axisvela.github.io/praxo-core/languages/nim/
 - V: `axisvela.praxocore` — [VPM](https://vpm.vlang.io/packages/axisvela.praxocore) — `0.20.0` — https://axisvela.github.io/praxo-core/languages/v/
