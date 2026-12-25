@@ -6,7 +6,7 @@ embeddable, MIT-licensed agent runtime with tool calling, policy hooks,
 human-in-the-loop approval, checkpoints, events, memory, adapters, and an
 in-process agent loop.
 
-- `SPEC_VERSION`: `0.3.0`
+- `SPEC_VERSION`: `0.4.0`; public governed entries are `PraxoCore.Candidate.Options` / `Runner` and `PraxoCore.Contract04`; legacy `AgentOptions` defaults are separate.
 - Package version: `__VERSION__`
 - Tier: Core
 - License: MIT
@@ -83,8 +83,10 @@ the denied call.
 - Harmovela and OpenTelemetry event sinks, retriever seam, and synchronous
   subagent delegation.
 - A process plugin host over newline-delimited JSON-RPC.
-- The governed execution contract `0.3.0` through the opt-in candidate API,
-  including cancellation ordering, effect certainty, and bounded metric labels.
+- The governed execution contract `0.4.0` through the public native
+  `PraxoCore.Contract04` and `PraxoCore.Candidate` entries, with legacy `0.3.0`
+  loaders and candidate metadata retained, including cancellation ordering,
+  effect certainty, and bounded metric labels.
 - Deterministic tests, shared contract vectors, and an API snapshot.
 
 ## Examples
@@ -212,7 +214,8 @@ The package exposes the framework seams used by the examples and adapters:
 | Protocol | JSON Schema subset, plugin manifests, process plugin host |
 | Providers | OpenAI-compatible, Anthropic, Gemini, SSE streaming |
 | Composition | retriever and synchronous delegation seams |
-| Candidate contract | opt-in execution contract `0.3.0` |
+| Contract 0.4.0 | `PraxoCore.Contract04` native governance, portable configuration/MCP assembly, and governed delegation; public `SPEC_VERSION` `0.4.0` |
+| Candidate compatibility | historical `Candidate.TARGET_SPEC_VERSION` / `RELEASED_SPEC_VERSION` `0.3.0` metadata retained |
 
 Wire codecs preserve the Go field names used by the shared contract. The public
 API snapshot in `api/` is the release inventory for this package.
