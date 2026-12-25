@@ -9,12 +9,12 @@ require a hosted service.
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.
 
-- `SPEC_VERSION`: `0.3.0`
-- Core version: `0.20.0`
+- `SPEC_VERSION`: `0.4.0`
+- Core version: `0.21.0`
 - Tier: core
 - License: MIT
 - Dependencies: Dart standard library only
-- Published on pub.dev as `praxo_core`; current version `0.14.0`; source tag `dart/v0.20.0`
+- Published on pub.dev as `praxo_core`; current version `0.14.0`; source tag `dart/v0.21.0`
 - Publishing setup: [PUBLISHING.md](PUBLISHING.md)
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Dart, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -80,6 +80,45 @@ These are deterministic local checks, not live-provider or production evidence.
 
 ## Scope
 
+Source `0.21.0`, staged tag `dart/v0.21.0`, claims governance, portable
+configuration/MCP and governed delegation under contract `0.4.0`. The pub.dev
+version remains `0.14.0` until a separate publication.
+
+Public native entries from `package:praxo_core/praxo_core.dart`:
+
+- `Agent.run` / `AgentOptions.prepareTool`: snapshot preparation, approval
+  integrity, final edited-call authorization, fail-closed policy errors and
+  execution-consistent history. The historical raw constructor retains its
+  permissive defaults; `CandidateRunner` remains the explicit governed
+  `0.3.0` compatibility constructor with required policy and explicit
+  none/named/all scope.
+- `Contract04Config.assemble` / `load`: strict bounded UTF-8 JSON, exact contract,
+  host-resolved policy/model/tool/MCP bindings, preflighted extension plans,
+  frozen identities, skipped optional-absent MCP records, pinned revision handles,
+  bounded rollback and idempotent release. Only a truly absent optional binding
+  skips; a present mismatch rejects.
+- `Contract04Delegation`: trusted opaque parent handles, inherited policy chains,
+  host ceiling and narrowed tools, immutable depth and explicit root-owned
+  `childRuns` / `modelCalls` / `toolCalls` limits. `launchAgent` runs real Agents
+  through a bounded worker queue. Check-and-debit is synchronous and atomic
+  within one Dart isolate; async launch tasks cannot oversubscribe. Cancellation
+  is cooperative; started work is not refunded and remote rollback is not claimed.
+
+Keep old definitions on `tool/portable_config.dart` (`0.3.0` only); it rejects
+`0.4.0` rather than upgrading silently. Use `Contract04Config` for new documents.
+The generic `SubagentManager` is unchanged and is not a governed manager.
+Neither API provides cross-isolate/process/distributed ledger synchronization.
+
+MCP tests use real stdio and loopback HTTP clients and shared fake servers,
+including child reaping, HTTP session DELETE and extension-activation rollback.
+The synchronous Agent tool seam initiates host-owned asynchronous MCP calls;
+the test host explicitly awaits their replies. This is not an asynchronous
+Agent loop or a promise of remote exactly-once effects.
+Local verification: Windows Dart 3.13.7; Linux, macOS and other Dart runtimes
+remain unverified. Artifact consumers interpret an isolated installed source
+archive; they generate no executable. AOT executable checks are
+`blocked_by_user_no_exe`.
+
 The Core implements all eleven vector groups: toolcall, JSON Schema, plugin,
 memory, event, stream, checkpoint, policy, context, middleware, and the agent
 loop. It includes a public API snapshot and a dependency-free test runner.
@@ -90,6 +129,8 @@ loop. It includes a public API snapshot and a dependency-free test runner.
 dart run conformance/run.dart
 python api-snapshot.py --check
 dart run test/run.dart
+dart run test/spec04.dart
+python test/run_spec04_artifact_consumer.py
 ```
 
 Run from the `dart/` directory, or use `dart language/dart/conformance/run.dart` from the
@@ -255,7 +296,7 @@ and typed call errors.
 
 ## Release
 
-Tag shape: `dart/v0.20.0`. The tag targets `SPEC_VERSION` `0.3.0`.
+Tag shape: `dart/v0.21.0`. The staged tag targets `SPEC_VERSION` `0.4.0`.
 
 ## Registry and Coding-Agent Entry
 

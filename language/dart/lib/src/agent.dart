@@ -5,6 +5,8 @@ import 'json.dart';
 import 'models.dart';
 import 'runtime.dart';
 
+part 'agent_governance.dart';
+
 /// A model adapter that generates responses for requests.
 abstract class Model {
   /// Handles generate().
@@ -21,8 +23,10 @@ abstract class StreamingModel implements Model {
 abstract class Tool {
   /// Returns the name value.
   String get name;
+
   /// Returns the description value.
   String get description;
+
   /// Handles invoke().
   dynamic invoke(Map<String, dynamic> arguments);
 }
@@ -39,6 +43,7 @@ class FuncTool implements Tool {
   final String name;
   @override
   final String description;
+
   /// Handles Function().
   final dynamic Function(Map<String, dynamic>) function;
 
@@ -96,44 +101,64 @@ class StaticModel implements Model {
 class AgentOptions {
   /// The model value.
   final Model model;
+
   /// The tools value.
   Registry? tools;
+
   /// The events value.
   EventSink? events;
+
   /// Handles Function().
   Decision Function(Action action)? policy;
+
   /// The systemPrompt value.
   String systemPrompt;
+
   /// The context value.
   ContextBudget? context;
+
   /// The maxSteps value.
   int maxSteps;
+
   /// The maxTokens value.
   int maxTokens;
+
   /// The toolChoice value.
   String? toolChoice;
+
   /// The allowedTools value.
   List<String> allowedTools;
+
   /// Whether all tools are hidden for this assembly.
   bool disableTools;
+
   /// The interruptOn value.
   List<String> interruptOn;
+
   /// The onInterruptDecision value.
   InterruptHandler? onInterruptDecision;
+
   /// The onInterrupt value.
   InterruptApproval? onInterrupt;
+
   /// The requirePolicy value.
   bool requirePolicy;
+
   /// The requireToolScope value.
   bool requireToolScope;
+
   /// Handles Function().
   void Function(String)? onDelta;
+
   /// Handles typed run-stream projections.
   StreamHandler? onStream;
+
   /// Optional execution deadline bounding this run.
   Duration? deadline;
+
   /// Optional terminal outcome ledger for this run.
   OutcomeLedger? outcomeLedger;
+  ToolCall Function(ToolCall)? prepareTool;
 
   /// Creates a AgentOptions instance.
   AgentOptions(
@@ -157,6 +182,7 @@ class AgentOptions {
     this.onStream,
     this.deadline,
     this.outcomeLedger,
+    this.prepareTool,
   });
 }
 
@@ -265,15 +291,28 @@ class Agent {
           }
           return result;
         }
-        for (final call in message.toolCalls) {
+        final assistantIndex = messages.length - 1;
+        final effectiveCalls = List<ToolCall>.of(message.toolCalls);
+        for (var callIndex = 0;
+            callIndex < effectiveCalls.length;
+            callIndex++) {
+          final call = effectiveCalls[callIndex];
           _checkDeadline();
-          final (toolMessage, toolName) =
+          final (toolMessage, effectiveCall) =
               _invokeTool(call, runId, session.id, step);
+          effectiveCalls[callIndex] = effectiveCall;
+          messages[assistantIndex] = Message(
+            role: message.role,
+            content: message.content,
+            contentBlocks: message.contentBlocks,
+            toolCalls: List.unmodifiable(effectiveCalls),
+            toolId: message.toolId,
+          );
           _checkDeadline();
           messages.add(toolMessage);
           _emitStream(runId, session.id, 'updates', step, {
             'messages': messages.length,
-            'tool': toolName,
+            'tool': effectiveCall.name,
           });
         }
       }
@@ -296,10 +335,10 @@ class Agent {
         attachSecondary(finalError, reportingError);
       }
       try {
-        final state = finalError is PraxoError &&
-                finalError.code == 'AGENT_CANCELLED'
-            ? 'cancelled'
-            : 'failed';
+        final state =
+            finalError is PraxoError && finalError.code == 'AGENT_CANCELLED'
+                ? 'cancelled'
+                : 'failed';
         final reason = finalError is PraxoError && finalError.code.isNotEmpty
             ? finalError.code
             : 'EXECUTION_INTERNAL';
@@ -341,9 +380,10 @@ class Agent {
     ));
   }
 
-  (Message, String) _invokeTool(
+  (Message, ToolCall) _invokeTool(
       ToolCall call, String runId, String sessionId, int step) {
     _checkDeadline();
+    call = _copyCall(options.prepareTool?.call(_copyCall(call)) ?? call);
     final originalName = call.name;
     final originalArguments =
         Json.parse(Json.stringify(call.arguments)) as Map<String, dynamic>;
@@ -363,7 +403,10 @@ class Agent {
     }
     final (active, skip, result) = _applyInterrupt(call, runId, sessionId);
     if (skip) {
-      return (Message.tool(Json.stringify(result), active.id), active.name);
+      return (
+        Message.tool(Json.stringify(result), active.id),
+        _copyCall(active)
+      );
     }
     if (!_toolAllowed(active.name)) {
       throw const PraxoError('AGENT_TOOL_NOT_ALLOWED', 'tool not allowed');
@@ -376,12 +419,16 @@ class Agent {
         kind: 'tool.invoke',
         sessionId: sessionId,
         toolName: active.name,
-        arguments:
-            Json.parse(Json.stringify(resolvedArguments)) as Map<String, dynamic>,
+        arguments: Json.parse(Json.stringify(resolvedArguments))
+            as Map<String, dynamic>,
       ));
     }
     _checkDeadline();
     final tool = registry.get(active.name);
+    final executed = ToolCall(
+        id: active.id,
+        name: active.name,
+        arguments: _copyArguments(resolvedArguments));
     _emit('tool.call', sessionId, runId, {
       'name': active.name,
       'arguments':
@@ -415,136 +462,7 @@ class Agent {
       'name': active.name,
       'result': value,
     });
-    return (Message.tool(Json.stringify(value), active.id), active.name);
-  }
-
-  (ToolCall, bool, dynamic) _applyInterrupt(
-    ToolCall call,
-    String runId,
-    String sessionId,
-  ) {
-    if (!options.interruptOn.contains(call.name)) {
-      return (call, false, null);
-    }
-    if (options.onInterruptDecision == null && options.onInterrupt == null) {
-      throw PraxoError('AGENT_INTERRUPT_UNHANDLED',
-          'agent: approval handler not configured: ${call.name}');
-    }
-    _emit('tool.interrupt', sessionId, runId, {
-      'name': call.name,
-      'arguments': call.arguments,
-    });
-    final snapshot = _copyCall(call);
-    final interruptCall = _copyCall(call);
-    final interrupt = Interrupt(
-      runId: runId,
-      sessionId: sessionId,
-      call: interruptCall,
-    );
-    final handler = options.onInterruptDecision;
-    if (handler != null) {
-      final decision = handler(interrupt);
-      _ensureApprovalCallUnchanged(call, snapshot, interrupt, snapshot);
-      switch (decision.action) {
-        case interruptApprove:
-          return (call, false, null);
-        case interruptEdit:
-          final arguments = decision.arguments;
-          if (arguments == null) {
-            throw const PraxoError('AGENT_INTERRUPT_DECISION_INVALID',
-                'agent: edit requires arguments');
-          }
-          return (
-            ToolCall(
-              id: snapshot.id,
-              name: snapshot.name,
-              arguments: _copyArguments(arguments),
-            ),
-            false,
-            null,
-          );
-        case interruptReject:
-          throw PraxoError(
-            'AGENT_APPROVAL_DENIED',
-            'agent: tool call denied by approval: ${snapshot.name}: '
-                '${decision.reason}',
-          );
-        case interruptRespond:
-          return (call, true, decision.response);
-        default:
-          throw PraxoError(
-            'AGENT_INTERRUPT_DECISION_INVALID',
-            'agent: invalid interrupt decision: ${decision.action}',
-          );
-      }
-    }
-    final approved = options.onInterrupt!(interrupt);
-    _ensureApprovalCallUnchanged(call, snapshot, interrupt, snapshot);
-    if (!approved) {
-      throw PraxoError(
-        'AGENT_APPROVAL_DENIED',
-        'agent: tool call denied by approval: ${snapshot.name}',
-      );
-    }
-    return (call, false, null);
-  }
-
-  void _ensureApprovalCallUnchanged(
-    ToolCall call,
-    ToolCall snapshot,
-    Interrupt interrupt,
-    ToolCall interruptSnapshot,
-  ) {
-    final same = call.id == snapshot.id &&
-        call.name == snapshot.name &&
-        Json.equals(_copyArguments(call.arguments), snapshot.arguments) &&
-        interrupt.call.id == interruptSnapshot.id &&
-        interrupt.call.name == interruptSnapshot.name &&
-        Json.equals(
-            _copyArguments(interrupt.call.arguments), interruptSnapshot.arguments);
-    if (!same) {
-      throw PraxoError(
-        'AGENT_APPROVAL_DENIED',
-        'agent: tool call denied by approval: ${snapshot.name}: '
-            'arguments changed after approval',
-      );
-    }
-  }
-
-  ToolCall _copyCall(ToolCall call) => ToolCall(
-        id: call.id,
-        name: call.name,
-        arguments: _copyArguments(call.arguments),
-      );
-
-  Map<String, dynamic> _copyArguments(Map<String, dynamic> arguments) =>
-      Json.parse(Json.stringify(arguments)) as Map<String, dynamic>;
-
-  bool _toolAllowed(String name) =>
-      !options.disableTools &&
-      (options.allowedTools.isEmpty || options.allowedTools.contains(name));
-
-  List<ToolSpec> _advertisedTools() {
-    if (options.disableTools) return const <ToolSpec>[];
-    final specs = options.tools?.specs() ?? const <ToolSpec>[];
-    if (options.allowedTools.isEmpty) {
-      return specs;
-    }
-    return specs
-        .where((tool) => options.allowedTools.contains(tool.name))
-        .toList();
-  }
-
-  void _authorize(Action action) {
-    final policy = options.policy;
-    if (policy == null) return;
-    final decision = policy(action);
-    if (!decision.allowed) {
-      throw PraxoError(
-        'AGENT_POLICY_DENIED',
-        'agent: ${action.kind} denied: ${decision.reason}',
-      );
-    }
+    return (Message.tool(Json.stringify(value), active.id), executed);
   }
 
   void _emit(String type, String sessionId, String runId, [dynamic data]) {

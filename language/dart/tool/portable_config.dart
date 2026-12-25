@@ -105,6 +105,11 @@ class PortableConfig {
     final diagnostics = <PortableDiagnostic>[
       ..._schema(document),
       ..._semantics(document, allowNoPolicy),
+      if (document['contractVersion'] is String &&
+          _semver.hasMatch(document['contractVersion'] as String) &&
+          document['contractVersion'] != '0.3.0')
+        const PortableDiagnostic('semantics', 'CONFIG_CONTRACT_UNSUPPORTED',
+            ['contractVersion'], 'legacy loader requires contract 0.3.0'),
     ];
     diagnostics.sort((left, right) {
       final stage = _stageOrder(left.stage).compareTo(_stageOrder(right.stage));
