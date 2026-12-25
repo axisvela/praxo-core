@@ -488,6 +488,12 @@ end
 function semantics(document::AbstractDict, allow_no_policy::Bool)
     out = Diagnostic[]
     add(code, path, message) = push!(out, Diagnostic("semantics", code, path, message))
+    contract = get(document, "contractVersion", nothing)
+    if contract isa AbstractString && occursin(SEMVER, contract) &&
+       contract != "0.3.0"
+        add("CONFIG_CONTRACT_UNSUPPORTED", ["contractVersion"],
+            "legacy loader requires contract 0.3.0")
+    end
     agent = get(document, "agent", Dict{String,Any}())
     agent isa AbstractDict || (agent = Dict{String,Any}())
     governance = get(agent, "governance", Dict{String,Any}())

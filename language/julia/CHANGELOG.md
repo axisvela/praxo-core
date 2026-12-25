@@ -2,6 +2,56 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-25
+
+Source tag `julia/v0.23.0`.
+
+- Staged source release `0.23.0` with public runtime `SPEC_VERSION` `0.4.0`;
+  Julia General Registry publication remains pending at the prior published
+  surface (`0.22.0` is the previous source version), and no tag is created by
+  this change.
+- Add public native `PraxoCore.Contract04` for portable configuration and
+  host-bound MCP assembly: strict bounded UTF-8 JSON parsing with duplicate-key,
+  unknown-field, integer-range, bool-as-integer and nested non-finite rejection;
+  exact `0.4.0` contract binding; trusted model/tool/policy/MCP/extension
+  bindings; frozen all-registered tool identities; preflight before activation;
+  reverse-order bounded owned-resource cleanup preserving the primary error;
+  borrowed resource isolation; revision/definition digests and idempotent
+  release with active-run pinning.
+- Add public native governed delegation `PraxoCore.Contract04.DelegationManager`
+  with opaque parent handles, trusted root policy chain and host tool ceiling,
+  frozen child scope, explicit non-negative `childRuns`/`modelCalls`/`toolCalls`
+  budgets, immutable depth, shared lock-protected ledger, reservation/dispatch/
+  release/cancel boundaries, admission-before-queue worker scheduling, queued and
+  running cancellation propagation, and real child `Agent` execution through the
+  public governed runner.
+- Public governed Agent path `PraxoCore.Candidate.Options` / `Runner` now passes
+  all 11 active common governance vectors at `SPEC_VERSION` `0.4.0`: final
+  reauthorization after middleware edits and tool renames, approval callback
+  mutation rejection (`AGENT_APPROVAL_DENIED`) with zero effects, explicit HITL
+  edit reauthorization, policy backend fail-closed errors, and final call/history
+  consistency. The Go-only `on-tool-call` seam is skipped, not claimed.
+- Retain the legacy `tool/portable_config.jl` `0.3.0` loader and explicitly
+  reject `0.4.0` documents with `CONFIG_CONTRACT_UNSUPPORTED` before model
+  resolution; keep historical `Candidate.TARGET_SPEC_VERSION` /
+  `RELEASED_SPEC_VERSION` at `0.3.0`. The generic `SubagentManager` /
+  `subagent_run` delegation path remains ungoverned and unchanged.
+- Migration: call `PraxoCore.Contract04.load` / `assemble` for exact `0.4.0`
+  definitions and `Contract04.DelegationManager` for governed child work instead
+  of injecting parent IDs, depth or budgets. `intentionalChanges`: present
+  optional MCP identity/capability mismatch rejects; nested non-finite and
+  overflow numbers reject; delegation requires three explicit budgets and
+  host-derived depth; MCP IDs follow the schema grammar including `catalog.v1`;
+  `all-registered` freezes declared tool names and instances at assembly.
+- Add native test suites for 11 common governance vectors, 8 configuration
+  scenarios, 40 isolated config manifest inputs, 17 delegation traces, real Agent
+  policy/budget/HITL cases, concurrent admission (24 simultaneous requests with
+  exact capacity), and live stdio/loopback HTTP MCP lifecycle against the shared
+  fake servers including reaping, DELETE session teardown and rollback. Add an
+  isolated installed-source artifact consumer with runtime-file omission
+  negative control. No new `.exe` is generated; Windows Julia 1.13.2 is executed
+  locally and other runtimes/platforms remain unverified.
+
 ## 0.22.0 - 2026-12-23
 
 Source tag `julia/v0.22.0`.

@@ -1,14 +1,16 @@
 # Julia Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`julia/v0.22.0` ships the core loop and releases the execution contract
-`SPEC_VERSION` 0.3.0. The Core passes all eleven active vector groups, its core
-and named execution tests, its released public API snapshot, and an isolated
-packaged consumer. `partial` marks a surface that covers the vector behavior and
-common path but not every optional Go hook or provider adapter. `n/a` marks a Go
-surface with no Julia equivalent claim.
+Staged source tag `julia/v0.23.0` ships the core loop and execution contract
+`SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP
+assembly and governed delegation. The Core passes all eleven active vector
+groups, its core and named execution tests, its public API snapshot, and an
+isolated installed-source consumer with omission negative control. `partial`
+marks a surface that covers the vector behavior and common path but not every
+optional Go hook or provider adapter. `n/a` marks a Go surface with no Julia
+equivalent claim.
 
 | Go symbol | Julia symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -55,9 +57,9 @@ surface with no Julia equivalent claim.
 | `agent/hitl.InterruptDecision` | `InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `InterruptHandler` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions.onInterrupt` / `onInterruptDecision` | parity | P2 |
-| `agent.Options.Scope` | `PraxoCore.Candidate.Options.scope` | parity | P2 |
-| `agent.Options.AllowNoPolicy` | `PraxoCore.Candidate.Options.allow_no_policy` | parity | P2 |
-| `agent.ToolScopeAllRegistered` | `PraxoCore.Candidate.all_registered_tools!` (assembly-time name snapshot) | parity | P2 |
+| `agent.Options.Scope` | `PraxoCore.Candidate.Options.scope`; `PraxoCore.Contract04` explicit scope | parity | P2 |
+| `agent.Options.AllowNoPolicy` | `PraxoCore.Candidate.Options.allow_no_policy`; `Contract04` explicit policy opt-out | parity | P2 |
+| `agent.ToolScopeAllRegistered` | `PraxoCore.Candidate.all_registered_tools!` and `Contract04` assembly-time name/identity snapshot | parity | P2 |
 | `agent.Options.ModelMiddleware` | `PraxoCore.AgentOptions.model_middleware` (shared stream/non-stream order) | parity | P2 |
 Tool-result observation hook: `PraxoCore.Candidate.Options.on_tool_result` (bounded batch observer; EXEC-03).
 
@@ -92,6 +94,113 @@ Released execution acceptance (not additional Go symbols):
 - Metrics exporter emission, durable effects, exactly-once execution,
   secondary-error storage, execution-deadline integration, remote-code handling
   and full Go hook parity remain documented gaps, not accepted here.
+
+## Execution Contract 0.4.0
+
+Public runtime version metadata is `PraxoCore.SPEC_VERSION` /
+`PraxoCore.spec_version()` = `"0.4.0"`, and `api/0.23.0.txt` includes the
+previously candidate-only and new `Contract04.*` declarations. Public native
+entries:
+
+- Governance public Agent path: `PraxoCore.Candidate.Options` and
+  `PraxoCore.Candidate.Runner` (reused natively by assembly handles).
+- Portable configuration/MCP: `PraxoCore.Contract04.validate`,
+  `validate_bytes`, `validate_file`, `parse_config`, `load`, `assemble`,
+  `run`, `release`, `Diagnostic`, `ConfigError`, `Bindings`, `McpServerBinding`,
+  `McpPlan`, `ExtensionPlan`, `ExtensionInstaller`, `ModelHints`,
+  `AssemblyReport` and `AssemblyHandle` (revision, definition digest, report,
+  pinned active runs, owned/borrowed lifecycle).
+- Governed delegation: `PraxoCore.Contract04.DelegationManager`, opaque
+  `NodeHandle`, `admit`, `reserve`, `dispatch`, `call`, `release`, `cancel`,
+  `snapshot`, `status`, `root`, `launch_agent`, `run_child`, `await_task`,
+  `pause!`, `resume!`, plus real child Agent wrappers.
+
+Active requirement coverage (all 16 IDs from `spec/contract-0.4.0/README.md`):
+
+- `GOV4-01`: final prepared target/arguments are privately snapshotted,
+  scope-checked and authorized after middleware or HITL edits; edits reauthorize
+  the changed operation and cannot reuse earlier authorization.
+- `GOV4-02`: approval callback mutation fails closed with
+  `AGENT_APPROVAL_DENIED` and zero effects; explicit HITL edit decisions remain
+  a distinct reauthorized path.
+- `GOV4-03`: unmodified approval executes once, rejection executes zero times,
+  and history/tool result IDs match the final executed call.
+- `CONFIG4-01`: bounded strict UTF-8 JSON object parsing rejects duplicate
+  keys, unknown fields, bool-as-integer, out-of-range/overflow integers, nested
+  non-finite numbers, invalid encoding/escapes, and unsupported mandatory
+  capabilities before effects.
+- `CONFIG4-02`: exact `0.4.0` contract binding through trusted host model,
+  tool, policy, MCP and extension bindings; missing or mismatched bindings
+  reject without fallback to the legacy loader.
+- `CONFIG4-03`: explicit policy and tool scope retain governance defaults;
+  `all-registered` freezes declared tool names and instances at assembly, so
+  later registration or same-name replacement cannot widen authority.
+- `CONFIG4-04`: complete preflight precedes activation; partial failures roll
+  back owned resources in reverse order with bounded cleanup while preserving
+  the primary error; handles pin active runs, publish no partial assembly and
+  support idempotent release.
+- `MCP4-01`: declarations allow only id, `host-bound` transport, requiredness,
+  capability names and binding IDs; inline command/URL/secret fields reject;
+  MCP IDs follow the schema grammar including `catalog.v1`.
+- `MCP4-02`: required missing/unresolved bindings and present identity or
+  capability mismatch reject even when optional; only a genuinely absent
+  optional binding is skipped with an explicit report record.
+- `MCP4-03`: declaring an MCP server grants no tool authority; discovered or
+  bound tools still require explicit binding, frozen scope, policy and approval;
+  candidate-owned transports close on rollback and teardown while borrowed host
+  resources are never closed.
+- `DELEG4-01`: child tools must be a subset of parent frozen delegable scope and
+  host ceiling; widening rejects, empty scope is valid and later registry changes
+  cannot widen an existing child.
+- `DELEG4-02`: inherited parent policy chains remain mandatory; child policy can
+  narrow but not replace or disable parent denial/error; final child edits are
+  reauthorized.
+- `DELEG4-03`: one root lock-protected ledger atomically accounts for
+  `childRuns`, `modelCalls` and `toolCalls` across siblings and descendants;
+  limits require three explicit non-negative integers and reject bool, fraction,
+  negative, missing, extra or overflow values.
+- `DELEG4-04`: admission occurs before queueing and charges `childRuns` once
+  without cancel refunds; model/tool calls reserve before dispatch and charge
+  once at dispatch; pre-dispatch cancellation may release reservations while
+  started/failed operations never refund.
+- `DELEG4-05`: root depth is 0 and `maxDepth` is immutable; child depth derives
+  from trusted parent handles; unknown parent, depth reset, budget/ledger/policy
+  injection and `allowNoPolicy` injection reject before effects.
+- `DELEG4-06`: queued cancellation prevents runner entry; running cancellation
+  propagates to descendants without claiming remote rollback; concurrent launch
+  admission cannot oversubscribe the shared ledger and one child failure never
+  resets sibling accounting.
+
+Evidence and boundaries:
+
+- Native tests: `language/julia/test/spec04_governance.jl` (11 common vectors,
+  4 public-entry edges; one Go-only `on-tool-call` seam skipped, not passed),
+  `spec04_config.jl` (40 isolated manifest cases, 8 configuration scenarios,
+  strict-input edges, legacy `0.3.0` accept / `0.4.0` reject isolation),
+  `spec04_delegation.jl` (17 traces, 46 steps, 17 root/reservation edges),
+  `spec04_delegation_agent.jl` (8 real Agent cases + 24-request concurrent
+  admission with 4 accepted/20 refused and accepted work completing),
+  `spec04_lifecycle.jl` and `spec04_mcp.jl` (6 lifecycle cases + 10 live
+  stdio/loopback HTTP fake-server scenarios covering allow/deny/approval/scope/
+  rollback, reaping, DELETE session cleanup and reverse teardown).
+- `language/julia/check-spec04-parity.py` validates this inventory and API
+  snapshot statically; the canonical Go parity test binary is
+  `blocked_by_user_no_exe` and no Go compiler is invoked.
+- `language/julia/tests/run_spec04_artifact_consumer.py` stages an isolated
+  source package outside the checkout with separate fixtures, asserts runtime
+  path/version/`SPEC_VERSION` origin, runs the full native suite, and performs
+  omission negative control by removing `src/contract04/DelegationState.jl`
+  then restoring it. No new `.exe` is generated.
+- Julia's existing `McpClient` remains a caller-supplied transport seam; the
+  lifecycle suite supplies real native stdio pipe and loopback Sockets HTTP
+  JSON-RPC transports against the shared `fake_mcp_server.py` and
+  `fake_mcp_http_server.py` fixtures. This is local transport evidence, not live
+  MCP or production interoperability evidence.
+- Legacy `tool/portable_config.jl` accepts only exact `0.3.0` documents and
+  rejects `0.4.0`; historical `Candidate.TARGET_SPEC_VERSION` /
+  `RELEASED_SPEC_VERSION` stay `0.3.0`. Generic `SubagentManager` /
+  `subagent_run` remains ungoverned. Only Windows Julia 1.13.2 was executed
+  locally; Linux/macOS and other Julia versions are unverified.
 
 ## Execution 0.3.0 Release
 
@@ -131,15 +240,18 @@ EXEC-06, ERR-03, and OBS-01. `language/julia/conformance/run.jl` targets 0.3.0.
 The isolated packaged consumer stages the package outside the checkout and
 checks allow and deny governance.
 
-The API generator's default `--check` verifies released `api/0.14.0.txt`, which
-now includes the stable `Candidate.*` symbols. `--candidate` remains available
-for the separate `api/candidate-0.14.0.txt` inventory.
+The API generator's default `--check` now verifies staged `api/0.23.0.txt`,
+which includes the stable `Candidate.*` and `Contract04.*` symbols;
+`--candidate` remains available for the separate `api/candidate-0.13.0.txt`
+inventory. Current source version is `0.23.0` with contract `0.4.0`; this
+historical section records the `0.3.0` compatibility surface.
 
-Release binding note (BLOCKED by scope): the shared
-`spec/implementation-bindings.json` and `spec/languages.md` still map Julia to
-`julia/v0.12.0` under contract 0.2.0. Updating those shared files is a release
-operator step outside this per-SDK change; the Julia conformance, parity and
-runtime here target 0.3.0.
+Release binding note: the shared `spec/implementation-bindings.json`,
+`spec/languages.md`, `language/registry-metadata.json` and
+`scripts/languages/julia/` remain release-operator surfaces outside this
+per-implementation change. They must bind Julia to `julia/v0.23.0` under
+contract `0.4.0`; the Julia conformance, parity, API snapshot and runtime here
+target `0.4.0`. No tag, push or publication is performed here.
 
 Honest gaps remain `partial` above: the legacy `Agent`/`AgentOptions` path stays
 permissive, service objects remain caller-owned mutable dependencies, the
