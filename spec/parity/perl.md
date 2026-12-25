@@ -1,11 +1,12 @@
 # Perl Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`perl/v0.20.0` ships the core loop and the released execution contract 0.3.0
-governance and candidate path. The Core passes all eleven vector groups at
-`SPEC_VERSION` 0.3.0, its native test suite, and its public API snapshot, which
+Staged source `perl/v0.21.0` ships the core loop and execution contract 0.4.0
+governance, native portable configuration/MCP, and governed delegation.
+The Core passes all eleven vector groups at `SPEC_VERSION` 0.4.0,
+its native test suite, and its public API snapshot, which
 now includes the previously candidate-only symbols. `partial` marks a surface
 that covers the vector behavior and common path but not every optional Go hook
 or provider adapter.
@@ -30,7 +31,7 @@ or provider adapter.
 | `agent/context.EstimateTokens` | `Praxo::Runtime::estimate_tokens` | parity | P1 |
 | `agent.Agent` | `Praxo::Agent::Agent` | parity | P1 |
 | `agent.Options` | `Praxo::Agent::AgentOptions` | parity | P1 |
-| `agent.New` | `Praxo::Agent::Agent::new` | parity | P1 |
+| `agent.New` | `Praxo::Agent::Agent::new`; governed `Praxo::Candidate::Runner::new`; native `Praxo::Contract04::Config::load`, `validate`, `Praxo::Contract04::Assembly::new` | parity | P1 |
 | `agent/stream.StreamPart` | `Praxo::Models::stream_kinds` | partial | P1 |
 | `toolcall.ParseToolCall` | `Praxo::Toolcall::parse_toolcall` | parity | P1 |
 | `toolcall.StripToolCallMarkup` | `Praxo::Toolcall::strip_markup` | parity | P1 |
@@ -54,14 +55,44 @@ or provider adapter.
 | `agent.Options.ModelMiddleware` | `Praxo::Candidate::Options` `model_middleware` | parity | P2 |
 | `agent/types.ModelMiddleware` | `Praxo::Candidate::Options` `model_middleware` ordered wrappers | parity | P2 |
 | `agent/types.Hooks.OnToolResult` | `Praxo::Candidate::Options` `on_tool_result` | parity | P2 |
-| `agent.Agent.Run` | `Praxo::Candidate::Runner::run`, `Praxo::Candidate::Error`, `Praxo::Candidate::Boundary::classify`, `Praxo::Candidate::Boundary::project` released governed entry, configuration freeze, final effective-call history, shared stream model middleware, observed batch outcomes, cancellation ordering and error precedence | parity | P2 |
+| `agent.Agent.Run` | `Praxo::Candidate::Runner::run`, `Praxo::Candidate::Error`, `Praxo::Candidate::Boundary::classify`, `Praxo::Candidate::Boundary::project`; `Praxo::Contract04::Assembly::run`, `report`, `revision`, `release`, `cleanup_errors` with revision pinning and owned lease cleanup | parity | P2 |
+| `agent/delegation.SubagentManager` | Explicit `Praxo::Contract04::Delegation::new`, `root`, `snapshot`, `reserve`, `dispatch`, `release`, `call`; trusted root ledger and opaque parent handles, separate from generic manager | partial | P2 |
+| `agent/delegation.SubagentManager.Launch` | `Praxo::Contract04::Delegation::launch`, `run_agent`, `run_next`; frozen scope and parent policy chain, shared budgets, bounded queue | partial | P2 |
+| `agent/delegation.SubagentManager.Cancel` | `Praxo::Contract04::Delegation::cancel`; cascading cancellation and pre-dispatch reservation release | parity | P2 |
+| `agent/delegation.SubagentManager.Check` | `Praxo::Contract04::Delegation::task`; copied task status and runner-entry count | partial | P2 |
+
+## Execution Contract 0.4.0
+
+The native entry points above execute 11 common active governance vectors,
+40 isolated config manifests, 8 MCP configuration scenarios and 17 delegation
+traces. The Go-only `on-tool-call` seam is unsupported (one excluded, not pass).
+`tests/spec04_governance.pl` exercises the public governed Runner including
+approval mutation rejection, explicit edits, policy errors and final-call history.
+`tests/spec04_config.pl` calls the real loader for every fixture and verifies
+legacy 0.3 acceptance and 0.4 rejection, strict numeric parsing and allow/deny.
+`tests/spec04_agent.pl` runs real child Agents with shared model/tool budgets,
+inherited policy, frozen identities, queue cancellation and 12 concurrent Perl
+ithreads competing for exactly three admissions; admitted tasks complete.
+`tests/run_spec04_mcp.py` exercises real stdio framing/reaping and native
+loopback HTTP MCP allow/deny/rollback with session DELETE cleanup.
+`tests/run_spec04_artifact_consumer.py` builds a manifest-based archive, installs
+through MakeMaker outside the checkout, checks origins and runs all native
+suites, transport tests and a missing-runtime-file negative control.
+
+The root host supplies all budgets, maxDepth, tool ceiling, policy chain and
+registry. Child JSON cannot inject parent handles or reset budgets/depth/policy.
+The ledger uses `threads::shared` locking; callback policies must be available
+in the executing interpreter or fail closed. Queue workers run one Agent at a
+time through `run_next`; thread-safe admission is not parallel tool execution.
+Non-ithreads Perl and non-Windows operating systems have not been runtime tested.
+CPAN publication remains at the prior release; no staged tag is created here.
 
 ## Execution Contract 0.3.0
 
 `Praxo::Candidate::Options` and `Praxo::Candidate::Runner` are the released
 governed entry point; the `Praxo::Agent` entry point remains the legacy
-permissive compatibility path. The release binds `SPEC_VERSION` 0.3.0 and
-`Praxo::Core::VERSION` 0.12.3.
+permissive compatibility path. This section records the historical 0.3.0
+governance foundation; current source version is 0.21.0 and contract is 0.4.0.
 
 Candidate public symbol inventory beyond the rows above:
 
@@ -93,8 +124,8 @@ created. `Praxo::Candidate::Options` `on_tool_result` observes every started too
   `Praxo::Execution::metric_labels` allow only `code`, `category` and
   `operation`. Run/session identifiers, messages, tool names, URLs, arguments
   and causes are rejected.
-- `Praxo::Candidate::VERSION` and `Praxo::Candidate::TARGET_SPEC_VERSION` track
-  the 0.12.3 API and the 0.3.0 contract binding.
+- `Praxo::Candidate::VERSION` tracks 0.21.0; its historical
+  `TARGET_SPEC_VERSION` remains 0.3.0, as does the legacy portable loader.
 
 Requirement acceptance:
 
@@ -144,13 +175,12 @@ Deterministic native protocol: `language/perl/tests/execution.pl`, included by
 `_err03_effect_certainty` and `_obs01_metric_labels`. GOV-01 through GOV-05 and
 ERR-01/ERR-02 remain covered by `language/perl/tests/candidate.pl`.
 
-The released API snapshot is `language/perl/api/0.12.3.txt`; the default
+The staged API snapshot is `language/perl/api/0.21.0.txt`; the default
 `api-snapshot.pl --check` verifies it, including the promoted candidate and
-execution symbols. The conformance runner selects the active 0.3.0 vector
+execution symbols. The conformance runner selects the active 0.4.0 vector
 directory through the bound `SPEC_VERSION`.
 
 Remaining gaps stay partial rather than claimed: full exporter privacy for
-arbitrary application sinks, execution-deadline integration, remote framework
-code handling, secondary-error storage beyond local precedence, live provider
-verification, and external registry publication. The Go reference tests remain
+arbitrary application sinks, distributed ledgers, live provider verification,
+and publication of the staged source. The Go reference tests remain
 reference evidence; the native Perl tests above establish the Perl behavior.
