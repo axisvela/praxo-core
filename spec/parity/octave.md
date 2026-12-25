@@ -1,16 +1,22 @@
 # Octave Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`octave/v0.21.0` releases the shared MATLAB/Octave Core with the execution
-contract 0.3.0 governance and candidate symbols. The Octave layer passes all
-eleven active 0.3.0 vector groups, its core, candidate, and execution tests, the
-released public API snapshot, and an isolated packaged consumer under GNU
-Octave 11.3.0. The MATLAB runtime is outside this package. `partial` marks a
-surface that covers the vector behavior and common path but not every optional
-Go hook or provider adapter. `n/a` marks a Go surface with no Octave equivalent
-claim.
+`octave/v0.22.0` releases the shared MATLAB/Octave Core bound to active
+`SPEC_VERSION` 0.4.0. It adds public approval-integrity governance on the
+Agent path, strict portable configuration/MCP preflight and lifecycle, and
+governed delegation with shared root budgets, frozen scope, inherited policy,
+cancellation, and real Agent execution. The Octave layer passes all eleven
+active vector groups, its core/candidate/execution tests, the 11 common `0.4.0`
+governance vectors, 40-case configuration manifest, 8 shared configuration
+scenarios, MCP lifecycle and loopback transport-seam cases, 17 delegation
+traces, real Agent tests, native serial admission boundary tests, the released
+public API snapshot, and isolated packaged consumers under GNU Octave 11.3.0.
+Native MATLAB is outside this package and remains unverified. `partial` marks
+a surface that covers the vector behavior and common path but not every
+optional Go hook or provider adapter. `n/a` marks a Go surface with no Octave
+equivalent claim.
 
 | Go symbol | Octave symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -150,6 +156,41 @@ integration, remote framework code handling, secondary-error storage, full Go
 hook parity, live provider verification, and external registry publication.
 The Go reference tests remain reference evidence; the native Octave tests above
 establish the Octave behavior.
+
+## Active Execution Contract 0.4.0
+
+Octave `0.22.0` shares the public `0.4.0` entry points implemented in
+`language/matlab-octave-core/+praxo`.
+
+Public entry points beyond the rows above (not additional Go symbols):
+
+- Governance: `praxo.contract04_governance` drives the 11 common active
+  governance vectors through the public Octave candidate Agent path
+  (`praxo.agent_options`, `praxo.execution_controls`, `praxo.candidate_agent`,
+  `praxo.candidate_run`); the Go-only `on-tool-call` seam is explicitly
+  skipped with reason and not counted as passed.
+- Configuration/MCP: `praxo.config04_validate`, `praxo.config04_validate_file`,
+  and `praxo.config04_load` implement bounded strict JSON validation, schema and
+  semantic diagnostics, exact `0.4.0` binding, MCP preflight/ownership,
+  extension preflight/activation, reverse cleanup, and idempotent release.
+- Delegation: `praxo.delegation04_limits`, `praxo.delegation04_root`,
+  `praxo.delegation04_manager`, and `praxo.delegation04_trace` implement strict
+  root limits, frozen scope, inherited policy, shared root ledger, reservation
+  semantics, cancellation, real Agent child runs, and native serial admission.
+
+Acceptance evidence (status `parity` on the shared native core, Phase P2):
+`GOV4-01`..`GOV4-03`, `CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`, and
+`DELEG4-01`..`DELEG4-06` are covered by
+`language/matlab-octave-core/tests/test_contract04_*.m` and
+`language/octave/tests/`. The legacy `portable_config` `0.3.0` loader remains
+`0.3.0`-only and rejects `0.4.0` documents; the generic subagent manager does
+not acquire governed delegation automatically. GNU Octave 11.3.0 is
+single-threaded, so admission is verified at the native serial boundary, not
+as thread concurrency. MCP lifecycle/transport tests use caller-supplied
+loopback transport seams and real MCP client framing, not native socket
+interoperability. An isolated `pkg install -nodeps` consumer and omission
+negative control verify the packaged artifact; native MATLAB remains
+unverified.
 
 ## Optional Process Host
 

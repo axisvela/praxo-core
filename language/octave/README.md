@@ -1,7 +1,7 @@
 # PRAXO-CORE GNU Octave Framework Implementation
 
 Native Octave Core for the PRAXO-CORE agent framework. This is the independent
-Octave package root at current source version `0.21.0` (`octave/v0.21.0`).
+Octave package root at current source version `0.22.0` (`octave/v0.22.0`).
 Registry publication follows the Octave Packages release workflow and may lag
 source. See [CHANGELOG.md](CHANGELOG.md) for path-policy upgrade notes. It shares the implementation
 in `language/matlab-octave-core/+praxo` with the MATLAB package. It passes all

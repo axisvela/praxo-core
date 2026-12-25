@@ -1,12 +1,13 @@
 function test_portable_config()
 here = fileparts(mfilename('fullpath'));
-addpath(fullfile(here, '..', '..', 'matlab-octave-core', 'tool'));
-proposal = fullfile(here, '..', '..', '..', 'spec', 'proposals', 'portable-config');
+addpath(fullfile(here, '..', 'tool'));
+proposal = fullfile(here, '..', '..', '..', 'spec', 'portable-config');
 test_portable_config_validation(proposal);
 test_tool_loop(proposal);
 test_policy_denial(proposal);
 test_extensions(proposal);
 test_mcp_binding(proposal);
+test_legacy_contract_boundary(proposal);
 disp('test_portable_config passed');
 end
 
@@ -86,6 +87,19 @@ assert(optionalResult.ok);
 assert(isempty(optionalResult.mcpServers));
 assert(numel(optionalResult.skippedMcpServers) == 1);
 assert(strcmp(optionalResult.skippedMcpServers{1}, 'calendar.calendar-read.v1'));
+end
+
+function test_legacy_contract_boundary(proposal)
+[model, ~] = tool_model();
+[tool, ~] = counted_tool();
+bindings = make_bindings(model, tool, allow_policy());
+raw = fileread(fullfile(proposal, 'example.catalog-read.json'));
+assert(portable_config.load(raw, bindings).ok);
+upgraded = strrep(raw, '"contractVersion": "0.3.0"', '"contractVersion": "0.4.0"');
+result = portable_config.load(upgraded, bindings);
+assert(~result.ok);
+codes = cellfun(@(item) item.code, num2cell(result.diagnostics), 'UniformOutput', false);
+assert(any(strcmp(codes, 'CONFIG_CONTRACT_UNSUPPORTED')));
 end
 
 function value = mcp_resolver(id, binding)

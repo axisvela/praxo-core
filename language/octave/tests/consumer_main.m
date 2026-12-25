@@ -1,4 +1,6 @@
 function consumer_main()
+assert(strcmp(praxo.sdk_version(), '0.22.0'));
+assert(strcmp(praxo.spec_version(), '0.4.0'));
 [allowed, effects] = run_case(true);
 if ~allowed || effects ~= 1
     error('consumer:allow', 'allow scenario failed: allowed=%d effects=%d', allowed, effects);

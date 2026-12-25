@@ -1,13 +1,14 @@
 name: praxo-core
-version: 0.21.0
-date: 2026-12-06
+version: 0.22.0
+date: 2026-12-25
 author: AxisVela
 maintainer: AxisVela <han.hhuiwen@gmail.com>
 title: PRAXO-CORE agent framework Core for GNU Octave
 description: Native Octave Core for the PRAXO-CORE (praxocore) agent framework. It provides
  tools, policy hooks, events, memory, checkpoints, context compaction,
- middleware, JSON Schema validation, plugin manifest parsing, and a native
- agent loop without a Go or other language runtime.
+ middleware, JSON Schema validation, plugin manifest parsing, portable
+ configuration and MCP preflight, governed delegation, and a native agent loop
+ without a Go or other language runtime.
 categories: package
 license: MIT
 depends: octave (>= 7.0.0)

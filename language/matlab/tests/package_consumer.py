@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT.parent / "matlab-octave-core"
 
 CONSUMER = """function consumer_main()
-assert(strcmp(praxo.sdk_version(), '0.21.0'));
-assert(strcmp(praxo.spec_version(), '0.3.0'));
+assert(strcmp(praxo.sdk_version(), '0.22.0'));
+assert(strcmp(praxo.spec_version(), '0.4.0'));
 state = struct('effects', 0, 'calls', 0);
 options = options_for(@allow_policy, @next_model, @record_invoke);
 result = praxo.candidate_run(options, 'go');
@@ -64,9 +64,7 @@ end
 
 def stage_package(stage):
     package = stage / "+praxo"
-    package.mkdir(parents=True)
-    for path in (CORE / "+praxo").glob("*.m"):
-        shutil.copyfile(path, package / path.name)
+    shutil.copytree(CORE / "+praxo", package)
     for path in (ROOT / "+praxo").glob("*.m"):
         shutil.copyfile(path, package / path.name)
     (stage / "consumer_main.m").write_text(CONSUMER, encoding="utf-8")
@@ -83,7 +81,7 @@ def main():
         stage = Path(base) / "package"
         stage.mkdir()
         stage_package(stage)
-        artifact = Path(base) / "praxo-core-0.16.0.zip"
+        artifact = Path(base) / "praxo-core-0.22.0.zip"
         with zipfile.ZipFile(artifact, "w") as archive:
             for path in stage.rglob("*"):
                 if path.is_file():

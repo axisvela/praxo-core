@@ -10,7 +10,12 @@ ROOT = Path(__file__).resolve().parent
 CORE = ROOT.parent / "matlab-octave-core"
 
 
+def exe_snapshot():
+    return {str(path.resolve()).lower() for path in ROOT.parents[1].rglob("*.exe")}
+
+
 def main():
+    before = exe_snapshot()
     parser = argparse.ArgumentParser()
     parser.add_argument("--octave", default=os.environ.get("OCTAVE", "octave-cli"))
     args = parser.parse_args()
@@ -24,19 +29,27 @@ def main():
     environment["PRAXO_PYTHON"] = sys.executable
     environment["OCTAVE"] = executable
     subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
-                    "--eval", "run_tests"], cwd=CORE, env=environment, check=True, timeout=120)
+                    "--eval", "run_tests"], cwd=CORE, env=environment, check=True, timeout=180)
     subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
                     "--path", str(ROOT), "--path", str(CORE), "--path", str(ROOT / "tests"),
                     "--eval", "test_candidate"], cwd=ROOT, check=True, timeout=120)
-    subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
-                    "--path", str(ROOT), "--path", str(CORE), "--path", str(CORE / "tests"),
-                    "--path", str(CORE / "tool"), "--eval", "test_portable_config"],
-                   cwd=ROOT, check=True, timeout=120)
+    paths = ["--path", str(ROOT), "--path", str(CORE), "--path", str(CORE / "tests"),
+             "--path", str(CORE / "tool")]
+    for name in ("test_contract04_governance", "test_contract04_config",
+                 "test_contract04_mcp_lifecycle", "test_contract04_mcp_transport",
+                 "test_contract04_delegation", "test_contract04_delegation_agent", "test_portable_config"):
+        subprocess.run([executable, "--quiet", "--no-history", "--no-init-file",
+                        "--no-site-file", *paths, "--eval", name],
+                       cwd=ROOT, env=environment, check=True, timeout=300)
     subprocess.run([executable, "--quiet", "--no-history", "--no-init-file", "--no-site-file",
                     "--eval", "addpath('tests'); test_plugin_process"],
                    cwd=CORE, env=environment, check=True, timeout=30)
     subprocess.run([sys.executable, str(ROOT / "consumer-test.py")],
                    env=environment, check=True, timeout=300)
+    new_exes = sorted(exe_snapshot() - before)
+    if new_exes:
+        raise RuntimeError("new executable files generated: " + ", ".join(new_exes[:5]))
+    print("Octave tests passed generatedExe=0")
 
 
 if __name__ == "__main__":

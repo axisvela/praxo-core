@@ -273,6 +273,8 @@ for i = 1:numel(calls)
         end
     end
     if ~skip && any(strcmp(interrupt_on, call.name))
+        result.events{end + 1} = 'tool.interrupt';
+        emit(options, 'tool.interrupt', session_id, run_id, []);
         [skipped, content, call] = apply_interrupt(options, call, run_id, ...
             session_id, on_decision, on_interrupt);
         if skipped
@@ -293,6 +295,7 @@ for i = 1:numel(calls)
         continue;
     end
     result.events{end + 1} = 'tool.call';
+    emit(options, 'tool.call', session_id, run_id, []);
     emit_stream(on_stream, run_id, session_id, 'tasks', step, ...
         struct('status', 'start', 'name', call.name, 'arguments', call.arguments));
     result.toolInvocations = result.toolInvocations + 1;
@@ -414,6 +417,8 @@ content = [];
 if isempty(on_decision) && isempty(on_interrupt)
     praxo.candidate_failure('throw', 'AGENT_INTERRUPT_UNHANDLED', 'configuration', 'approval.decide', []);
 end
+original_name = call.name;
+original_args = praxo.encode_json(call.arguments);
 interrupt = struct('runId', run_id, 'sessionId', session_id, 'call', call);
 if ~isempty(on_decision)
     decision = call_hook(on_decision, interrupt);
@@ -424,6 +429,7 @@ if ~isempty(on_decision)
     end
     switch decision.action
         case 'approve'
+            verify_approval_unchanged(call, original_name, original_args);
         case 'edit'
             if ~isfield(decision, 'arguments') || ~isstruct(decision.arguments) || ...
                     ~isscalar(decision.arguments) || ~isfield(decision.arguments, 'kind') || ...
@@ -446,7 +452,8 @@ if ~isempty(on_decision)
             end
         case 'reject'
             praxo.candidate_failure('throw', 'AGENT_APPROVAL_DENIED', ...
-                'governance', 'approval.decide', []);
+                'governance', 'approval.decide', ...
+                struct('identifier', 'praxo:candidate', 'message', 'denied by approval'));
         case 'respond'
             response_text = '';
             if isfield(decision, 'response') && ischar(decision.response)
@@ -464,8 +471,22 @@ else
         praxo.candidate_failure('throw', 'AGENT_INVALID_OPTIONS', 'configuration', 'approval.decide', []);
     end
     if ~approved
-        praxo.candidate_failure('throw', 'AGENT_APPROVAL_DENIED', 'governance', 'approval.decide', []);
+        praxo.candidate_failure('throw', 'AGENT_APPROVAL_DENIED', 'governance', 'approval.decide', ...
+            struct('identifier', 'praxo:candidate', 'message', 'denied by approval'));
     end
+    verify_approval_unchanged(call, original_name, original_args);
+end
+end
+
+function verify_approval_unchanged(call, original_name, original_args)
+if ~strcmp(call.name, original_name) || ...
+        ~strcmp(praxo.encode_json(call.arguments), original_args)
+    message = 'arguments changed after approval';
+    if ~strcmp(call.name, original_name)
+        message = 'tool changed after approval';
+    end
+    praxo.candidate_failure('throw', 'AGENT_APPROVAL_DENIED', 'governance', ...
+        'approval.decide', struct('identifier', 'praxo:candidate', 'message', message));
 end
 end
 
