@@ -1,7 +1,9 @@
 $script:PraxoCoreDll = $null
+$script:PraxoBridgeDll = $null
 . (Join-Path $PSScriptRoot 'PortablePatternState.ps1')
 . (Join-Path $PSScriptRoot 'PortablePattern.ps1')
 . (Join-Path $PSScriptRoot 'JsonSchema.ps1')
+. (Join-Path $PSScriptRoot 'Contract04.ps1')
 $script:PraxoAdapterExports = @(); foreach ($adapter in @('Otel', 'Retriever', 'Delegation', 'Kelivela')) { . (Join-Path $PSScriptRoot "adapters/$adapter.ps1") }
 function Get-PraxoCoreDllPath {
     if ($env:PRAXO_CORE_DLL) {
@@ -27,6 +29,37 @@ function Import-PraxoCoreAssembly {
     $path = Get-PraxoCoreDllPath
     Add-Type -Path $path
     $script:PraxoCoreDll = $path
+}
+
+function Get-PraxoBridgeDllPath {
+    $candidates = @(
+        (Join-Path $PSScriptRoot 'Praxo.PowerShell.dll'),
+        (Join-Path $PSScriptRoot '../../../language/powershell/Praxo.PowerShell/bin/Release/net8.0/Praxo.PowerShell.dll'),
+        (Join-Path $PSScriptRoot '../../../language/powershell/Praxo.PowerShell/bin/Debug/net8.0/Praxo.PowerShell.dll')
+    )
+    foreach ($candidate in $candidates) {
+        if (Test-Path $candidate) {
+            return (Resolve-Path $candidate).Path
+        }
+    }
+    throw 'Praxo.PowerShell.dll not found. Build language/powershell/Praxo.PowerShell.'
+}
+
+function Import-PraxoBridgeAssembly {
+    if ($script:PraxoBridgeDll) {
+        return
+    }
+    Import-PraxoCoreAssembly
+    $loaded = [AppDomain]::CurrentDomain.GetAssemblies() |
+        Where-Object { $_.GetName().Name -eq 'Praxo.PowerShell' } |
+        Select-Object -First 1
+    if ($null -ne $loaded) {
+        $script:PraxoBridgeDll = $loaded.Location
+        return
+    }
+    $path = Get-PraxoBridgeDllPath
+    Add-Type -Path $path
+    $script:PraxoBridgeDll = $path
 }
 
 function Initialize-PraxoInterruptInterop {
@@ -667,7 +700,7 @@ function Connect-PraxoMcp {
         $ClientVersion,
         $ProtocolVersion
     )
-    $client.Connect()
+    $null = $client.Connect()
     $client
 }
 
@@ -848,5 +881,21 @@ Export-ModuleMember -Function (@(
     'Connect-PraxoMcp',
     'Get-PraxoMcpTools',
     'Invoke-PraxoMcpTool',
-    'Close-PraxoMcp'
+    'Close-PraxoMcp',
+    'New-PraxoConfigBindings',
+    'Test-PraxoConfigDocument',
+    'Import-PraxoConfigAssembly',
+    'Close-PraxoConfigAssembly',
+    'New-PraxoDelegationLimits',
+    'ConvertFrom-PraxoDelegationLimits',
+    'New-PraxoGovernedDelegation',
+    'Invoke-PraxoDelegationLaunch',
+    'Invoke-PraxoDelegationCancel',
+    'Get-PraxoDelegationTask',
+    'Get-PraxoDelegationNode',
+    'New-PraxoDelegationCall',
+    'Invoke-PraxoDelegationDispatch',
+    'Invoke-PraxoDelegationRelease',
+    'Get-PraxoDelegationUsage',
+    'Close-PraxoGovernedDelegation'
 ) + $script:PraxoAdapterExports)

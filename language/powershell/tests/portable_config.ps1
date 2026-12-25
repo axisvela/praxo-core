@@ -8,11 +8,11 @@ function Assert-PortableTrue {
 $repo = Resolve-Path (Join-Path $PSScriptRoot '../../..')
 $proposal = Join-Path $repo 'spec/portable-config'
 $project = Join-Path $repo 'language/powershell/Praxo.PowerShell/Praxo.PowerShell.csproj'
-$output = Join-Path $repo 'language/powershell/Praxo.PowerShell/bin/Debug/net8.0'
+$output = Join-Path $repo 'language/powershell/Praxo.PowerShell/bin/Release/net8.0'
 
 $dotnet = (Get-Command dotnet -ErrorAction SilentlyContinue).Source
 if (-not $dotnet) { $dotnet = 'C:\Program Files\dotnet\dotnet.exe' }
-& $dotnet build $project -c Debug --nologo -v quiet | Out-Null
+& $dotnet build $project -c Release --nologo -v quiet | Out-Null
 $coreLoaded = [AppDomain]::CurrentDomain.GetAssemblies() |
     Where-Object { $_.GetName().Name -eq 'Praxo.Core' }
 if (-not $coreLoaded) {
