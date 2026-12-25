@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from scripts.checks.check_implementation_bindings import check_runner_inventory
-from scripts.release.spec04_wave_integrate import apply_wave_metadata
+from scripts.release.spec04_wave_integrate import METADATA_PATHS, apply_wave_metadata
 
 
 class Spec04WaveIntegrateTests(unittest.TestCase):
@@ -27,6 +27,8 @@ class Spec04WaveIntegrateTests(unittest.TestCase):
                 "version": "0.24.0",
                 "oldTag": "cpp/v0.23.0",
                 "tag": "cpp/v0.24.0",
+                "acceptance": {"native": "passed", "artifact": "passed"},
+                "regressionStatus": "passed-native-and-artifact-local",
                 "nativeTests": ["language/cpp/tests/test_c4.cpp"],
                 "artifactTests": ["language/cpp/tests/run_spec04_artifact_consumer.py"],
             }],
@@ -131,6 +133,90 @@ class Spec04WaveIntegrateTests(unittest.TestCase):
         (self.root / "spec/implementation-bindings.json").write_text(json.dumps(b), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "refusing overwrite"):
             apply_wave_metadata(self.root, self.spec)
+
+    def snapshot(self):
+        return {rel: (self.root / rel).read_bytes() for rel in METADATA_PATHS}
+
+    def test_requires_explicit_acceptance_without_writing(self):
+        del self.spec["languages"][0]["acceptance"]
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "explicit native and artifact"):
+            apply_wave_metadata(self.root, self.spec)
+        self.assertEqual(before, self.snapshot())
+
+    def test_refuses_duplicate_language_without_writing(self):
+        self.spec["languages"].append(dict(self.spec["languages"][0]))
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "duplicate wave bindingKey"):
+            apply_wave_metadata(self.root, self.spec)
+        self.assertEqual(before, self.snapshot())
+
+    def test_requires_native_evidence_for_every_component(self):
+        self.spec["languages"][0]["nativeTests"] = {
+            "governance": ["language/cpp/tests/governance.cpp"],
+        }
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "missing nativeTests"):
+            apply_wave_metadata(self.root, self.spec)
+        self.assertEqual(before, self.snapshot())
+
+    def test_rejects_string_instead_of_native_path_list(self):
+        self.spec["languages"][0]["nativeTests"] = "language/cpp/tests/test_c4.cpp"
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "lists of paths"):
+            apply_wave_metadata(self.root, self.spec)
+        self.assertEqual(before, self.snapshot())
+
+    def test_requires_artifact_evidence(self):
+        self.spec["languages"][0]["artifactTests"] = []
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "missing artifactTests"):
+            apply_wave_metadata(self.root, self.spec)
+        self.assertEqual(before, self.snapshot())
+
+    def test_requires_explicit_regression_status(self):
+        del self.spec["languages"][0]["regressionStatus"]
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "explicit regressionStatus"):
+            apply_wave_metadata(self.root, self.spec)
+        self.assertEqual(before, self.snapshot())
+
+    def test_seed_failure_preserves_all_original_files(self):
+        self.spec["languages"][0]["seedName"] = "Dart"
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "seed update failed"):
+            apply_wave_metadata(self.root, self.spec)
+        self.assertEqual(before, self.snapshot())
+
+    def test_matrix_failure_preserves_all_original_files(self):
+        self.spec["languages"][0]["matrixDisplay"] = "Missing"
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "matrix row not uniquely found"):
+            apply_wave_metadata(self.root, self.spec)
+        self.assertEqual(before, self.snapshot())
+
+    def test_inventory_failure_preserves_all_original_files(self):
+        before = self.snapshot()
+        with patch(
+            "scripts.release.spec04_wave_integrate.check_runner_inventory",
+            side_effect=ValueError("invalid runner inventory"),
+        ):
+            with self.assertRaisesRegex(ValueError, "invalid runner inventory"):
+                apply_wave_metadata(self.root, self.spec)
+        self.assertEqual(before, self.snapshot())
+
+    def test_preserves_published_install_pin(self):
+        path = self.root / "scripts/discovery/sync_language_registry_docs.py"
+        text = path.read_text(encoding="utf-8").replace(
+            '"install": ""',
+            '"install": "xmake require praxo-core 0.12.0", "published_version": "0.12.0"',
+        )
+        path.write_text(text, encoding="utf-8")
+        apply_wave_metadata(self.root, self.spec)
+        updated = path.read_text(encoding="utf-8")
+        self.assertIn('"install": "xmake require praxo-core 0.12.0"', updated)
+        self.assertIn('"published_version": "0.12.0"', updated)
+        self.assertIn('"source_version": "0.24.0"', updated)
 
 
 if __name__ == "__main__":

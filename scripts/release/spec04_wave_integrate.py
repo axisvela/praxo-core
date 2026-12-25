@@ -12,14 +12,25 @@ import copy
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 from scripts.checks.check_implementation_bindings import check_runner_inventory
 from scripts.release.bump_language_versions import ReleaseEntry, _update_seed
 
 CLAIM_KEYS = ("governance", "portable-configuration", "governed-delegation")
 RECORD = Path("spec/proposals/0.4.0")
+METADATA_PATHS = (
+    Path("spec/implementation-bindings.json"),
+    RECORD / "migration.json",
+    RECORD / "contract.json",
+    RECORD / "runners.json",
+    Path("scripts/discovery/sync_language_registry_docs.py"),
+    Path("spec/languages.md"),
+    Path("docs/languages/registry-status.md"),
+)
 
 
 def _read_json(root: Path, rel: str) -> dict:
@@ -40,11 +51,48 @@ def _true_claims() -> dict[str, bool]:
 def _native_list_for(item: dict, cid: str) -> list[str]:
     nt = item["nativeTests"]
     if isinstance(nt, dict):
-        return list(nt.get(cid, []))
+        nt = nt.get(cid, [])
+    if not isinstance(nt, list):
+        raise ValueError(f"{item['bindingKey']}: nativeTests must contain lists of paths")
     return list(nt)
 
 
 def apply_wave_metadata(root: Path, spec: dict) -> None:
+    items = spec["languages"]
+    if not items:
+        raise ValueError("wave spec must list at least one language")
+    for field in ("bindingKey", "tag", "seedName", "dirName"):
+        values = [item[field] for item in items]
+        if len(values) != len(set(values)):
+            raise ValueError(f"duplicate wave {field}")
+    for item in items:
+        if item.get("acceptance") != {"native": "passed", "artifact": "passed"}:
+            raise ValueError(f"{item['bindingKey']}: explicit native and artifact acceptance required")
+        if not item.get("regressionStatus"):
+            raise ValueError(f"{item['bindingKey']}: explicit regressionStatus required")
+        for cid in CLAIM_KEYS:
+            paths = _native_list_for(item, cid)
+            if not paths or any(not isinstance(p, str) or not p.strip() for p in paths):
+                raise ValueError(f"{item['bindingKey']}: missing nativeTests for {cid}")
+        paths = item["artifactTests"]
+        if not isinstance(paths, list) or not paths or any(
+            not isinstance(p, str) or not p.strip() for p in paths
+        ):
+            raise ValueError(f"{item['bindingKey']}: missing artifactTests")
+    with tempfile.TemporaryDirectory(prefix="praxo-spec04-wave-") as directory:
+        staged = Path(directory)
+        for rel in (*METADATA_PATHS, Path("spec/contract-versions.json")):
+            target = staged / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / rel, target)
+        _apply_wave_metadata(staged, spec)
+        for rel in METADATA_PATHS:
+            updated = (staged / rel).read_bytes()
+            if updated != (root / rel).read_bytes():
+                (root / rel).write_bytes(updated)
+
+
+def _apply_wave_metadata(root: Path, spec: dict) -> None:
     items = spec["languages"]
     if not items:
         raise ValueError("wave spec must list at least one language")
@@ -138,7 +186,7 @@ def apply_wave_metadata(root: Path, spec: dict) -> None:
             "boundSpecVersion": "0.4.0",
             "currentVectorDirectory": "vectors",
             "deliveryKind": item.get("deliveryKind", "independent-core"),
-            "localRegressionStatus": item.get("regressionStatus", "passed-native-and-artifact-local"),
+            "localRegressionStatus": item["regressionStatus"],
             "spec04Action": "bound-0.4.0",
             "spec04TargetGroup": "0.4.0",
             "spec04Claims": dict(claims),
