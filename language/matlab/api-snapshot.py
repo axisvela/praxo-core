@@ -30,7 +30,7 @@ def candidate_version():
 
 
 def candidate_target_spec():
-    return "0.3.0"
+    return "0.4.0"
 
 
 def merged():

@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-25
+
+Source tag `matlab/v0.22.0`.
+
+- Update `SPEC_VERSION` to `0.4.0` and the staged source version to `0.22.0`
+  (registry and File Exchange publication still remain on the prior release).
+- Add public governance/config/delegation entry points in the shared
+  `language/matlab-octave-core/+praxo` Core: `contract04_governance`,
+  `config04_validate`, `config04_validate_file`, `config04_load`,
+  `delegation04_limits`, `delegation04_root`, `delegation04_manager`, and
+  `delegation04_trace`.
+- Governed Agent path now enforces approval snapshot integrity (or approved
+  original-once on value-typed structs), final authorization after middleware
+  and HITL edit, policy-backend fail-closed behavior, and consistent
+  `tool.call` event/history identity. Native tests cover all 11 common
+  governance vectors; the Go-only `on-tool-call` seam is reported unsupported.
+- Portable configuration adds strict UTF-8 JSON parsing, active `0.4.0`
+  contract binding, 40-case manifest coverage, 8 shared scenarios, MCP
+  binding preflight, owned transport/extension lifecycle with reverse cleanup,
+  and caller-supplied loopback MCP framing tests. The experimental `0.3.0`
+  loader remains `0.3.0`-only and rejects `0.4.0` documents.
+- Governed delegation adds strict explicit root limits, frozen delegable scope,
+  inherited parent policy, shared root ledger reservations/dispatch/cancel,
+  real Agent child runs, 17 trace replays, and native serial admission tests.
+  The generic subagent manager does not become governed automatically.
+- Intentional changes: present optional MCP binding mismatches reject rather
+  than skip; nested non-finite JSON numbers reject; delegation limits are
+  explicit integers and depth is immutable from trusted parent handles.
+- Evidence: GNU Octave 11.3.0 native tests and isolated packaged consumers;
+  native MATLAB runtime and `.mltbx` installation remain unverified.
+
 ## 0.21.0 - 2026-12-23
 
 Source tag `matlab/v0.21.0`.

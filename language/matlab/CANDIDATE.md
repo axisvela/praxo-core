@@ -1,13 +1,15 @@
 # MATLAB/Octave Governed Execution
 
-The `praxo.candidate_*` surface is released in source `0.12.0` and bound to
-released execution contract `SPEC_VERSION` 0.3.0. The governed entry point lives
-in `language/matlab/+praxo` and is loaded from the same `praxo` package as the
-shared core. The released `api/0.12.0.txt` snapshot includes these symbols;
-`api/candidate-0.12.0.txt` remains coherent at the same source version. Runtime
-verification uses GNU Octave 11.3.0; native MATLAB execution remains unverified.
-The published source release remains `matlab/v0.11.0` and File Exchange remains
-`0.10.0` until the `matlab/v0.12.0` tag is created.
+The governed surface is bound to active `SPEC_VERSION` 0.4.0 at staged source
+version `0.22.0` (`matlab/v0.22.0`). In addition to the existing `candidate_*`
+symbols, the shared Core exposes `contract04_governance`, `config04_validate`,
+`config04_validate_file`, `config04_load`, `delegation04_limits`,
+`delegation04_root`, `delegation04_manager`, and `delegation04_trace`. The
+experimental legacy portable-configuration loader remains `0.3.0`-only and
+rejects `0.4.0` documents. Runtime verification uses GNU Octave 11.3.0; native
+MATLAB execution remains unverified. The published source release remains on
+the prior tag and File Exchange remains on its prior published version until the
+staged source release is published.
 
 ## Opt In
 

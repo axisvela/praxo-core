@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `PRAXO-CORE`
 - registry: [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core)
-- version: `0.21.0`
+- version: `0.22.0`
 - install: `File Exchange entry 185166`
 - install_source: `Source checkout: language/matlab and language/matlab-octave-core (see README)`
-- source_tag: `matlab/v0.21.0`
+- source_tag: `matlab/v0.22.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.3.0`
+- contract: `SPEC_VERSION` `0.4.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/matlab/
 
 ## Start

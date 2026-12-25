@@ -2,7 +2,7 @@ function test_portable_config_validation(proposal)
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, '..', 'tool'));
 if nargin < 1
-    proposal = fullfile(here, '..', '..', '..', 'spec', 'proposals', 'portable-config');
+    proposal = fullfile(here, '..', '..', '..', 'spec', 'portable-config');
 end
 manifests = {'manifest.json', 'mcp-manifest.json'};
 for manifest_index = 1:numel(manifests)
@@ -38,5 +38,10 @@ for manifest_index = 1:numel(manifests)
         end
     end
 end
+upgraded = strrep(fileread(fullfile(proposal, 'example.catalog-read.json')), ...
+    '"contractVersion": "0.3.0"', '"contractVersion": "0.4.0"');
+diagnostics = portable_config.validate(upgraded, false);
+assert(any(arrayfun(@(item) strcmp(item.stage, 'semantics') && ...
+    strcmp(item.code, 'CONFIG_CONTRACT_UNSUPPORTED'), diagnostics)));
 disp('test_portable_config_validation passed');
 end

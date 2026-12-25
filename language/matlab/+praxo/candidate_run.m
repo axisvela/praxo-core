@@ -161,7 +161,7 @@ end
                 return;
             end
         end
-        [allowed, ~, failure] = praxo.CandidateInternal.authorize(policy, ...
+        [allowed, reason, failure] = praxo.CandidateInternal.authorize(policy, ...
             'model.generate', session_id, '', praxo.json_make_null());
         if ~isempty(failure)
             finished = true;
@@ -169,7 +169,7 @@ end
         end
         if ~allowed
             failure = praxo.CandidateInternal.boundary_failure('AGENT_POLICY_DENIED', ...
-                'policy.authorize', []);
+                'policy.authorize', praxo.contract04.policy_cause(reason));
             finished = true;
             return;
         end
@@ -269,6 +269,13 @@ end
                 task_start.arguments = item.call.arguments;
                 praxo.CandidateInternal.emit_stream(on_stream, result.runId, ...
                     session_id, 'tasks', step, task_start);
+                [result, sink_failure] = praxo.CandidateInternal.emit_event(on_event, ...
+                    result, 'tool.call', [], []);
+                if ~isempty(sink_failure)
+                    failure = sink_failure;
+                    finished = true;
+                    return;
+                end
                 result.toolInvocations = result.toolInvocations + 1;
                 if praxo.CandidateInternal.deadline_expired()
                     failure = praxo.CandidateInternal.boundary_failure( ...
@@ -377,14 +384,14 @@ end
         return;
     end
     item.index = index;
-    [allowed, ~, failure] = praxo.CandidateInternal.authorize(policy, 'tool.invoke', ...
+    [allowed, reason, failure] = praxo.CandidateInternal.authorize(policy, 'tool.invoke', ...
         session_id, call.name, call.arguments);
     if ~isempty(failure)
         return;
     end
     if ~allowed
         failure = praxo.CandidateInternal.boundary_failure('AGENT_POLICY_DENIED', ...
-            'policy.authorize', []);
+            'policy.authorize', praxo.contract04.policy_cause(reason));
         return;
     end
     if ~item.skip && ~isempty(limit)
@@ -406,6 +413,8 @@ end
             failure = sink_failure;
             return;
         end
+        original_name = call.name;
+        original_args = praxo.encode_json(call.arguments);
         interrupt = struct('runId', result.runId, 'sessionId', session_id, 'call', call);
         if ~isempty(on_decision)
             try
@@ -422,6 +431,14 @@ end
             end
             switch decision.action
                 case 'approve'
+                    [unchanged, message] = praxo.contract04.approval_integrity( ...
+                        call, original_name, original_args);
+                    if ~unchanged
+                        failure = praxo.CandidateInternal.boundary_failure( ...
+                            'AGENT_APPROVAL_DENIED', 'approval.decide', ...
+                            struct('identifier', 'praxo:candidate', 'message', message));
+                        return;
+                    end
                 case 'edit'
                     if ~isfield(decision, 'arguments') || ...
                             ~isstruct(decision.arguments) || ~isscalar(decision.arguments) || ...
@@ -434,19 +451,21 @@ end
                         return;
                     end
                     call.arguments = decision.arguments;
-                    [allowed, ~, failure] = praxo.CandidateInternal.authorize(policy, ...
+                    [allowed, reason, failure] = praxo.CandidateInternal.authorize(policy, ...
                         'tool.invoke', session_id, call.name, call.arguments);
                     if ~isempty(failure)
                         return;
                     end
                     if ~allowed
                         failure = praxo.CandidateInternal.boundary_failure( ...
-                            'AGENT_POLICY_DENIED', 'policy.authorize', []);
+                            'AGENT_POLICY_DENIED', 'policy.authorize', ...
+                            praxo.contract04.policy_cause(reason));
                         return;
                     end
                 case 'reject'
                     failure = praxo.CandidateInternal.boundary_failure( ...
-                        'AGENT_APPROVAL_DENIED', 'approval.decide', []);
+                        'AGENT_APPROVAL_DENIED', 'approval.decide', ...
+                        struct('identifier', 'praxo:candidate', 'message', 'denied by approval'));
                     return;
                 case 'respond'
                     response_text = '';
@@ -474,7 +493,16 @@ end
             end
             if ~approved
                 failure = praxo.CandidateInternal.boundary_failure( ...
-                    'AGENT_APPROVAL_DENIED', 'approval.decide', []);
+                    'AGENT_APPROVAL_DENIED', 'approval.decide', ...
+                    struct('identifier', 'praxo:candidate', 'message', 'denied by approval'));
+                return;
+            end
+            [unchanged, message] = praxo.contract04.approval_integrity( ...
+                call, original_name, original_args);
+            if ~unchanged
+                failure = praxo.CandidateInternal.boundary_failure( ...
+                    'AGENT_APPROVAL_DENIED', 'approval.decide', ...
+                    struct('identifier', 'praxo:candidate', 'message', message));
                 return;
             end
         end

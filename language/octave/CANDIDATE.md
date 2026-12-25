@@ -1,11 +1,12 @@
-# Octave Execution Contract 0.3.0
+# Octave Execution Contract 0.4.0
 
-Octave package `0.12.0` releases the execution contract `SPEC_VERSION` `0.3.0`
-governance and candidate symbols. The Octave layer is placed over the shared
-`matlab-octave-core` runtime and reports `sdk_version` `0.12.0` and
-`spec_version` `0.3.0`. `praxo.agent_run` remains the shipped permissive
-compatibility path; the governed surface is `praxo.candidate_agent` and
-`praxo.candidate_run`.
+Octave package `0.22.0` is bound to active `SPEC_VERSION` `0.4.0` and reports
+`sdk_version` `0.22.0` and `spec_version` `0.4.0`. The Octave layer is placed
+over the shared `matlab-octave-core` runtime, which exposes the `0.4.0` public
+governance, portable configuration/MCP, and governed delegation entry points.
+`praxo.agent_run` remains the shipped permissive compatibility path; the
+governed surface is `praxo.candidate_agent` and `praxo.candidate_run`. The
+experimental `0.3.0` portable-configuration loader remains `0.3.0`-only.
 
 The released layer is confined to `language/octave/+praxo`. Put both the shared
 Core and the Octave layer on the path; Octave merges the two `+praxo` folders.
