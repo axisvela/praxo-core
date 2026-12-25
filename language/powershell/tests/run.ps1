@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $dotnet = (Get-Command dotnet -ErrorAction SilentlyContinue).Source
 if (-not $dotnet) { $dotnet = 'C:\Program Files\dotnet\dotnet.exe' }
 & $dotnet build (Join-Path $PSScriptRoot '../../csharp/Praxo.Core/Praxo.Core.csproj') -c Release --nologo -v quiet | Out-Null
+& $dotnet build (Join-Path $PSScriptRoot '../Praxo.PowerShell/Praxo.PowerShell.csproj') -c Release --nologo -v quiet | Out-Null
 
 function Assert-True {
     param([bool]$Condition, [string]$Message)
@@ -16,7 +17,7 @@ Import-Module (Join-Path $PSScriptRoot '../praxo-core-ps/praxo-core-ps.psd1') -F
 $expectedVersion = (Get-Content (Join-Path $PSScriptRoot '../VERSION') -Raw).Trim()
 $info = Get-PraxoCoreInfo
 Assert-True ($info.Version -eq $expectedVersion) 'core version'
-Assert-True ($info.SpecVersion -eq '0.3.0') 'spec version'
+Assert-True ($info.SpecVersion -eq '0.4.0') 'spec version'
 
 $specRegistry = New-PraxoToolRegistry
 $specParameters = ConvertFrom-PraxoJson '{"type":"object","required":["value"]}'
@@ -1608,4 +1609,5 @@ Write-Output 'PowerShell execution contract 0.3.0 acceptance tests passed'
 & (Join-Path $PSScriptRoot 'kelivela.ps1')
 & (Join-Path $PSScriptRoot 'portable_config.ps1')
 & (Join-Path $PSScriptRoot 'schema_pattern.ps1')
+& (Join-Path $PSScriptRoot 'run_spec04_suite.ps1')
 Write-Output 'PowerShell core tests passed'

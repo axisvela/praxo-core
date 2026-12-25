@@ -2,6 +2,57 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-25
+
+Source tag `powershell/v0.20.0`.
+
+### Added
+
+- Update `SPEC_VERSION` to `0.4.0` over the shared C# Core `0.24.0`.
+- Add public native 0.4.0 governance coverage on the existing
+  `New-PraxoAgentOptions`/`New-PraxoAgent`/`Invoke-PraxoAgent` path, including
+  fail-closed approval callback mutation, final reauthorization, edited HITL
+  decisions, history consistency, events, and fail-closed policy errors.
+- Add public native portable configuration/MCP entries:
+  `New-PraxoConfigBindings`, `Test-PraxoConfigDocument`,
+  `Import-PraxoConfigAssembly`, and `Close-PraxoConfigAssembly`, with strict
+  parsing, host-bound MCP preflight/lifecycle, frozen tool scope, and schema
+  diagnostics over the in-process C# `Config04` runtime.
+- Add public native governed-delegation entries:
+  `New-PraxoDelegationLimits`, `ConvertFrom-PraxoDelegationLimits`,
+  `New-PraxoGovernedDelegation`, `Invoke-PraxoDelegationLaunch`,
+  `Invoke-PraxoDelegationCancel`, `Get-PraxoDelegationTask`,
+  `Get-PraxoDelegationNode`, `New-PraxoDelegationCall`,
+  `Invoke-PraxoDelegationDispatch`, `Invoke-PraxoDelegationRelease`,
+  `Get-PraxoDelegationUsage`, and `Close-PraxoGovernedDelegation`, wrapping the
+  in-process C# `GovernedDelegation04` runtime with real Agent child runs,
+  shared root budgets, inherited policies, frozen scopes, cancellation, and
+  concurrent admission.
+- Add native tests for 11 common governance vectors (skipping only the Go-only
+  `on-tool-call` seam), 40 config manifest cases, 8 configuration scenarios,
+  config lifecycle (owned/borrowed resources, preflight rollback, extension
+  activation rollback, cleanup timeout, frozen scope, policy denial, MCP
+  authority), real MCP client stdio and loopback HTTP framing with process
+  reaping and DELETE session cleanup, 17 delegation traces, real Agent delegation
+  paths, and concurrent admission, plus an isolated packaged-module consumer
+  with omission negative controls.
+
+### Compatibility
+
+- The legacy 0.3.0 portable loader `PortableConfigBridge` remains bound to
+  0.3.0 and rejects 0.4.0 documents; the 0.4.0 loader rejects 0.3.0 documents.
+- The generic `SubagentManager`/`Invoke-PraxoSubagent` path remains unchanged
+  and does not implicitly gain governed delegation.
+- Intentional 0.4.0 changes: present optional MCP binding mismatches now reject
+  instead of being skipped, nested non-finite numbers reject, delegation
+  requires explicit non-negative integer limits and trusted parent depth, and
+  MCP IDs follow the schema pattern rather than the extension ID grammar.
+- Migration: source version `0.20.0` targets contract `0.4.0`; the staged tag is
+  `powershell/v0.20.0`, and PowerShell Gallery publication remains at the
+  previously published `0.19.0` until the release is published. Consumers of
+  the staged source must build `Praxo.PowerShell.dll` and keep it beside
+  `Praxo.Core.dll` in the module directory.
+
 ## 0.19.0 - 2026-12-23
 
 Source tag `powershell/v0.19.0`.
