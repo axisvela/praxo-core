@@ -1,10 +1,11 @@
 # R Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`r/v0.25.0` releases the Core loop with the execution contract 0.3.0
-governance and candidate symbols. The Core passes all eleven active 0.3.0 vector
+`r/v0.26.0` stages the Core loop with execution contract 0.4.0
+governance, native portable configuration/MCP assembly, and governed delegation.
+The Core passes all eleven active vector
 groups, its core, candidate, and execution tests, the released public API
 snapshot, and an isolated packaged consumer. `partial` marks a surface that
 covers the vector behavior and common path but not every optional Go hook or
@@ -30,7 +31,8 @@ provider adapter. `n/a` marks a Go surface with no R equivalent claim.
 | `agent/context.EstimateTokens` | `estimate_tokens` | parity | P1 |
 | `agent.Agent` | `agent_run`, `candidate_run` | parity | P1 |
 | `agent.Options` | `candidate_options` / `praxo_candidate_options` | parity | P1 |
-| `agent.New` | `candidate_runner` | parity | P1 |
+| `agent.New` | `candidate_runner`, `config04_load`, legacy `portable_load` | parity | P1 |
+| `agent/delegation.SubagentManager` | `governed_delegation`, `delegation04_submit` | partial | P2 |
 | `agent/types.Session` | `session` | parity | P1 |
 | `agent/types.SessionStore` | not implemented | planned | P2 |
 | `agent/stream.StreamPart` | `stream_kinds` | partial | P1 |
@@ -97,6 +99,47 @@ Released execution acceptance for requirements without an additional Go symbol:
   arguments, and causes. Status: partial. Phase: P2.
 - SPEC-01: no optional capability beyond the listed surface is claimed. Status:
   n/a. Phase: P1.
+
+## Execution Contract 0.4.0
+
+Source version `0.26.0`, staged source tag `r/v0.26.0`; not published by this
+change. `spec_version()` and `candidate_released_spec_version` report `0.4.0`.
+The historical candidate target remains `0.3.0`; legacy `portable_load` accepts
+only `0.3.0` and rejects `0.4.0`. The generic `subagent_run` remains ungoverned.
+
+- GOV4-01/02/03: `candidate_options` / `candidate_runner` / `candidate_run`
+  execute all 11 common vectors and a reference-alias approval edge. Approval
+  snapshots execute the original once; explicit edits reauthorize; history and
+  result IDs match final execution. The Go-only hook is skipped (1), not passed.
+- CONFIG4-01/02/03/04 and MCP4-01/02/03: `config04_load` uses strict bounded
+  parsing, trusted bindings, frozen declared tool identities, exact contracts,
+  preflighted extension plans and MCP identities/capabilities, optional-absent
+  skip reports, owned reverse rollback, borrowed-resource preservation, and
+  pinned revisions. `run` and idempotent `release` own the assembly lifecycle.
+- DELEG4-01/02/03/04/05/06: `governed_delegation` owns a private ledger and opaque
+  parent handles; `delegation04_submit` queues real Agent runs with inherited
+  policies and narrowed frozen scope. Native methods implement launch, reserve,
+  dispatch, call, release, and recursive cancel. Admission is cumulative;
+  started model/tool calls never refund. Single-thread event-loop check/debit
+  is atomic; queue admission is bounded and precedes execution.
+- Acceptance: `Rscript language/r/tests/spec04.R` runs 40 manifest cases,
+  8 configuration cases, 17 native-manager traces, 12 real Agent/queue scenarios,
+  governance and MCP lifecycle. `python language/r/tests/run_spec04_concurrency.py`
+  sends 24 simultaneous loopback requests to one native R coordinator: 5 admitted
+  and completed, 19 denied, 10 model effects and 5 tool effects.
+- `python language/r/tests/run_spec04_artifact_consumer.py` builds an R archive,
+  installs it outside the checkout with isolated `R_LIBS`, verifies installed
+  origin, repeats all suites and concurrent admission, deletes lazy-load runtime
+  `R/praxocore.rdb` for a mandatory nonzero omission control, then reruns the
+  intact installation. Fixtures and suite files are staged into the archive.
+  Pure-R packaging rejects native sources, build hooks and executable payloads;
+  installation disables byte compilation and checks for generated `.exe` files.
+- Runtime boundary: Windows R 4.6.1 verified; Linux/macOS unverified. MCP tests
+  exercise the real MCP client over a caller-supplied JSON-lines loopback seam,
+  not native persistent stdio or socket HTTP. The queue serializes Agent runs;
+  no cross-process shared-memory ledger or parallel Agent execution is claimed.
+  Governed delegation rejects streaming options before admission rather than
+  silently switching execution paths.
 
 ## Execution Contract 0.3.0
 

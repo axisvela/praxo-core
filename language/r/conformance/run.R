@@ -9,6 +9,8 @@ source(file.path(root, "language", "r", "R", "jsonschema.R"))
 source(file.path(root, "language", "r", "R", "plugin.R"))
 source(file.path(root, "language", "r", "R", "execution.R"))
 source(file.path(root, "language", "r", "R", "core.R"))
+source(file.path(root, "language", "r", "R", "agent.R"))
+source(file.path(root, "language", "r", "R", "stream.R"))
 source(file.path(root, "language", "r", "conformance", "core.R"))
 source(file.path(root, "language", "r", "conformance", "contract.R"))
 
