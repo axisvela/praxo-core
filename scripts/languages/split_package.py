@@ -33,7 +33,7 @@ SPECS = {
     "v": {
         "remote": "axisvela/praxo-core-v",
         "dirs": ("praxo", "candidate", "api", "tests"),
-        "root_dirs": ("spec/portable-config",),
+        "root_dirs": ("spec/portable-config", "spec/contract-0.4.0"),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "SETUP.md", "v.mod"),
         "required": ("praxo", "v.mod"),
@@ -41,7 +41,7 @@ SPECS = {
     "nim": {
         "remote": "axisvela/praxo-core-nim",
         "dirs": ("src", "tests", "conformance", "examples", "Tutorial", "api"),
-        "root_dirs": ("spec/portable-config",),
+        "root_dirs": ("spec/portable-config", "spec/contract-0.4.0"),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "CANDIDATE_VERSION",
                   "PUBLISHING.md", "SETUP.md", "praxo_core.nimble", "api-snapshot.py"),
@@ -50,7 +50,7 @@ SPECS = {
     "d": {
         "remote": "axisvela/praxo-core-d",
         "dirs": ("source", "tests", "examples", "Tutorial", "api"),
-        "root_dirs": ("spec/portable-config",),
+        "root_dirs": ("spec/portable-config", "spec/contract-0.4.0"),
         "files": ("README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "dub.json"),
         "required": ("source/praxo", "dub.json"),
