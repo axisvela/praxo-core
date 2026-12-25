@@ -417,7 +417,12 @@ std::vector<std::exception_ptr> Agent::after_run(
 void Agent::authorize(const Action& action) const {
     check_cancelled();
     if (!options_.policy) return;
-    Decision decision = options_.policy(action);
+    Decision decision;
+    try {
+        decision = options_.policy(action);
+    } catch (...) {
+        throw PraxoError("AGENT_POLICY_FAILED", "policy backend failed");
+    }
     check_cancelled();
     if (!decision.allowed) {
         throw PraxoError("AGENT_POLICY_DENIED", "policy denied the action");

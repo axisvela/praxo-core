@@ -319,6 +319,12 @@ void test_contract_and_ceiling(const fs::path& proposal) {
                     "CONFIG_CONTRACT_UNSUPPORTED"));
     expect_no_factory_calls(host);
 
+    result = load(replace_all(text, "\"contractVersion\": \"0.3.0\"",
+                             "\"contractVersion\": \"0.4.0\""), make_bindings(host), {});
+    assert(!result.ok());
+    assert(has_diag(result.diagnostics, "assembly", "CONFIG_CONTRACT_UNSUPPORTED"));
+    expect_no_factory_calls(host);
+
     SharedLoadOptions options;
     options.max_steps_ceiling = 4;
     result = load(text, make_bindings(host), options);
