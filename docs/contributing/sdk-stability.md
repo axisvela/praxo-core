@@ -1,12 +1,12 @@
-# SDK Stability Acceptance
+# Framework Implementation Stability Acceptance
 
-**Status:** active acceptance policy, 2026-12-08. No SDK version, support level
+**Status:** active acceptance policy, 2026-12-08. No Framework Implementation version, support level
 or maturity label is raised by this document. The active
 [compatibility policy](../project/status/compatibility-policy.md) still applies.
 
 ## Meaning Of 1.0
 
-An SDK 1.0 promises a stable declared API, execution contract, runtime/platform
+A Framework Implementation 1.0 promises a stable declared API, execution contract, runtime/platform
 scope and distribution boundary. It does not promise all Go features, production
 certification, arbitrary tool termination or durable execution.
 
@@ -48,7 +48,7 @@ verify MATLAB. Swift Windows results do not verify macOS. Shared-runtime wrapper
 need their own wrapper and packaged-consumer tests in addition to host-runtime
 conformance. C/C++ require explicit ABI, ownership and threading contracts.
 
-A deliberately source-only stable SDK is possible when installation/build and
+A deliberately source-only stable Framework Implementation is possible when installation/build and
 support boundaries are explicit and independently verified. It must not imply
 registry availability. The normal ecosystem package path must be verified when
 it is advertised as the supported installation path.
@@ -58,11 +58,11 @@ it is advertised as the supported installation path.
 Evaluate Python, TypeScript, Java, C#, Rust and other Core implementations against
 the same gates, independently. Current `complete` labels and eleven vector
 groups are inputs, not acceptance decisions. A missing mandatory result keeps
-the SDK pending; do not infer readiness from language popularity or age.
+the Framework Implementation pending; do not infer readiness from language popularity or age.
 
 Bridge 1.0 stabilizes framing, forwarding, errors, exit codes, backpressure,
 cancellation where supported and installation. It does not require a native loop.
-Samples consuming another SDK do not need a fictitious independent SDK release;
+Samples consuming another Framework Implementation do not need a fictitious independent release;
 state the host version range instead.
 
 ## Promotion Rules
@@ -70,7 +70,7 @@ state the host version range instead.
 The project is maintenance-oriented; these are independent release decisions,
 not a synchronized portfolio campaign. Broad adoption, independent reproduction
 and production deployment remain separate milestones, not universal prerequisites
-for scoped `1.0` acceptance. This policy does not promote any SDK automatically.
+for scoped `1.0` acceptance. This policy does not promote any Framework Implementation automatically.
 
 Resolve intended breaking defaults and error behavior before stabilizing the
 API. Until acceptance, retain current versions and supported contract claims.
@@ -84,7 +84,7 @@ without repository imports, local replacements or source path dependencies.
 Record dependency resolution, an allowed effect, a denied call with zero effects
 and packaging negative controls for required runtime files. A reviewer records
 the candidate revision, version, digest, environments, commands, results and
-limits against STAB-01 through STAB-09, with a per-SDK compatibility note.
+limits against STAB-01 through STAB-09, with a per-Framework-Implementation compatibility note.
 
 After publication, retrieve the exact version through the documented distribution
 channel and rerun install/run/allow/deny against that immutable payload. Record

@@ -1,7 +1,7 @@
 # 注册表发布状态
 
 公开审计：2026-11-29。以下版本化 URL 记录发布可用性，不代表包介绍验收或消费者安装验证。
-2026-12-24 依据 Go proxy、PyPI、npm、Java Maven Central 与 R r-universe 元数据核对当前状态，其余行依据已有记录，不是新一轮全面在线审计。
+2026-12-25 在线 API/页面核对了 Maven Central、crates.io、NuGet、RubyGems、LuaRocks、Packagist 与 Octave Packages；Go proxy 与 R r-universe 保留 2026-12-24 证据，其余行依据已记录发布证据，不是全面渲染页面复审。
 Go `v2.24.0` 是当前源码版本，也是 Go proxy 上已发布的模块版本（于 2026-12-24 核对）。
 未更新的待处理行保留较早证据。
 
@@ -18,12 +18,10 @@ Go `v2.24.0` 是当前源码版本，也是 Go proxy 上已发布的模块版本
 Go `2.24.0`、Python `0.26.0`、TypeScript `0.26.0`、Java `0.26.0` 为当前源码版本，
 对应源码标签（`go/v2.24.0`、`python/v0.26.0`、`typescript/v0.26.0`、`java/v0.26.0`）均已推送。
 Go 模块代理 `v2.24.0`、PyPI `0.26.0` 与 npm `0.26.0` 已发布并通过隔离消费者验证；
-Java Maven Central 仍为 `0.20.0`（Maven Central 0.26.0 发布延后）。Rust `0.26.0`、C# `0.24.0`、C `0.29.0`、PHP `0.26.0`、Ruby `0.25.0` 与 Lua `0.22.0-1` 是绑定契约 `0.4.0` 的第二批源码版本；这些源码 tag 仅在计划中、尚未推送，注册表发布仍保持上表记录版本。
+Java Maven Central 仍为 `0.20.0`（Maven Central 0.26.0 发布延后）。Rust `0.26.0`、C# `0.24.0`、C `0.29.0`、PHP `0.26.0`、Ruby `0.25.0` 与 Lua `0.22.0-1` 是绑定契约 `0.4.0` 的第二批源码版本；这些源码 tag 已推送，在线核验 crates.io `0.26.0`、NuGet `0.24.0`、RubyGems `0.25.0`、LuaRocks `0.22.0-1` 与 Packagist `0.26.0`（C 的 xmake 仍为已记录的 `0.16.0`）。
 Haskell 路径策略的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
 
-MATLAB 与 Octave 的当前源码版本为 `matlab/v0.21.0` 与 `octave/v0.21.0`。
-File Exchange 记录 `0.10.0`（2026-12-01），Octave Packages 记录 `0.12.0`（2026-12-06），下一次软件包更新待处理。运行时仅使用 GNU
-Octave 验证，不代表原生 MATLAB 验证。
+Dart `0.21.0`、Elixir `0.25.0`、Perl `0.21.0`、R `0.26.0`、Erlang `0.24.0`、Julia `0.23.0`、PowerShell `0.20.0`、MATLAB `0.22.0` 与 Octave `0.22.0` 是新验收并绑定契约 `0.4.0` 的源码版本；暂存源码标签尚未创建或推送，下表注册表版本保持已记录发布版（Dart `0.20.0`、Elixir `0.24.0`、Perl `0.20.0`、R `0.25.0`、Erlang `0.23.0`、Julia 未注册、PowerShell `0.19.0`、MATLAB File Exchange `0.10.0`、Octave Packages `0.15.0`）。MATLAB/Octave 共享核心运行时仅在 GNU Octave 11.3.0 下验证，不代表原生 MATLAB 验证。
 
 ## 教程、候选场景与参考应用
 

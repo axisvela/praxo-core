@@ -1,6 +1,6 @@
 # Execution Contract 0.4.0
 
-**Status:** active, 2026-12-24. `spec/SPEC_VERSION` is `0.4.0`; `0.3.0` is
+**Status:** active, 2026-12-25. `spec/SPEC_VERSION` is `0.4.0`; `0.3.0` is
 `supported` on its frozen `vectors-0.3.0`, `wire-0.3.0` and `execution-0.3.0`
 directories. Activation of a specification does not by itself publish a package or
 upgrade an installed release.
@@ -11,9 +11,9 @@ activate all three areas below for their declared scopes.
 
 | Area | Activated scope | Verified evidence boundary |
 | --- | --- | --- |
-| Approval and final authorization | GOV4-01 through GOV4-03: final target/arguments, approval snapshot integrity, explicit edit reauthorization and matching history | Native and artifact acceptance complete for Go, Python, TypeScript, Java, Rust, C#, C, PHP, Ruby and Lua through supported public Agent entry points: 11 common vectors on real Agent paths plus edge coverage, verified from packaged module zip, wheel, npm tarball, JAR, Rust crate, C# nupkg, installed C package, and PHP/Ruby/Lua standalone packages |
-| Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Native and artifact acceptance complete for first-party `praxo-core` composition in Go and Python and for public native entry points in Rust, C#, C, PHP, Ruby and Lua (40-case `0.4.0` isolated manifest, 8 scenarios, MCP/lifecycle, packaged artifacts). Not claimed by TypeScript/Java; Go/Python remain first-party internal host claims while the batch-2 six claim public native support |
-| Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Native and artifact acceptance complete for first-party `praxo-core` composition in Go and Python and for public native entry points in Rust, C#, C, PHP, Ruby and Lua (17 native traces, concurrency/cancellation/budget tests, packaged artifacts). Not claimed by TypeScript/Java; Go/Python remain first-party internal host claims while the batch-2 six claim public native support |
+| Approval and final authorization | GOV4-01 through GOV4-03: final target/arguments, approval snapshot integrity, explicit edit reauthorization and matching history | Active and bound for 19 implementations through supported public Agent entry points: Go, Python, TypeScript, Java, Rust, C#, C, PHP, Ruby, Lua, plus Dart, Elixir, Perl, R, Erlang, Julia, PowerShell, MATLAB and Octave. Each has 11 common vectors on real Agent paths plus edge coverage; the nine newly verified implementations have isolated packaged-artifact allow/deny and omission evidence. MATLAB shares core code exercised under GNU Octave 11.3.0; native MATLAB is unverified |
+| Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Active for 17 claimed implementations, of which 15 make a public release claim: first-party internal host in Go and Python; public native in Rust, C#, C, PHP, Ruby, Lua and the nine newly verified implementations (Dart, Elixir, Perl, R, Erlang, Julia, PowerShell, MATLAB, Octave). Not claimed by TypeScript/Java (`notClaimedBy`). Claimants have 40-case isolated manifest, 8 scenarios, MCP/lifecycle, packaged-artifact and omission checks; the legacy `0.3.0` loader rejects `0.4.0` documents |
+| Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Active for 17 claimed implementations, of which 15 make a public release claim, with the same Go/Python internal-host and TypeScript/Java `notClaimedBy` boundary as configuration. Claimants have 17 native traces, real-Agent policy/budget inheritance, concurrency or documented native serial admission, packaged artifacts and omission checks. Declared governed delegation is separate from the generic `SubagentManager` |
 
 ## Selected Semantics
 

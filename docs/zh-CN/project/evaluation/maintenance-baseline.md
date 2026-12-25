@@ -76,8 +76,10 @@ Fortran 编译 RE2 桥时 PATH 缺 `cmake`、OCaml 的 `cmd` 引号与 MSVC 环�
 
 上述历史回归本身并不等于完成 `0.4.0` 激活隔离。此后在 `0.4.0` 激活变更中，
 已将 `0.3.0` 冻结到 `vectors-0.3.0`、`wire-0.3.0`、`execution-0.3.0`，将 `spec/SPEC_VERSION`
-更新为 `0.4.0`，并完成错误映射审阅、`runnerInventories`（47 个 `(language, releaseTag)` 对）、
-追加式新源码 tag 的 `0.4.0` 发行绑定（既有绑定全部不变）、迁移评审以及声明范围内的原生/制品验收
+更新为 `0.4.0`，并完成错误映射审阅、`runnerInventories`（历史 pre-activation 快照记录 47 个
+`(language, releaseTag)` 对，后扩至 53；本分支新增 9 个已验证 `0.4.0` 绑定后目录共 62 对：
+12 个 `0.2.0` + 31 个 `0.3.0` + 19 个 `0.4.0`）、追加式新源码 tag 的 `0.4.0` 发行绑定
+（既有绑定全部不变）、迁移评审以及声明范围内的原生/制品验收
 （`spec/proposals/0.4.0/contract.json` 的 `activation` 门槛均已 `complete`）。契约激活不同于
 下方的框架/SDK `1.0` 维护准入门槛；后者保持 `pending`，不因契约激活而提升。
 
@@ -88,7 +90,7 @@ Fortran 编译 RE2 桥时 PATH 缺 `cmake`、OCaml 的 `cmd` 引号与 MSVC 环�
 
 | 门槛 | Go | Python | TypeScript | 新证据及剩余验收 |
 | --- | --- | --- | --- | --- |
-| STAB-01 契约/范围 | pending | pending | pending | 保留 `0.3.0` 绑定；须按 `0.4.0` 候选选择并评审稳定范围 |
+| STAB-01 契约/范围 | pending | pending | pending | 保留 `0.3.0` 绑定；须按 `0.4.0` active 契约选择并评审稳定范围 |
 | STAB-02 治理 | pending | pending | pending | 源码提案共同向量及发布 starter 负向通过；仍须追踪完整必需项，包括原生构造与显式 None 范围 |
 | STAB-03 错误 | pending | pending | pending | Starter 拒绝通过；原生 cause、deadline、披露及候选错误映射待完整评审 |
 | STAB-04 生命周期 | pending | pending | pending | 聚焦治理路径通过；取消、终态排序及清理仍需绑定 revision 的完整验收 |
@@ -105,22 +107,24 @@ Fortran 编译 RE2 桥时 PATH 缺 `cmake`、OCaml 的 `cmd` 引号与 MSVC 环�
 另加第九项精确运行时 JAR 身份检查；源码字节不变，每阶段执行 `clean test`。
 Provider 使用 loopback stub，不是托管模型；不声明修复效果、SSO、真实工单或生产数据库。
 
-另行构建的 Java `0.25.0` 最终候选 JAR 在工作区外通过
+另行构建的 Java `0.25.0` 最终候选 JAR 曾在工作区外通过
 `scripts.release.java_artifact_consumer`，覆盖必需载荷、受治理构造、allow/deny，
-以及对已发布 `0.20.0` 编译一次后的不改 starter 二进制升级。
+以及对已发布 `0.20.0` 编译一次后的不改 starter 二进制升级。该 `0.25.0` 本地摘要为历史记录，
+不作为 `0.26.0` 候选摘要改写。
 
 | 制品 | SHA-256 |
 | --- | --- |
 | 已发布基线 `praxo-core-0.20.0.jar` | `84fa9942860acb8b44903904a2fa3536468df8d850b4faa99c609a748a6633bd` |
-| 本地候选 `praxo-core-0.25.0.jar` | `9c6644d6b25051eb0524cc2833df91072714c47fdd56a75d2deb6aaf2e712c44` |
+| 历史本地候选 `praxo-core-0.25.0.jar` | `9c6644d6b25051eb0524cc2833df91072714c47fdd56a75d2deb6aaf2e712c44` |
 
-同一最终候选另通过 `scripts.release.java_service_desk_candidate` 的九项 Spring Boot
-宿主检查。使用隔离候选仓库与独立 Maven 缓存；运行时身份测试核对实际加载 JAR 的版本、
+历史 `0.25.0` 候选另通过 `scripts.release.java_service_desk_candidate` 的九项 Spring Boot
+宿主检查，使用隔离候选仓库与独立 Maven 缓存；运行时身份测试核对实际加载 JAR 的版本、
 文件名及 SHA-256。既有缓存仅作为只读依赖来源，不是工作区源码回退。
-两项候选检查使用上表同一摘要，均不代表新 Maven 发布。
 
-Java 源码发布 workflow 现对封存的最终 JAR 执行候选宿主检查，再允许发布。
-本次尚未在托管 CI 运行这个新增步骤。托管 Provider 验收及新发布不可变载荷复取仍待完成。
+当前 `java/v0.26.0` 源码候选的 GitHub Actions 运行 `51606184975`（`release-java`）已完成
+`build` 作业，其中封存最终载荷步骤运行了 `java_artifact_consumer` 与
+`java_service_desk_candidate`；由于 dispatch 使用 `target=build-only`，`publish` 作业被跳过。
+Maven Central 仍发布 `0.20.0`；托管 Provider 验收及新发布不可变载荷复取仍待完成。
 
 ## 独立消费者
 

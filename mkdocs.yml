@@ -355,6 +355,7 @@ nav:
       - Embodied Pilot Plan: project/planning/embodied-pilot.md
       - Execution Correctness Model: project/planning/execution-correctness-model.md
       - SDK Boundary Audit: project/planning/sdk-boundary-audit-2026-11.md
+      - Boundary Audit (December): project/planning/sdk-boundary-audit-2026-12.md
       - Release: project/release/index.md
       - Release Process: project/release/releasing.md
       - v2 Migration: project/release/migration-v2.md

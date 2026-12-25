@@ -99,8 +99,10 @@ proper environments, all 12 reruns passed in full.
 That historical regression alone did not complete `0.4.0` activation isolation.
 Since then, the `0.4.0` activation change froze `0.3.0` on `vectors-0.3.0`,
 `wire-0.3.0` and `execution-0.3.0`, updated `spec/SPEC_VERSION` to `0.4.0`,
-completed error mapping review, `runnerInventories` (47 `(language, releaseTag)`
-pairs), additive `0.4.0` release bindings for new source tags (leaving all prior
+completed error mapping review, `runnerInventories` (the historical pre-activation snapshot
+recorded 47 `(language, releaseTag)` pairs; it later expanded to 53 and, after nine newly
+verified `0.4.0` bindings in this branch, the catalog accounts for 62 pairs: 12 `0.2.0` +
+31 `0.3.0` + 19 `0.4.0`), additive `0.4.0` release bindings for new source tags (leaving all prior
 bindings unchanged), migration review and declared-scope native/artifact checks
 (`spec/proposals/0.4.0/contract.json` `activation` gates are all `complete`). This
 specification activation is distinct from the framework/SDK `1.0` maintenance
@@ -114,8 +116,8 @@ No historical matrix is relabeled.
 
 | Gate | Go | Python | TypeScript | Fresh evidence and remaining acceptance |
 | --- | --- | --- | --- | --- |
-| STAB-01 Contract/scope | pending | pending | pending | `0.3.0` bindings remain intact; select and review the stable scope against the `0.4.0` candidate |
-| STAB-02 Governance | pending | pending | pending | Source proposal common vectors and published starter negatives pass; trace the complete mandatory requirement set, including native construction and empty None scope |
+| STAB-01 Contract/scope | pending | pending | pending | `0.3.0` bindings remain intact; select and review the stable scope against the `0.4.0` active contract |
+| STAB-02 Governance | pending | pending | pending | `0.4.0` common vectors and published starter negatives pass; trace the complete mandatory requirement set, including native construction and empty None scope |
 | STAB-03 Errors | pending | pending | pending | Starter denials pass; native causes, deadlines, disclosure and candidate error mappings need complete review |
 | STAB-04 Lifecycle | pending | pending | pending | Focused governance paths pass; cancellation, terminal ordering and cleanup need revision-bound full acceptance |
 | STAB-05 API | pending | pending | pending | Adjacent published versions pass unchanged-source starter upgrades; this does not review every signature or intentional migration |
@@ -133,27 +135,30 @@ identity check. Source bytes are unchanged; each phase uses `clean test`.
 Provider tests use loopback stubs, not a hosted model. No remediation effects,
 SSO, real ticket system or production database are claimed.
 
-A separately built final Java candidate `0.25.0` passes
+A separately built final Java candidate `0.25.0` passed
 `scripts.release.java_artifact_consumer` outside checkout, including required
 payload entries, governed construction, allow/deny and an unchanged starter
-binary compiled against published `0.20.0`.
+binary compiled against published `0.20.0`. This local `0.25.0` digest is a
+historical record; it is not rewritten as the `0.26.0` candidate digest.
 
 | Artifact | SHA-256 |
 | --- | --- |
 | Published baseline `praxo-core-0.20.0.jar` | `84fa9942860acb8b44903904a2fa3536468df8d850b4faa99c609a748a6633bd` |
-| Local candidate `praxo-core-0.25.0.jar` | `9c6644d6b25051eb0524cc2833df91072714c47fdd56a75d2deb6aaf2e712c44` |
+| Historical local candidate `praxo-core-0.25.0.jar` | `9c6644d6b25051eb0524cc2833df91072714c47fdd56a75d2deb6aaf2e712c44` |
 
-The same final candidate also passes nine Spring Boot host checks through
-`scripts.release.java_service_desk_candidate`. It uses an isolated candidate
-repository and a separate Maven cache; the runtime identity test checks the
+The historical `0.25.0` candidate passed nine Spring Boot host checks through
+`scripts.release.java_service_desk_candidate`. It used an isolated candidate
+repository and a separate Maven cache; the runtime identity test checked the
 loaded JAR version, filename and SHA-256. The existing cache is read only as a
-dependency source, not a source-checkout fallback. Both candidate checks use the
-digest above; neither is a new Maven publication.
+dependency source, not a source-checkout fallback.
 
-The Java source-release workflow now applies the candidate-host check to its
-sealed final JAR before publication. This new workflow step has not been run
-in hosted CI in this review. Hosted-provider acceptance and retrieval of a
-newly published immutable payload remain pending.
+For the current `java/v0.26.0` source candidate, GitHub Actions run
+`51606184975` (`release-java`) completed its `build` job, including the sealed
+final payload step that runs `java_artifact_consumer` and
+`java_service_desk_candidate`; the `publish` job was skipped because the
+dispatch used `target=build-only`. Maven Central still publishes `0.20.0`, and
+hosted-provider acceptance plus retrieval of a newly published immutable payload
+remain pending.
 
 ## Independent Consumer
 

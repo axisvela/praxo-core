@@ -1,11 +1,28 @@
 # 受治理默认值迁移
 
-**状态：** 生效源码契约，2026-12-05。这些默认值已在 `SPEC_VERSION` `0.3.0`
-生效；已发布包可能仍实现 `0.2.0`。升级前请固定版本。参见[执行契约演进](../../reference/contract-evolution.md)
+**状态：** 生效源码契约，2026-12-25。`0.3.0` 引入的受治理默认值在当前 active
+`SPEC_VERSION` `0.4.0` 中继续生效；已发布包可能仍实现旧契约。升级前请固定版本。参见
+[执行契约 0.4.0](../../reference/contract-0-4.md)、[执行契约演进](../../reference/contract-evolution.md)
 与[执行错误](../../reference/execution-errors.md)。
 
 迁移有两种形态：默认受治理，以及一个保留旧宽松行为的显式逃生口。逃生口是临时
 迁移手段，不是目标设计。
+
+## 0.4.0 新增内容
+
+- **GOV4：** 公开 Agent 路径验证最终工具目标/参数、审批快照不可变、显式 HITL 编辑
+  重新授权与历史一致性；策略后端异常 fail-closed 且 0 效果。本分支有 19 个实现绑定
+  契约 `0.4.0`：原有十个加上 Dart、Elixir、Perl、R、Erlang、Julia、PowerShell、
+  MATLAB 与 Octave（MATLAB 在 GNU Octave 11.3.0 下验证）。
+- **CONFIG4 / MCP4：** 声明式可移植配置在声明范围内 active，17 个声明方（15 个公开
+  release claim；Go/Python 为第一方内部 host claim；TypeScript/Java 为 `notClaimedBy`）。
+  legacy `0.3.0` loader 仍只接受 `0.3.0` 并拒绝 `0.4.0` 文档；present optional MCP
+  binding 不匹配即使 optional 也拒绝；嵌套非有限数拒绝；扩展激活等待 preflight。
+- **DELEG4：** 显式受控委派 manager 执行继承策略、收窄冻结范围、共享
+  `childRuns`/`modelCalls`/`toolCalls` 预算、不可改深度与取消不退还已开始工作。
+  它与通用 `SubagentManager` 分开，后者不会自动获得受控委派。
+- **分发：** 本分支列出的 21 个目标实现具备暂存源码版本；暂存源码标签未创建未推送，
+  注册表仍为已记录发布版本。其余实现仍在 `0.3.0`，等待可执行验收条件。
 
 ## Go
 
@@ -19,7 +36,7 @@
 - `agent.ErrPolicyDenied` 标识 Policy 拒绝决定；`agent.ClassifyError` 将其归类为
   `AGENT_POLICY_DENIED`。
 
-### Skill 信任（Go 源码，未发布）
+### Skill 信任（Go 源码，已于 `2.23.0` 范围发布）
 
 - provider `Skills` 默认不受信。未批准 Skill 以 `praxo.skill-data/v1` 来源标签的
   user 数据进入消息（`trust: untrusted`、source `skills-provider`、id/name），绝不进入

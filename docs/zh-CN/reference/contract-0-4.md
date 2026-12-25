@@ -1,6 +1,6 @@
 # 执行契约 0.4.0
 
-**状态：** 已激活（active），2026-12-24。`spec/SPEC_VERSION` 为 `0.4.0`；`0.3.0`
+**状态：** 已激活（active），2026-12-25。`spec/SPEC_VERSION` 为 `0.4.0`；`0.3.0`
 转为 `supported` 并仅指向冻结的 `vectors-0.3.0`、`wire-0.3.0` 与 `execution-0.3.0`
 目录。规范激活本身不等于发布软件包或升级任何已安装发行版。
 
@@ -10,9 +10,9 @@
 
 | 领域 | 激活范围 | 已验证证据边界 |
 | --- | --- | --- |
-| 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | Go、Python、TypeScript、Java、Rust、C#、C、PHP、Ruby、Lua 通过受支持的公开 Agent 入口完成原生与制品验收：真实 Agent 路径上的 11 条共同向量及边界覆盖，并已从打包的 module zip、wheel、npm tarball、JAR、Rust crate、C# nupkg、已安装 C 包以及 PHP/Ruby/Lua 独立包验证 |
-| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权及宿主绑定声明 | 第一方 `praxo-core` 的组合在 Go 与 Python 完成原生与制品验收；Rust、C#、C、PHP、Ruby、Lua 提供公开原生入口并通过原生与制品验收（40 条 `0.4.0` 隔离清单、8 个场景、MCP/生命周期及打包制品）。TypeScript/Java 未声明；Go/Python 仍为第一方内部宿主声明，第二批六种语言声明公开原生支持 |
-| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 第一方 `praxo-core` 的组合在 Go 与 Python 完成原生与制品验收；Rust、C#、C、PHP、Ruby、Lua 提供公开原生入口并通过原生与制品验收（17 条原生轨迹、并发/取消/预算测试及打包制品）。TypeScript/Java 未声明；Go/Python 仍为第一方内部宿主声明，第二批六种语言声明公开原生支持 |
+| 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | 19 个实现已绑定并通过受支持的公开 Agent 入口完成验收：Go、Python、TypeScript、Java、Rust、C#、C、PHP、Ruby、Lua，加 Dart、Elixir、Perl、R、Erlang、Julia、PowerShell、MATLAB、Octave。均覆盖真实 Agent 路径上的 11 条共同向量及边界；9 个新验收实现另有隔离打包制品的 allow/deny 与缺文件负控。MATLAB 共享核心代码在 GNU Octave 11.3.0 下验证；原生 MATLAB 未验证 |
+| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权及宿主绑定声明 | 17 个实现声明、其中 15 个公开 release claim：Go/Python 为第一方内部宿主；Rust、C#、C、PHP、Ruby、Lua 及 9 个新验收实现（Dart、Elixir、Perl、R、Erlang、Julia、PowerShell、MATLAB、Octave）提供公开原生入口。TypeScript/Java 未声明（`notClaimedBy`）。声明方具备 40 条隔离清单、8 个场景、MCP/生命周期、打包制品及缺文件负控；legacy `0.3.0` loader 拒绝 `0.4.0` 文档 |
+| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 17 个实现声明、其中 15 个公开 release claim，边界与配置相同（Go/Python 内部宿主，TypeScript/Java `notClaimedBy`）。声明方具备 17 条原生轨迹、真实 Agent 策略/预算继承、并发或如实记录的串行准入、打包制品及缺文件负控。声明的受控委派与通用 `SubagentManager` 分开 |
 
 ## 已选择的语义
 

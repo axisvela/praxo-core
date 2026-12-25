@@ -1,23 +1,29 @@
 # Public Roadmap
 
-Current core release: `2.24.0` (source; contract `0.4.0` active, root release tag pending).
+Current core release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25; contract `0.4.0` active).
 
 ## Current Source and Distribution
 
-**Status reconciliation: 2026-12-24.** The active source contract is
+**Status reconciliation: 2026-12-25.** The active source contract is
 `SPEC_VERSION` `0.4.0`. Go `agent.New` requires an explicit tool scope and rejects
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
 
-The `v2.23.0` root tag, matching GitHub Release (Latest), `go/v2.23.0` source
-tag and Release, and the Go module publication mirror tag and release `v2.23.0`
-on `axisvela/praxo-core-go` were published on 2026-12-23. The
+The `v2.24.0` root tag, matching GitHub Release (Latest), `go/v2.24.0` source
+tag and Release, and the Go module publication release `v2.24.0` on
+`axisvela/praxo-core-go` are published (verified 2026-12-25); `v2.23.0` is the
+preceding published release and existing tags remain immutable. The
 Go reference implementation has moved to `language/go/` with module path
 `github.com/axisvela/praxo-core-go/v2`; the legacy module path remains frozen at
 `v2.19.1` and new Go module releases are published from the
-`axisvela/praxo-core-go` repository. Post-tag test, fixture, and documentation
-corrections on `main` are included in the next root common-part release;
-existing tags remain immutable.
+`axisvela/praxo-core-go` repository. Nineteen Core Framework Implementations are
+bound to contract `0.4.0` on this branch: the original ten plus nine newly
+verified implementations (Dart, Elixir, Perl, R, Erlang, Julia, PowerShell,
+MATLAB and Octave, with MATLAB exercised under GNU Octave 11.3.0 because native
+MATLAB is not installed). Their staged source tags are not created or pushed;
+C++ has a staged source implementation on a separate branch that remains
+unbound, and the other eleven implementations remain on `0.3.0` pending
+executable-capable acceptance.
 
 Version streams are independent: root `VERSION` and root `vX.Y.Z` tags version
 the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
@@ -25,7 +31,7 @@ monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate and is
 tracked in the [Language Release Index](../../languages/registry-status.md);
 Java source is `0.26.0`, Maven Central publishes `0.20.0` (verified against
-Central metadata on 2026-12-24), and source and registry versions remain
+Central metadata on 2026-12-25), and source and registry versions remain
 separate claims. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
 claims. See [Support](../../languages/support.md) and

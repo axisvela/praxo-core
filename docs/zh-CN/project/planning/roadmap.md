@@ -5,26 +5,29 @@
 保证。Ruby SE-07 FinOps 切片本地源码测试及 `dfdfd558` 教程 CI 通过，无云写入或真实
 模型验证。
 
-当前核心源码版本为 `2.24.0`（契约 `0.4.0` 已激活，根发布 tag 待创建）。
+当前核心发布为 `2.24.0`（根标签 `v2.24.0` 与 GitHub Release Latest 已于 2026-12-25 核验；契约 `0.4.0` 已激活）。
 
 ## 当前源码与分发
 
-**状态核对：2026-12-24。** 活动源码契约为 `SPEC_VERSION` `0.4.0`。
+**状态核对：2026-12-25。** 活动源码契约为 `SPEC_VERSION` `0.4.0`。
 Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式设置 `AllowNoPolicy`；`NewLegacy`
 在迁移期间保留旧默认值。参见[治理迁移说明](../release/migration-governance.md)。
 
-`v2.23.0` 根标签、对应的 GitHub Release（Latest）、`go/v2.23.0` 源码标签与 Release，以及
-`axisvela/praxo-core-go` 上的 Go 模块发布镜像标签与 Release `v2.23.0` 已于
-2026-12-23 发布。Go 参考实现已移动到 `language/go/`，模块路径为
+`v2.24.0` 根标签、对应的 GitHub Release（Latest）、`go/v2.24.0` 源码标签与 Release，以及
+`axisvela/praxo-core-go` 上的 Go 模块发布 `v2.24.0` 已发布（2026-12-25 核验）；`v2.23.0`
+是前序发布且既有标签保持不变。Go 参考实现已移动到 `language/go/`，模块路径为
 `github.com/axisvela/praxo-core-go/v2`；旧模块路径冻结在 `v2.19.1`，新的 Go 模块
-发布由 `axisvela/praxo-core-go` 仓库发布。`main` 上标签后的测试、夹具与
-文档修正随下一次根公共部分发布包含；既有标签保持不变。
+发布由 `axisvela/praxo-core-go` 仓库发布。本分支已有十九个 Core 框架实现绑定契约
+`0.4.0`：原有十个加上新验收的九个（Dart、Elixir、Perl、R、Erlang、Julia、PowerShell、
+MATLAB 与 Octave；本机未安装原生 MATLAB，因此 MATLAB 在 GNU Octave 11.3.0 下验证）。
+这些语言的暂存源码标签尚未创建或推送；C++ 暂存实现位于独立分支且尚未绑定，其余十一个
+实现仍停留在 `0.3.0`，等待具备可执行文件验收条件。
 
 版本流相互独立：根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；Go
 源码在本单仓库中使用 `go/vX.Y.Z` 标签；Go 模块发布在 `axisvela/praxo-core-go`
 上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理并记录在
-[语言发布索引](../../languages/registry-status.md)；Java 源码为 `0.25.0`，Maven
-Central 已发布 `0.20.0`（2026-12-24 依据 Maven Central 元数据核对），源码版本与
+[语言发布索引](../../languages/registry-status.md)；Java 源码为 `0.26.0`，Maven
+Central 已发布 `0.20.0`（2026-12-25 依据 Maven Central 元数据核对），源码版本与
 注册表版本仍是独立声明。源码版本、源码标签、
 Release 资产、注册表可获取性和消费者验收是独立声明。
 参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。

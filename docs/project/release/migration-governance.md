@@ -1,14 +1,39 @@
 # Governed Defaults Migration
 
-**Status:** active source contract, 2026-12-05. These defaults are active in
-`SPEC_VERSION` `0.3.0`; published packages may still implement `0.2.0`. Pin a
-version before upgrading. See
+**Status:** active source contract, 2026-12-25. The governed defaults introduced
+in `0.3.0` continue in the active `SPEC_VERSION` `0.4.0`; published packages may
+still implement an older contract. Pin a version before upgrading. See
+[Execution Contract 0.4.0](../../reference/contract-0-4.md),
 [Execution Contract Evolution](../../reference/contract-evolution.md) and
 [Execution Errors](../../reference/execution-errors.md).
 
 The migration has two shapes: a governed default plus an explicit escape that
 keeps the previous permissive behavior. The escape is temporary, not a target
 design.
+
+## 0.4.0 Additions
+
+- **GOV4:** public Agent paths verify final tool target/arguments, immutable
+  approval snapshots, explicit HITL edit reauthorization and matching history;
+  policy backend errors fail closed with zero effects. Nineteen implementations
+  are bound to contract `0.4.0` in this branch: the original ten plus Dart,
+  Elixir, Perl, R, Erlang, Julia, PowerShell, MATLAB and Octave (with MATLAB
+  exercised under GNU Octave 11.3.0).
+- **CONFIG4 / MCP4:** declarative portable configuration is active in its
+  declared scope with 17 claimants (15 public release claims; Go/Python are
+  first-party internal host claims; TypeScript/Java are `notClaimedBy`).
+  Legacy `0.3.0` loaders remain `0.3.0`-only and reject `0.4.0` documents.
+  Present optional MCP binding mismatches reject even when optional, nested
+  non-finite numbers reject, and extension activation waits for preflight.
+- **DELEG4:** explicit governed delegation managers enforce inherited policy,
+  narrowed frozen scopes, shared `childRuns`/`modelCalls`/`toolCalls` budgets,
+  immutable depth and cancellation without refunding started work. This is
+  separate from the generic `SubagentManager`, which does not automatically gain
+  governed delegation.
+- **Distribution:** the 21 target implementations have staged source bumps where
+  listed in the local branch; staged source tags are not created or pushed and
+  registries remain at their recorded published versions. The remaining
+  implementations stay on `0.3.0` pending executable-capable acceptance.
 
 ## Go
 
@@ -23,7 +48,7 @@ design.
 - `agent.ErrPolicyDenied` identifies Policy deny decisions and classifies as
   `AGENT_POLICY_DENIED` through `agent.ClassifyError`.
 
-### Skill trust (Go source, unreleased)
+### Skill trust (Go source, released in `2.23.0` scope)
 
 - Provider `Skills` are untrusted by default. Unapproved skills are emitted as
   user data with `praxo.skill-data/v1` provenance (`trust: untrusted`, source

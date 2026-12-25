@@ -209,7 +209,7 @@ Apply these rules per implementation, not to the language matrix as a whole:
   - a change to documented valid input, a documented default, event ordering,
     lifecycle semantics, or wire behavior requires a major release or a
     documented opt-in compatibility path.
-- `SPEC_VERSION` is versioned independently of any SDK release.
+- `SPEC_VERSION` is versioned independently of any Framework Implementation release.
 - `complete` in the
   [language matrix](https://github.com/axisvela/praxo-core/blob/main/spec/languages.md)
   records declared-scope conformance. It does not raise a version, publish a
@@ -217,14 +217,14 @@ Apply these rules per implementation, not to the language matrix as a whole:
 
 ## Release Gates
 
-### SDK 1.0 Readiness {#sdk-1-0-readiness}
+### Framework Implementation 1.0 Readiness {#sdk-1-0-readiness}
 
 The project is maintenance-oriented. Independently versioned `0.x` Core SDKs
 advance to `1.0` individually; Go stays on its existing `v2` module line.
-Maintenance direction does not declare any SDK ready or change best-effort
-support. Use this checklist for a selected SDK, not as a portfolio release gate.
+Maintenance direction does not declare any Framework Implementation ready or change best-effort
+support. Use this checklist for a selected Framework Implementation, not as a portfolio release gate.
 
-The canonical checklist is [SDK Stability Acceptance](../../contributing/sdk-stability.md),
+The canonical checklist is [Framework Implementation Stability Acceptance](../../contributing/sdk-stability.md),
 STAB-01 through STAB-09. It covers scope, governance, errors, lifecycle, API,
 runtimes, artifacts, delivery and maintenance. Candidate review precedes
 publication; acceptance of the retrieved published payload follows separately.

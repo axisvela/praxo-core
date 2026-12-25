@@ -501,15 +501,15 @@ above records earlier selection hypotheses. A TypeScript source implementation
 now exists at [`language/typescript/application/storefront`](https://github.com/axisvela/praxo-core/tree/main/language/typescript/application/storefront):
 a Next.js App Router storefront/BFF that creates review-only draft orders and
 denies checkout. Local typecheck, 15 service/route tests and `next build` pass;
-a hosted CI job is added but not yet run. This is not an accepted portfolio
-reference application or independent-consumer evidence.
+the hosted CI job passed in PR #399 (`ci-applications`). This is not an accepted portfolio
+reference application or independent-consumer evidence; no live-model run is claimed.
 
 **C# source implementation (2026-12-08).** A C# source implementation now exists
 at [`language/csharp/application/industrial-maintenance`](https://github.com/axisvela/praxo-core/tree/main/language/csharp/application/industrial-maintenance):
 an ASP.NET Core + Blazor Server/SignalR maintenance review app with a simulated
-gateway. Local self-tests, build and tenant/policy checks pass; a hosted CI job
-was added but has not run. It is not an accepted portfolio reference application
-or independent-consumer evidence.
+gateway. Local self-tests, build and tenant/policy checks pass; the hosted CI job
+passed in PR #399 (`ci-applications`). It is not an accepted portfolio reference application
+or independent-consumer evidence; no live-model run is claimed.
 
 **Recorded progress (2026-11-25).** Historical selection 1 had two Laravel 12 paths under
 [`language/php/application`](https://github.com/axisvela/praxo-core/tree/main/language/php/application):

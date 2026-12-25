@@ -2,7 +2,7 @@
 
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
-Current-state reconciliation: 2026-12-24; Go proxy, PyPI, npm, Java Maven Central, and R r-universe publication metadata verified on 2026-12-24, other rows from existing records, not a full live audit.
+Current-state reconciliation: 2026-12-25; live API/page checks covered Maven Central, crates.io, NuGet, RubyGems, LuaRocks, Packagist and Octave Packages on 2026-12-25; Go proxy and R r-universe retain their 2026-12-24 evidence, and other rows retain their recorded publication evidence rather than a full live registry-page audit.
 Go `v2.24.0` is the current source release and is also the published module version on Go proxy (verified on 2026-12-24).
 Unchanged pending rows retain their earlier evidence.
 
@@ -26,13 +26,21 @@ source versions and their source tags (`go/v2.24.0`, `python/v0.26.0`,
 `typescript/v0.26.0`, `java/v0.26.0`) are pushed. Go module proxy `v2.24.0`, PyPI
 `0.26.0` and npm `0.26.0` are published and verified from isolated consumers;
 Java Maven Central remains at `0.20.0` (Maven Central 0.26.0 publication deferred).
-Rust `0.26.0`, C# `0.24.0`, C `0.29.0`, PHP `0.26.0`, Ruby `0.25.0`, and Lua `0.22.0-1` are batch-2 source versions bound to contract `0.4.0`; their source tags are planned and not pushed, and registry publications remain at the recorded versions above. Haskell's path-policy `IO` migration is part of this release; see each
-implementation's changelog.
+Rust `0.26.0`, C# `0.24.0`, C `0.29.0`, PHP `0.26.0`, Ruby `0.25.0`, and Lua
+`0.22.0-1` are batch-2 source versions bound to contract `0.4.0`; their source tags
+are pushed, and live registry metadata confirms crates.io `0.26.0`, NuGet `0.24.0`,
+RubyGems `0.25.0`, LuaRocks `0.22.0-1` and Packagist `0.26.0` (C xmake remains at
+its recorded `0.16.0`). Haskell's path-policy `IO` migration is part of this release;
+see each implementation's changelog.
 
-MATLAB and Octave source tags `matlab/v0.21.0` and `octave/v0.21.0` are
-tagged. File Exchange records `0.10.0` (2026-12-01); Octave Packages records
-`0.12.0` (2026-12-06), with the `0.14.0` package PR #907 open.
-Runtime verification uses GNU Octave only, not native MATLAB.
+Dart `0.21.0`, Elixir `0.25.0`, Perl `0.21.0`, R `0.26.0`, Erlang `0.24.0`, Julia
+`0.23.0`, PowerShell `0.20.0`, MATLAB `0.22.0` and Octave `0.22.0` are newly
+verified source versions bound to contract `0.4.0`; their staged source tags are
+not created or pushed and the registry versions in the tables below remain at the
+recorded published versions (Dart `0.20.0`, Elixir `0.24.0`, Perl `0.20.0`, R
+`0.25.0`, Erlang `0.23.0`, Julia not registered, PowerShell `0.19.0`, MATLAB
+File Exchange `0.10.0`, Octave Packages `0.15.0`). Runtime verification for the
+shared MATLAB/Octave core uses GNU Octave 11.3.0 only, not native MATLAB.
 
 ## Tutorials, candidate scenarios, and reference applications
 

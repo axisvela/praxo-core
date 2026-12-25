@@ -70,7 +70,7 @@ above; source tags do not imply package-registry availability.
 
 ## Current Release
 
-Go `v2.24.0` is the prepared source release (contract `0.4.0` active); see the
+Go `v2.24.0` is the published source release (contract `0.4.0` active); see the
 [2.24.0 release notes](releases/2.24.0.md) for changes and limitations. Install
 without a version pin with
 `go get github.com/axisvela/praxo-core-go/v2` (the registry may lag the source).
