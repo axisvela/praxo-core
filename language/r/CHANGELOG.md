@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+## 0.26.0 - 2026-12-25
+
+Source tag `r/v0.26.0`.
+
+- Stage source version `0.26.0` with public `SPEC_VERSION` `0.4.0`; no tag,
+  registry upload, or publication is performed by this change.
+- Governance runs through `candidate_options`, `candidate_runner`, and
+  `candidate_run`. Approval receives a private deep snapshot and approval-only
+  mutations execute the original once. Explicit HITL edits are reauthorized;
+  final tool names, arguments, history, and result IDs stay consistent. Policy
+  backend failures fail closed.
+- Add native `config04_load`: bounded strict parsing, host bindings, mandatory
+  capability checks, frozen declared tool identities, extension planning, owned
+  lease rollback in reverse order, borrowed-resource preservation, and pinned
+  runs with idempotent `release`.
+- Add `governed_delegation` and `delegation04_submit`: opaque trusted parents,
+  inherited policy chains, narrowed scopes, immutable depth, shared explicit
+  budgets, reservations, cumulative admission, cancellation, and a bounded
+  single-thread event-loop queue running real Agents.
+- Migration: pass exact `contractVersion: "0.4.0"` to `config04_load` and
+  explicitly compose governed delegation. `portable_load` remains restricted to
+  `0.3.0`; `subagent_run` stays ungoverned. Historical
+  `candidate_target_spec_version` stays `0.3.0`, while `spec_version()` and
+  `candidate_released_spec_version` report the released `0.4.0` binding.
+- Intentional changes: present optional MCP identity/capability mismatches reject;
+  only absent optional bindings skip. Nested non-finite numbers reject, MCP IDs
+  follow the schema grammar, and delegation requires all three integer budgets
+  and trusted immutable parent-derived depth.
+- Evidence: 11 common governance vectors, 40 manifests, 8 configuration cases,
+  17 delegation traces, 12 real Agent/queue scenarios, framed MCP lifecycle,
+  simultaneous loopback admission, and an isolated installed R archive with
+  omission negative control. Windows R 4.6.1 verified; Linux/macOS unverified.
+  MCP remains a caller-supplied JSON-lines loopback transport seam, not a native
+  stdio/socket HTTP implementation. Started calls are never refunded; cancellation
+  does not claim remote rollback.
+
 ## 0.25.0 - 2026-12-23
 
 Source tag `r/v0.25.0`.

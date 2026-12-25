@@ -48,8 +48,8 @@ endpoint.
 
 ## Package
 
-- `SPEC_VERSION`: `0.3.0`
-- Source version: `0.25.0`
+- `SPEC_VERSION`: `0.4.0`
+- Source version: `0.26.0`
 - Registry: r-universe `praxocore` (published version may lag source)
 - Tier: core
 - License: MIT
@@ -57,10 +57,67 @@ endpoint.
 
 ## Scope
 
+Current source `0.26.0` stages contract `0.4.0`; the registry is unchanged until
+an explicit release. No tag or registry publication is part of this change.
+
+### Contract 0.4.0 native entry points
+
+- Governance: construct `candidate_options` with explicit policy and scope, then
+  use `candidate_runner(options)(prompt)` or `candidate_run(options, prompt)`.
+  Approval callbacks receive a private deep snapshot: approval-only mutation
+  executes the original approved call once. Explicit `interrupt_edit` arguments
+  are reauthorized. Policy failures fail closed.
+- Configuration: `config04_load(json, bindings, allow_no_policy = FALSE)` resolves
+  trusted model/policy/tool/MCP bindings and extension plans before opening owned
+  resources. Its handle exposes `run(prompt)`, `report`, `revision`, and idempotent
+  `release()`. Runs pin owned leases; failed assembly closes them in reverse order.
+  Borrowed host clients are never closed. Present optional MCP mismatches reject;
+  only absent optional bindings skip. All-registered freezes only declared tool
+  names and identities, including protection against same-name replacement.
+- Delegation: `governed_delegation(root, policy)` creates a private shared ledger
+  and opaque `root` handle. Explicit `root` settings include `tools`, `ceiling`,
+  `delegable`, `maxDepth`, and all three non-negative integer limits
+  (`childRuns`, `modelCalls`, `toolCalls`).
+  `delegation04_submit(manager, manager$root, list(id = "child", tools = list("read")),
+  options, prompt)` admits before queueing a real Agent; call `manager$drain()`
+  to execute the bounded event-loop queue. Child policies only narrow inherited
+  policies; cancellation propagates without refunding admission or started calls.
+
+Migration is explicit: `portable_load` remains a `0.3.0` loader and rejects
+`0.4.0`; `config04_load` only accepts `0.4.0`. The generic `subagent_run` does
+not gain governed delegation. Historical `candidate_target_spec_version`
+continues to describe the old `0.3.0` experiment; `spec_version()` and
+`candidate_released_spec_version` report the current `0.4.0` contract.
+
+Acceptance commands:
+
+```text
+Rscript language/r/tests/spec04.R
+python language/r/tests/run_spec04_concurrency.py
+python language/r/tests/run_spec04_artifact_consumer.py
+```
+
+These cover 11 common governance vectors (Go-only hook skipped: 1), 40 manifest
+cases, 8 configuration cases, 17 manager traces, 12 real Agent/queue scenarios,
+MCP lifecycle, and an installed-archive omission negative control. The artifact
+runner stages the shared fixtures and test suite into the built archive, then
+executes only installed runtime code with isolated R library paths.
+
+Verified locally on Windows R 4.6.1; Linux/macOS are unverified. MCP remains a
+caller-supplied transport seam: tests run the real MCP client over JSON-lines
+loopback framing, not native persistent stdio or socket HTTP. Admission can
+receive concurrent loopback requests but one R event loop serializes ledger
+updates and Agent execution. Cross-process shared-memory ledgers and parallel
+Agent runs are not provided. Cleanup uses a one-second R elapsed-time limit;
+host cleanup callbacks must cooperate (R cannot preempt arbitrary blocking
+foreign code).
+Governed delegation currently requires non-streaming Agent options; stream
+callbacks reject before admission rather than silently using another path.
+
 Current source implements all eleven conformance vector groups: tool-call parsing, JSON
 Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
 path policy, context budgets, middleware, the agent loop, and human-in-the-loop
-interrupt decisions. OpenAI-compatible, Harmovela, and stdio MCP adapters are
+interrupt decisions. OpenAI-compatible, Harmovela, and caller-supplied MCP adapters are
 included.
 
 ## Limits
@@ -281,7 +338,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\R`.
 
 ### Release
 
-Tag shape: `r/v0.25.0`. The tag targets `SPEC_VERSION` `0.3.0`. r-universe
+Tag shape: `r/v0.26.0`. The tag targets `SPEC_VERSION` `0.4.0`. r-universe
 builds from the repository; CRAN submission uses `R CMD check --as-cran`. See
 [PUBLISHING.md](https://github.com/axisvela/praxo-core/blob/main/language/r/PUBLISHING.md) and
 [CHANGELOG.md](https://github.com/axisvela/praxo-core/blob/main/language/r/CHANGELOG.md).
