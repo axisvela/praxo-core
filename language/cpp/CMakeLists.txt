@@ -4,6 +4,7 @@ project(praxo_cpp CXX)
 include(CTest)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+find_package(Threads REQUIRED)
 
 add_library(praxo_cpp STATIC
     src/agent.cpp
@@ -24,8 +25,18 @@ add_library(praxo_cpp STATIC
     src/portable_pattern_match.cpp
     src/portable_shared_config.cpp
     src/portable_shared_validation.cpp
+    src/contract04_parse.cpp
+    src/contract04_validation.cpp
+    src/contract04_schema.cpp
+    src/contract04_governance.cpp
+    src/contract04_config.cpp
+    src/contract04_lifecycle.cpp
+    src/contract04_ledger.cpp
+    src/contract04_delegation.cpp
+    src/contract04_delegation_agent.cpp
 )
 target_compile_features(praxo_cpp PUBLIC cxx_std_20)
+target_link_libraries(praxo_cpp PUBLIC Threads::Threads)
 target_include_directories(praxo_cpp PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
@@ -37,6 +48,13 @@ install(TARGETS praxo_cpp
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY include/praxo
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY tests/
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/praxo-cpp/tests
+    FILES_MATCHING PATTERN "contract04*.cpp" PATTERN "contract04*.hpp")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../spec/contract-0.4.0")
+    install(DIRECTORY ../../spec/contract-0.4.0 ../../spec/portable-config
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/praxo-cpp/spec)
+endif()
 install(EXPORT praxo-cpp-targets
     FILE praxo-cpp-targets.cmake
     NAMESPACE praxo::
@@ -47,7 +65,7 @@ configure_package_config_file(
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/praxo-cpp)
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-cpp-config-version.cmake
-    VERSION 0.23.0
+    VERSION 0.24.0
     COMPATIBILITY SameMajorVersion)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-cpp-config.cmake
@@ -55,6 +73,18 @@ install(FILES
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/praxo-cpp)
 
 if(BUILD_TESTING)
+
+add_executable(praxo-cpp-contract04-tests
+    tests/contract04_main.cpp
+    tests/contract04_governance.cpp
+    tests/contract04_config.cpp
+    tests/contract04_lifecycle.cpp
+    tests/contract04_delegation.cpp
+    tests/contract04_delegation_agent.cpp)
+target_link_libraries(praxo-cpp-contract04-tests PRIVATE praxo_cpp)
+add_test(NAME praxo-cpp-contract04-tests COMMAND praxo-cpp-contract04-tests)
+set_tests_properties(praxo-cpp-contract04-tests PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 add_executable(praxo-cpp-conformance
     conformance/main.cpp

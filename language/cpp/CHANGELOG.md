@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-25
+
+Source tag `cpp/v0.24.0`.
+
+- Staged source only; registry publication remains `0.23.0`. No tag was created.
+- Declare `SPEC_VERSION` `0.4.0` through `contract04::spec_version` and the
+  conformance binding. Add public `contract04::governed_options`,
+  `contract04::assemble`/`load`, `ConfigAssembly` and `DelegationManager`.
+- Preserve approved target/arguments by private value snapshots, reauthorize
+  explicit HITL edits, retain effective history IDs and fail policy exceptions
+  closed with `AGENT_POLICY_FAILED`.
+- Add strict configuration parsing, host-bound MCP preflight, frozen declared
+  tool identities, extension verification, revision pins and reverse owned-lease
+  cleanup. Optional present MCP identity/capability mismatches now reject;
+  only optional absent bindings record a skip. MCP `catalog.v1` IDs are valid.
+- Governed delegation requires explicit non-negative integer budgets and depth,
+  immutable parent handles, inherited policies, atomic shared reservations,
+  admission-before-queue and cancellation propagation. Started failures do not
+  replenish sibling budgets.
+- Migrate by opting into `praxo/contract04.hpp`, supplying explicit policy/scope,
+  trusted bindings and delegation limits. Nested non-finite configuration values
+  reject; no contract downgrade occurs. The legacy experimental `0.3.0` loader,
+  historical candidate constant and generic `SubagentManager` remain unchanged.
+- Add native component and isolated CMake install consumer/omission suites.
+  Final runtime and artifact acceptance is `blocked_by_user_no_exe`: after
+  earlier native passes, the user prohibited generating new executables.
+  The artifact attempt failed an imported-library origin assertion before
+  consumer compilation; its correction and later changes are statically checked
+  only. No packaged-artifact pass is claimed.
+
 ## 0.23.0 - 2026-12-23
 
 Source tag `cpp/v0.23.0`.
