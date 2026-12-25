@@ -108,12 +108,26 @@ class DocumentationContentTests(unittest.TestCase):
         self.assertEqual(registry["Python"]["source_version"], python_version)
         self.assertEqual(registry["TypeScript"]["source_version"], ts_version)
         self.assertEqual(registry["Java"]["source_version"], java_version)
-        self.assertEqual(entries["Go"]["version"], registry["Go"]["source_version"].lstrip("v"))
-        self.assertEqual(entries["Python"]["version"], registry["Python"]["source_version"])
-        self.assertEqual(entries["TypeScript"]["version"], registry["TypeScript"]["source_version"])
-        self.assertEqual(entries["Java"]["version"], registry["Java"]["source_version"])
-        for language in ("Ruby", "PHP", "Elixir", "Lua"):
-            self.assertEqual(entries[language]["version"], registry[language]["source_version"])
+        expected_recommended = {
+            "Go": registry["Go"]["published_version"].lstrip("v"),
+            "Python": registry["Python"]["published_version"],
+            "TypeScript": registry["TypeScript"]["published_version"],
+            "Java": registry["Java"]["published_version"],
+            "Ruby": registry["Ruby"]["published_version"],
+            "PHP": registry["PHP"]["published_version"],
+            "Elixir": registry["Elixir"]["published_version"],
+            "Lua": registry["Lua"]["published_version"],
+            "C#": registry["C#"]["published_version"],
+            "Rust": registry["Rust"]["published_version"],
+            "R": registry["R"]["published_version"],
+        }
+        for language, expected in expected_recommended.items():
+            self.assertEqual(entries[language]["version"], expected, language)
+            self.assertEqual(
+                entries[language]["sourceVersion"],
+                registry[language]["source_version"].removeprefix("v"),
+                language,
+            )
         for entry in entries.values():
             self.assertTrue((ROOT / entry["starter"]).is_dir(), entry["starter"])
             self.assertTrue((ROOT / entry["guide"]).is_file(), entry["guide"])

@@ -48,20 +48,6 @@ def _check_version(
         errors.append(f"{label}: {match.group(1)!r} != map {expected!r}")
 
 
-def _registry_versions(root: Path) -> dict[str, str]:
-    try:
-        data = json.loads(
-            (root / "language" / "registry-metadata.json").read_text(encoding="utf-8")
-        )
-    except (OSError, json.JSONDecodeError):
-        return {}
-    return {
-        name: entry.get("published_version", "").removeprefix("v")
-        for name, entry in data.items()
-        if isinstance(entry, dict)
-    }
-
-
 def recommended(root: Path) -> dict[str, str]:
     data = json.loads(
         (root / "docs/getting-started/agent-integration.json").read_text(encoding="utf-8")
@@ -69,14 +55,64 @@ def recommended(root: Path) -> dict[str, str]:
     return {entry["language"]: entry["version"] for entry in data["languages"]}
 
 
+def _recommended_from_metadata(entry: dict) -> tuple[str, str]:
+    source = str(entry.get("source_version", "")).removeprefix("v")
+    published = str(entry.get("published_version", "")).removeprefix("v")
+    status = str(entry.get("status", ""))
+    if (
+        published and entry.get("url") and status.startswith("published")
+        and "source-only" not in status and "shared implementation" not in status
+    ):
+        return published, source
+    return source, source
+
+
+def _validate_agent_map(root: Path, errors: list[str]) -> dict[str, str]:
+    try:
+        data = json.loads(
+            (root / "docs/getting-started/agent-integration.json").read_text(encoding="utf-8")
+        )
+        languages = data["languages"]
+        entry_points = {entry["language"]: entry["version"] for entry in languages}
+    except (OSError, KeyError, json.JSONDecodeError) as error:
+        errors.append(f"agent-integration.json: {error}")
+        return {}
+    metadata_path = root / "language/registry-metadata.json"
+    metadata = {}
+    if metadata_path.is_file():
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            errors.append(f"registry-metadata.json: {error}")
+    for entry in languages:
+        language = entry["language"]
+        if not isinstance(metadata, dict):
+            continue
+        published = metadata.get(language)
+        if not isinstance(published, dict):
+            if metadata_path.is_file():
+                errors.append(f"agent-integration.json: {language} missing from registry-metadata.json")
+            continue
+        expected_version, expected_source = _recommended_from_metadata(published)
+        if entry.get("version") != expected_version:
+            errors.append(
+                f"agent-integration.json: {language} recommended version "
+                f"{entry.get('version')!r} != registry {expected_version!r}"
+            )
+        if entry.get("sourceVersion") != expected_source:
+            errors.append(
+                f"agent-integration.json: {language} sourceVersion "
+                f"{entry.get('sourceVersion')!r} != registry {expected_source!r}"
+            )
+    return entry_points
+
+
 def validate(root: Path) -> list[str]:
     errors: list[str] = []
-    try:
-        entry_points = recommended(root)
-    except (OSError, KeyError, json.JSONDecodeError) as error:
-        return [f"agent-integration.json: {error}"]
-    registry = _registry_versions(root)
-    expected = {name: registry.get(name) or version for name, version in entry_points.items()}
+    entry_points = _validate_agent_map(root, errors)
+    if not entry_points:
+        return errors or ["agent-integration.json: no languages"]
+    expected = dict(entry_points)
 
     version = (root / "language/go/VERSION").read_text(encoding="utf-8").strip()
     if entry_points.get("Go") != version:
@@ -256,6 +292,15 @@ def validate(root: Path) -> list[str]:
                 path, RUST_README, rust_version, path.relative_to(root).as_posix(), errors
             )
 
+    r_readme = root / "language/r/examples/consumer/README.md"
+    if "R" in expected:
+        try:
+            r_text = r_readme.read_text(encoding="utf-8")
+        except OSError:
+            errors.append("consumer-r/README.md: missing file")
+        else:
+            if "praxocore" not in r_text or "axisvela.r-universe.dev" not in r_text:
+                errors.append("consumer-r/README.md: missing r-universe praxocore install guidance")
     return errors
 
 

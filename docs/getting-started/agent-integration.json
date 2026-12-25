@@ -13,7 +13,8 @@
       "starter": "language/go/examples/consumer-go",
       "guide": "docs/getting-started/consumer-go.md",
       "verify": "GOWORK=off go test -mod=readonly ./...",
-      "governed": "GOWORK=off go test -mod=readonly -run Governed -v ./..."
+      "governed": "GOWORK=off go test -mod=readonly -run Governed -v ./...",
+      "sourceVersion": "2.24.0"
     },
     {
       "language": "Python",
@@ -26,7 +27,8 @@
       "starter": "language/python/examples/consumer",
       "guide": "docs/getting-started/consumer-python.md",
       "verify": "python -I -m unittest discover -s . -v",
-      "governed": "python -I -m unittest discover -s . -p \"test_governed.py\" -v"
+      "governed": "python -I -m unittest discover -s . -p \"test_governed.py\" -v",
+      "sourceVersion": "0.26.0"
     },
     {
       "language": "TypeScript",
@@ -39,20 +41,22 @@
       "starter": "language/typescript/examples/consumer",
       "guide": "docs/getting-started/consumer-typescript.md",
       "verify": "npm test",
-      "governed": "node --test governed.test.js"
+      "governed": "node --test governed.test.js",
+      "sourceVersion": "0.26.0"
     },
     {
       "language": "Java",
       "package": "com.axisvela:praxo-core",
       "registry": "Maven Central",
       "registryPage": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/",
-      "version": "0.26.0",
+      "version": "0.20.0",
       "requirements": "Java 21 or newer",
       "install": "Maven: com.axisvela:praxo-core",
       "starter": "language/java/examples/consumer",
       "guide": "docs/getting-started/consumer-java.md",
       "verify": "mvn -B test",
-      "governed": "mvn -B -Dtest=GovernedAcceptanceTest test"
+      "governed": "mvn -B -Dtest=GovernedAcceptanceTest test",
+      "sourceVersion": "0.26.0"
     },
     {
       "language": "Ruby",
@@ -66,7 +70,8 @@
       "guide": "docs/getting-started/consumer-ruby.md",
       "verify": "bundle exec ruby test_starter.rb",
       "governed": null,
-      "scope": "Consumer starter; the governed negative matrix is not included."
+      "scope": "Consumer starter; the governed negative matrix is not included.",
+      "sourceVersion": "0.25.0"
     },
     {
       "language": "PHP",
@@ -80,21 +85,23 @@
       "guide": "docs/getting-started/consumer-php.md",
       "verify": "composer test",
       "governed": null,
-      "scope": "Consumer starter; the governed negative matrix is not included."
+      "scope": "Consumer starter; the governed negative matrix is not included.",
+      "sourceVersion": "0.26.0"
     },
     {
       "language": "Elixir",
       "package": "praxo_core",
       "registry": "Hex",
       "registryPage": "https://hex.pm/packages/praxo_core",
-      "version": "0.25.0",
+      "version": "0.24.0",
       "requirements": "Elixir 1.14 or newer",
       "install": "{:praxo_core, \"~> 0.24.0\"}",
       "starter": "language/elixir/examples/consumer",
       "guide": "docs/getting-started/consumer-elixir.md",
       "verify": "mix run test_starter.exs",
       "governed": null,
-      "scope": "Consumer starter; the governed negative matrix is not included."
+      "scope": "Consumer starter; the governed negative matrix is not included.",
+      "sourceVersion": "0.25.0"
     },
     {
       "language": "Lua",
@@ -108,7 +115,8 @@
       "guide": "docs/getting-started/consumer-lua.md",
       "verify": "lua test_starter.lua",
       "governed": null,
-      "scope": "Consumer starter; the governed negative matrix is not included."
+      "scope": "Consumer starter; the governed negative matrix is not included.",
+      "sourceVersion": "0.22.0-1"
     },
     {
       "language": "C#",
@@ -122,7 +130,8 @@
       "guide": "language/csharp/examples/consumer/README.md",
       "verify": "dotnet run --project language/csharp/examples/consumer",
       "governed": null,
-      "scope": "Deterministic allow/deny starter; governed negative matrix is not included."
+      "scope": "Deterministic allow/deny starter; governed negative matrix is not included.",
+      "sourceVersion": "0.24.0"
     },
     {
       "language": "Rust",
@@ -136,21 +145,23 @@
       "guide": "language/rust/examples/consumer/README.md",
       "verify": "cargo run --manifest-path language/rust/examples/consumer/Cargo.toml",
       "governed": null,
-      "scope": "Deterministic allow/deny starter; governed negative matrix is not included."
+      "scope": "Deterministic allow/deny starter; governed negative matrix is not included.",
+      "sourceVersion": "0.26.0"
     },
     {
       "language": "R",
       "package": "praxocore",
       "registry": "r-universe",
       "registryPage": "https://axisvela.r-universe.dev/praxocore",
-      "version": "0.26.0",
+      "version": "0.25.0",
       "requirements": "R with the praxocore package",
       "install": "install.packages(\"praxocore\", repos = \"https://axisvela.r-universe.dev\")",
       "starter": "language/r/examples/consumer",
       "guide": "language/r/examples/consumer/README.md",
       "verify": "Rscript language/r/examples/consumer/test_starter.R",
       "governed": null,
-      "scope": "Deterministic allow/deny starter; governed negative matrix is not included."
+      "scope": "Deterministic allow/deny starter; governed negative matrix is not included.",
+      "sourceVersion": "0.26.0"
     }
   ],
   "integrationContract": [

@@ -38,23 +38,37 @@ class ConsumerPinTests(unittest.TestCase):
         ):
             path.mkdir(parents=True)
         (root / "language/go/VERSION").write_text("2.7.0\n", encoding="utf-8")
+        versions = {
+            "Go": go, "Python": python, "TypeScript": typescript, "Java": java,
+            "Ruby": ruby, "PHP": php, "Elixir": elixir, "Lua": lua,
+            "C#": csharp, "Rust": rust, "R": "0.4.0",
+        }
         (root / "docs/getting-started/agent-integration.json").write_text(
             json.dumps(
                 {
                     "languages": [
-                        {"language": "Go", "version": go},
-                        {"language": "Python", "version": python},
-                        {"language": "TypeScript", "version": typescript},
-                        {"language": "Java", "version": java},
-                        {"language": "Ruby", "version": ruby},
-                        {"language": "PHP", "version": php},
-                        {"language": "Elixir", "version": elixir},
-                        {"language": "Lua", "version": lua},
-                        {"language": "C#", "version": csharp},
-                        {"language": "Rust", "version": rust},
+                        {"language": name, "version": value, "sourceVersion": value}
+                        for name, value in versions.items()
                     ]
                 }
             ),
+            encoding="utf-8",
+        )
+        (root / "language/registry-metadata.json").write_text(
+            json.dumps({
+                name: {
+                    "source_version": value,
+                    "published_version": value,
+                    "status": "published",
+                    "url": "https://example.com/" + name,
+                }
+                for name, value in versions.items()
+            }),
+            encoding="utf-8",
+        )
+        (root / "language/r/examples/consumer").mkdir(parents=True, exist_ok=True)
+        (root / "language/r/examples/consumer/README.md").write_text(
+            'install.packages("praxocore", repos = "https://axisvela.r-universe.dev")\n',
             encoding="utf-8",
         )
         (root / "language/go/examples/consumer-go/go.mod").write_text(
@@ -240,6 +254,24 @@ class ConsumerPinTests(unittest.TestCase):
         self.assertTrue(
             any("language/rust/examples" in error for error in self.errors())
         )
+
+    def test_agent_map_recommended_version_must_match_published_metadata(self):
+        self.build()
+        path = self.root / "language/registry-metadata.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["Java"]["published_version"] = "0.3.0"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        errors = self.errors()
+        self.assertTrue(any("Java recommended version" in error for error in errors), errors)
+
+    def test_agent_map_source_version_must_match_metadata(self):
+        self.build()
+        path = self.root / "docs/getting-started/agent-integration.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["languages"][0]["sourceVersion"] = "9.9.9"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        errors = self.errors()
+        self.assertTrue(any("sourceVersion" in error for error in errors), errors)
 
 
 if __name__ == "__main__":
