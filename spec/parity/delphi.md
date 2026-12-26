@@ -50,11 +50,10 @@ loop is synchronous and does not automatically apply every opt-in helper.
 | `agent/middleware.StructuredOutput` | `PraxoStructuredOutput` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `PraxoSelectTools` | parity | P1 |
 
-| `agent/hitl.Interrupt` | `PraxoRunAgentSession` | parity | P2 |
-| `agent/hitl.InterruptAction` | `PraxoAgentOptionsNew` | parity | P2 |
-| `agent/hitl.InterruptDecision` | `PraxoRunAgentSession` | parity | P2 |
-| `agent/hitl.InterruptHandler` | `PraxoAgentOptionsNew` | parity | P2 |
-| `agent.Options.OnInterrupt` | `PraxoAgentOptionsNew` | parity | P2 |
+- **`agent/hitl.InterruptAction`**: `PraxoRunAgentSession`: `PraxoAgentOptionsNew`; parity: parity; P2: P2
+- **`agent/hitl.InterruptDecision`**: `PraxoRunAgentSession`: `PraxoRunAgentSession`; parity: parity; P2: P2
+- **`agent/hitl.InterruptHandler`**: `PraxoRunAgentSession`: `PraxoAgentOptionsNew`; parity: parity; P2: P2
+- **`agent.Options.OnInterrupt`**: `PraxoRunAgentSession`: `PraxoAgentOptionsNew`; parity: parity; P2: P2
 
 ## Execution Contract 0.3.0
 
@@ -108,11 +107,9 @@ are compiled and run by `python language/delphi/run-tests.py`. The default
 
 Public native entry points: `PraxoContract04ConfigValidate`, `PraxoContract04Assemble`, `PraxoContract04AssembleBytes`, `PraxoContract04ParseStrictDocument`, `PraxoContract04Sha256Hex`, `PraxoContract04DelegationReject`, and the public `TPraxoContract04ConfigTypes`, `TPraxoContract04ResourceLifetime`, `TPraxoContract04Bindings`, `TPraxoContract04McpPlan`, `TPraxoContract04ExtensionInstaller`, `TPraxoContract04Delegation`, `TPraxoContract04Parent`, `TPraxoContract04Reservation` and `TPraxoContract04Task` types; governance through `PraxoRunCandidate` approval snapshot integrity, final reauthorization and policy backend error classification.
 
-| Requirement | Delphi status | Evidence |
-| --- | --- | --- |
-| `GOV4-01`..`GOV4-03` | `PraxoContract04Assemble` | 11 common `governance.json` vectors on real candidate/agent paths; Go-only `on-tool-call` seam skipped with declared reason (`language/delphi/tests/spec04_governance_tests.pas`) |
-| `CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03` | `PraxoContract04Assemble` | 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`spec04_configuration_tests.pas`, `spec04_lifecycle_tests.pas`) |
-| `DELEG4-01`..`DELEG4-06` | `PraxoContract04Assemble` | 17 `delegation.json` traces (46 steps) + root/reservation edges and 12 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, cancellation and concurrent admission admitted=4 denied=20 (`spec04_delegation_tests.pas`, `spec04_delegation_agent_tests.pas`) |
+- **`GOV4-01`..`GOV4-03`**: Delphi status: `PraxoContract04Assemble`; Evidence: 11 common `governance.json` vectors on real candidate/agent paths; Go-only `on-tool-call` seam skipped with declared reason (`language/delphi/tests/spec04_governance_tests.pas`)
+- **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: Delphi status: `PraxoContract04Assemble`; Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`spec04_configuration_tests.pas`, `spec04_lifecycle_tests.pas`)
+- **`DELEG4-01`..`DELEG4-06`**: Delphi status: `PraxoContract04Assemble`; Evidence: 17 `delegation.json` traces (46 steps) + root/reservation edges and 12 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, cancellation and concurrent admission admitted=4 denied=20 (`spec04_delegation_tests.pas`, `spec04_delegation_agent_tests.pas`)
 
 Packaged-artifact acceptance (`language/delphi/tests/run_spec04_artifact_consumer.py`) stages the canonical OPM package source set, executes all 0.4.0 suites from the isolated package and performs omission negative control on the staged delegation module. Local no-exe harness: `language/delphi/tests/run_spec04_local_noexe.py` (32/64-bit FPC DLL + no executable creation). Staged source tag `delphi/v0.22.0`.
 

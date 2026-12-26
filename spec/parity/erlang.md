@@ -30,24 +30,22 @@ surface. The legacy `praxo_portable_config:load/2,3` loader accepts only
 generic `praxo_delegation:subagent_run/2` adapter remains unchanged and
 ungoverned. `api/0.24.0.txt` inventories the public declarations.
 
-| Requirement | Erlang native mapping | Status |
-| --- | --- | --- |
-| GOV4-01 | `praxo_contract04_agent:run/3`, final `praxo_agent` tool authorization | parity |
-| GOV4-02 | Immutable approval snapshots; explicit HITL edit decisions reauthorize | parity |
-| GOV4-03 | Effective history calls and tool result IDs match execution | parity |
-| CONFIG4-01 | `praxo_contract04_json`, `praxo_contract04_schema` strict validation | parity |
-| CONFIG4-02 | `praxo_contract04_config:load/3` exact `0.4.0` release binding | parity |
-| CONFIG4-03 | Frozen declared tool identities and explicit scope/policy | parity |
-| CONFIG4-04 | `praxo_contract04_assembly` revision pins and bounded owned cleanup | parity |
-| MCP4-01 | Host-bound-only declaration schema | parity |
-| MCP4-02 | Required resolution, present mismatch rejection, absent optional skip | parity |
-| MCP4-03 | Preflight and native stdio/HTTP ownership lifecycle | parity |
-| DELEG4-01 | Opaque parent handles, frozen child bindings, scope intersection | parity |
-| DELEG4-02 | Mandatory inherited policies and final argument authorization | parity |
-| DELEG4-03 | `praxo_contract04_delegation` process-owned atomic shared ledger | parity |
-| DELEG4-04 | Admission-before-queue and reserve/dispatch/release boundaries | parity |
-| DELEG4-05 | Root-owned immutable depth and budget reset rejection | parity |
-| DELEG4-06 | Queued cancellation, descendant propagation, concurrent admission | parity |
+- **GOV4-01**: Erlang native mapping: `praxo_contract04_agent:run/3`, final `praxo_agent` tool authorization; parity
+- **GOV4-02**: Erlang native mapping: Immutable approval snapshots; explicit HITL edit decisions reauthorize; parity
+- **GOV4-03**: Erlang native mapping: Effective history calls and tool result IDs match execution; parity
+- **CONFIG4-01**: Erlang native mapping: `praxo_contract04_json`, `praxo_contract04_schema` strict validation; parity
+- **CONFIG4-02**: Erlang native mapping: `praxo_contract04_config:load/3` exact `0.4.0` release binding; parity
+- **CONFIG4-03**: Erlang native mapping: Frozen declared tool identities and explicit scope/policy; parity
+- **CONFIG4-04**: Erlang native mapping: `praxo_contract04_assembly` revision pins and bounded owned cleanup; parity
+- **MCP4-01**: Erlang native mapping: Host-bound-only declaration schema; parity
+- **MCP4-02**: Erlang native mapping: Required resolution, present mismatch rejection, absent optional skip; parity
+- **MCP4-03**: Erlang native mapping: Preflight and native stdio/HTTP ownership lifecycle; parity
+- **DELEG4-01**: Erlang native mapping: Opaque parent handles, frozen child bindings, scope intersection; parity
+- **DELEG4-02**: Erlang native mapping: Mandatory inherited policies and final argument authorization; parity
+- **DELEG4-03**: Erlang native mapping: `praxo_contract04_delegation` process-owned atomic shared ledger; parity
+- **DELEG4-04**: Erlang native mapping: Admission-before-queue and reserve/dispatch/release boundaries; parity
+- **DELEG4-05**: Erlang native mapping: Root-owned immutable depth and budget reset rejection; parity
+- **DELEG4-06**: Erlang native mapping: Queued cancellation, descendant propagation, concurrent admission; parity
 
 `python language/erlang/run-tests.py` compiles all sources with `erlc`, checks
 the API snapshot and parity, then runs the existing suites and

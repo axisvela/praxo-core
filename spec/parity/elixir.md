@@ -30,24 +30,22 @@ another language runtime. `Praxo.spec_version/0` is the public runtime binding.
 `api/0.25.0.txt` inventories the new declarations. Hex remains at `0.24.0`;
 no tag or registry publication is performed by this staged implementation.
 
-| Requirement | Elixir native mapping | Status |
-| --- | --- | --- |
-| GOV4-01 | `Contract04.Agent.run/3`, final `Candidate.Tools` authorization | parity |
-| GOV4-02 | Immutable approval snapshots; explicit edit decisions reauthorize | parity |
-| GOV4-03 | Effective history call and result ID consistency | parity |
-| CONFIG4-01 | `Contract04.JsonStrict`, `ConfigSchema` | parity |
-| CONFIG4-02 | `Contract04.Config.load/3` exact release binding | parity |
-| CONFIG4-03 | Frozen `bound_tools` and explicit scope/policy | parity |
-| CONFIG4-04 | `Contract04.Assembly` revision pins and bounded owned cleanup | parity |
-| MCP4-01 | Host-bound-only declaration schema | parity |
-| MCP4-02 | Required resolution, present mismatch rejection, absent optional skip | parity |
-| MCP4-03 | Preflight and native stdio/HTTP ownership lifecycle | parity |
-| DELEG4-01 | Opaque parent handles, frozen child bindings, scope intersection | parity |
-| DELEG4-02 | Mandatory inherited policies and final argument authorization | parity |
-| DELEG4-03 | GenServer atomic shared root ledger | parity |
-| DELEG4-04 | Admission-before-queue and reserve/dispatch/release boundaries | parity |
-| DELEG4-05 | Root-owned immutable depth and budget reset rejection | parity |
-| DELEG4-06 | Queued cancellation, descendant propagation, concurrent admission | parity |
+- **GOV4-01**: Elixir native mapping: `Contract04.Agent.run/3`, final `Candidate.Tools` authorization; parity
+- **GOV4-02**: Elixir native mapping: Immutable approval snapshots; explicit edit decisions reauthorize; parity
+- **GOV4-03**: Elixir native mapping: Effective history call and result ID consistency; parity
+- **CONFIG4-01**: Elixir native mapping: `Contract04.JsonStrict`, `ConfigSchema`; parity
+- **CONFIG4-02**: Elixir native mapping: `Contract04.Config.load/3` exact release binding; parity
+- **CONFIG4-03**: Elixir native mapping: Frozen `bound_tools` and explicit scope/policy; parity
+- **CONFIG4-04**: Elixir native mapping: `Contract04.Assembly` revision pins and bounded owned cleanup; parity
+- **MCP4-01**: Elixir native mapping: Host-bound-only declaration schema; parity
+- **MCP4-02**: Elixir native mapping: Required resolution, present mismatch rejection, absent optional skip; parity
+- **MCP4-03**: Elixir native mapping: Preflight and native stdio/HTTP ownership lifecycle; parity
+- **DELEG4-01**: Elixir native mapping: Opaque parent handles, frozen child bindings, scope intersection; parity
+- **DELEG4-02**: Elixir native mapping: Mandatory inherited policies and final argument authorization; parity
+- **DELEG4-03**: Elixir native mapping: GenServer atomic shared root ledger; parity
+- **DELEG4-04**: Elixir native mapping: Admission-before-queue and reserve/dispatch/release boundaries; parity
+- **DELEG4-05**: Elixir native mapping: Root-owned immutable depth and budget reset rejection; parity
+- **DELEG4-06**: Elixir native mapping: Queued cancellation, descendant propagation, concurrent admission; parity
 
 `python language/elixir/run-tests.py` recursively compiles all `lib/**/*.ex`
 to `.beam` and executes the existing custom core runner, eleven conformance

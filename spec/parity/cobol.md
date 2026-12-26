@@ -182,8 +182,6 @@ use and must not assume persistence or cross-process sharing.
 
 ## SPEC 0.4.0 component entry points
 
-| Component | COBOL entry points | Public layouts | Scope |
-| --- | --- | --- | --- |
-| Governance (`SPEC 0.4.0`) | `praxo-run` (`src/agent.cob`) | `api.cpy`, `inputs.cpy`, `interrupt-hooks.cpy` | 11 common vectors native; Go-only `on-tool-call` seam skipped with reason |
-| Portable configuration / MCP | `praxo-contract04-config`, `praxo-contract04-validate`, `praxo-contract04-preflight`, `praxo-contract04-lifecycle`, `praxo-contract04-sha256` | `contract04.cpy`, `contract04-hook.cpy`, `contract04-sha256.cpy` | `0.4.0` `contractVersion`; 40 manifest cases, 8 scenarios; legacy `0.3.0` isolated to `praxo-contract04-legacy` |
-| Governed delegation | `praxo-contract04-delegation`, `praxo-contract04-dlg-agent` (`contract04-dlg-*` model/tool/gate/cancel wrappers) | `contract04-delegation.cpy`, `contract04-dstate.cpy` | 17 traces, 11 real-Agent groups; native serial admission and serial task execution |
+- **Governance (`SPEC 0.4.0`)**: COBOL entry points: `praxo-run` (`src/agent.cob`); Public layouts: `api.cpy`, `inputs.cpy`, `interrupt-hooks.cpy`; Scope: 11 common vectors native; Go-only `on-tool-call` seam skipped with reason
+- **Portable configuration / MCP**: COBOL entry points: `praxo-contract04-config`, `praxo-contract04-validate`, `praxo-contract04-preflight`, `praxo-contract04-lifecycle`, `praxo-contract04-sha256`; Public layouts: `contract04.cpy`, `contract04-hook.cpy`, `contract04-sha256.cpy`; Scope: `0.4.0` `contractVersion`; 40 manifest cases, 8 scenarios; legacy `0.3.0` isolated to `praxo-contract04-legacy`
+- **Governed delegation**: COBOL entry points: `praxo-contract04-delegation`, `praxo-contract04-dlg-agent` (`contract04-dlg-*` model/tool/gate/cancel wrappers); Public layouts: `contract04-delegation.cpy`, `contract04-dstate.cpy`; Scope: 17 traces, 11 real-Agent groups; native serial admission and serial task execution

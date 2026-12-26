@@ -53,17 +53,16 @@ release remains `matlab/v0.11.0` and File Exchange remains `0.10.0` until the
 | `agent/middleware.StructuredOutput` | `praxo.structured_output` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `praxo.tool_selection` | parity | P1 |
 
-| `agent/hitl.Interrupt` | `praxo.agent_run` | parity | P2 |
-| `agent/hitl.InterruptAction` | `praxo.agent_run` | parity | P2 |
-| `agent/hitl.InterruptDecision` | `praxo.agent_run` | parity | P2 |
-| `agent/hitl.InterruptHandler` | `praxo.agent_run` | parity | P2 |
-| `agent.Options.OnInterrupt` | `praxo.agent_options` | parity | P2 |
-| `agent.Options.Scope` | `praxo.candidate_options` | parity | P2 |
-| `agent.Options.AllowNoPolicy` | `praxo.candidate_options` | parity | P2 |
-| `agent.ToolScopeAllRegistered` | `praxo.candidate_all_registered_tools` | parity | P2 |
-| `agent.Options.ModelMiddleware` | `praxo.candidate_options` | parity | P2 |
-| `agent/types.ModelMiddleware` | `praxo.candidate_options` | parity | P2 |
-| `agent/types.Hooks.OnToolResult` | `praxo.candidate_options` | partial | P2 |
+- **`agent/hitl.InterruptAction`**: `praxo.agent_run`: `praxo.agent_run`; parity: parity; P2: P2
+- **`agent/hitl.InterruptDecision`**: `praxo.agent_run`: `praxo.agent_run`; parity: parity; P2: P2
+- **`agent/hitl.InterruptHandler`**: `praxo.agent_run`: `praxo.agent_run`; parity: parity; P2: P2
+- **`agent.Options.OnInterrupt`**: `praxo.agent_run`: `praxo.agent_options`; parity: parity; P2: P2
+- **`agent.Options.Scope`**: `praxo.agent_run`: `praxo.candidate_options`; parity: parity; P2: P2
+- **`agent.Options.AllowNoPolicy`**: `praxo.agent_run`: `praxo.candidate_options`; parity: parity; P2: P2
+- **`agent.ToolScopeAllRegistered`**: `praxo.agent_run`: `praxo.candidate_all_registered_tools`; parity: parity; P2: P2
+- **`agent.Options.ModelMiddleware`**: `praxo.agent_run`: `praxo.candidate_options`; parity: parity; P2: P2
+- **`agent/types.ModelMiddleware`**: `praxo.agent_run`: `praxo.candidate_options`; parity: parity; P2: P2
+- **`agent/types.Hooks.OnToolResult`**: `praxo.agent_run`: `praxo.candidate_options`; parity: partial; P2: P2
 
 ## Execution Contract 0.3.0
 
