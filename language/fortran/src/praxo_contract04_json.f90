@@ -69,6 +69,7 @@ contains
     character(:), allocatable :: output
     integer, allocatable :: children(:)
     integer :: i
+    allocate(children(0))
     select case (json_kind(doc, node))
     case ('S')
       output = contract04_json_quote(json_text(doc, node))
@@ -111,6 +112,7 @@ contains
     integer, allocatable :: children(:)
     integer :: i
     logical :: replaced
+    allocate(children(0))
     if (node == target .and. json_kind(doc, node) == 'O') then
       children = json_children(doc, node)
       output = '{'
@@ -182,6 +184,7 @@ contains
     integer, allocatable :: base_children(:), patch_children(:)
     integer :: i, j, pchild, found
     logical :: first
+    allocate(base_children(0), patch_children(0))
     if (json_kind(patch_doc, patch_node) /= 'O' .or. &
         json_kind(base_doc, base_node) /= 'O') then
       output = serialize_plain(patch_doc, patch_node)
