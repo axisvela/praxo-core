@@ -149,6 +149,10 @@ def main():
                    cwd=ROOT, check=True)
     executable = build / ("portable_shared_config_tests.exe" if os.name == "nt" else "portable_shared_config_tests")
     subprocess.run([str(executable), str(ROOT.parents[1] / "spec")], cwd=ROOT, check=True, timeout=120)
+    subprocess.run([compiler, *flags, "-Futests", f"-FE{build}", "tests/spec04_tests.lpr"],
+                   cwd=ROOT, check=True)
+    executable = build / ("spec04_tests.exe" if os.name == "nt" else "spec04_tests")
+    subprocess.run([str(executable), str(ROOT.parents[1] / "spec")], cwd=ROOT, check=True, timeout=180)
 
 
 if __name__ == "__main__":

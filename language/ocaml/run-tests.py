@@ -9,6 +9,22 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 
+CONTRACT04_MODULES = [
+    "praxo_contract04_json", "praxo_contract04_sha256", "praxo_contract04_diag",
+    "praxo_contract04_schema", "praxo_contract04_lifecycle",
+    "praxo_contract04_config_schema", "praxo_contract04_config_validate",
+    "praxo_contract04_config_types", "praxo_contract04_config_preflight",
+    "praxo_contract04_config_assembly", "praxo_contract04_delegation_input",
+    "praxo_contract04_delegation_types", "praxo_contract04_delegation",
+    "praxo_contract04_delegation_agent", "praxo_contract04",
+]
+SPEC04_TEST_MODULES = [
+    "praxo_spec04_support", "praxo_spec04_governance",
+    "praxo_spec04_configuration", "praxo_spec04_lifecycle",
+    "praxo_spec04_delegation", "praxo_spec04_delegation_agent",
+    "praxo_spec04_run", "praxo_spec04_tests",
+]
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -76,6 +92,15 @@ def main():
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
                     build_path("praxo_kelivela.cmo"), "src/praxo_kelivela.ml"],
                    cwd=ROOT, check=True)
+    for module in CONTRACT04_MODULES:
+        mli = ROOT / "src" / (module + ".mli")
+        if mli.is_file():
+            subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                            build_path(module + ".cmi"), str(mli)],
+                           cwd=ROOT, check=True)
+        subprocess.run([compiler, "-g", "-thread", "-c", "-I", str(build), "-o",
+                        build_path(module + ".cmo"), f"src/{module}.ml"],
+                       cwd=ROOT, check=True)
     archive_modules = ([build_path(module + ".cmo") for module in modules] +
                        [build_path("praxo_core.cmo"),
                         build_path("praxo_candidate_contract.cmo"),
@@ -113,9 +138,9 @@ def main():
     active_keys = sorted(k for k, v in catalog["versions"].items() if v.get("status") == "active")
     if active_keys != [active]:
         raise SystemExit("contract catalog does not match SPEC_VERSION")
-    entry = catalog["versions"].get("0.3.0")
+    entry = catalog["versions"].get(active)
     if not entry or entry.get("status") not in ("active", "supported"):
-        raise SystemExit("OCaml contract 0.3.0 is not active or supported")
+        raise SystemExit("OCaml contract is not active or supported")
     vectors_dir = (spec_dir / entry["vectors"]).resolve()
     if not vectors_dir.is_dir() or not vectors_dir.is_relative_to(spec_dir.resolve()):
         raise SystemExit("invalid OCaml contract vector directory")
@@ -142,6 +167,20 @@ def main():
                     build_path("praxo_portable_shared_tests.cmo")],
                    cwd=ROOT, check=True)
     subprocess.run([str(shared)], cwd=ROOT, check=True, timeout=120)
+    for module in SPEC04_TEST_MODULES:
+        subprocess.run([compiler, "-g", "-thread", "-c", "-I", str(build), "-o",
+                        build_path(module + ".cmo"), f"tests/{module}.ml"],
+                       cwd=ROOT, check=True)
+    spec04 = build / ("praxo_spec04_tests.exe" if os.name == "nt" else "praxo_spec04_tests")
+    subprocess.run([*link, "-thread", "-g", "-o", str(spec04), "-I", str(build),
+                    "unix.cma", "threads.cma"] + archive_modules +
+                   [build_path("praxo_portable_shared_validation.cmo"),
+                    build_path("praxo_portable_shared_config.cmo"),
+                    build_path("praxo_portable_config.cmo")] +
+                   [build_path(module + ".cmo") for module in CONTRACT04_MODULES] +
+                   [build_path(module + ".cmo") for module in SPEC04_TEST_MODULES],
+                   cwd=ROOT, check=True)
+    subprocess.run([str(spec04)], cwd=ROOT, check=True, timeout=180)
     pipe_test = build / ("plugin_pipe.exe" if os.name == "nt" else "plugin_pipe")
     subprocess.run([*link, "-o", str(pipe_test), "unix.cma", "tests/plugin_pipe.ml"],
                    cwd=ROOT, check=True)

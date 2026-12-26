@@ -229,6 +229,7 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y ocaml
       - run: python language/ocaml/run-tests.py --compiler ocamlc
+      - run: python language/ocaml/tests/run_spec04_artifact_consumer.py
       - run: ocaml unix.cma review.ml --test < /dev/null
         working-directory: language/ocaml/application/architecture-graph-review
 
@@ -304,7 +305,7 @@ jobs:
       - run: python -m scripts.languages.v.build_v_package --output "$RUNNER_TEMP/v-package" --check
       - run: mkdir -p build
         working-directory: ${{ runner.temp }}/v-package
-      - run: v -path "@vlib|${{ github.workspace }}/kelivela-open/sdk/v|${{ runner.temp }}/v-package" -o build/package-tests tests/run.v
+      - run: v -path "@vlib|${{ github.workspace }}/kelivela-open/sdk/v|${{ runner.temp }}/v-package|${{ runner.temp }}/v-package/tests" -o build/package-tests tests/run.v
         working-directory: ${{ runner.temp }}/v-package
       - run: ./build/package-tests
         working-directory: ${{ runner.temp }}/v-package
@@ -313,8 +314,9 @@ jobs:
       - run: mkdir -p build
       - run: v -path "@vlib|$GITHUB_WORKSPACE/kelivela-open/sdk/v" -o build/praxo-v-conformance language/v/conformance/run.v
       - run: ./build/praxo-v-conformance
-      - run: v -path "@vlib|$GITHUB_WORKSPACE/kelivela-open/sdk/v" -o build/praxo-v-tests language/v/tests/run.v
+      - run: v -path "@vlib|$GITHUB_WORKSPACE/kelivela-open/sdk/v|$GITHUB_WORKSPACE/language/v/tests" -o build/praxo-v-tests language/v/tests/run.v
       - run: ./build/praxo-v-tests
+      - run: python language/v/tests/run_spec04_artifact_consumer.py
   d-conformance:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'd')
@@ -397,6 +399,9 @@ jobs:
       - run: cmake --build ../../language/c/build
       - run: zig test src/plugin_process.zig -I ../../language/c/include -L ../../language/c/build -lpraxo_core -lc
       - run: python3 api-snapshot.py --check
+      - run: python3 api-snapshot.py --candidate --check
+      - run: python3 language/zig/tests/run_spec04_artifact_consumer.py
+        working-directory: .
 
   perl-conformance:
     needs: changes

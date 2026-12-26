@@ -1,6 +1,6 @@
 module Praxo.Agent (AgentError(..), ToolCall(..), ToolSpec(..), SpecProvider(..), Tool(..), Action(..), Interrupt(..), InterruptDecision(..), InterruptHandler, InterruptApproval, interruptApprove, interruptEdit, interruptReject, interruptRespond, Message(..), Response(..), StreamPart(..), AgentOptions(..), RunResult(..), runAgent) where
 
-import Control.Exception (Exception, SomeException, try)
+import Control.Exception (Exception, SomeException, evaluate, fromException, try)
 import Data.Maybe (isNothing)
 import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime)
 import Data.Time.Format (defaultTimeLocale, formatTime)
@@ -74,9 +74,12 @@ data ProcessOutcome
     | ProcessFailure AgentError
     | ProcessAbort AgentError
 
-ensureAllowed :: Either AgentError () -> IO (Either AgentError a) -> IO (Either AgentError a)
-ensureAllowed (Left err) _ = pure (Left err)
-ensureAllowed (Right ()) action = action
+ensureAllowed :: IO (Either AgentError ()) -> IO (Either AgentError a) -> IO (Either AgentError a)
+ensureAllowed decision action = do
+    outcome <- decision
+    case outcome of
+        Left err -> pure (Left err)
+        Right () -> action
 
 nowStamp :: IO String
 nowStamp = do
@@ -209,14 +212,18 @@ runAgent options history prompt =
             Just (AgentError "AGENT_INVALID_OPTIONS" "agent: require tool scope: allowedTools must not be empty")
         | otherwise = Nothing
     authorize kind call = case policy options of
-        Nothing -> Right ()
-        Just hook ->
-            if hook (Action kind (sessionId options) (toolCallName call) (toolCallArguments call))
-                then Right ()
-                else Left (AgentError "AGENT_POLICY_DENIED" ("agent: " ++ kind ++ " denied"))
+        Nothing -> pure (Right ())
+        Just hook -> do
+            outcome <- try (evaluate (hook (Action kind (sessionId options) (toolCallName call) (toolCallArguments call)))) :: IO (Either SomeException Bool)
+            pure $ case outcome of
+                Right True -> Right ()
+                Right False -> Left (AgentError "AGENT_POLICY_DENIED" ("agent: " ++ kind ++ " denied"))
+                Left exception -> case fromException exception of
+                    Just preserved -> Left preserved
+                    Nothing -> Left (AgentError "AGENT_POLICY_FAILED" "agent: policy backend failed")
     checkTool call
         | not (null (allowedTools options)) && toolCallName call `notElem` allowedTools options =
-            Left (AgentError "AGENT_TOOL_NOT_ALLOWED" ("agent: tool " ++ toolCallName call ++ " is not allowed"))
+            pure (Left (AgentError "AGENT_TOOL_NOT_ALLOWED" ("agent: tool " ++ toolCallName call ++ " is not allowed")))
         | otherwise = authorize "tool.invoke" call
     loop step usedIn usedOut messages
         | step > limit = pure (Left (AgentError "AGENT_MAX_STEPS" "agent: maximum steps exceeded"))
@@ -269,76 +276,76 @@ runAgent options history prompt =
             expired <- EX.deadlineExpired
             if expired
                 then pure (ProcessAbort deadlineError)
-                else case checkTool call of
-                    Left err -> pure (ProcessFailure err)
-                    Right () -> do
-                        prepared <- applyBeforeTool call
-                        case prepared of
-                            Left err -> pure (ProcessFailure err)
-                            Right active -> do
-                                interrupted <- applyInterrupt active
-                                case interrupted of
-                                    Left err -> pure (ProcessFailure err)
-                                    Right outcome
-                                        | outcomeSkip outcome -> finishSkipped taskStep assistantIndex messages pending (outcomeCall outcome) (outcomeResponse outcome)
-                                        | otherwise -> do
-                                            let final = outcomeCall outcome
-                                                recheck = if outcomeEdited outcome || final /= call
-                                                    then checkTool final
-                                                    else Right ()
-                                            case recheck of
-                                                Left err -> pure (ProcessFailure err)
-                                                Right () -> do
-                                                    event <- emit options "tool.call"
-                                                    case event of
-                                                        Left err -> pure (ProcessFailure err)
-                                                        Right () -> do
-                                                            started <- emitStreamPart options "tasks" taskStep (JObject
-                                                                [ ("status", JString "start")
-                                                                , ("name", JString (toolCallName final))
-                                                                , ("arguments", toolCallArguments final)
-                                                                ])
-                                                            case started of
-                                                                Left err -> pure (ProcessAbort err)
-                                                                Right () -> do
-                                                                    expiredBeforeTool <- EX.deadlineExpired
-                                                                    if expiredBeforeTool
-                                                                        then pure (ProcessAbort deadlineError)
-                                                                        else do
-                                                                            result <- invoke options final
-                                                                            expiredAfterTool <- EX.deadlineExpired
-                                                                            if expiredAfterTool
-                                                                                then pure (ProcessAbort deadlineError)
-                                                                                else case result of
-                                                                                    Left err -> do
-                                                                                        ended <- emitStreamPart options "tasks" taskStep (JObject
-                                                                                            [ ("status", JString "end")
-                                                                                            , ("name", JString (toolCallName final))
-                                                                                            , ("result", JNull)
-                                                                                            , ("error", JString (errorMessage err))
-                                                                                            ])
-                                                                                        case ended of
-                                                                                            Left streamErr -> pure (ProcessAbort streamErr)
-                                                                                            Right () -> pure (ProcessFailure err)
-                                                                                    Right value -> do
-                                                                                        ended <- emitStreamPart options "tasks" taskStep (JObject
-                                                                                            [ ("status", JString "end")
-                                                                                            , ("name", JString (toolCallName final))
-                                                                                            , ("result", value)
-                                                                                            ])
-                                                                                        case ended of
-                                                                                            Left err -> pure (ProcessAbort err)
-                                                                                            Right () -> case encodeJson value of
-                                                                                                Left detail -> pure (ProcessAbort (AgentError "TOOL_RESULT" detail))
-                                                                                                Right content -> do
-                                                                                                    let updated = recordEffective assistantIndex messages pending final content
-                                                                                                    updatedEvent <- emitStreamPart options "updates" taskStep (JObject
-                                                                                                        [ ("messages", JNumber (fromIntegral (length updated)))
-                                                                                                        , ("tool", JString (toolCallName final))
-                                                                                                        ])
-                                                                                                    case updatedEvent of
-                                                                                                        Left err -> pure (ProcessAbort err)
-                                                                                                        Right () -> pure (ProcessMessages updated)
+                else do
+                    allowed <- checkTool call
+                    case allowed of
+                        Left err -> pure (ProcessFailure err)
+                        Right () -> do
+                            prepared <- applyBeforeTool call
+                            case prepared of
+                                Left err -> pure (ProcessFailure err)
+                                Right active -> do
+                                    interrupted <- applyInterrupt active
+                                    case interrupted of
+                                        Left err -> pure (ProcessFailure err)
+                                        Right outcome
+                                            | outcomeSkip outcome -> finishSkipped taskStep assistantIndex messages pending (outcomeCall outcome) (outcomeResponse outcome)
+                                            | otherwise -> do
+                                                let final = outcomeCall outcome
+                                                recheck <- checkTool final
+                                                case recheck of
+                                                    Left err -> pure (ProcessFailure err)
+                                                    Right () -> do
+                                                        event <- emit options "tool.call"
+                                                        case event of
+                                                            Left err -> pure (ProcessFailure err)
+                                                            Right () -> do
+                                                                started <- emitStreamPart options "tasks" taskStep (JObject
+                                                                    [ ("status", JString "start")
+                                                                    , ("name", JString (toolCallName final))
+                                                                    , ("arguments", toolCallArguments final)
+                                                                    ])
+                                                                case started of
+                                                                    Left err -> pure (ProcessAbort err)
+                                                                    Right () -> do
+                                                                        expiredBeforeTool <- EX.deadlineExpired
+                                                                        if expiredBeforeTool
+                                                                            then pure (ProcessAbort deadlineError)
+                                                                            else do
+                                                                                result <- invoke options final
+                                                                                expiredAfterTool <- EX.deadlineExpired
+                                                                                if expiredAfterTool
+                                                                                    then pure (ProcessAbort deadlineError)
+                                                                                    else case result of
+                                                                                        Left err -> do
+                                                                                            ended <- emitStreamPart options "tasks" taskStep (JObject
+                                                                                                [ ("status", JString "end")
+                                                                                                , ("name", JString (toolCallName final))
+                                                                                                , ("result", JNull)
+                                                                                                , ("error", JString (errorMessage err))
+                                                                                                ])
+                                                                                            case ended of
+                                                                                                Left streamErr -> pure (ProcessAbort streamErr)
+                                                                                                Right () -> pure (ProcessFailure err)
+                                                                                        Right value -> do
+                                                                                            ended <- emitStreamPart options "tasks" taskStep (JObject
+                                                                                                [ ("status", JString "end")
+                                                                                                , ("name", JString (toolCallName final))
+                                                                                                , ("result", value)
+                                                                                                ])
+                                                                                            case ended of
+                                                                                                Left err -> pure (ProcessAbort err)
+                                                                                                Right () -> case encodeJson value of
+                                                                                                    Left detail -> pure (ProcessAbort (AgentError "TOOL_RESULT" detail))
+                                                                                                    Right content -> do
+                                                                                                        let updated = recordEffective assistantIndex messages pending final content
+                                                                                                        updatedEvent <- emitStreamPart options "updates" taskStep (JObject
+                                                                                                            [ ("messages", JNumber (fromIntegral (length updated)))
+                                                                                                            , ("tool", JString (toolCallName final))
+                                                                                                            ])
+                                                                                                        case updatedEvent of
+                                                                                                            Left err -> pure (ProcessAbort err)
+                                                                                                            Right () -> pure (ProcessMessages updated)
     keepFirst Nothing err = Just err
     keepFirst existing _ = existing
     finishSkipped taskStep assistantIndex messages pending final response = do

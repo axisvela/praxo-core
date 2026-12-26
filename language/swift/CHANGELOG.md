@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-26
+
+Planned source tag `swift/v0.23.0` (not created or published by this change).
+Releases execution contract `SPEC_VERSION` `0.4.0`.
+
+- Add public SPEC 0.4.0 governance on the governed `CandidateRunner` path:
+  private approval-time target/argument snapshots, fail-closed approval
+  mutation integrity, final tool/argument reauthorization after middleware and
+  HITL edits, and fail-closed policy backend errors, with all 11 common
+  `governance.json` vectors run on real public agent paths and the Go-only
+  `on-tool-call` seam explicitly skipped.
+- Add public portable configuration and MCP lifecycle modules:
+  `Contract04Config`, `Contract04Bindings`, `Contract04McpPlan`,
+  `Contract04McpServerBinding`, `Contract04ExtensionInstaller`,
+  `Contract04AssemblyHandle`, and `Contract04ConfigSchema` provide bounded
+  strict UTF-8 JSON, schema/semantics diagnostics, exact 0.4.0 contract matching,
+  host-bound binding preflight, owned/borrowed MCP and extension lifecycle
+  cleanup with timeout bounds, frozen tool identity snapshots and revision
+  pinning across the 8 shared scenarios and 40 isolated manifest cases.
+- Add public governed delegation modules: `Contract04Delegation`,
+  `Contract04Parent`, `Contract04Reservation`, `Contract04Task` and
+  `Contract04TaskResult` provide immutable root scope/depth/policy inheritance,
+  one shared atomic budget ledger, reservation release before dispatch,
+  no-refund after started/failed dispatch, queued and in-flight cancellation,
+  real `CandidateRunner` child execution, and native-thread concurrent admission
+  across the 17 `delegation.json` traces and Agent cases.
+- Keep legacy `0.3.0` loader isolation: `PortableSharedConfig` still accepts
+  `0.3.0` documents and rejects `0.4.0` documents before binding/model
+  resolution; `Candidate.targetSpecVersion` remains `0.3.0`.
+- Add `PraxoCoreVersion`/`PraxoSpecVersion`, update conformance to
+  `SPEC_VERSION` `0.4.0`, and publish `api/0.23.0.txt`.
+
 ## 0.22.0 - 2026-12-23
 
 Source tag `swift/v0.22.0`.

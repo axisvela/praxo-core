@@ -140,6 +140,9 @@ begin
       end
       else
       begin
+        Ctx.CurrentOperation := 'sink.emit';
+        PraxoCandidateEmitToolData(Ctx.Host, 'tool.call', Call.Name,
+          Call.Arguments);
         StreamData := TJSONObject.Create;
         try
           StreamData.Add('status', 'start');

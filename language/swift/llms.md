@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-swift`
 - registry: [Swift Package Index](https://swiftpackageindex.com/axisvela/praxo-core-swift)
-- version: `0.22.0`
-- install: `.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.22.0")`
+- version: `0.23.0`
+- install: `.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.23.0")`
 - install_source: `.package(path: "language/swift")`
-- source_tag: `swift/v0.22.0`
+- source_tag: `swift/v0.23.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.3.0`
+- contract: `SPEC_VERSION` `0.4.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/swift/
 
 ## Start
@@ -57,6 +57,10 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - Harmovela sink: native (`HarmovelaSink` with URLSession transport)
 - OpenTelemetry sink: native (transport seam) (`OtelSink` and `OtelMetrics`; caller supplies `OtelTransport`)
 - Subagent delegation: native (synchronous seam) (`SubagentManager.run`; no asynchronous manager)
+- Spec 0.4.0 governance: native (private approval snapshots, final reauthorization on `CandidateRunner`)
+- Portable configuration/MCP lifecycle: native (`Contract04Config`, `Contract04Bindings`, `Contract04McpPlan`, `Contract04ExtensionInstaller`, `Contract04AssemblyHandle`)
+- Governed delegation: native (`Contract04Delegation`, real `CandidateRunner` children, shared atomic budgets, native-thread concurrent admission)
+- Legacy 0.3.0 loader isolation: `PortableSharedConfig` accepts only `0.3.0` and rejects `0.4.0`
 - Retriever: native (`Document`, `FuncRetriever`, `retrieveDocuments`)
 
 ## Boundaries

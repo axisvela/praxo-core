@@ -1,11 +1,22 @@
-# Swift Execution Contract 0.3.0
+# Swift Execution Contract 0.4.0
 
-Swift package `0.13.0` releases execution contract `SPEC_VERSION` `0.3.0`. The
+Swift package `0.23.0` releases execution contract `SPEC_VERSION` `0.4.0`. The
 governed entry is `CandidateOptions` with `CandidateRunner`; `Agent(AgentOptions)`
 remains the legacy permissive compatibility path. Metadata is coherent in
-`language/swift/VERSION`, `Candidate.apiVersion`, `Candidate.targetSpecVersion`,
-the conformance `SPEC_VERSION` binding, and the released
-`language/swift/api/0.13.0.txt` snapshot.
+`language/swift/VERSION` (`0.23.0`), `Candidate.apiVersion` (`0.23.0`),
+`Candidate.targetSpecVersion` (legacy `0.3.0` candidate target),
+`PraxoCoreVersion`/`PraxoSpecVersion` (`0.4.0`), the conformance
+`SPEC_VERSION` binding, and the released `language/swift/api/0.23.0.txt`
+snapshot.
+
+SPEC 0.4.0 adds public governance on `CandidateRunner`, public portable
+configuration/MCP lifecycle (`Contract04Config`, `Contract04Bindings`,
+`Contract04McpPlan`, `Contract04ExtensionInstaller`,
+`Contract04AssemblyHandle`), and governed delegation (`Contract04Delegation`,
+`Contract04Parent`, `Contract04Reservation`, `Contract04Task`). The legacy
+`0.3.0` experimental loader (`PortableSharedConfig`) remains isolated: it
+accepts `0.3.0` documents and rejects `0.4.0` documents before binding or model
+resolution.
 
 ## Governed Entry
 
@@ -128,7 +139,7 @@ python api-snapshot.py --check
 python api-snapshot.py --candidate --check
 ```
 
-The released API snapshot is `api/0.13.0.txt`; the default `--check` includes
+The released API snapshot is `api/0.23.0.txt`; the default `--check` includes
 the formerly candidate-only symbols. `--candidate` remains a compatibility alias
 because `Candidate.apiVersion` equals `VERSION`.
 

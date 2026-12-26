@@ -600,12 +600,22 @@ mcpServerDiagnostics document =
 
 semanticDiagnostics :: Bool -> Json -> [Diagnostic]
 semanticDiagnostics allowNoPolicy document = concat
-  [ policySemantics allowNoPolicy document
+  [ contractSemantics document
+  , policySemantics allowNoPolicy document
   , toolSemantics document
   , scopeSemantics document
   , extensionSemantics document
   , mcpServerSemantics document
   ]
+
+contractSemantics :: Json -> [Diagnostic]
+contractSemantics document =
+  case lookupField "contractVersion" document of
+    Just (JString value)
+      | isSemver value && value /= supportedContractVersion ->
+          [semanticDiag "CONFIG_CONTRACT_UNSUPPORTED" ["contractVersion"]
+              "execution contract is not supported by this implementation"]
+    _ -> []
 
 policySemantics :: Bool -> Json -> [Diagnostic]
 policySemantics allowNoPolicy document =

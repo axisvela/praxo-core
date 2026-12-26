@@ -137,7 +137,7 @@ end;
 
 function ProposalPath(const SpecRoot, Relative: UTF8String): UTF8String;
 begin
-  Result := SpecRoot + PathDelim + 'proposals' + PathDelim + 'portable-config' +
+  Result := SpecRoot + PathDelim + 'portable-config' +
     PathDelim + StringReplace(Relative, '/', PathDelim, [rfReplaceAll]);
 end;
 

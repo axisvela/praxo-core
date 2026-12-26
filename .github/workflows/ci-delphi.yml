@@ -161,6 +161,7 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y fp-compiler fp-units-base fp-units-fcl lcl-utils lazarus-src
       - run: python language/delphi/run-tests.py --compiler fpc
+      - run: python language/delphi/tests/run_spec04_artifact_consumer.py
       - run: python language/delphi/tests/http_integration.py
       - run: fpc -Mobjfpc -Scghi -Cn -Fu. -FEbuild application/tax-review/tax.pas
         working-directory: language/delphi

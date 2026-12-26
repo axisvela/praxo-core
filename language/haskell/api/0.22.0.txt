@@ -1,0 +1,388 @@
+# PRAXO-CORE Haskell Wire API 0.22.0
+# SPEC_VERSION 0.4.0
+
+## Praxo.Agent
+data Action = Action { actionKind :: String, actionSessionId :: String, actionToolName :: String, actionArguments :: Json } deriving (Eq, Show)
+data AgentError = AgentError { errorCode :: String, errorMessage :: String } deriving (Eq, Show)
+data AgentOptions = AgentOptions { generate :: [Message] -> IO (Either AgentError Response), invoke :: ToolCall -> IO (Either AgentError Json), emit :: String -> IO (Either AgentError ()), maxSteps :: Int, maxTokens :: Integer, policy :: Maybe (Action -> Bool), allowedTools :: [String], requirePolicy :: Bool, requireToolScope :: Bool, runId :: String, sessionId :: String, interruptOn :: [String], onInterruptDecision :: Maybe InterruptHandler, onInterrupt :: Maybe InterruptApproval, beforeTool :: Maybe (ToolCall -> IO (Either AgentError ToolCall)), onDelta :: Maybe (String -> IO ()), generateStream :: Maybe ([Message] -> (String -> IO ()) -> IO (Either AgentError Response)), onStream :: Maybe (StreamPart -> IO (Either AgentError ())), deadline :: Maybe Double, outcomeLedger :: Maybe EX.OutcomeLedger }
+data Interrupt = Interrupt { interruptRunId :: String, interruptSessionId :: String, interruptCall :: ToolCall } deriving (Eq, Show)
+type InterruptApproval = Interrupt -> IO Bool
+data InterruptDecision = InterruptDecision { interruptAction :: String, interruptArguments :: Maybe Json, interruptResponse :: String, interruptReason :: String } deriving (Eq, Show)
+type InterruptHandler = Interrupt -> IO InterruptDecision
+data Message = Message { messageRole :: String, messageContent :: String, messageToolCalls :: [ToolCall], messageToolCallId :: String } deriving (Eq, Show)
+data Response = Response { responseContent :: String, responseToolCalls :: [ToolCall], inputTokens :: Integer, outputTokens :: Integer } deriving (Eq, Show)
+data RunResult = RunResult { runOutput :: String, runSteps :: Int, runInputTokens :: Integer, runOutputTokens :: Integer, runMessages :: [Message] } deriving (Eq, Show)
+class SpecProvider a where
+data StreamPart = StreamPart
+data Tool = Tool
+data ToolCall = ToolCall { toolCallId :: String, toolCallName :: String, toolCallArguments :: Json } deriving (Eq, Show)
+data ToolSpec = ToolSpec
+interruptApprove :: String
+interruptEdit :: String
+interruptReject :: String
+interruptRespond :: String
+runAgent :: AgentOptions -> [Message] -> String -> IO (Either AgentError RunResult)
+
+## Praxo.Anthropic
+data AnthropicConfig = AnthropicConfig
+data AnthropicTool = AnthropicTool
+buildAnthropicRequest :: AnthropicConfig -> [Message] -> Either AgentError HttpRequest
+generateAnthropic :: AnthropicConfig -> [Message] -> IO (Either AgentError Response)
+generateAnthropicStream :: AnthropicConfig -> [Message] -> (String -> IO ()) -> IO (Either AgentError Response)
+parseAnthropicResponse :: String -> Either AgentError Response
+
+## Praxo.Candidate.Errors
+data Boundary
+newtype CandidateFailure = CandidateFailure ClassifiedError
+data ClassifiedError = ClassifiedError
+data EffectCertainty
+attachSecondary :: ClassifiedError -> ClassifiedError -> ClassifiedError
+boundaryFallback :: Boundary -> (String, String)
+boundaryOperation :: Boundary -> String
+candidateError :: String -> String -> String -> ClassifiedError
+classifyAgentError :: Boundary -> AgentError -> ClassifiedError
+classifyAt :: Boundary -> Maybe AgentError -> Maybe SomeException -> ClassifiedError
+classifyException :: Boundary -> SomeException -> ClassifiedError
+metricLabelAllowed :: String -> Bool
+metricLabelNames :: [String]
+metricLabels :: ClassifiedError -> [(String, String)]
+projection :: ClassifiedError -> Json
+secondaryErrors :: ClassifiedError -> [ClassifiedError]
+withEffect :: EffectCertainty -> ClassifiedError -> ClassifiedError
+
+## Praxo.Candidate.Options
+type ModelMiddleware = [A.Message] -> (String -> IO ()) -> IO (Either A.AgentError A.Response) -> IO (Either A.AgentError A.Response)
+data Options = Options
+allRegisteredTools :: [String] -> Options -> Options
+defaultOptions :: A.AgentOptions -> Options
+
+## Praxo.Candidate.Runner
+newtype Runner = Runner { runnerOptions :: Options }
+effectiveOptions :: Options -> A.AgentOptions
+newRunner :: Options -> Runner
+runCandidate :: Runner -> [A.Message] -> String -> IO (Either ClassifiedError A.RunResult)
+validateOptions :: Options -> Either ClassifiedError Options
+
+## Praxo.Contract04.Config
+configContractVersion :: Json -> String
+loadConfig04Bytes :: Bool -> BS.ByteString -> Either [ConfigDiagnostic] Json
+parseConfig04Bytes :: BS.ByteString -> Either [ConfigDiagnostic] Json
+promoteContractVersionBytes :: BS.ByteString -> BS.ByteString
+validateConfig04Bytes :: Bool -> BS.ByteString -> [ConfigDiagnostic]
+validateConfig04Text :: Bool -> String -> [ConfigDiagnostic]
+
+## Praxo.Contract04.Delegation
+data DelegationAdmission = DelegationAdmission
+type DelegationCancelHook = [Int] -> IO ()
+data DelegationLimits = DelegationLimits
+data DelegationManager = DelegationManager
+data DelegationManagerConfig = DelegationManagerConfig
+data DelegationNode = DelegationNode
+type DelegationPolicy = A.Action -> Bool
+data DelegationReservation = DelegationReservation
+data DelegationReservationResult = DelegationReservationResult
+newtype DelegationTool = DelegationTool
+defaultDelegationManagerConfig :: DelegationManagerConfig
+delegationAdmit :: DelegationManager -> Maybe DelegationNode -> [String] -> Maybe String -> [String] -> Maybe DelegationPolicy -> Maybe Json -> IO DelegationAdmission
+delegationAuthorizeCode :: DelegationManager -> DelegationNode -> String -> Maybe String -> Maybe A.Action -> IO String
+delegationCall :: DelegationManager -> Maybe DelegationNode -> String -> Maybe String -> Maybe A.Action -> IO String
+delegationCancel :: DelegationManager -> Maybe DelegationNode -> IO String
+delegationConsumed :: DelegationManager -> IO DelegationLimits
+delegationDispatch :: DelegationManager -> Maybe DelegationReservation -> IO String
+delegationEffects :: DelegationManager -> IO Int
+delegationFrozenTool :: DelegationManager -> String -> IO (Maybe DelegationTool)
+delegationManagerIdentity :: DelegationManager -> Integer
+delegationNodeDepth :: DelegationManager -> DelegationNode -> IO Int
+delegationNodeIdentity :: DelegationNode -> Int
+delegationNodeIsCancelled :: DelegationManager -> DelegationNode -> IO Bool
+delegationNodeTools :: DelegationManager -> DelegationNode -> IO [String]
+delegationQueueCapacity :: DelegationManager -> Int
+delegationRegisterCancelHook :: DelegationManager -> DelegationCancelHook -> IO ()
+delegationRelease :: DelegationManager -> Maybe DelegationReservation -> IO String
+delegationReserve :: DelegationManager -> Maybe DelegationNode -> String -> String -> Maybe String -> Maybe A.Action -> IO DelegationReservationResult
+delegationRoot :: DelegationManager -> DelegationNode
+delegationWorkerCount :: DelegationManager -> Int
+newDelegationManager :: DelegationManagerConfig -> IO (Either A.AgentError DelegationManager)
+parseDelegationLimitsJson :: Json -> Either A.AgentError DelegationLimits
+parseDelegationMaxDepthJson :: Json -> Either A.AgentError Int
+
+## Praxo.Contract04.DelegationAgent
+data DelegationAgentSpec = DelegationAgentSpec
+data DelegationTask = DelegationTask
+data DelegationTaskResult = DelegationTaskResult
+defaultDelegationAgentSpec :: ([A.Message] -> IO (Either A.AgentError A.Response)) -> String -> DelegationAgentSpec
+delegationPause :: DelegationManager -> IO ()
+delegationResume :: DelegationManager -> IO ()
+delegationTaskParent :: DelegationTask -> DelegationNode
+delegationTaskState :: DelegationTask -> IO String
+delegationTaskWait :: DelegationTask -> IO DelegationTaskResult
+launchDelegationAgent :: DelegationManager -> Maybe DelegationNode -> DelegationAgentSpec -> IO (Either A.AgentError DelegationTask)
+runDelegatedAgent :: DelegationManager -> DelegationNode -> DelegationAgentSpec -> IO (Either A.AgentError A.RunResult)
+
+## Praxo.Contract04.Governance
+runGovernedAgent :: [String] -> A.AgentOptions -> [A.Message] -> String -> IO (Either A.AgentError A.RunResult)
+
+## Praxo.Contract04.Hash
+sha256HexBytes :: BS.ByteString -> String
+sha256HexText :: String -> String
+
+## Praxo.Contract04.Json
+data JsonParseError = JsonParseError
+maxContract04InputBytes :: Int
+mergeJsonObject :: Json -> Json -> Json
+parseStrictDocumentBytes :: BS.ByteString -> Either JsonParseError Json
+parseStrictDocumentText :: String -> Either JsonParseError Json
+replaceBytes :: BS.ByteString -> BS.ByteString -> BS.ByteString -> BS.ByteString
+
+## Praxo.Contract04.Lifecycle
+assembleConfig04Bytes :: ConfigBindings04 -> ConfigAssemblyOptions04 -> BS.ByteString -> IO (Either AssemblyError04 AssemblyHandle04)
+assembleConfig04Text :: ConfigBindings04 -> ConfigAssemblyOptions04 -> String -> IO (Either AssemblyError04 AssemblyHandle04)
+closeAssembly04 :: AssemblyHandle04 -> IO [ConfigDiagnostic]
+runAssembly04 :: AssemblyHandle04 -> [A.Message] -> String -> IO (Either A.AgentError A.RunResult)
+
+## Praxo.Contract04.Schema
+data ConfigDiagnostic = ConfigDiagnostic
+config04ApiVersion :: String
+config04SpecVersion :: String
+configDiagnosticPair :: ConfigDiagnostic -> String
+isPortableInt04 :: Json -> Integer -> Bool
+schemaDiagnostics04 :: Json -> [ConfigDiagnostic]
+semanticDiagnostics04 :: Bool -> Json -> [ConfigDiagnostic]
+sortConfigDiagnostics04 :: [ConfigDiagnostic] -> [ConfigDiagnostic]
+validateDocument04 :: Bool -> Json -> [ConfigDiagnostic]
+
+## Praxo.Contract04.Types
+data AssemblyError04 = AssemblyError04
+data AssemblyHandle04 = AssemblyHandle04
+data AssemblyReport04 = AssemblyReport04
+data ConfigAssemblyOptions04 = ConfigAssemblyOptions04
+data ConfigBindings04 = ConfigBindings04
+data ExtensionInstaller04 = ExtensionInstaller04
+data ExtensionPlan04 = ExtensionPlan04
+data InstalledExtension04 = InstalledExtension04
+data McpLookup04
+data McpOpenFailure04 = McpOpenFailure04
+data McpPlan04 = McpPlan04
+data McpResource04 = McpResource04
+data McpServerBinding04 = McpServerBinding04
+data ModelBinding04 = ModelBinding04
+data ModelHints04 = ModelHints04
+type Policy04 = A.Action -> Bool
+data ToolBinding04 = ToolBinding04
+defaultConfigAssemblyOptions04 :: ConfigAssemblyOptions04
+
+## Praxo.Delegation
+data SubagentRequest = SubagentRequest
+data SubagentResult = SubagentResult
+type SubagentRunner = SubagentRequest -> IO (Either AgentError SubagentResult)
+data SubagentTask = SubagentTask
+subagentRun :: SubagentRunner -> SubagentRequest -> IO (Either AgentError SubagentTask)
+
+## Praxo.Execution
+data EffectAssessment = EffectAssessment
+data EffectCertainty
+data ExecutionOutcome = ExecutionOutcome
+newtype MemoryOutcomeLedger = MemoryOutcomeLedger (IORef [OutcomeRecord])
+data OutcomeLedger = OutcomeLedger
+data OutcomeRecord = OutcomeRecord
+allOutcomeRecords :: MemoryOutcomeLedger -> IO [OutcomeRecord]
+allRecords :: MemoryOutcomeLedger -> IO [OutcomeRecord]
+assessEffects :: Bool -> Bool -> Bool -> Either String EffectAssessment
+currentDeadline :: IO (Maybe POSIXTime)
+deadlineExpired :: IO Bool
+deadlineOwned :: IO Bool
+executionOutcome :: String -> String -> Bool -> Bool -> Bool -> Either String ExecutionOutcome
+loadOutcome :: MemoryOutcomeLedger -> String -> IO (Maybe OutcomeRecord)
+memoryOutcomeLedger :: MemoryOutcomeLedger -> OutcomeLedger
+newMemoryOutcomeLedger :: IO MemoryOutcomeLedger
+remainingTime :: IO (Maybe Double)
+validateOutcomeRecord :: OutcomeRecord -> Either String ()
+withExecutionDeadline :: Double -> IO a -> IO a
+withMaybeExecutionDeadline :: Maybe Double -> IO a -> IO a
+
+## Praxo.Gemini
+data GeminiConfig = GeminiConfig
+data GeminiTool = GeminiTool
+buildGeminiRequest :: GeminiConfig -> [Message] -> Either AgentError HttpRequest
+buildGeminiRequestWithStream :: Bool -> GeminiConfig -> [Message] -> Either AgentError HttpRequest
+generateGemini :: GeminiConfig -> [Message] -> IO (Either AgentError Response)
+generateGeminiStream :: GeminiConfig -> [Message] -> (String -> IO ()) -> IO (Either AgentError Response)
+parseGeminiResponse :: String -> Either AgentError Response
+
+## Praxo.Harmovela
+data HarmovelaRequest = HarmovelaRequest
+data HarmovelaResponse = HarmovelaResponse
+data HarmovelaSink = HarmovelaSink
+newtype HarmovelaTransport = HarmovelaTransport
+buildHarmovelaRequest :: HarmovelaSink -> Event -> IO (Either AgentError HarmovelaRequest)
+emitHarmovelaEvent :: HarmovelaSink -> Event -> IO (Either AgentError ())
+formatHarmovelaTimestamp :: Integer -> String
+newHarmovelaSink :: String -> HarmovelaTransport -> IO Integer -> HarmovelaSink
+
+## Praxo.Json
+data Json = JObject [(String, Json)] | JArray [Json] | JString String | JNumber Rational | JBool Bool | JNull deriving (Eq, Show)
+asArray :: Json -> [Json]
+asObject :: Json -> [(String, Json)]
+asString :: Json -> String
+encodeJson :: Json -> Either String String
+equalJson :: Json -> Json -> Bool
+field :: String -> Json -> Json
+parseJson :: String -> Either String Json
+
+## Praxo.JsonSchema
+data ValidationError = ValidationError { errorPath :: String, errorMessage :: String } deriving (Eq, Show)
+validateSchema :: Json -> Json -> Either String [ValidationError]
+
+## Praxo.Kelivela
+invokeKelivela :: K.Client -> String -> ToolCall -> IO (Either AgentError Json)
+kelivelaTools :: [String]
+
+## Praxo.Mcp
+data McpClient = McpClient
+newtype McpTransport = McpTransport (String -> Json -> IO (Either AgentError Json))
+mcpCallTool :: McpClient -> String -> Json -> IO (Either AgentError Json)
+mcpClient :: McpTransport -> String -> String -> IO (Either AgentError McpClient)
+mcpClose :: McpClient -> IO ()
+mcpListTools :: McpClient -> IO (Either AgentError [Json])
+
+## Praxo.Middleware
+data CallLimit = CallLimit
+data StructuredOutput = StructuredOutput
+applyStructured :: StructuredOutput -> String -> Either String String
+callLimit :: Int -> Int -> CallLimit
+callLimitModel :: CallLimit -> Either String CallLimit
+callLimitTool :: CallLimit -> Either String CallLimit
+checkToolSelected :: ToolSelection -> String -> Either String ()
+extractJson :: String -> Maybe Json
+fallbackEither :: Either e a -> Either e a -> Either e a
+fallbackGenerate :: IO (Either e a) -> IO (Either e a) -> IO (Either e a)
+piiRedact :: String -> String
+redactEventValue :: Json -> Either AgentError Json
+redactValue :: Json -> Json
+selectTools :: ToolSelection -> [String] -> [String]
+structuredOutput :: Json -> Int -> Maybe (String -> Either String String) -> StructuredOutput
+toolSelection :: [String] -> ToolSelection
+
+## Praxo.OpenAICompatible
+data HttpRequest = HttpRequest
+data HttpResponse = HttpResponse
+data OpenAIConfig = OpenAIConfig
+data OpenAITool = OpenAITool
+newtype Transport = Transport
+buildRequest :: OpenAIConfig -> [Message] -> Either AgentError HttpRequest
+generate :: OpenAIConfig -> [Message] -> IO (Either AgentError Response)
+generateStream :: OpenAIConfig -> [Message] -> (String -> IO ()) -> IO (Either AgentError Response)
+parseResponse :: String -> Either AgentError Response
+
+## Praxo.Otel
+data OtelMetrics = OtelMetrics
+data OtelRequest = OtelRequest
+data OtelResponse = OtelResponse
+data OtelSink = OtelSink
+newtype OtelTransport = OtelTransport
+buildOtelMetricsRequest :: OtelMetrics -> [(String, String)] -> IO (Either AgentError OtelRequest)
+buildOtelRequest :: OtelSink -> Event -> IO (Either AgentError OtelRequest)
+defaultOtelMetricsEndpoint :: String
+emitOtelEvent :: OtelSink -> Event -> IO (Either AgentError ())
+newOtelMetrics :: String -> OtelTransport -> IO Integer -> OtelMetrics
+newOtelSink :: String -> OtelTransport -> IO Integer -> OtelSink
+recordOtelFailure :: OtelMetrics -> [(String, String)] -> IO (Either AgentError ())
+
+## Praxo.Pattern
+matchPattern :: String -> String -> Either String Bool
+
+## Praxo.Pii
+piiRedact :: String -> String
+redactEventValue :: Json -> Either AgentError Json
+redactValue :: Json -> Json
+
+## Praxo.Plugin
+parseManifest :: String -> Either String Json
+validateManifest :: Json -> Either String ()
+
+## Praxo.PluginProcess
+data PluginProcessConfig = PluginProcessConfig
+data PluginProcessError = PluginProcessError
+data PluginProcessHost = PluginProcessHost
+invokePluginProcess :: PluginProcessConfig -> PluginProcessHost -> String -> String -> String -> IO (Either PluginProcessError String)
+startPluginProcess :: PluginProcessConfig -> IO (Either PluginProcessError PluginProcessHost)
+stopPluginProcess :: PluginProcessConfig -> PluginProcessHost -> IO ()
+
+## Praxo.PortableConfig.Assembly
+data AssemblyReport = AssemblyReport
+data Bindings = Bindings
+data ExtensionInstaller = ExtensionInstaller
+data ExtensionPlan = ExtensionPlan
+data InstalledExtension = InstalledExtension
+data ModelBinding = ModelBinding
+data ModelHints = ModelHints
+data ToolBinding = ToolBinding
+assemble :: Maybe Int -> Bindings -> PortableConfig -> IO (Either [Diagnostic] (A.AgentOptions, AssemblyReport))
+
+## Praxo.PortableConfig
+data AgentSpec = AgentSpec
+data Credentials = Credentials
+data Diagnostic = Diagnostic
+data ExtensionSpec = ExtensionSpec
+data Governance = Governance
+data ModelSpec = ModelSpec
+data PolicySpec = PolicySpec
+data PortableConfig = PortableConfig
+data ToolScopeSpec = ToolScopeSpec
+data ToolSpec = ToolSpec
+load :: Bool -> String -> Either [Diagnostic] PortableConfig
+loadBytes :: Bool -> BS.ByteString -> Either [Diagnostic] PortableConfig
+loadFile :: Bool -> FilePath -> IO (Either [Diagnostic] PortableConfig)
+validate :: Bool -> String -> [Diagnostic]
+validateBytes :: Bool -> BS.ByteString -> [Diagnostic]
+validateFile :: Bool -> FilePath -> IO [Diagnostic]
+
+## Praxo.Retriever
+data Document = Document
+type Retriever = String -> Int -> IO (Either AgentError [Document])
+newRetriever :: (String -> Int -> IO (Either AgentError [Document])) -> Retriever
+retrieveDocuments :: Retriever -> String -> Int -> IO (Either AgentError [Document])
+
+## Praxo.Runtime
+data ContextBudget = ContextBudget { budgetMaxTokens :: Int, budgetKeepRecent :: Int } deriving (Eq, Show)
+data ContextMessage = ContextMessage
+data Decision = Decision { decisionAllowed :: Bool, decisionReason :: String } deriving (Eq, Show)
+data Event = Event
+data MemoryRecord = MemoryRecord
+data MemoryStore = MemoryStore
+newtype PathChecker = PathChecker [PathGrant] deriving (Eq, Show)
+data PathGrant = PathGrant { grantRoot :: String, grantAccess :: String } deriving (Eq, Show)
+data Sink = RecordSink [String] | MultiSink [Sink] | FilterSink Sink [String] | PiiRedactedSink Sink deriving (Eq, Show)
+checkpointMarshal :: CheckpointAllowlist -> String -> Json -> Either String String
+checkpointUnmarshal :: CheckpointAllowlist -> String -> Either String Json
+compactContext :: ContextBudget -> [ContextMessage] -> ([ContextMessage], Bool)
+emitSink :: Sink -> Event -> Sink
+emitSinkEither :: Sink -> Event -> Either AgentError Sink
+estimateTokens :: [ContextMessage] -> Int
+filterSink :: Sink -> [String] -> Sink
+memoryPut :: MemoryStore -> String -> MemoryRecord -> (MemoryStore, MemoryRecord)
+memorySearch :: MemoryStore -> String -> String -> Int -> [MemoryRecord]
+messageWire :: ContextMessage -> Json
+multiSink :: [Sink] -> Sink
+newCheckpoint :: CheckpointAllowlist
+newMemoryStore :: MemoryStore
+newSink :: Sink
+normalizePath :: String -> String
+pathAllowed :: PathChecker -> String -> String -> IO Bool
+pathCheck :: PathChecker -> String -> String -> IO (Either String Decision)
+pathChecker :: [PathGrant] -> IO (Either String PathChecker)
+piiRedactedSink :: Sink -> Sink
+registerCheckpoint :: CheckpointAllowlist -> String -> Either String CheckpointAllowlist
+sinkKindLists :: Sink -> [[String]]
+sinkKinds :: Sink -> [String]
+streamKinds :: [String]
+
+## Praxo.ToolCall
+data ToolCall = ToolCall { callName :: String, callInput :: Json, callMetadata :: [(String, String)] } deriving (Eq, Show)
+parseInputJson :: String -> Maybe Json
+parseToolCall :: String -> Maybe ToolCall
+stripToolCallMarkup :: String -> String
+
+## Praxo.Wire
+sdkVersion :: String
+specVersion :: String

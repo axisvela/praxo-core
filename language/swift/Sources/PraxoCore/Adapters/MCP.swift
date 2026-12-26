@@ -165,6 +165,14 @@ public final class StdioMcpTransport: McpTransport {
         self.timeout = timeout
     }
 
+    public var processIdentifier: Int32 {
+        process?.processIdentifier ?? 0
+    }
+
+    public var isRunning: Bool {
+        process?.isRunning ?? false
+    }
+
     public func start() throws {
         if process != nil { return }
         let process = Process()
@@ -253,6 +261,7 @@ public final class StdioMcpTransport: McpTransport {
             }
             process.terminate()
             #endif
+            process.waitUntilExit()
         }
     }
 

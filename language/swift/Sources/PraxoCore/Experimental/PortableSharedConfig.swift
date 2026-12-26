@@ -41,8 +41,15 @@ enum PortableSharedConfig {
         case .success(let parsed):
             document = parsed
         }
-        let diagnostics = portableSharedSchemaDiagnostics(document)
+        var diagnostics = portableSharedSchemaDiagnostics(document)
             + portableSharedSemanticDiagnostics(document, allowNoPolicy: allowNoPolicy)
+        if let contract = document["contractVersion"] as? String,
+           portableSharedSemver(contract), contract != supportedContract {
+            diagnostics.append(Diagnostic(
+                stage: .semantics, code: "CONFIG_CONTRACT_UNSUPPORTED",
+                path: ["contractVersion"],
+                message: "execution contract is not supported by this implementation"))
+        }
         return diagnostics.sorted(by: diagnosticOrder)
     }
 
@@ -111,6 +118,14 @@ struct PortableSharedConfigError: Error, CustomStringConvertible {
         diagnostics.map(\.code).joined(separator: "; ").isEmpty
             ? "invalid configuration"
             : diagnostics.map(\.code).joined(separator: "; ")
+    }
+}
+
+private func portableSharedSemver(_ value: String) -> Bool {
+    let parts = value.split(separator: ".", omittingEmptySubsequences: false)
+    guard parts.count == 3 else { return false }
+    return parts.allSatisfy { part in
+        !part.isEmpty && part.allSatisfy { $0.isNumber && $0.isASCII }
     }
 }
 

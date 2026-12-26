@@ -149,6 +149,18 @@ var
   Interrupt: TPraxoAgentInterrupt;
   Decision: TPraxoAgentDecision;
   StrData: TJSONString;
+  SnapshotJSON: UTF8String;
+  InterruptArgs: TJSONObject;
+
+  procedure EnsureUnchanged;
+  begin
+    if (PraxoEncodeJSON(Call.Arguments) <> SnapshotJSON) or
+      (PraxoEncodeJSON(InterruptArgs) <> SnapshotJSON) then
+      PraxoCandidateFailCode('AGENT_APPROVAL_DENIED', 'governance',
+        'approval.decide', 'agent: tool call denied by approval: ' +
+        Call.Name + ': arguments changed after approval');
+  end;
+
 begin
   Result := False;
   if not PraxoCandidateInterruptEnabled(Call.Name, Options.InterruptOn) then
@@ -157,60 +169,68 @@ begin
     PraxoCandidateFailCode('AGENT_INTERRUPT_UNHANDLED', 'configuration', 'approval.decide',
       'agent: approval handler not configured: ' + Call.Name);
   PraxoCandidateEmitToolData(Host, 'tool.interrupt', Call.Name, Call.Arguments);
-  Interrupt.RunId := RunId;
-  Interrupt.SessionId := SessionId;
-  Interrupt.CallId := Call.Id;
-  Interrupt.Name := Call.Name;
-  Interrupt.Arguments := Call.Arguments;
-  if Assigned(Options.OnInterruptDecision) then
-  begin
-    try
-      Decision := Options.OnInterruptDecision(Interrupt);
-    except
-      on E: Exception do
-        if E is EPraxoCandidateFailure then
-          raise
-        else
-          PraxoCandidateFailAt(E, 'approval.decide');
-    end;
-    if Decision.Action = PraxoInterruptApprove then
-      Exit;
-    if Decision.Action = PraxoInterruptEdit then
-    begin
-      if (not Decision.HasArguments) or (Decision.Arguments = nil) or
-        (Decision.Arguments.JSONType <> jtObject) then
-        PraxoCandidateFailCode('AGENT_INTERRUPT_DECISION_INVALID', 'governance', 'approval.decide',
-          'agent: edit requires arguments');
-      Call.Arguments := TJSONObject(Decision.Arguments.Clone);
-      Result := True;
-      Exit;
-    end;
-    if Decision.Action = PraxoInterruptReject then
-      PraxoCandidateFailCode('AGENT_APPROVAL_DENIED', 'governance', 'approval.decide',
-        'agent: tool call denied by approval: ' + Call.Name);
-    if Decision.Action = PraxoInterruptRespond then
-    begin
-      StrData := TJSONString.Create(Decision.Response);
-      try
-        Call.SkipContent := PraxoEncodeJSON(StrData);
-      finally
-        StrData.Free;
-      end;
-      Call.Skip := True;
-      Exit;
-    end;
-    PraxoCandidateFailCode('AGENT_INTERRUPT_DECISION_INVALID', 'governance', 'approval.decide',
-      'agent: invalid interrupt decision: ' + Decision.Action);
-  end;
+  SnapshotJSON := PraxoEncodeJSON(Call.Arguments);
+  InterruptArgs := TJSONObject(Call.Arguments.Clone);
   try
-    if not Options.OnInterrupt(Interrupt) then
-      PraxoCandidateFailCode('AGENT_APPROVAL_DENIED', 'governance', 'approval.decide',
-        'agent: tool call denied by approval: ' + Call.Name);
-  except
-    on E: EPraxoCandidateFailure do
-      raise;
-    on E: Exception do
-      PraxoCandidateFailAt(E, 'approval.decide');
+    Interrupt.RunId := RunId;
+    Interrupt.SessionId := SessionId;
+    Interrupt.CallId := Call.Id;
+    Interrupt.Name := Call.Name;
+    Interrupt.Arguments := InterruptArgs;
+    if Assigned(Options.OnInterruptDecision) then
+    begin
+      try
+        Decision := Options.OnInterruptDecision(Interrupt);
+      except
+        on E: Exception do
+          if E is EPraxoCandidateFailure then
+            raise
+          else
+            PraxoCandidateFailAt(E, 'approval.decide');
+      end;
+      EnsureUnchanged;
+      if Decision.Action = PraxoInterruptApprove then
+        Exit;
+      if Decision.Action = PraxoInterruptEdit then
+      begin
+        if (not Decision.HasArguments) or (Decision.Arguments = nil) or
+          (Decision.Arguments.JSONType <> jtObject) then
+          PraxoCandidateFailCode('AGENT_INTERRUPT_DECISION_INVALID', 'governance', 'approval.decide',
+            'agent: edit requires arguments');
+        Call.Arguments := TJSONObject(Decision.Arguments.Clone);
+        Result := True;
+        Exit;
+      end;
+      if Decision.Action = PraxoInterruptReject then
+        PraxoCandidateFailCode('AGENT_APPROVAL_DENIED', 'governance', 'approval.decide',
+          'agent: tool call denied by approval: ' + Call.Name);
+      if Decision.Action = PraxoInterruptRespond then
+      begin
+        StrData := TJSONString.Create(Decision.Response);
+        try
+          Call.SkipContent := PraxoEncodeJSON(StrData);
+        finally
+          StrData.Free;
+        end;
+        Call.Skip := True;
+        Exit;
+      end;
+      PraxoCandidateFailCode('AGENT_INTERRUPT_DECISION_INVALID', 'governance', 'approval.decide',
+        'agent: invalid interrupt decision: ' + Decision.Action);
+    end;
+    try
+      if not Options.OnInterrupt(Interrupt) then
+        PraxoCandidateFailCode('AGENT_APPROVAL_DENIED', 'governance', 'approval.decide',
+          'agent: tool call denied by approval: ' + Call.Name);
+      EnsureUnchanged;
+    except
+      on E: EPraxoCandidateFailure do
+        raise;
+      on E: Exception do
+        PraxoCandidateFailAt(E, 'approval.decide');
+    end;
+  finally
+    InterruptArgs.Free;
   end;
 end;
 
