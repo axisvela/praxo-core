@@ -10,7 +10,7 @@ version = (ROOT / "VERSION").read_text().strip()
 snapshot = (ROOT / "api" / f"{version}.txt").read_text(encoding="utf-8")
 parity = (REPO / "spec" / "parity" / "elixir.md").read_text(encoding="utf-8")
 requirements = (REPO / "spec" / "contract-0.4.0" / "README.md").read_text(encoding="utf-8")
-pattern = r"^\| ((?:GOV4|CONFIG4|MCP4|DELEG4)-\d+) \|"
+pattern = r"^(?:\| |- \*\*)((?:GOV4|CONFIG4|MCP4|DELEG4)-\d+)(?: \||\*\*:)"
 expected = set(re.findall(pattern, requirements, re.MULTILINE))
 actual = re.findall(pattern, parity, re.MULTILINE)
 assert len(expected) == 16

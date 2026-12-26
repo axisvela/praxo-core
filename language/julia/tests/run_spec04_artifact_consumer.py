@@ -54,7 +54,7 @@ println("artifact origin/version/spec passed: origin=", origin,
 '''
 
 
-def run_consumer(install: Path, fixtures: Path, *, negative: bool = False) -> str:
+def run_consumer(install: Path, fixtures: Path, temp_dir: Path, *, negative: bool = False) -> str:
     environment = dict(os.environ)
     for key in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
                 "http_proxy", "https_proxy", "all_proxy"):
@@ -65,7 +65,7 @@ def run_consumer(install: Path, fixtures: Path, *, negative: bool = False) -> st
         JULIA_NUM_THREADS="4",
         PRAXO_SPEC_ROOT=str(fixtures),
         PRAXO_INSTALL_ROOT=str(install),
-        PRAXO_TEMP_DIR=str(TEMPDIR),
+        PRAXO_TEMP_DIR=str(temp_dir),
         PYTHON=sys.executable,
         PYTHONDONTWRITEBYTECODE="1",
     )
@@ -122,9 +122,11 @@ def main() -> int:
         installed = root / "installed"
         fixtures = installed / "spec"
         stage_package(installed)
+        runtime_tmp = root / "runtime-tmp"
+        runtime_tmp.mkdir()
         consumer = root / "consumer.jl"
         consumer.write_text(CONSUMER, encoding="utf-8")
-        output = run_consumer(installed, fixtures)
+        output = run_consumer(installed, fixtures, runtime_tmp)
         markers = [
             "artifact origin/version/spec passed",
             "spec04 governance common=11",
@@ -145,7 +147,7 @@ def main() -> int:
         shutil.copytree(installed, broken)
         omitted = broken / "src" / "contract04" / "DelegationState.jl"
         omitted.unlink()
-        omitted_output = run_consumer(broken, fixtures, negative=True)
+        omitted_output = run_consumer(broken, fixtures, runtime_tmp, negative=True)
         print("omission negative control passed: removed "
               "src/contract04/DelegationState.jl; loader failed:")
         print(next((line for line in omitted_output.splitlines()

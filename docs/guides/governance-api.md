@@ -26,7 +26,7 @@ Its config format and commands are not implemented by the source APIs below.
 Go source additionally treats provider Skills as untrusted user data unless the
 host supplies matching `agent.SkillTrust.Approvals`
 (`Name`/`Principal`/`Source`/`agent.SkillDigest`); see the
-[governance migration](../project/release/migration-governance.md#skill-trust-go-source-unreleased).
+[governance migration](../project/release/migration-governance.md#skill-trust-go-source-released-in-2230-scope).
 Approving a Skill changes instruction context only; it never grants tools or
 bypasses Policy or approval.
 
