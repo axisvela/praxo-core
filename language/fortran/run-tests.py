@@ -62,6 +62,15 @@ def main():
                             "harmovela", "kelivela_types", "kelivela_ops", "kelivela",
                             "mcp", "otel", "retriever",
                             "delegation")]
+    sources += [root / "src" / f"{name}.f90" for name in (
+        "praxo_contract04_sha256", "praxo_contract04_diag", "praxo_contract04_json_parse",
+        "praxo_contract04_json", "praxo_contract04_schema_util", "praxo_contract04_schema",
+        "praxo_contract04_validate", "praxo_contract04_config_types",
+        "praxo_contract04_config_lifecycle", "praxo_contract04_config_support",
+        "praxo_contract04_config_preflight", "praxo_contract04_config",
+        "praxo_contract04_delegation_types", "praxo_contract04_delegation_util",
+        "praxo_contract04_delegation_state", "praxo_contract04_delegation",
+        "praxo_contract04_delegation_agent")]
     sources.append(root / "tests" / "doubles.f90")
     sources.append(root / "tests" / "portable_config.f90")
     fixtures = build / "fixtures.f90"
@@ -81,16 +90,29 @@ def main():
               "candidate-tests": root / "tests" / "candidate.f90",
               "execution-tests": root / "tests" / "execution.f90",
               "portable-config-tests": root / "tests" / "portable_config_tests.f90",
-              "representative-chain-tests": root / "tests" / "representative_chain.f90"}
+              "representative-chain-tests": root / "tests" / "representative_chain.f90",
+              "spec04-tests": root / "tests" / "spec04.f90"}
+    compile_flags = ["-std=f2008", "-Wall", "-Wextra", "-Werror", "-fcheck=all",
+                     "-ffree-line-length-none", "-fbacktrace", "-g",
+                     "-J", str(build), "-I", str(build)]
+    obj_dir = build / "obj"
+    obj_dir.mkdir(exist_ok=True)
+    objects = []
+    for source in sources:
+        target = obj_dir / (source.stem + ".o")
+        subprocess.run([compiler, *compile_flags, "-c", str(source), "-o", str(target)],
+                       cwd=build, env=env, check=True, timeout=180)
+        objects.append(str(target))
+    run_env = dict(env)
+    run_env["PRAXO_SPEC_ROOT"] = str(root.parent.parent / "spec")
     for name, main_source in suites.items():
         executable = build / (name + (".exe" if os.name == "nt" else ""))
         subprocess.run(
-            [compiler, "-std=f2008", "-Wall", "-Wextra", "-Werror", "-fcheck=all",
-             "-ffree-line-length-none", "-fbacktrace", "-g", "-J", str(build), "-o", str(executable),
-             *map(str, sources), str(main_source), *link],
-            cwd=build, env=env, check=True,
+            [compiler, *compile_flags, "-o", str(executable),
+             str(main_source), *objects, *link],
+            cwd=build, env=run_env, check=True, timeout=180,
         )
-        subprocess.run([str(executable)], cwd=root, env=env, check=True, timeout=60)
+        subprocess.run([str(executable)], cwd=root, env=run_env, check=True, timeout=120)
 
 
 if __name__ == "__main__":
