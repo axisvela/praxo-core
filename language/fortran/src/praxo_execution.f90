@@ -24,7 +24,7 @@ module praxo_execution
   public :: execution_snapshot_names, execution_copy_names, execution_valid_scope
   public :: execution_restrict_scope
 
-  character(*), parameter :: PRAXO_EXECUTION_SPEC_VERSION = '0.3.0'
+  character(*), parameter :: PRAXO_EXECUTION_SPEC_VERSION = '0.4.0'
   character(*), parameter :: EFFECT_COMMITTED = 'committed'
   character(*), parameter :: EFFECT_NO_EFFECT = 'no-effect'
   character(*), parameter :: EFFECT_UNKNOWN = 'unknown'

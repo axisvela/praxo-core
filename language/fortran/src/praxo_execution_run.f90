@@ -322,8 +322,10 @@ contains
       call execution_cleanup(effective, result, ledger, entered)
       cleaned = .true.
     end if
-    if (.not. execution_terminal_committed(term) .and. execution_deadline_expired()) then
-      call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+    if (.not. execution_terminal_committed(term)) then
+      if (execution_deadline_expired()) then
+        call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
+      end if
     end if
     if (execution_ledger_failed(ledger)) then
       boundary = 'run.execute'

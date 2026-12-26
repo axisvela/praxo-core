@@ -18,6 +18,7 @@ contains
     character(:), allocatable :: original_name, original_arguments
     character(:), allocatable :: active_name, active_arguments
     character(:), allocatable :: decision_action, new_arguments
+    character(:), allocatable :: approved_name, approved_arguments
     integer :: index
     skip = .false.
     response = ''
@@ -59,12 +60,20 @@ contains
           error%code = 'AGENT_INTERRUPT_UNHANDLED'
           return
         end if
+        approved_name = item%name
+        approved_arguments = string_value(item%arguments)
         call execution_emit(base%events, 'tool.interrupt', session_id, run_id)
-        call base%on_interrupt(base%interrupt_ctx, item%name, string_value(item%arguments), &
+        call base%on_interrupt(base%interrupt_ctx, item%name, item%arguments, &
           decision_action, new_arguments, response, error)
         if (error%failed()) return
         select case (trim(decision_action))
         case ('approve')
+          if (item%name /= approved_name .or. &
+              string_value(item%arguments) /= approved_arguments) then
+            error%code = 'AGENT_APPROVAL_DENIED'
+            error%message = 'arguments changed after approval'
+            return
+          end if
         case ('edit')
           if (.not. allocated(new_arguments)) then
             error%code = 'AGENT_INTERRUPT_DECISION_INVALID'
@@ -73,6 +82,7 @@ contains
           item%arguments = new_arguments
         case ('reject')
           error%code = 'AGENT_APPROVAL_DENIED'
+          error%message = 'denied by approval'
           return
         case ('respond')
           skip = .true.
@@ -115,7 +125,15 @@ contains
     if (.not. associated(base%gate)) return
     verdict = base%gate%check(action(kind, session_id, name, arguments))
     ok = verdict%allowed
-    if (.not. ok) error%code = 'AGENT_POLICY_DENIED'
+    if (.not. ok) then
+      error%code = 'AGENT_POLICY_DENIED'
+      error%message = string_value(verdict%reason)
+      if (len_trim(error%message) == 0) error%message = 'denied'
+      if (string_value(verdict%reason) == 'POLICY_ERROR') then
+        error%code = 'POLICY_ERROR'
+        error%message = 'policy backend unavailable'
+      end if
+    end if
   end function
 
   logical function execution_allowed(names, name) result(matches)

@@ -206,6 +206,7 @@ contains
           prepared_calls(i) = res%message%tool_calls(i)
           call prepare_call(prepared_calls(i), skip_call, interrupt_response)
           if (error%failed()) exit
+          call agent_sync_tool_call(req%messages, i, prepared_calls(i))
         end do
         if (.not. error%failed()) then
           call options%parallel(options%parallel_ctx, prepared_calls, &
@@ -236,6 +237,7 @@ contains
           if (error%failed()) exit
           call prepare_call(call, skip_call, interrupt_response)
           if (error%failed()) exit
+          call agent_sync_tool_call(req%messages, i, call)
           if (skip_call) then
             call append_message(req%messages, text_message( &
               'tool', interrupt_response, string_value(call%id)))
@@ -246,6 +248,8 @@ contains
           if (error%failed()) exit
           if (.not. allocated(output)) output = ''
           if (options%redact_emails .or. options%redact_pii) then
+            redacted = ''
+            redaction_error%code = ''
             redacted = redact_json_pii(output, redaction_error)
             if (redaction_error%failed()) redacted = redact_pii(output)
             output = redacted
@@ -269,6 +273,7 @@ contains
     call emit('run.failed')
     call leave_deadline()
   contains
+
     logical function allowed(name)
       character(*), intent(in) :: name
       allowed = .true.
@@ -362,7 +367,15 @@ contains
       if (.not. associated(options%gate)) return
       verdict = options%gate%check(action(kind, state%id, name, arguments))
       authorize = verdict%allowed
-      if (.not. authorize) error%code = 'AGENT_POLICY_DENIED'
+      if (.not. authorize) then
+        error%code = 'AGENT_POLICY_DENIED'
+        error%message = string_value(verdict%reason)
+        if (len_trim(error%message) == 0) error%message = 'denied'
+        if (string_value(verdict%reason) == 'POLICY_ERROR') then
+          error%code = 'POLICY_ERROR'
+          error%message = 'policy backend unavailable'
+        end if
+      end if
     end function
 
     subroutine emit(kind, name, arguments)
@@ -408,7 +421,7 @@ contains
       type(tool_call), intent(inout) :: item
       logical, intent(out) :: skip
       character(:), allocatable, intent(out) :: response
-      character(:), allocatable :: decision_action, new_arguments
+      character(:), allocatable :: decision_action, new_arguments, approved_name, approved_arguments
       skip = .false.
       response = ''
       if (len_trim(string_value(item%name)) == 0) then
@@ -448,28 +461,15 @@ contains
             error%code = 'AGENT_INTERRUPT_UNHANDLED'
             return
           end if
+          approved_name = item%name
+          approved_arguments = string_value(item%arguments)
           call emit('tool.interrupt', item%name, string_value(item%arguments))
-          call options%on_interrupt(options%interrupt_ctx, item%name, &
-            string_value(item%arguments), decision_action, new_arguments, response, error)
+          call options%on_interrupt(options%interrupt_ctx, item%name, item%arguments, &
+            decision_action, new_arguments, response, error)
           if (error%failed()) return
-          select case (trim(decision_action))
-            case ('approve')
-            case ('edit')
-              if (.not. allocated(new_arguments)) then
-                error%code = 'AGENT_INTERRUPT_DECISION_INVALID'
-                return
-              end if
-              item%arguments = new_arguments
-            case ('reject')
-              error%code = 'AGENT_APPROVAL_DENIED'
-              return
-            case ('respond')
-              skip = .true.
-              return
-            case default
-              error%code = 'AGENT_INTERRUPT_DECISION_INVALID'
-              return
-          end select
+          call agent_apply_hitl_choice(decision_action, item, approved_name, &
+            approved_arguments, new_arguments, skip, error)
+          if (skip .or. error%failed()) return
         end if
       end if
       if (associated(options%selection)) then
