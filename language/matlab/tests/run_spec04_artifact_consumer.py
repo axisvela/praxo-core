@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 CORE = ROOT.parent / "matlab-octave-core"
 OCTAVE = Path(os.environ.get("OCTAVE") or shutil.which("octave-cli") or r"D:/dev/octave-11.3.0-w64/mingw64/bin/octave-cli.exe")
-TEMP_PARENT = Path(r"D:/Users/hanhw1/AppData/Local/Temp/opencode")
+_PREFERRED_TEMP = Path(r"D:/Users/hanhw1/AppData/Local/Temp/opencode")
+TEMP_PARENT = _PREFERRED_TEMP if os.name == "nt" and _PREFERRED_TEMP.is_dir() else None
 
 WRAPPER = """function artifact_suite(origin_root)
 origin = normalize_path_local(origin_root);

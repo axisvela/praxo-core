@@ -48,7 +48,7 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
 
     def test_full_payload_exact_bytes_and_modes(self):
         self.stage()
-        self.assertEqual(self.version, "0.22.0")
+        self.assertEqual(self.version, "0.23.0")
         expected = set(self.files)
         actual = {p.relative_to(self.output).as_posix() for p in self.output.rglob("*") if p.is_file()}
         self.assertEqual(expected, actual)
@@ -59,7 +59,7 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
                 self.assertEqual(target.stat().st_mode & 0o777, 0o644, name)
         sdk = package.ROOT / "language/ocaml"
         for source in (sdk / "src").glob("*"):
-            if source.suffix in (".ml", ".mli") and source.stem in package.SRC_MODULES + package.OPTIONAL_MODULES:
+            if source.suffix in (".ml", ".mli") and source.stem in package.SRC_MODULES + package.OPTIONAL_MODULES + package.CONTRACT04_MODULES:
                 self.assertEqual((self.output / "src" / source.name).read_bytes(), source.read_bytes())
         for source in (sdk / "src/experimental").glob("*"):
             if source.suffix in (".ml", ".mli") and source.stem in package.EXPERIMENTAL_MODULES:
@@ -101,7 +101,7 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
                       "(private_modules praxo_types", "(libraries unix)"):
             self.assertIn(field, library)
         modules = library.split("(modules ", 1)[1].split(")", 1)[0].split()
-        self.assertEqual(modules, package.SRC_MODULES + package.OPTIONAL_MODULES + package.EXPERIMENTAL_MODULES)
+        self.assertEqual(modules, package.SRC_MODULES + package.OPTIONAL_MODULES + package.EXPERIMENTAL_MODULES + package.CONTRACT04_MODULES)
         self.assertIn("praxo_kelivela", library)
         self.assertIn("praxo_portable_shared_validation", library)
         self.assertIn("praxo_portable_shared_config", library)
@@ -117,8 +117,9 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
         self.assertIn("(modules praxo_tests praxo_adapter_tests)", tests)
         self.assertIn("(name process_plugin)", tests)
         self.assertIn("(modules process_plugin)", tests)
-        self.assertEqual(tests.count("(modes byte)"), 4)
-        self.assertEqual(tests.count("(link_flags (:standard -custom -g))"), 4)
+        self.assertEqual(tests.count("(modes byte)"), 5)
+        self.assertEqual(tests.count("(link_flags (:standard -custom -g))"), 5)
+        self.assertIn("(name praxo_spec04_tests)", tests)
         self.assertIn("(action (run %{test} spec %{exe:process_plugin.exe}))", tests)
         self.assertIn("(name praxo_portable_shared_tests)", tests)
         self.assertIn("(modules praxo_portable_shared_tests)", tests)

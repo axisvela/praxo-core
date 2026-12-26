@@ -17,6 +17,7 @@ sources = [
     ROOT / "src" / "praxo_context.f90",
     ROOT / "src" / "praxo_stream.f90",
     ROOT / "src" / "praxo_middleware.f90",
+    ROOT / "src" / "praxo_agent_types.f90",
     ROOT / "src" / "praxo_agent.f90",
     Path(__file__).with_name("streaming_example.f90"),
 ]

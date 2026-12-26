@@ -16,6 +16,7 @@ sources = [
     ROOT / "src" / "praxo_pattern.f90",
     ROOT / "src" / "praxo_schema.f90",
     ROOT / "src" / "praxo_middleware.f90",
+    ROOT / "src" / "praxo_agent_types.f90",
     ROOT / "src" / "praxo_agent.f90",
     ROOT / "src" / "praxo_checkpoint.f90",
     Path(__file__).with_name("checkpoint_example.f90"),
