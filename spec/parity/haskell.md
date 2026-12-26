@@ -1,12 +1,15 @@
 # Haskell Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-Released source tag `haskell/v0.14.0` ships the native Core implementation for
-execution contract `0.3.0` and the shipped `api/0.14.0.txt` snapshot. It passes
-the eleven vector groups, native regression tests, native execution-contract
-tests for EXEC-01 through EXEC-06, ERR-03 and OBS-01, and the source API snapshot.
+Staged source `haskell/v0.22.0` binds execution contract `0.4.0` for governance,
+portable configuration/MCP and governed delegation (tag not created; registry
+publication unchanged). `haskell/v0.14.0` shipped the earlier `0.3.0` surface;
+legacy 0.3.0 portable-config loaders remain bound to 0.3.0 and reject 0.4.0
+documents. The Core passes the eleven vector groups, native regression tests,
+native execution-contract tests for EXEC-01 through EXEC-06, ERR-03 and OBS-01,
+the 0.4.0 contract04 suites, and the `api/0.22.0.txt` source API snapshot.
 `partial` marks a surface that covers the vector behavior and common path but not
 every optional Go hook or provider adapter.
 
@@ -98,6 +101,18 @@ Go-symbol table.
 The isolated packaged Cabal consumer remains BLOCKED in the local toolchain
 because `cabal-install` is not available. The consumer harness is present under
 `language/haskell/consumer/` and reports BLOCKED instead of a false pass.
+
+## Staged 0.4.0 Components
+
+Public native entry points: `Praxo.Contract04.Config` (`validateConfig04Text`, `validateConfig04Bytes`, `loadConfig04Bytes`, `promoteContractVersionBytes`), `Praxo.Contract04.Json`, `Praxo.Contract04.Schema`, `Praxo.Contract04.Types`, `Praxo.Contract04.Lifecycle`, `Praxo.Contract04.Governance` (`runGovernedAgent`), `Praxo.Contract04.Delegation`, `Praxo.Contract04.DelegationAgent` (`launchDelegationAgent`, `delegationTaskWait`, `delegationPause`, `delegationResume`, `runDelegatedAgent`) and `Praxo.Contract04.Hash`.
+
+| Requirement | Haskell status | Evidence |
+| --- | --- | --- |
+| `GOV4-01`..`GOV4-03` | `Praxo.Contract04.Governance.runGovernedAgent` | 11 common `governance.json` vectors on real `Praxo.Agent.runAgent` paths; Go-only `on-tool-call` seam skipped with declared reason; trust negative covered (`language/haskell/tests/Spec04Governance.hs`) |
+| `CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03` | `Praxo.Contract04.Config.validateConfig04Text` | 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`Spec04Configuration.hs`, `Spec04Lifecycle.hs`) |
+| `DELEG4-01`..`DELEG4-06` | `Praxo.Contract04.Delegation.newDelegationManager` | 17 `delegation.json` traces (46 steps) + root/reservation edges and 11 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, cancellation and concurrent admission admitted=4 denied=20 (`Spec04Delegation.hs`, `Spec04DelegationAgent.hs`) |
+
+Local no-exe workflow uses `runghc -fghci` against `src` and `tests` with zero executable creation; the packaged-artifact consumer stages the canonical Cabal source package and runs the same suites through the interpreter with omission negative control on the staged delegation module. Staged source tag `haskell/v0.22.0`.
 
 ## Tool registry and candidate invocation boundary
 
