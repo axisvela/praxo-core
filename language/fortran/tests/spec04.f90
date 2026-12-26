@@ -834,12 +834,6 @@ contains
     end if
   end function
 
-  logical function node_eq_text_from_json(a, ai, b, bi) result(equal)
-    type(json_document), intent(in) :: a, b
-    integer, intent(in) :: ai, bi
-    equal = json_equal(a, ai, b, bi)
-  end function
-
   subroutine configuration_suite()
     type(json_document) :: manifest, shared_doc
     integer, allocatable :: cases(:), expect_items(:), children(:)
@@ -1455,20 +1449,6 @@ contains
     end if
     text = 'state='//string_value(manager%tasks(task%index)%state)// &
       ' err='//string_value(manager%tasks(task%index)%error_code)
-  end function
-
-  function contract04_delegation_admit_direct(manager, parent, tools) result(admission)
-    type(contract04_delegation_manager), intent(inout) :: manager
-    type(contract04_parent), intent(in) :: parent
-    character(len=*), intent(in) :: tools(:)
-    type(contract04_admission) :: admission
-    character(:), allocatable :: copy_tools(:)
-    integer :: i
-    allocate(character(len=64) :: copy_tools(size(tools)))
-    do i = 1, size(tools)
-      copy_tools(i) = trim(tools(i))
-    end do
-    call contract04_delegation_admit(manager, parent, copy_tools, result=admission)
   end function
 
   subroutine prepare_one_tool_script(model, tool_name)
