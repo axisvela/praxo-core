@@ -1,12 +1,16 @@
 # COBOL Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-Source tag `cobol/v0.15.0` ships the native GnuCOBOL Core bound to execution
-contract `SPEC_VERSION` 0.3.0. The Core passes all eleven active 0.3.0 vector
-groups, its native agent, candidate, behavior, execution-contract, JSON,
-contract-boundary, adapter and tooling tests, the released public API snapshot,
+Staged source tag `cobol/v0.20.0` (version `0.20.0`, tag not created and registry
+unpublished) ships the native GnuCOBOL Core bound to contract `SPEC_VERSION` 0.4.0.
+The Core passes all 65 normative vectors in the eleven active `0.4.0` vector its native agent, candidate, behavior, execution-contract, JSON,
+contract-boundary, SPEC 0.4.0 governance (11 common vectors plus 1 recorded Go-only
+seam skip), portable configuration/MCP (40 manifest cases, 8 scenarios, isolated
+legacy `0.3.0` loader `praxo-contract04-legacy`), governed delegation (17 traces and
+11 real-Agent groups with documented serial admission/execution), adapter and
+tooling tests, the released public API snapshot,
 and an isolated packaged consumer. The governed `praxo-run-candidate` entry and
 its validation, model-middleware, tool-observation, execution-outcome and
 metric-label helpers are part of the released API snapshot; `praxo-run` remains
@@ -175,3 +179,11 @@ runner and legacy entry are one-shot synchronous calls with callback-program
 dispatch, not a persistent runner, daemon, queue, or async worker manager.
 Callers must initialize and retain registry state for the lifetime of callback
 use and must not assume persistence or cross-process sharing.
+
+## SPEC 0.4.0 component entry points
+
+| Component | COBOL entry points | Public layouts | Scope |
+| --- | --- | --- | --- |
+| Governance (`SPEC 0.4.0`) | `praxo-run` (`src/agent.cob`) | `api.cpy`, `inputs.cpy`, `interrupt-hooks.cpy` | 11 common vectors native; Go-only `on-tool-call` seam skipped with reason |
+| Portable configuration / MCP | `praxo-contract04-config`, `praxo-contract04-validate`, `praxo-contract04-preflight`, `praxo-contract04-lifecycle`, `praxo-contract04-sha256` | `contract04.cpy`, `contract04-hook.cpy`, `contract04-sha256.cpy` | `0.4.0` `contractVersion`; 40 manifest cases, 8 scenarios; legacy `0.3.0` isolated to `praxo-contract04-legacy` |
+| Governed delegation | `praxo-contract04-delegation`, `praxo-contract04-dlg-agent` (`contract04-dlg-*` model/tool/gate/cancel wrappers) | `contract04-delegation.cpy`, `contract04-dstate.cpy` | 17 traces, 11 real-Agent groups; native serial admission and serial task execution |

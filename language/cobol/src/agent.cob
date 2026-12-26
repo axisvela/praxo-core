@@ -294,9 +294,16 @@ authorize-action.
     if px-policy-program = spaces exit paragraph end-if
     initialize px-status
     call px-policy-program using px-action px-user-data px-status
-        on exception move "POLICY_ERROR" to px-status
-    end-call
-    if px-status not = spaces move "POLICY_ERROR" to px-result-error end-if.
+        on exception move "POLICY_ERROR" to px-status end-call
+    if px-status = "AGENT_POLICY_DENIED"
+        move "AGENT_POLICY_DENIED" to px-result-error
+        move "denied" to px-result-error-message
+        exit paragraph
+    end-if
+    if px-status not = spaces
+        move "POLICY_ERROR" to px-result-error
+        move "policy backend unavailable" to px-result-error-message
+    end-if.
 invoke-tool.
     perform check-boundaries
     if px-result-error not = spaces exit paragraph end-if

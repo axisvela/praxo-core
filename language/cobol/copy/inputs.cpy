@@ -38,4 +38,5 @@
           05 px-result-error pic x(64).
           05 px-result-secondary-count binary-long.
           05 px-result-secondary-errors occurs 8 times pic x(64).
+          05 px-result-error-message pic x(256).
        01 px-user-data pic x(4096).

@@ -32,10 +32,13 @@ and a review-only advisory file. The
 requires a caller-supplied HTTP transport; it is not a live-model quickstart.
 Neither example establishes production throughput or batch-window compliance.
 
-All 63 normative vectors across the eleven groups pass at `SPEC_VERSION` 0.3.0,
+All 65 normative vectors across the eleven groups pass at `SPEC_VERSION` 0.4.0,
 together with native agent, execution-contract, JSON, contract-boundary, behavior,
 tooling, and API declaration checks. The `cobol-conformance` remote job checks the
-declared scope. Current source tag is `cobol/v0.19.0`; version `0.13.0` includes the
+declared scope. Current staged source tag is `cobol/v0.20.0` (source version
+`0.20.0`, `SPEC_VERSION` `0.4.0`; tag not created and registry version unpublished);
+legacy configuration documents on `0.3.0` load only through the isolated legacy
+loader. Version `0.13.0` introduced the
 governed `praxo-run-candidate` entry with revalidation, an explicit-scope
 requirement, ordered model middleware, observed batch outcomes,
 cancellation/terminal ordering, first-primary-error precedence, effect certainty,
@@ -43,6 +46,76 @@ and bounded metric labels. Earlier source adds middleware, lifecycle,
 cancellation, streaming, SSE, batch tool dispatch, MCP, Harmovela,
 OpenAI-compatible, Anthropic, Gemini, OTel, retriever, delegation, and
 human-in-the-loop interrupt decisions.
+
+## SPEC 0.4.0 Governance, Portable Configuration, and Delegation
+
+Source version `0.20.0` binds SPEC `0.4.0` on native GnuCOBOL programs
+(`src/contract04-*.cob` with public layouts in `copy/contract04*.cpy`, all
+declared in `api/0.20.0.txt`):
+
+- Governance: `praxo-run` enforces policy callbacks on model and tool actions,
+  policy error (`POLICY_ERROR`) vs policy denial (`AGENT_POLICY_DENIED`)
+  classification, and HITL reject/edit handling. All 11 `scope: "common"` vectors
+  in `spec/contract-0.4.0/governance.json` run on real `praxo-run` loops; the
+  Go-only `scope: "seam"` `on-tool-call` vector is explicitly skipped with a
+  recorded reason.
+- Portable configuration and host-bound MCP: `praxo-contract04-config` supports
+  `VALIDATE`, `ASSEMBLE`, `RUN`, and `CLOSE`. It enforces strict JSON parsing,
+  integer `maxSteps` bounds (`1..2147483647`, booleans/floats/overflow rejected),
+  the JSON input size bound (`CONFIG_JSON_TOO_LARGE`), host-bound MCP planner
+  identity and capability checks, host capability requirements, and host
+  `maxSteps` ceiling before any MCP resource is opened. Owned MCP resources are
+  tracked by open state: rollback closes only owned resources that actually
+  opened, borrowed resources are never opened or closed, double `CLOSE` releases
+  at most once, cleanup errors are reported in cleanup diagnostics without
+  replacing `px-c04-primary-code`, and `RUN` on a closed handle fails with
+  `AGENT_INVALID_OPTIONS`. `px-c04-revision` and `px-c04-digest` are pinned to the
+  SHA-256 of the input JSON (`praxo-contract04-sha256`). Declared MCP servers do
+  not grant implicit tool scope or bypass policy callbacks. All 40
+  `config-manifest.json` cases and 8 `configuration.json` scenarios pass.
+- Legacy `0.3.0` loader isolation: `praxo-contract04-legacy` accepts only
+  `contractVersion` `0.3.0` and rejects `0.4.0`; the primary `0.4.0` loader
+  rejects `0.3.0` documents with `CONFIG_CONTRACT_UNSUPPORTED`.
+- Governed delegation: `praxo-contract04-delegation` implements `INIT`,
+  `INIT-JSON`, `ADMIT`, `CANCEL`, `RESERVE`, `DISPATCH`, `RELEASE`, `CALL`, and
+  `AUTHORIZE` with root depth and budget ledgers (`childRuns`, `modelCalls`,
+  `toolCalls`), reservation states, frozen child scope intersected with host
+  ceiling, parent-deny override, policy errors, and non-refunded dispatches.
+  `praxo-contract04-dlg-agent` (`LAUNCH`, `TASK`, `PAUSE`, `RESUME`) executes real
+  child/descendant `praxo-run` loops with shared budget gates, frozen tool
+  bindings, inherited policy chains, HITL reauthorization, and cancellation.
+  All 17 `delegation.json` traces and 11 real-Agent delegation groups pass.
+
+Native entry points, verification, and limits for 0.4.0:
+
+- Native CI suites: `python language/cobol/run-tests.py` builds and runs
+  `spec04-governance-tests`, `spec04-configuration-tests`,
+  `spec04-lifecycle-tests`, `spec04-delegation-tests`, and
+  `spec04-delegation-agent-tests` alongside all legacy and 65 `0.4.0` vector
+  suites. CI also runs
+  `python3 language/cobol/tests/run_spec04_artifact_consumer.py`, which stages
+  the canonical mirror with `scripts.discovery.sync_language_mirrors.build_mirror`,
+  compiles and runs a native executable built only from staged package and staged
+  `spec/` files, verifies omission negative controls (`omit-delegation`,
+  `omit-config`) fail, and restores and passes again.
+- Local zero-`.exe` verification on GnuCOBOL (`cobc -m` modules + `cobcrun`):
+  `python language/cobol/tests/run_spec04_local_noexe.py` and
+  `python language/cobol/tests/run_spec04_artifact_consumer.py --no-exe` (or
+  `PRAXO_NO_EXE=1`).
+- **Documented native serial admission and serial task execution**: the
+  delegation manager state (`px-d04-state`) is caller-owned single-threaded
+  storage without internal thread locks. Task admission while paused queues
+  tasks deterministically (`ADMIT`/`LAUNCH` charges `childRuns` once at admission
+  and never refunds on execution failure); `RESUME` executes queued tasks
+  serially in admission order on the calling thread. Parallel host callers must
+  serialize access to a shared manager instance. Capacity tests assert exact
+  accepted/refused counts (4 accepted, 20 refused for a 4-child budget) rather
+  than multithreaded scheduling.
+- Host-bound MCP uses host planner hooks (`px-c04-mcp-hook-program`); inline
+  stdio `command` fields are rejected by schema. Limits and fixed capacities
+  (8 tools/scope entries, 64 tree nodes, 128 reservations, 32 tasks) are bounded
+  explicitly; exceeding task table capacity is refused with
+  `AGENT_INVALID_OPTIONS`.
 
 ## Build and Test
 

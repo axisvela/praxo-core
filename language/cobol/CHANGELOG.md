@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-26
+
+Source tag `cobol/v0.20.0` (staged source binding; tag not created and registry
+unpublished). Primary `SPEC_VERSION` is now `0.4.0`.
+
+- Bind SPEC `0.4.0` governance on the native `praxo-run` loop: policy denial and
+  backend `POLICY_ERROR` fail closed with zero tool effects, HITL reject and
+  edit-mutation reauthorization are enforced, and all 11 `scope: "common"`
+  vectors in `spec/contract-0.4.0/governance.json` pass while the Go-only
+  `on-tool-call` seam vector is skipped with an explicit recorded reason.
+- Add portable configuration and host-bound MCP assembly via
+  `praxo-contract04-config` (`VALIDATE`/`ASSEMBLE`/`RUN`/`CLOSE`): strict JSON
+  schema and semantics on `contractVersion` `0.4.0`, strict integer `maxSteps`
+  and JSON size bounds, real SHA-256 revision and digest pinning, preflight
+  binding/extension resolution before opening MCP transports, owned/borrowed
+  resource tracking, rollback that closes only opened owned resources while
+  preserving the primary failure code and recording cleanup failures separately
+  (`CONFIG_CLEANUP_FAILED`/`CONFIG_CLEANUP_INCOMPLETE`), idempotent `CLOSE`, and
+  rejection of `RUN` on closed handles. All 40 `config-manifest.json` cases and
+  8 `configuration.json` scenarios pass; declared MCP servers grant no implicit
+  tool authority.
+- Isolate legacy `0.3.0` configuration loading in `praxo-contract04-legacy`
+  (`0.3.0` accepted, `0.4.0` rejected); the `0.4.0` loader rejects `0.3.0`
+  documents with `CONFIG_CONTRACT_UNSUPPORTED`.
+- Add governed delegation boundaries (`praxo-contract04-delegation`) and real
+  Agent task execution (`praxo-contract04-dlg-agent` over `praxo-run`) with root
+  depth/budget ledgers, reservation boundaries, frozen child scope, mandatory
+  parent policy intersection, HITL reauthorization, cancellation, and documented
+  native serial admission and serial task execution. All 17 `delegation.json`
+  traces and 11 real-Agent delegation groups pass.
+- Move the normative conformance vectors to `0.4.0` (65 vectors in 11 groups) and
+  publish API snapshot `api/0.20.0.txt` while keeping the candidate snapshot
+  unchanged. Add `tests/run_spec04_artifact_consumer.py` for staged package
+  native verification with omission negative controls and restoration.
+
 ## 0.19.0 - 2026-12-23
 
 Source tag `cobol/v0.19.0`.

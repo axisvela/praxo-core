@@ -35,6 +35,8 @@
                or px-tool-input not = approval-tool-input
                or px-tool-input-length not = approval-tool-input-length
                move "AGENT_APPROVAL_DENIED" to px-result-error
+               move "arguments changed after approval"
+                   to px-result-error-message
                exit paragraph
            end-if
            evaluate px-interrupt-action
@@ -52,6 +54,7 @@
                        to px-tool-input-length
                when "reject"
                    move "AGENT_APPROVAL_DENIED" to px-result-error
+                   move "denied by approval" to px-result-error-message
                    exit paragraph
                when "respond"
                    move 1 to skip-tool-flag
