@@ -111,7 +111,9 @@ class McpStreamableHttpTransport implements McpTransport {
               'MCP_TIMEOUT', 'mcp: HTTP request timed out'),
         );
     _applyHeaders(httpRequest);
-    httpRequest.write(jsonEncode(message));
+    final payload = utf8.encode(jsonEncode(message));
+    httpRequest.contentLength = payload.length;
+    httpRequest.add(payload);
     final response = await httpRequest.close().timeout(
       _remaining(deadline),
       onTimeout: () => throw const PraxoError(

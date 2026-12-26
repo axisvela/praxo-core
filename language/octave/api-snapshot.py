@@ -59,7 +59,7 @@ def snapshot(candidate=False):
     if candidate:
         header = ["# PRAXO-CORE Octave Candidate API " + candidate_version(),
                   "# SPEC_VERSION " + spec,
-                  "# Candidate target execution contract 0.3.0; released", ""]
+                  "# Candidate target execution contract 0.4.0; released", ""]
         return "\n".join(header + declarations(merged())) + "\n"
     lines = ["# PRAXO-CORE Octave Core API " + sdk, "# SPEC_VERSION " + spec, ""]
     return "\n".join(lines + declarations(merged())) + "\n"

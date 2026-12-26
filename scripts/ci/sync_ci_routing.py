@@ -101,12 +101,13 @@ def render(path):
             "language/go/tests/portable-config/lifecycle/**",
             "language/go/internal/portableconfig/**", "language/go/pkg/**",
             "language/go/go.mod", "language/go/go.sum", "language/go/adapters/mcp/**",
-            workflow, "!spec/proposals/**", "spec/proposals/portable-config/**",
+            workflow, "!spec/proposals/**", "!spec/contract-0.4.0/**", "spec/portable-config/**",
             *[f"!{prefix}**" for prefix in DOCS_SCRIPT_PREFIXES + CI_SCRIPT_PREFIXES + LAB_SCRIPT_PREFIXES],
             *[f"!{prefix}**" for prefix in LANGUAGE_SCRIPT_PREFIXES],
             *[f"!{name}" for name in sorted(SHARED_CONSUMER_FILES)],
             *[f"!{name}" for name in sorted(DISCOVERY_INPUTS)],
             "!language/**/*.md", "!scripts/**/*.md", "!spec/proposals/**/*.md",
+            "!spec/portable-config/**/*.md",
         ],
         "ci-applications.yml": [
             "language/*/application/**",
@@ -163,15 +164,22 @@ def render(path):
             patterns += [f"!{prefix}**" for prefix in CI_SCRIPT_PREFIXES + LAB_SCRIPT_PREFIXES]
         patterns += [f"!{name}" for name in sorted(DISCOVERY_INPUTS)]
         patterns.append("!spec/proposals/**")
+        patterns.append("!spec/contract-0.4.0/**")
+        if path.name in {
+            "ci-core.yml", "ci-python.yml", "ci-typescript.yml", "ci-java.yml",
+            "ci-native.yml", "ci-dotnet.yml", "ci-rust.yml", "ci-php.yml",
+            "ci-ruby.yml", "ci-lua.yml",
+        }:
+            patterns.append("spec/contract-0.4.0/governance.json")
         if path.name == "ci-core.yml":
-            patterns.append("spec/proposals/0.4.0/delegation.json")
-            patterns.append("spec/proposals/0.4.0/configuration.json")
-            patterns.append("spec/proposals/0.4.0/config-manifest.json")
+            patterns.append("spec/contract-0.4.0/delegation.json")
+            patterns.append("spec/contract-0.4.0/configuration.json")
+            patterns.append("spec/contract-0.4.0/config-manifest.json")
         if path.name == "ci-python.yml":
-            patterns.append("spec/proposals/0.4.0/config-manifest.json")
+            patterns.append("spec/contract-0.4.0/config-manifest.json")
         if path.name in {"ci-core.yml", "ci-python.yml", "ci-typescript.yml", "ci-optional.yml", "ci-optional2.yml", "ci-native.yml", "ci-delphi.yml"}:
-            patterns.append("spec/proposals/portable-config/**")
-            patterns.append("!spec/proposals/portable-config/**/*.md")
+            patterns.append("spec/portable-config/**")
+            patterns.append("!spec/portable-config/**/*.md")
         patterns += [f"!language/**/{name}" for name in sorted(LANGUAGE_DOC_FILES)]
         patterns.append("!language/*/application/**")
         patterns += [f"!{pattern}" for pattern in DOC_MARKDOWN_PATTERNS]

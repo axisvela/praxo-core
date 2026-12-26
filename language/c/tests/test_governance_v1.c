@@ -295,13 +295,13 @@ static bool run_vector(PxValue *vector, bool *tamper_rejected) {
 }
 
 int main(void) {
-    char *fixture_text = repo_file("spec/proposals/governance/v1.json");
+    char *fixture_text = repo_file("spec/contract-0.4.0/governance.json");
     PxArena top;
     px_arena_init(&top);
     PxValue *fixture = px_parse(&top, fixture_text);
     free(fixture_text);
     assert(fixture != NULL);
-    assert(strcmp(px_get_str(fixture, "status"), "proposed") == 0);
+    assert(strcmp(px_get_str(fixture, "status"), "active") == 0);
     assert(strcmp(px_get_str(fixture, "targetSpecVersion"), "0.4.0") == 0);
     PxValue *vectors = px_obj_get(fixture, "vectors");
     assert(vectors != NULL && vectors->type == PX_ARR);

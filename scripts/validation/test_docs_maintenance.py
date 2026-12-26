@@ -167,7 +167,7 @@ class MaintenanceDocumentationTests(unittest.TestCase):
         for prefix, terms in (
             ("", ("Before publication", "After publication", "previous published version",
                   "zero effects", "source path dependencies", "packaging negative controls",
-                  "separate milestones", "does not promote any SDK automatically")),
+                  "separate milestones", "does not promote any Framework Implementation automatically")),
             ("zh-CN/", ("发布前", "发布后", "上一已发布版本", "拒绝零效果", "源码路径依赖",
                         "打包负例", "独立里程碑", "不自动晋级任何 SDK")),
         ):

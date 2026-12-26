@@ -99,7 +99,7 @@ type caseTranscript struct {
 
 func loadDelegationManifest() ([]delegationVector, map[string]json.RawMessage, error) {
 	_, file, _, _ := runtime.Caller(0)
-	path := filepath.Join(filepath.Dir(file), "../../../../spec/proposals/0.4.0/delegation.json")
+	path := filepath.Join(filepath.Dir(file), "../../../../spec/contract-0.4.0/delegation.json")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, nil, err

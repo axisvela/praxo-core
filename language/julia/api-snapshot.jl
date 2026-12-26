@@ -24,10 +24,13 @@ function snapshot()
     version = version_of(joinpath(@__DIR__, "Project.toml"))
     spec = PRAXO_CONTRACT_VERSION
     candidate = getfield(PraxoCore, :Candidate)
+    contract = getfield(PraxoCore, :Contract04)
     root_names = exported_names(PraxoCore, "PraxoCore")
     candidate_names = sort!(String["Candidate." * name
                                    for name in exported_names(candidate, "Candidate")])
-    names = sort!(vcat(root_names, candidate_names))
+    contract_names = sort!(String["Contract04." * name
+                                  for name in exported_names(contract, "Contract04")])
+    names = sort!(vcat(root_names, candidate_names, contract_names))
     join(
         vcat(
             "# PRAXO-CORE Julia API $(version)",

@@ -15,11 +15,11 @@ use praxo_core::tool::{FuncTool, Tool};
 use serde_json::Value;
 
 fn proposal_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/proposals/portable-config")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/portable-config")
 }
 
 fn spec04_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/proposals/0.4.0")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/contract-0.4.0")
 }
 
 struct StaticModel {

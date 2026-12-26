@@ -16,6 +16,12 @@ classdef portable_config
                     'CONFIG_SCHEMA_INVALID', {}, 'null is not a supported value');
             end
             diagnostics = [diagnostics, portable_config_semantics(document, allow_no_policy)];
+            if isfield(document, 'contractVersion') && ischar(document.contractVersion) && ...
+                    ~strcmp(document.contractVersion, '0.3.0')
+                diagnostics = portable_config_append(diagnostics, 'semantics', ...
+                    'CONFIG_CONTRACT_UNSUPPORTED', {'contractVersion'}, ...
+                    'legacy loader accepts only 0.3.0 documents');
+            end
             if numel(diagnostics) > 1
                 keys = cell(1, numel(diagnostics));
                 for index = 1:numel(diagnostics)

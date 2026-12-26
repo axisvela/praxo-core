@@ -10,7 +10,15 @@ MODULES = ("types", "unicode", "interfaces", "json", "openai", "anthropic",
            "agent_types", "agent", "candidate_errors", "candidate", "execution",
            "execution_helpers", "execution_run", "runtime", "checkpoint", "toolcall", "policy",
            "sse", "plugin", "harmovela", "kelivela_types", "kelivela_ops",
-           "kelivela", "mcp", "otel", "retriever", "delegation")
+           "kelivela", "mcp", "otel", "retriever", "delegation",
+           "contract04_sha256", "contract04_diag", "contract04_json_parse",
+           "contract04_json", "contract04_schema_util", "contract04_schema",
+           "contract04_validate", "contract04_config_types",
+           "contract04_config_lifecycle", "contract04_config_support",
+           "contract04_config_preflight", "contract04_config",
+           "contract04_delegation_types", "contract04_delegation_util",
+           "contract04_delegation_state", "contract04_delegation",
+           "contract04_delegation_agent")
 
 
 def run(command, cwd, env, timeout):

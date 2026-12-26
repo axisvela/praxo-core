@@ -1,7 +1,10 @@
 const agent = @import("agent.zig");
 const contract = @import("contract.zig");
 const execution = @import("execution.zig");
+const models = @import("models.zig");
 const runtime = @import("runtime.zig");
+
+pub const PolicyResultFn = *const fn (ctx: *anyopaque, action: models.Action) anyerror!models.Decision;
 
 pub const ToolScope = union(enum) {
     omitted,
@@ -14,6 +17,8 @@ pub const Options = struct {
     events: ?runtime.EventSink = null,
     policy: ?agent.PolicyFn = null,
     policy_ctx: ?*anyopaque = null,
+    policy_result: ?PolicyResultFn = null,
+    policy_result_ctx: ?*anyopaque = null,
     system_prompt: []const u8 = "",
     context: ?runtime.ContextBudget = null,
     max_steps: i64 = 8,

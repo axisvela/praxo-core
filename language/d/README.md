@@ -37,8 +37,8 @@ reference implementation.
 
 ## Package
 
-- `SPEC_VERSION`: `0.3.0`
-- Core version: `0.20.0`
+- `SPEC_VERSION`: `0.4.0`
+- Core version: `0.21.0`
 - Tier: core
 - License: MIT
 - Dependencies: D standard library only
@@ -241,7 +241,7 @@ asynchronous manager or durable worker is required.
 
 ## Release
 
-Tag shape: `d/v0.20.0`. The tag targets `SPEC_VERSION` `0.3.0`.
+Tag shape: `d/v0.21.0`. The staged source tag targets `SPEC_VERSION` `0.4.0` (tag not created; published registry version unchanged).
 
 
 ## Registry and Coding-Agent Entry

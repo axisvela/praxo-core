@@ -99,12 +99,22 @@ def failures(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [row for row in rows if row["status"] in {"recorded-missing", "unknown"}]
 
 
+def newer_available(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        row for row in rows
+        if row["status"] == "recorded-present"
+        and _version_key(str(row["latest"])) > _version_key(str(row["recorded"]))
+    ]
+
+
 def main(argv: list[str] | None = None, root: Path = ROOT,
          fetch: Callable[[str], dict[str, Any]] = fetch_json) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true",
                         help="exit nonzero when a recorded version is missing or a registry is unreachable")
     parser.add_argument("--only", help="comma-separated language keys, for example Python,Ruby")
+    parser.add_argument("--fail-on-newer", action="store_true",
+                        help="exit nonzero when a registry advertises a version newer than the recorded one")
     parser.add_argument("--json", action="store_true", help="emit JSON")
     args = parser.parse_args(argv)
     metadata = json.loads((root / "language/registry-metadata.json").read_text(encoding="utf-8"))
@@ -118,6 +128,9 @@ def main(argv: list[str] | None = None, root: Path = ROOT,
             print(" | ".join(str(row[key]) for key in ("language", "registry", "recorded", "latest", "status")))
     if args.check and failures(rows):
         print("recorded registry versions need review; this is not an installation check", file=sys.stderr)
+        return 1
+    if args.fail_on_newer and newer_available(rows):
+        print("registry advertises a newer version than the recorded one; review registry-metadata.json", file=sys.stderr)
         return 1
     return 0
 

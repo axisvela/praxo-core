@@ -11,7 +11,7 @@ import praxo/experimental/portable_shared_validation
 proc proposalRoot(): string =
   var directory = currentSourcePath().parentDir
   while true:
-    let candidate = directory / "spec" / "proposals" / "portable-config"
+    let candidate = directory / "spec" / "portable-config"
     if dirExists(candidate):
       return candidate
     let parent = directory.parentDir
@@ -19,7 +19,7 @@ proc proposalRoot(): string =
       break
     directory = parent
   currentSourcePath().parentDir.parentDir.parentDir.parentDir /
-    "spec" / "proposals" / "portable-config"
+    "spec" / "portable-config"
 
 proc expectLoadError(text: string; bindings: SharedBindings; code: string) =
   try:

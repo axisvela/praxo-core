@@ -1,17 +1,21 @@
 # Objective-C Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-Released source tag `objc/v0.20.0` releases the `0.3.0` execution contract.
-Local validation uses clang 21.1.8 with GNUstep Base 1.31.1 on Windows and the
-macOS CI job runs the same suite. Both cover all eleven vector groups, native
-and execution tests, the public declaration snapshot, and an isolated packaged
-allow/deny consumer. The agent integrates opt-in PII redaction, structured
-output, call limits, and tool selection; fallback models are supported.
-`partial` marks a surface that covers the vector behavior and common path but
-not every optional Go hook or provider adapter. `n/a` marks a Go surface with no
-Objective-C equivalent claim.
+Staged source `objc/v0.21.0` binds execution contract 0.4.0 for governance,
+portable configuration/MCP and governed delegation (tag not created; registry
+publication unchanged). `objc/v0.20.0` shipped the `0.3.0` execution contract
+surface; the legacy 0.3.0 shared loader remains bound to 0.3.0 and rejects 0.4.0
+documents. Local validation uses clang 21.1.8 with GNUstep Base 1.31.1 on
+Windows (DLL + ctypes zero-executable harness) and the macOS CI job runs native
+executables. Both cover all eleven vector groups, native and execution tests,
+the 0.4.0 suites, the public declaration snapshot (`api/0.21.0.txt`), and an
+isolated packaged allow/deny consumer with omission negative control. The agent
+integrates opt-in PII redaction, structured output, call limits, and tool
+selection; fallback models are supported. `partial` marks a surface that covers
+the vector behavior and common path but not every optional Go hook or provider
+adapter. `n/a` marks a Go surface with no Objective-C equivalent claim.
 
 | Go symbol | Objective-C symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -50,15 +54,14 @@ Objective-C equivalent claim.
 The JSON, path, pattern, and policy helpers are implementation utilities. See
 `language/objc/README.md` for runtime, Unicode, regex, and security limits.
 
-| `agent/hitl.Interrupt` | `PXRInterruptCreate` | parity | P2 |
-| `agent/hitl.InterruptAction` | `PXRInterruptApprove` | parity | P2 |
-| `agent/hitl.InterruptDecision` | `PXRInterruptDecisionCreate` | parity | P2 |
-| `agent/hitl.InterruptHandler` | `PXRInterruptHandler` | parity | P2 |
-| `agent.Options.OnInterrupt` | `PXRInterruptApproval` | parity | P2 |
-| `agent.Options.Scope` | `PXRCandidateOptions.toolScope` | parity | P2 |
-| `agent.Options.AllowNoPolicy` | `PXRCandidateOptions.allowWithoutPolicy` | parity | P2 |
-| `agent.ToolScopeAllRegistered` | `PXRCandidateOptions.allRegisteredTools` (assembly-time name snapshot) | parity | P2 |
-| `agent.Agent.Run` | `PXRCandidateRunner.runSession:prompt:error:` (revalidated, frozen effective configuration) | parity | P2 |
+- **`agent/hitl.InterruptAction`**: `PXRInterruptCreate`: `PXRInterruptApprove`; parity: parity; P2: P2
+- **`agent/hitl.InterruptDecision`**: `PXRInterruptCreate`: `PXRInterruptDecisionCreate`; parity: parity; P2: P2
+- **`agent/hitl.InterruptHandler`**: `PXRInterruptCreate`: `PXRInterruptHandler`; parity: parity; P2: P2
+- **`agent.Options.OnInterrupt`**: `PXRInterruptCreate`: `PXRInterruptApproval`; parity: parity; P2: P2
+- **`agent.Options.Scope`**: `PXRInterruptCreate`: `PXRCandidateOptions.toolScope`; parity: parity; P2: P2
+- **`agent.Options.AllowNoPolicy`**: `PXRInterruptCreate`: `PXRCandidateOptions.allowWithoutPolicy`; parity: parity; P2: P2
+- **`agent.ToolScopeAllRegistered`**: `PXRInterruptCreate`: `PXRCandidateOptions.allRegisteredTools` (assembly-time name snapshot); parity: parity; P2: P2
+- **`agent.Agent.Run`**: `PXRInterruptCreate`: `PXRCandidateRunner.runSession:prompt:error:` (revalidated, frozen effective configuration); parity: parity; P2: P2
 
 Released execution acceptance (not additional Go symbols):
 
@@ -132,13 +135,24 @@ Deterministic protocol: `language/objc/tests/candidate.m` covers GOV-01 through
 GOV-05 and ERR-01/ERR-02. `language/objc/tests/execution.m` adds named native
 tests for EXEC-01 through EXEC-06, ERR-03 and OBS-01, included by
 `language/objc/run-tests.py`. The conformance runner and API generator target
-`0.3.0`; default `python language/objc/api-snapshot.py --check` verifies the
-released `api/0.12.0.txt`. The isolated packaged consumer in
+`0.4.0`; default `python language/objc/api-snapshot.py --check` verifies
+`api/0.21.0.txt`. The isolated packaged consumer in
 `language/objc/examples/consumer` stages the pod source set outside the checkout
 and checks allow and deny governance.
 
-Honest gaps: the Objective-C Core does not create threads and runs parallel
-tools as a bounded batch observer. It does not implement an exporter-specific
+## Staged 0.4.0 Components
+
+Public native entry points: `PXRContract04Config` (`validateData:hostAllowNoPolicy:diagnostics:`, `validateText:hostAllowNoPolicy:diagnostics:`, `assembleData:host:options:diagnostics:`, `assembleText:host:options:diagnostics:`, `sourceFileOrigin`), `PXRContract04Host`, `PXRContract04Assembly` (`report`, `releaseWithDiagnostics:`, `runSessionId:prompt:error:`, `runObjcAgentSession:prompt:error:`, `frozenToolNames`), `PXRContract04DelegationManager` (`initWithRoot:error:`, `applyStep:`, `authorizeNodeId:unit:tool:arguments:`, `reserveNodeId:unit:tool:reservationKey:error:`, `launchTaskWithParent:id:prompt:tools:deniedTools:policy:error:`, `launchTaskFromPayload:parent:error:`, `waitForTask:timeout:`, `cancelNode:`, `closeWithTimeout:`, `parseStrictLimitsJSON:error:`), `PXRContract04DelegationNode`, `PXRContract04DelegationCall`, and governance through `PXRAgentRun` approval snapshot integrity, reauthorization and policy backend error classification.
+
+- **`GOV4-01`..`GOV4-03`**: Objective-C status: parity (`PXRContract04Config`); Evidence: 11 common `governance.json` vectors on real `PXRAgentRun` paths; Go-only `on-tool-call` seam skipped with declared reason (`language/objc/tests/spec04.m`)
+- **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: Objective-C status: parity (`PXRContract04Config`); Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=5; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`language/objc/tests/spec04.m`)
+- **`DELEG4-01`..`DELEG4-06`**: Objective-C status: parity (`PXRContract04DelegationManager`); Evidence: 17 `delegation.json` traces (46 steps) + real-Agent shared-budget, inherited policy, scope widening and empty scope tests, and atomic concurrent admission admitted=4 denied=20 (`language/objc/tests/spec04.m`)
+
+Packaged-artifact acceptance (`language/objc/tests/run_spec04_artifact_consumer.py`) stages the canonical pod source set, C dependency and active fixtures, executes all 0.4.0 suites from the isolated package and performs omission negative control on the staged delegation module. Local no-exe harness: `language/objc/tests/run_spec04_local_noexe.py` (DLL + ctypes, zero executable creation). Staged source tag `objc/v0.21.0`.
+
+Honest gaps: the Objective-C agent loop runs parallel
+tools as a bounded batch observer; governed delegation uses the repo C library
+worker threads through the public Objective-C bridge. It does not implement an exporter-specific
 metrics pipeline, durable effects, an effect ledger, exactly-once execution,
 secondary-error storage, execution-deadline integration, native remote-code
 handling, or full Go hook parity. These remain documented gaps rather than

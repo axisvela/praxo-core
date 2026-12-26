@@ -20,6 +20,7 @@ type
     PrimaryCode: UTF8String;
     PrimaryCategory: UTF8String;
     PrimaryOperation: UTF8String;
+    PrimaryMessage: UTF8String;
     PrimaryHeld: Exception;
     CleanupCode: UTF8String;
     CleanupDone: Boolean;
@@ -80,6 +81,7 @@ begin
   SessionId := ASessionId;
   CurrentOperation := 'run.execute';
   HasPrimary := False;
+  PrimaryMessage := '';
   PrimaryHeld := nil;
   CleanupDone := False;
   TerminalAttempted := False;
@@ -133,6 +135,7 @@ begin
     Exit;
   Held := Exception(AcquireExceptionObject);
   PrimaryHeld := Held;
+  PrimaryMessage := Held.Message;
   if Held is EPraxoCandidateFailure then
   begin
     PrimaryCode := EPraxoCandidateFailure(Held).Code;
@@ -157,6 +160,7 @@ begin
   PrimaryCode := Code;
   PrimaryCategory := Category;
   PrimaryOperation := Operation;
+  PrimaryMessage := Code;
   HasPrimary := True;
 end;
 
@@ -171,6 +175,7 @@ begin
   PrimaryCode := Code;
   PrimaryCategory := Category;
   PrimaryOperation := Operation;
+  PrimaryMessage := Code;
   HasPrimary := True;
 end;
 
@@ -399,8 +404,10 @@ begin
       Native := PrimaryHeld;
     PrimaryHeld := nil;
   end;
+  if PrimaryMessage = '' then
+    PrimaryMessage := PrimaryCode;
   Result := EPraxoCandidateFailure.CreateAt(PrimaryCode, PrimaryCategory,
-    PrimaryOperation, PrimaryCode, Native);
+    PrimaryOperation, PrimaryMessage, Native);
   for I := 0 to High(SecondaryHeld) do
     if (SecondaryHeld[I] <> nil) and (SecondaryHeld[I] <> Native) then
       Result.AddSecondary(SecondaryHeld[I]);

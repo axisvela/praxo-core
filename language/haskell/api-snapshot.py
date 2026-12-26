@@ -24,6 +24,15 @@ def snapshot():
             pattern = r"^(?:(?:data|newtype|type|class) " + re.escape(name) + r"\b.*|" + re.escape(name) + r" :: .*)$"
             declaration = re.search(pattern, text, re.MULTILINE)
             if not declaration:
+                escaped = re.escape(name)
+                alt = re.search(
+                    r"^(?:(?:data|newtype|type|class) " + escaped
+                    + r"\b(?:[^\n]*\n(?:[ \t]+[^\n]*\n)*)?|"
+                    + escaped + r"[ \t]*\n?[ \t]*::(?:[^\n]*\n(?:[ \t]+[^\n]*\n)*)?)",
+                    text, re.MULTILINE)
+                if alt:
+                    declaration = [re.sub(r"\s+", " ", alt.group(0)).strip()]
+            if not declaration:
                 raise ValueError("missing declaration: " + module + "." + name)
             entries.append(declaration[0])
         entries.append("")

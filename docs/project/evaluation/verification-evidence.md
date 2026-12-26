@@ -84,14 +84,14 @@ name the version that was actually installed.
 - [Current registry versions and addresses](../../languages/registry-status.md)
 - [praxo-core 0.26.0 on PyPI](https://pypi.org/project/praxo-core/0.26.0/)
 - [@axisvela/praxo-core 0.26.0 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.26.0)
-- [praxo-core 0.25.0 on crates.io](https://crates.io/crates/praxo-core/0.25.0)
+- [praxo-core 0.26.0 on crates.io](https://crates.io/crates/praxo-core/0.26.0)
 - [praxo_core 0.20.0 on pub.dev](https://pub.dev/packages/praxo_core/versions/0.20.0)
-- [praxo-core 0.24.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.24.0)
-- [praxo-core 0.21.0-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.21.0-1)
+- [praxo-core 0.25.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.25.0)
+- [praxo-core 0.22.0-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.22.0-1)
 - [praxo_core 0.24.0 on Hex](https://hex.pm/packages/praxo_core/0.24.0)
 - [praxo-core 0.21.0 on Hackage](https://hackage.haskell.org/package/praxo-core-0.21.0)
-- [Praxo.Core 0.23.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.23.0)
-- [axisvela/praxo-core 0.24.0 on Packagist](https://packagist.org/packages/axisvela/praxo-core/0.24.0)
+- [Praxo.Core 0.24.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.24.0)
+- [axisvela/praxo-core 0.26.0 on Packagist](https://packagist.org/packages/axisvela/praxo-core#v0.26.0)
 - [praxo_core_erlang 0.23.0 on Hex](https://hex.pm/packages/praxo_core_erlang/0.23.0)
 - [praxo-core-ps 0.19.0 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.19.0)
 - [Praxo-Core 0.20.0 on MetaCPAN](https://metacpan.org/release/HANHHUIWEN/Praxo-Core-0.20.0)
@@ -106,6 +106,29 @@ name the version that was actually installed.
 - [Workspace adapter directory](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace)
 - [Containment assessment](../../security/containment.md)
 - [RHEOVELA](https://github.com/axisvela/rheovela), [PRAXOVELA](https://github.com/axisvela/praxovela), and [AKROVELA](https://github.com/axisvela/akrovela) repositories
+
+## Post-Publication Registry Retrieval (2026-12-25)
+
+Read-only retrieval against public registry APIs and distribution URLs on 2026-12-25.
+These checks downloaded the immutable payload, recorded its SHA-256 and inspected its
+archive contents; they do not install or execute the payload, and no new `.exe` was
+generated. They complement, and do not replace, the published consumer evidence above.
+
+| Artifact | Bytes | SHA-256 | Content check |
+| --- | --- | --- | --- |
+| PyPI wheel `praxo_core-0.26.0-py3-none-any.whl` | 114362 | `fe31343a8c2e94b5d9a738a88c29e37f21b0913959dc2f115c91e18ffc3d3efb` | matches the SHA-256 published in the PyPI JSON API |
+| npm tarball `praxo-core-0.26.0.tgz` | 90124 | `32d6243f57e8998d5c91af06621778c28fce4f4686745dd88d671241f19d8fd2` | npm registry metadata lists SHA-1 `2c1937bc96a83919d5ab61075d387fd14bb79bb0` |
+| crates.io crate `praxo-core-0.26.0.crate` | 131854 | `5f03fec342a0e20601cb640562a823a60cd85a5ef20ab2b60c5775d9a28e1a48` | HTTP 200; 97 archive entries including `Cargo.toml`, `README.md`, `REGISTRY.md`, `llms.*`, `src/` |
+| NuGet package `praxo.core.0.24.0.nupkg` | 150336 | `dee1367325cb57f9cbc78b96a3d499af28a17d211631f53cbfe26a4a4f98e23d` | HTTP 200; 10 entries including `Praxo.Core.nuspec` and `lib/net8.0/Praxo.Core.dll` |
+| RubyGems gem `praxo-core-0.25.0.gem` | 132608 | `e87cd6395352173f8837b016f0024ce9072b5bcfd3014189afd863c64aacaa6c` | gem data archive has 99 files, including `VERSION` and `lib/praxo/contract04/*.rb` |
+| LuaRocks rockspec `praxo-core-0.22.0-1.rockspec` | 6921 | `319d864616705910a5384198f34beaccee4d90f1e1ac9141562092b7860f5c32` | HTTP 200; package version `0.22.0-1`, source git tag `lua/v0.22.0`; the module page also returns 200 |
+| Packagist `axisvela/praxo-core` `v0.26.0` | — | — | package metadata API lists `v0.26.0` at the top of its version list (checked 2026-12-25) |
+
+Java Maven Central remains at `0.20.0`; a `0.20.0 -> 0.26.0` upgrade rerun remains
+pending Maven Central publication. Cross-contract upgrade reruns for Go
+`v2.23.0 -> v2.24.0` and Python/TypeScript `0.25.0 -> 0.26.0` were not rerun in
+this no-new-executable environment; earlier recorded upgrade evidence remains
+historical and is not relabeled as a new run.
 
 ## Not Claimed
 

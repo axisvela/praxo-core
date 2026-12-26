@@ -177,7 +177,7 @@ const definition = `{
 
 func TestCandidateLifecycleWithRealMCPTransports(t *testing.T) {
 	_, file, _, _ := runtime.Caller(0)
-	fixtures := filepath.Join(filepath.Dir(file), "../../../../../spec/proposals/portable-config/fixtures")
+	fixtures := filepath.Join(filepath.Dir(file), "../../../../../spec/portable-config/fixtures")
 	python := os.Getenv("PRAXO_PYTHON")
 	if python == "" {
 		python = "python"
@@ -264,7 +264,7 @@ func (h *failingExtensionHost) CleanupContext(context.Context, any) error {
 
 func TestLaterExtensionFailureClosesRealMCPTransport(t *testing.T) {
 	_, file, _, _ := runtime.Caller(0)
-	fixtures := filepath.Join(filepath.Dir(file), "../../../../../spec/proposals/portable-config/fixtures")
+	fixtures := filepath.Join(filepath.Dir(file), "../../../../../spec/portable-config/fixtures")
 	python := os.Getenv("PRAXO_PYTHON")
 	if python == "" {
 		python = "python"

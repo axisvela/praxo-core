@@ -32,10 +32,12 @@ defmodule Praxo.Experimental.PortableConfig do
 
   def load(data, bindings, allow_no_policy \\ false, max_steps_ceiling \\ nil) do
     with [] <- validate(data, allow_no_policy),
-         {:ok, document} <- parse_document(data) do
+         {:ok, document} <- parse_document(data),
+         true <- document["contractVersion"] == "0.3.0" do
       assemble(document, bindings, allow_no_policy, max_steps_ceiling)
     else
       diagnostics when is_list(diagnostics) -> {:error, diagnostics}
+      false -> {:error, [failure("CONFIG_CONTRACT_UNSUPPORTED", ["contractVersion"], "legacy loader requires 0.3.0")]}
     end
   end
 

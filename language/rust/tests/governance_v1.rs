@@ -5,14 +5,14 @@ use serde_json::Value;
 
 fn governance_doc() -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../spec/proposals/governance/v1.json");
+        .join("../../spec/contract-0.4.0/governance.json");
     serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
 }
 
 #[test]
 fn all_eleven_common_vectors_pass_on_real_agent() {
     let doc = governance_doc();
-    assert_eq!(doc["status"].as_str(), Some("proposed"));
+    assert_eq!(doc["status"].as_str(), Some("active"));
     assert_eq!(doc["targetSpecVersion"].as_str(), Some("0.4.0"));
     let vectors = doc["vectors"].as_array().unwrap();
     let common: Vec<&Value> = vectors

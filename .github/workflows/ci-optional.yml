@@ -26,8 +26,9 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
-      - "spec/proposals/portable-config/**"
-      - "!spec/proposals/portable-config/**/*.md"
+      - "!spec/contract-0.4.0/**"
+      - "spec/portable-config/**"
+      - "!spec/portable-config/**/*.md"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -81,8 +82,9 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
-      - "spec/proposals/portable-config/**"
-      - "!spec/proposals/portable-config/**/*.md"
+      - "!spec/contract-0.4.0/**"
+      - "spec/portable-config/**"
+      - "!spec/portable-config/**/*.md"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -170,6 +172,7 @@ jobs:
           ghc-version: "9.12.2"
           cabal-version: "3.14.2.0"
       - run: python language/haskell/run-tests.py
+      - run: python language/haskell/tests/run_spec04_artifact_consumer.py
       - run: runghc -ilanguage/haskell/src language/haskell/application/policy-simulation-review/app.hs --test
       - run: cabal build --offline all
         working-directory: language/haskell
@@ -195,6 +198,9 @@ jobs:
       - run: swift test --package-path "$RUNNER_TEMP/swift-package"
       - run: swift run praxo-conformance
       - run: python3 api-snapshot.py --check
+      - run: python3 api-snapshot.py --check --candidate
+      - run: python3 language/swift/Tests/run_spec04_artifact_consumer.py
+        working-directory: ${{ github.workspace }}
 
   dart-conformance:
     needs: changes
@@ -211,6 +217,9 @@ jobs:
       - run: dart run conformance/run.dart
       - run: python3 api-snapshot.py --check
       - run: dart run test/run.dart
+      - run: python3 test/check_spec04_parity.py
+      - run: python3 language/dart/test/run_spec04_artifact_consumer.py
+        working-directory: ${{ github.workspace }}
       - run: dart pub get
         working-directory: language/dart/application/field-service-review
       - run: dart run test/run_tests.dart
@@ -233,6 +242,9 @@ jobs:
       - run: julia --project=language/julia language/julia/conformance/run.jl
       - run: julia --project=language/julia language/julia/api-snapshot.jl --check
       - run: julia --project=language/julia language/julia/test/runtests.jl
+      - run: python language/julia/check-spec04-parity.py
+      - run: julia --compile=min --threads=4 --project=language/julia -e 'using PraxoCore; include("test/spec04_run.jl"); spec04_run_all()'
+      - run: python language/julia/tests/run_spec04_artifact_consumer.py
       - run: julia --project=language/julia language/julia/tests/plugin_process.jl
       - run: python -m unittest scripts.languages.julia.test_julia_package -v
       - run: python -m scripts.languages.julia.build_julia_package --output "$RUNNER_TEMP/julia-package"
@@ -253,5 +265,7 @@ jobs:
       - run: Rscript language/r/conformance/run.R
       - run: Rscript language/r/api-snapshot.R --check
       - run: Rscript language/r/tests/run_tests.R
+      - run: Rscript language/r/tests/spec04.R
+      - run: python3 language/r/tests/run_spec04_artifact_consumer.py
       - run: python3 language/r/tests/default_http_integration.py
       - run: Rscript language/r/tests/governance_candidate.R

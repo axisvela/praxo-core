@@ -16,7 +16,7 @@ use serde_json::{json, Map, Value};
 
 fn fixture(relative: &str) -> Vec<u8> {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../spec/proposals/portable-config")
+        .join("../../spec/portable-config")
         .join(relative);
     std::fs::read(path).unwrap()
 }

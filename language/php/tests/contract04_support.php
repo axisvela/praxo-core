@@ -51,7 +51,7 @@ function specRoot(): string
         dirname(__DIR__),
     ];
     foreach ($candidates as $candidate) {
-        if (is_file($candidate . '/spec/proposals/0.4.0/config-manifest.json')) {
+        if (is_file($candidate . '/spec/contract-0.4.0/config-manifest.json')) {
             $root = $candidate;
             return $root;
         }

@@ -82,6 +82,32 @@ class ContractVersionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "proposals"):
             self.check()
 
+    def test_active_0_4_components_must_not_be_proposals_or_proposed(self):
+        comp = self.spec / "contract-0.4.0"
+        comp.mkdir()
+        for name in ("configuration.json", "delegation.json", "config-manifest.json"):
+            (comp / name).write_text(json.dumps({"status": "active", "cases": [{"id": "x"}]}), encoding="utf-8")
+        (comp / "governance.json").write_text(json.dumps({
+            "status": "active", "targetSpecVersion": "0.4.0",
+            "vectors": [{"id": f"v{i}", "scope": "common"} for i in range(11)],
+        }), encoding="utf-8")
+        self.catalog["versions"]["0.4.0"] = {
+            "status": "active", "vectors": "vectors", "components": "contract-0.4.0",
+        }
+        self.catalog["versions"]["0.2.0"]["status"] = "supported"
+        self.catalog["versions"]["0.3.0"] = {"status": "supported", "vectors": "vectors"}
+        (self.spec / "SPEC_VERSION").write_text("0.4.0\n", encoding="utf-8")
+        self.check()
+        (comp / "governance.json").write_text(json.dumps({
+            "status": "proposed", "targetSpecVersion": "0.4.0",
+            "vectors": [{"id": f"v{i}", "scope": "common"} for i in range(11)],
+        }), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "governance fixture"):
+            self.check()
+        self.catalog["versions"]["0.4.0"]["components"] = "proposals/0.4.0"
+        with self.assertRaisesRegex(ValueError, "components"):
+            self.check()
+
     def test_rejects_multiple_active_versions(self):
         self.catalog["versions"]["0.3.0"] = {"status": "active", "vectors": "vectors"}
         with self.assertRaisesRegex(ValueError, "must match"):

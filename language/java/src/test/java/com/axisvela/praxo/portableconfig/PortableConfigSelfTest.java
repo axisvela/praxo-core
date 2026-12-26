@@ -257,7 +257,7 @@ public final class PortableConfigSelfTest {
     private static Path proposalRoot() {
         Path directory = Path.of("").toAbsolutePath();
         while (directory != null) {
-            Path candidate = directory.resolve("spec/proposals/portable-config");
+            Path candidate = directory.resolve("spec/portable-config");
             if (Files.isDirectory(candidate)) {
                 return candidate;
             }

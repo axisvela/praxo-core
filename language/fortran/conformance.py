@@ -21,13 +21,21 @@ def literal(text):
     return "//".join(parts) if parts else "''"
 
 
-def contract_vectors(root):
+def contract_spec_version(root):
     spec = root.parent.parent / "spec"
+    version = (spec / "SPEC_VERSION").read_text(encoding="utf-8").strip()
     catalog = json.loads((spec / "contract-versions.json").read_text(encoding="utf-8"))
-    entry = catalog.get("versions", {}).get("0.2.0")
+    entry = catalog.get("versions", {}).get(version)
     if not isinstance(entry, dict) or entry.get("status") not in {"active", "supported"}:
         raise ValueError("Fortran contract is not active or supported")
-    directory = entry.get("vectors")
+    return version
+
+
+def contract_vectors(root):
+    spec = root.parent.parent / "spec"
+    version = contract_spec_version(root)
+    catalog = json.loads((spec / "contract-versions.json").read_text(encoding="utf-8"))
+    directory = catalog["versions"][version].get("vectors")
     if not isinstance(directory, str) or not directory:
         raise ValueError("missing Fortran contract vector directory")
     path = (spec / directory).resolve()
@@ -36,6 +44,7 @@ def contract_vectors(root):
     return path
 
 def generate(root: Path, destination: Path):
+    spec_version = contract_spec_version(root)
     vectors = contract_vectors(root)
     available = {path.stem for path in vectors.glob("*.json")}
     if set(GROUPS) != available:
@@ -62,7 +71,7 @@ def generate(root: Path, destination: Path):
 
     for group in GROUPS:
         data = json.loads((vectors / f"{group}.json").read_text(encoding="utf-8"))
-        if data["specVersion"] != "0.2.0" or data["group"] != group:
+        if data["specVersion"] != spec_version or data["group"] != group:
             raise ValueError(f"unsupported contract: {group}")
         for vector in data["vectors"]:
             count += 1

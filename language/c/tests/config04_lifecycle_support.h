@@ -100,7 +100,7 @@ static char *repo_file(const char *relative) {
 }
 
 static PxValue *lifecycle_document(PxArena *arena, bool extensions) {
-    char *raw = repo_file("spec/proposals/portable-config/valid/with-mcp-servers.json");
+    char *raw = repo_file("spec/portable-config/valid/with-mcp-servers.json");
     char *upgraded = upgrade04(raw);
     free(raw);
     PxValue *doc = px_parse(arena, upgraded);
@@ -117,7 +117,7 @@ static PxValue *lifecycle_document(PxArena *arena, bool extensions) {
     px_obj_set(arena, second, "required", px_bool(arena, true));
     px_arr_push(arena, servers, second);
     if (extensions) {
-        char *ext_raw = repo_file("spec/proposals/portable-config/valid/with-extensions.json");
+        char *ext_raw = repo_file("spec/portable-config/valid/with-extensions.json");
         char *ext_up = upgrade04(ext_raw);
         free(ext_raw);
         PxValue *ext_doc = px_parse(arena, ext_up);

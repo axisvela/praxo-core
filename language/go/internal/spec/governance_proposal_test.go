@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-func TestGovernanceProposalGoVectors(t *testing.T) {
-	for _, vector := range governanceFixture(t, "spec/proposals/governance/v1.json") {
+func TestGovernanceActiveGoVectors(t *testing.T) {
+	for _, vector := range governanceFixture(t, "spec/contract-0.4.0/governance.json") {
 		switch vector.Scope {
 		case "common":
 			t.Run(vector.ID, func(t *testing.T) { runGovernanceCandidate(t, vector) })
@@ -24,7 +24,7 @@ func TestGovernanceProposalGoVectors(t *testing.T) {
 }
 
 func TestGovernanceProposalNegativeCases(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join(repoRoot(t), "spec", "proposals", "governance", "v1.json"))
+	data, err := os.ReadFile(filepath.Join(repoRoot(t), "spec", "contract-0.4.0", "governance.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,6 +42,7 @@ func TestGovernanceProposalNegativeCases(t *testing.T) {
 			Status    string   `json:"status"`
 			Blocker   string   `json:"blocker"`
 			DependsOn string   `json:"dependsOn"`
+			CoveredBy string   `json:"coveredBy"`
 			Evidence  []string `json:"evidence"`
 			Expect    string   `json:"expect"`
 		} `json:"negativeCases"`
@@ -49,8 +50,8 @@ func TestGovernanceProposalNegativeCases(t *testing.T) {
 	if err := json.Unmarshal(data, &fixture); err != nil {
 		t.Fatal(err)
 	}
-	if fixture.Status != "proposed" || fixture.BaseSpecVersion != "0.3.0" || fixture.TargetSpecVersion != "0.4.0" {
-		t.Fatalf("proposal metadata = %+v", fixture)
+	if fixture.Status != "active" || fixture.BaseSpecVersion != "0.3.0" || fixture.TargetSpecVersion != "0.4.0" {
+		t.Fatalf("active governance metadata = %+v", fixture)
 	}
 	seam, ok := fixture.Seams["on-tool-call"]
 	if !ok || len(seam.Applicability) != 1 || seam.Applicability[0] != "go" || seam.Reason == "" {
@@ -74,9 +75,12 @@ func TestGovernanceProposalNegativeCases(t *testing.T) {
 					t.Fatalf("%s evidence missing: %v", item.ID, err)
 				}
 			}
-		case "specified":
-			if item.Blocker != "native_and_artifact_acceptance" || item.DependsOn != "DELEG-02" {
-				t.Fatalf("%s specified metadata = %+v", item.ID, item)
+		case "covered-by-component":
+			if item.Blocker != "" || item.DependsOn != "" || item.CoveredBy != "spec/contract-0.4.0/delegation.json" {
+				t.Fatalf("%s component coverage metadata = %+v", item.ID, item)
+			}
+			if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(item.CoveredBy))); err != nil {
+				t.Fatalf("%s coverage fixture missing: %v", item.ID, err)
 			}
 		default:
 			t.Fatalf("%s has unknown status %q", item.ID, item.Status)

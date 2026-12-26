@@ -1,16 +1,19 @@
 # OCaml Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-Released source tag `ocaml/v0.22.0` ships a native Core implementation bound to
-the execution contract `0.3.0`. It passes all eleven active vector groups, the
-core, candidate, and execution native tests, the released public API snapshot,
-and an isolated staged consumer. `partial` marks a surface that covers the
-vector behavior and common path but not every optional Go hook or provider
-adapter. `n/a` marks a Go surface with no OCaml equivalent claim. Local
-validation uses OCaml 4.14.2 bytecode; `ocamlopt` is not required by the declared
-gate.
+Staged source `ocaml/v0.23.0` binds execution contract `0.4.0` for governance,
+portable configuration/MCP and governed delegation (tag not created; registry
+publication unchanged). `ocaml/v0.22.0` shipped the `0.3.0` surface; the legacy
+0.3.0 shared loader remains bound to 0.3.0 and rejects 0.4.0 documents. The Core
+passes all eleven active vector groups, the core, candidate, contract04 and
+execution native tests, the public API snapshot (`api/0.23.0.txt`), and an
+isolated staged consumer with omission negative control. `partial` marks a
+surface that covers the vector behavior and common path but not every optional
+Go hook or provider adapter. `n/a` marks a Go surface with no OCaml equivalent
+claim. Local validation uses OCaml 4.14.2 bytecode; `ocamlopt` is not required by
+the declared gate.
 
 | Go symbol | OCaml symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -152,11 +155,21 @@ in `test_candidate`, and adds named execution tests
 `test_exec_06_completion_delivery_failure`, `test_err_03_effect_certainty`, and
 `test_obs_01_metric_labels`.
 
-Packaged consumer: `language/ocaml/tests/package-consumer/run.py` stages the
-released source modules into an isolated temporary directory, compiles them with
-the local bytecode compiler, and runs governed allow and Policy-deny scenarios
-from the staged artifact with no checkout source fallback. Dune is not installed
-locally, so the staging harness uses `ocamlc` directly rather than `dune exec`.
+Packaged consumer: `language/ocaml/tests/run_spec04_artifact_consumer.py` stages
+the canonical package via `scripts/languages/ocaml/build_ocaml_package.py`,
+compiles the staged contract04 runtime and SPEC 0.4.0 suites with `ocamlc`
+(`.byte` + `ocamlrun` in local no-exe mode, `-custom` executable on CI), and
+performs omission negative control on the staged delegation module.
+
+## Staged 0.4.0 Components
+
+Public native entry points: `Praxo_contract04_config_types` (`bindings`, `assembly`, `diagnostic`, `mcp_plan`, `extension_plan`, `extension_installer`), `Praxo_contract04_config_validate` (`validate_text`, `validate_json`), `Praxo_contract04_json` (`parse_strict`, `stringify`, `sha256_hex`), `Praxo_contract04_lifecycle` (`owned_lifetime`, `open_owned`, `release_lifetime`), `Praxo_contract04_config_assembly` (`assemble_text`, `run_assembly`, `release_assembly`), `Praxo_contract04_delegation` / `delegation_types` / `delegation_agent` (`manager`, `root_node`, `reserve`, `dispatch`, `release`, `admit`, `launch_agent`, `wait_task`), and governance through `Praxo_core.run_agent` approval snapshot integrity, final reauthorization and policy backend error classification.
+
+- **`GOV4-01`..`GOV4-03`**: OCaml status: `Praxo_core.spec_version`; Evidence: 11 common `governance.json` vectors on real `Praxo_core.run_agent` paths; Go-only `on-tool-call` seam skipped with declared reason; trust-negative covered (`language/ocaml/tests/praxo_spec04_governance.ml`)
+- **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: OCaml status: `Praxo_core.spec_version`; Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`language/ocaml/tests/praxo_spec04_configuration.ml`, `praxo_spec04_lifecycle.ml`)
+- **`DELEG4-01`..`DELEG4-06`**: OCaml status: `Praxo_core.spec_version`; Evidence: 17 `delegation.json` traces (46 steps) + root/reservation edges=17 and 12 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, cancellation and concurrent native-thread admission admitted=4 denied=20 (`language/ocaml/tests/praxo_spec04_delegation.ml`, `praxo_spec04_delegation_agent.ml`)
+
+Local no-exe workflow: `language/ocaml/tests/run_spec04_local_noexe.py` compiles bytecode and runs with `ocamlrun` (zero executable creation). Staged source tag `ocaml/v0.23.0`.
 
 Honest gaps remain `partial` or `n/a` rather than accepted: full exporter-native
 metrics emission, durable effects or an effect ledger, execution-deadline

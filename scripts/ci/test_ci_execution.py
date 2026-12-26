@@ -72,7 +72,7 @@ class CiExecutionTests(unittest.TestCase):
         for name in ("ci-core.yml", "ci-python.yml", "ci-typescript.yml"):
             self.assertEqual(selected_jobs([java_file], name, "pull_request"), set(), name)
 
-        manifest = "spec/proposals/0.4.0/config-manifest.json"
+        manifest = "spec/contract-0.4.0/config-manifest.json"
         self.assertIn("test", selected_jobs([manifest], "ci-core.yml", "pull_request"))
         self.assertIn("go-candidate-artifact", selected_jobs([manifest], "ci-core.yml", "pull_request"))
         self.assertIn("python-conformance", selected_jobs([manifest], "ci-python.yml", "pull_request"))
@@ -99,10 +99,10 @@ class CiExecutionTests(unittest.TestCase):
         for file in ("language/go/internal/portableconfig/candidate_lifecycle.go",
                      "language/go/tests/portable-config/lifecycle/lifecycle_test.go",
                      "language/go/adapters/mcp/transport.go",
-                     "spec/proposals/portable-config/fixtures/fake_mcp_server.py"):
+                     "spec/portable-config/fixtures/fake_mcp_server.py"):
             with self.subTest(file=file):
                 self.assertIn("mcp-candidate-lifecycle", selected_jobs([file], workflow, "pull_request"))
-        for file in ("docs/reference/contract-0-4.md", "spec/proposals/portable-config/README.md",
+        for file in ("docs/reference/contract-0-4.md", "spec/portable-config/README.md",
                      "language/go/tests/portable-config/lifecycle/README.md",
                      "language/go/adapters/anthropic/adapter.go", "language/python/praxo/agent.py",
                      "language/go/internal/governeddelegation/node.go"):

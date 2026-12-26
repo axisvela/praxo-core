@@ -2,7 +2,7 @@
 
 -export([run/0]).
 
--define(ROOT, "../../spec/proposals/portable-config").
+-define(ROOT, "../../spec/portable-config").
 
 run() ->
     manifest_tests(),

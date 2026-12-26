@@ -9,7 +9,7 @@ public static class Spec04GovernanceChecks
 
     public static int Run(string repoRoot)
     {
-        var path = Path.Combine(repoRoot, "spec", "proposals", "governance", "v1.json");
+        var path = Path.Combine(repoRoot, "spec", "contract-0.4.0", "governance.json");
         var fixture = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
         Require(fixture["targetSpecVersion"]?.GetValue<string>() == "0.4.0", "governance targetSpecVersion");
         var vectors = fixture["vectors"]!.AsArray();

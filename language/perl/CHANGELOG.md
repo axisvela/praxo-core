@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-25
+
+Source tag `perl/v0.21.0`.
+
+- Staged source release, not a CPAN publication. `SPEC_VERSION` advances to
+  `0.4.0`; CPAN remains at the previously published `0.20.0` until release.
+- Governance: public `Praxo::Candidate::Runner::run` rejects approval callback
+  mutation, reauthorizes explicit HITL edits and preserves final-call history.
+- Native configuration: `Praxo::Contract04::Config::validate` and `load` return
+  a revision-pinned `Praxo::Contract04::Assembly` with `run`, `report`,
+  `revision`, `release` and `cleanup_errors`. Strict JSON preserves numeric token
+  kinds, rejects duplicate keys and nested non-finite values, and preflights
+  capabilities, extensions and host-bound MCP identity before activation.
+- Intentional changes: optional-but-present MCP mismatches reject; only absent
+  optional bindings skip. MCP IDs accept `catalog.v1`. Owned leases close once
+  in reverse order on rollback/release, with bounded cleanup; borrowed resources
+  remain host-owned. MCP clients notify initialized on transports supporting it.
+- `Praxo::Contract04::Delegation` exposes trusted parent handles, atomic shared
+  integer budgets, admission-before-queue, reservation/dispatch/release/cancel,
+  native-thread-safe admission, `run_next` and real governed `run_agent` children.
+  Parent policy chains and frozen host registry identities remain mandatory.
+- Migration from `0.3.0`: select the new config entry and exact contract `0.4.0`,
+  supply trusted host bindings and explicit scopes; construct delegation roots
+  with all three integer budgets, maxDepth, host ceiling and a frozen registry.
+  Existing `Praxo::Experimental::PortableConfig::load` remains version-isolated
+  to `0.3.0`; generic delegation and permissive Agent paths are not promoted.
+  `Praxo::Candidate::TARGET_SPEC_VERSION` retains its historical `0.3.0` value.
+- Tests cover 11 common governance vectors (one Go-only seam unsupported),
+  40 manifests, 8 configuration cases, 17 delegation traces, real Agent and
+  native-thread admission, stdio/loopback HTTP cleanup, and isolated MakeMaker
+  installation with omission failure. No live-provider or non-ithreads claim.
+
 ## 0.20.0 - 2026-12-23
 
 Source tag `perl/v0.20.0`.

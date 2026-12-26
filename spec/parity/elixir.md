@@ -1,13 +1,13 @@
 # Elixir Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-Released source tag `elixir/v0.24.0` ships the core loop with middleware/lifecycle
+Staged source tag `elixir/v0.25.0` ships the core loop with middleware/lifecycle
 authorization, cancellation, stream callbacks, a native SSE parser, bounded
 parallel tools, run-scoped call limits, and the released execution contract
-0.3.0 governed path. The Core passes all eleven vector groups at `SPEC_VERSION`
-0.3.0, its tests, the execution-contract tests, and its public API snapshot,
+0.4.0 governed path. The Core passes all eleven vector groups at `SPEC_VERSION`
+0.4.0, its tests, the execution-contract tests, and its public API snapshot,
 which now includes the previously candidate-only governance and execution
 symbols. `partial` marks a surface that covers the vector behavior and common
 path but not every optional Go hook or provider adapter. Built-in provider
@@ -19,6 +19,51 @@ its own native Core loop under `language/erlang`.
 Local tests, conformance, and the API snapshot passed with Elixir 1.20.4 and
 Erlang/OTP 29. Toolchain and check instructions are recorded in
 `language/elixir/SETUP.md`.
+
+## Execution Contract 0.4.0
+
+Public native entries are `Praxo.Contract04.Agent.new/2` / `run/3`,
+`Praxo.Contract04.Config.load/3`, `Praxo.Contract04.Assembly.run/3` / `release/1`,
+and `Praxo.Contract04.Delegation.start/2` / `run_child/6`. The historical
+`Praxo.Candidate` execution engine is reused natively, without a bridge or
+another language runtime. `Praxo.spec_version/0` is the public runtime binding.
+`api/0.25.0.txt` inventories the new declarations. Hex remains at `0.24.0`;
+no tag or registry publication is performed by this staged implementation.
+
+- **GOV4-01**: Elixir native mapping: `Contract04.Agent.run/3`, final `Candidate.Tools` authorization; parity
+- **GOV4-02**: Elixir native mapping: Immutable approval snapshots; explicit edit decisions reauthorize; parity
+- **GOV4-03**: Elixir native mapping: Effective history call and result ID consistency; parity
+- **CONFIG4-01**: Elixir native mapping: `Contract04.JsonStrict`, `ConfigSchema`; parity
+- **CONFIG4-02**: Elixir native mapping: `Contract04.Config.load/3` exact release binding; parity
+- **CONFIG4-03**: Elixir native mapping: Frozen `bound_tools` and explicit scope/policy; parity
+- **CONFIG4-04**: Elixir native mapping: `Contract04.Assembly` revision pins and bounded owned cleanup; parity
+- **MCP4-01**: Elixir native mapping: Host-bound-only declaration schema; parity
+- **MCP4-02**: Elixir native mapping: Required resolution, present mismatch rejection, absent optional skip; parity
+- **MCP4-03**: Elixir native mapping: Preflight and native stdio/HTTP ownership lifecycle; parity
+- **DELEG4-01**: Elixir native mapping: Opaque parent handles, frozen child bindings, scope intersection; parity
+- **DELEG4-02**: Elixir native mapping: Mandatory inherited policies and final argument authorization; parity
+- **DELEG4-03**: Elixir native mapping: GenServer atomic shared root ledger; parity
+- **DELEG4-04**: Elixir native mapping: Admission-before-queue and reserve/dispatch/release boundaries; parity
+- **DELEG4-05**: Elixir native mapping: Root-owned immutable depth and budget reset rejection; parity
+- **DELEG4-06**: Elixir native mapping: Queued cancellation, descendant propagation, concurrent admission; parity
+
+`python language/elixir/run-tests.py` recursively compiles all `lib/**/*.ex`
+to `.beam` and executes the existing custom core runner, eleven conformance
+groups and `tests/run_spec04.exs`: 11 common governance vectors (one unsupported
+Go-only seam skipped), 40 manifests, 8 MCP scenarios, 17 native manager traces,
+8 real-Agent cases, one concurrent admission case (24 requests, 3 accepted),
+9 invalid-root checks and 6 lifecycle cases. Real MCP stdio and loopback HTTP
+tests cover allow/deny, reverse rollback, reaping and DELETE session teardown.
+`tests/run_spec04_artifact_consumer.py` builds a Hex package and runs the full
+native suites outside the checkout using only installed code and separately
+supplied fixtures; omitting `Config.beam` must fail with `UndefinedFunctionError`.
+Windows Elixir 1.20.4 / OTP 29 is verified; other operating systems/runtime
+versions are unverified. No new `.exe` is generated.
+
+The legacy `0.3.0` experimental loader explicitly rejects `0.4.0` documents.
+Its version-specific candidate constant stays `0.3.0`. Generic
+`Praxo.SubagentManager` remains ungoverned. The following original parity table
+and historical `0.3.0` section continue to describe that compatibility surface.
 
 | Go symbol | Elixir symbol | Status | Phase |
 | --- | --- | --- | --- |

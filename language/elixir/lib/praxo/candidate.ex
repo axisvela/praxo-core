@@ -1,11 +1,11 @@
 defmodule Praxo.Candidate do
   @moduledoc """
-  Unreleased, opt-in execution-contract 0.3.0 candidate surface.
+  Historical execution-contract 0.3.0 compatibility surface.
 
-  The shipped `Praxo.Agent` path and `SPEC_VERSION` binding remain unchanged.
+  The public 0.4.0 runtime binding and native entries live in `Praxo.Contract04`.
   """
 
-  def version, do: "0.24.0"
+  def version, do: "0.25.0"
 
   def target_spec_version, do: "0.3.0"
 end

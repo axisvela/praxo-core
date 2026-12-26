@@ -16,7 +16,7 @@ use serde_json::Value;
 
 fn spec04_fixture() -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../spec/proposals/0.4.0/configuration.json");
+        .join("../../spec/contract-0.4.0/configuration.json");
     serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
 }
 

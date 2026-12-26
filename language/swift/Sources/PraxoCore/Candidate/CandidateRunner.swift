@@ -447,14 +447,16 @@ public final class CandidateRunner {
     private func prepareTool(_ config: EffectiveConfig, _ call: ToolCall,
                              _ runID: String, _ sessionID: String, _ step: Int) throws -> PreparedTool {
         let originalName = call.name
-        let originalArguments = call.arguments
+        let originalArguments = Contract04Json.deepCopyDictionary(call.arguments)
         if !allowed(config, originalName) {
             throw PraxoError("AGENT_TOOL_NOT_ALLOWED",
                              "candidate: tool \(originalName) is not allowed")
         }
         try authorize(config, Action(kind: "tool.invoke", sessionID: sessionID,
-                                     toolName: originalName, arguments: originalArguments))
-        var active = call
+                                     toolName: originalName,
+                                     arguments: Contract04Json.deepCopyDictionary(originalArguments)))
+        var active = ToolCall(id: call.id, name: call.name,
+                              arguments: Contract04Json.deepCopyDictionary(call.arguments))
         for middleware in config.middleware {
             if let before = middleware.beforeTool {
                 active = try ExecutionErrorClassifier.call("middleware.invoke") {
@@ -466,14 +468,21 @@ public final class CandidateRunner {
             throw PraxoError("AGENT_TOOL_NOT_ALLOWED",
                              "candidate: tool \(active.name) is not allowed")
         }
-        let interruptResponse = try applyInterrupt(config, &active, runID, sessionID)
+        let snapshot = ToolCall(id: active.id, name: active.name,
+                                arguments: Contract04Json.deepCopyDictionary(active.arguments))
+        let interruptResponse = try applyInterrupt(
+            config, &active, runID, sessionID, snapshot: snapshot)
         if !allowed(config, active.name) {
             throw PraxoError("AGENT_TOOL_NOT_ALLOWED",
                              "candidate: tool \(active.name) is not allowed")
         }
-        if active.name != originalName || !Json.equals(originalArguments, active.arguments) {
+        let interrupted = config.interruptOn.contains(originalName) ||
+            config.interruptOn.contains(active.name)
+        if interrupted || active.name != originalName ||
+            !Json.equals(originalArguments, active.arguments) {
             try authorize(config, Action(kind: "tool.invoke", sessionID: sessionID,
-                                         toolName: active.name, arguments: active.arguments))
+                                         toolName: active.name,
+                                         arguments: Contract04Json.deepCopyDictionary(active.arguments)))
         }
         if let response = interruptResponse {
             return PreparedTool(call: active, tool: nil, respondValue: response, skip: true)
@@ -526,33 +535,57 @@ public final class CandidateRunner {
     }
 
     private func applyInterrupt(_ config: EffectiveConfig, _ call: inout ToolCall,
-                                _ runID: String, _ sessionID: String) throws -> Any? {
+                                _ runID: String, _ sessionID: String,
+                                snapshot: ToolCall) throws -> Any? {
         if !config.interruptOn.contains(call.name) { return nil }
         return try ExecutionErrorClassifier.call("approval.decide") { () throws -> Any? in
             guard config.onInterruptDecision != nil || config.onInterrupt != nil else {
                 throw PraxoError("AGENT_INTERRUPT_UNHANDLED",
                                  "candidate: approval handler not configured: \(call.name)")
             }
+            let approvedSnapshot = ToolCall(
+                id: snapshot.id, name: snapshot.name,
+                arguments: Contract04Json.deepCopyDictionary(snapshot.arguments))
             try emit(config, "tool.interrupt", sessionID, runID,
-                     ["name": call.name, "arguments": call.arguments])
-            let interrupt = Interrupt(runID: runID, sessionID: sessionID, call: call)
+                     ["name": approvedSnapshot.name,
+                      "arguments": Contract04Json.deepCopyDictionary(approvedSnapshot.arguments)])
+            let interruptCall = ToolCall(
+                id: approvedSnapshot.id, name: approvedSnapshot.name,
+                arguments: Contract04Json.deepCopyDictionary(approvedSnapshot.arguments))
+            let interrupt = Interrupt(runID: runID, sessionID: sessionID, call: interruptCall)
+            func ensureUnchanged(_ candidate: ToolCall, _ interruptCall: ToolCall) throws {
+                if candidate.id != approvedSnapshot.id ||
+                    candidate.name != approvedSnapshot.name ||
+                    !Json.equals(candidate.arguments, approvedSnapshot.arguments) ||
+                    interruptCall.id != approvedSnapshot.id ||
+                    interruptCall.name != approvedSnapshot.name ||
+                    !Json.equals(interruptCall.arguments, approvedSnapshot.arguments) {
+                    throw PraxoError(
+                        "AGENT_APPROVAL_DENIED",
+                        "candidate: tool call denied by approval: \(approvedSnapshot.name): arguments changed after approval")
+                }
+            }
             if let handler = config.onInterruptDecision {
                 let decision = try ExecutionErrorClassifier.call("hook.invoke") {
                     try handler(interrupt)
                 }
+                try ensureUnchanged(call, interrupt.call)
                 switch decision.action {
                 case INTERRUPT_APPROVE:
+                    call = ToolCall(
+                        id: approvedSnapshot.id, name: approvedSnapshot.name,
+                        arguments: Contract04Json.deepCopyDictionary(approvedSnapshot.arguments))
                     return nil
                 case INTERRUPT_EDIT:
                     guard let arguments = decision.arguments else {
                         throw PraxoError("AGENT_INTERRUPT_DECISION_INVALID",
                                          "candidate: edit requires arguments")
                     }
-                    call.arguments = arguments
+                    call.arguments = Contract04Json.deepCopyDictionary(arguments)
                     return nil
                 case INTERRUPT_REJECT:
                     throw PraxoError("AGENT_APPROVAL_DENIED",
-                                     "candidate: tool call denied by approval: \(call.name): \(decision.reason ?? "")")
+                                     "candidate: tool call denied by approval: \(approvedSnapshot.name): \(decision.reason ?? "")")
                 case INTERRUPT_RESPOND:
                     return decision.response ?? ""
                 default:
@@ -564,14 +597,18 @@ public final class CandidateRunner {
                 let approved = try ExecutionErrorClassifier.call("hook.invoke") {
                     try approval(interrupt)
                 }
+                try ensureUnchanged(call, interrupt.call)
                 if !approved {
                     throw PraxoError("AGENT_APPROVAL_DENIED",
-                                     "candidate: tool call denied by approval: \(call.name)")
+                                     "candidate: tool call denied by approval: \(approvedSnapshot.name)")
                 }
+                call = ToolCall(
+                    id: approvedSnapshot.id, name: approvedSnapshot.name,
+                    arguments: Contract04Json.deepCopyDictionary(approvedSnapshot.arguments))
                 return nil
             }
             throw PraxoError("AGENT_INTERRUPT_UNHANDLED",
-                             "candidate: approval handler not configured: \(call.name)")
+                             "candidate: approval handler not configured: \(approvedSnapshot.name)")
         }
     }
 

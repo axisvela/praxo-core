@@ -233,6 +233,279 @@
         "portable-configuration": true,
         "governed-delegation": true
       }
+    },
+    "Dart": {
+      "releaseTag": "dart/v0.21.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Elixir": {
+      "releaseTag": "elixir/v0.25.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Perl": {
+      "releaseTag": "perl/v0.21.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "R": {
+      "releaseTag": "r/v0.26.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Erlang": {
+      "releaseTag": "erlang/v0.24.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Julia": {
+      "releaseTag": "julia/v0.23.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "PowerShell": {
+      "releaseTag": "powershell/v0.20.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "MATLAB": {
+      "releaseTag": "matlab/v0.22.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Octave": {
+      "releaseTag": "octave/v0.22.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "C++": {
+      "releaseTag": "cpp/v0.24.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "D": {
+      "releaseTag": "d/v0.21.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Nim": {
+      "releaseTag": "nim/v0.21.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Objective-C": {
+      "releaseTag": "objc/v0.21.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Zig": {
+      "releaseTag": "zig/v0.22.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "OCaml / Caml": {
+      "releaseTag": "ocaml/v0.23.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Haskell": {
+      "releaseTag": "haskell/v0.22.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "V": {
+      "releaseTag": "v/v0.21.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Delphi": {
+      "releaseTag": "delphi/v0.22.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Swift": {
+      "releaseTag": "swift/v0.23.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "Fortran": {
+      "releaseTag": "fortran/v0.23.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
+    },
+    "COBOL": {
+      "releaseTag": "cobol/v0.20.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
     }
   },
   "batch2Expansion": {
@@ -256,5 +529,6 @@
     "publicSurfaceGate": "supported-public-native-entry-points-verified-natively-and-from-packaged-artifacts",
     "sourceTagsPlannedNotPushed": true,
     "registryPublicationPerformed": false
-  }
+  },
+  "expansionPolicy": "Additional Framework Implementation expansions are recorded in contract.json expansions and appended additively to releaseClaims and the 0.4.0 implementation-bindings group only after their claimed capabilities have native and packaged-artifact acceptance. Prior releaseGroups entries and tags remain unchanged. For the 2026-12-25 Core expansion (21 remaining 0.3.0 Core implementations, user/owner-directed), all 21 claim all three capabilities as public native entry points; TS and Java remain not-claimed for optional capabilities."
 }

@@ -237,7 +237,7 @@ static bool has_diag(const PxSharedDiagnosticList *list, const char *stage,
 static char *read_fixture(const char *root, const char *relative) {
     char path[4096];
     snprintf(path, sizeof(path),
-        "%s/spec/proposals/portable-config/%s", root, relative);
+        "%s/spec/portable-config/%s", root, relative);
     char *text = px_read_file(path);
     assert(text != NULL);
     return text;

@@ -12,7 +12,7 @@ use crate::policy::Hook;
 use crate::tool::Tool;
 
 fn proposal_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/proposals/portable-config")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/portable-config")
 }
 
 fn read(name: &str) -> Vec<u8> {

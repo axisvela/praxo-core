@@ -1,0 +1,72 @@
+{
+  "status": "active",
+  "targetSpecVersion": "0.4.0",
+  "evidenceLevel": "specification-model-and-native-assembly",
+  "document": {
+    "apiVersion": "praxo.config/v1",
+    "contractVersion": "0.4.0",
+    "agent": {
+      "model": {"adapter": "fixture", "model": "fixture"},
+      "governance": {
+        "policy": {"mode": "required", "binding": "policy.read.v1"},
+        "toolScope": {"mode": "none"}
+      },
+      "requirements": ["final-tool-reauthorization"]
+    },
+    "mcpServers": [
+      {"id": "catalog.v1", "transport": "host-bound", "binding": "mcp.catalog.v1", "capabilities": ["tools.list", "tools.call"]}
+    ]
+  },
+  "binding": {
+    "id": "catalog.v1",
+    "binding": "mcp.catalog.v1",
+    "capabilities": ["tools.list", "tools.call"]
+  },
+  "cases": [
+    {
+      "id": "config.matching-host-bound-server",
+      "bindings": "matching",
+      "expect": {"decision": "accepted", "skipped": []}
+    },
+    {
+      "id": "config.required-default-rejects-missing",
+      "bindings": "absent",
+      "expect": {"decision": "binding-denied", "skipped": []}
+    },
+    {
+      "id": "config.optional-absent-records-skip",
+      "bindings": "absent",
+      "required": false,
+      "expect": {"decision": "accepted", "skipped": ["catalog.v1"]}
+    },
+    {
+      "id": "config.optional-present-mismatch-rejects",
+      "bindings": "mismatched",
+      "required": false,
+      "expect": {"decision": "binding-denied", "skipped": []}
+    },
+    {
+      "id": "config.mcp-capability-mismatch",
+      "bindings": "missing-capability",
+      "expect": {"decision": "binding-denied", "skipped": []}
+    },
+    {
+      "id": "config.old-artifact-cannot-claim-new-contract",
+      "bindings": "matching",
+      "installedContract": "0.3.0",
+      "expect": {"decision": "contract-denied", "skipped": []}
+    },
+    {
+      "id": "config.unsupported-required-capability",
+      "bindings": "matching",
+      "hostCapabilities": [],
+      "expect": {"decision": "capability-denied", "skipped": []}
+    },
+    {
+      "id": "config.inline-command-denied",
+      "bindings": "matching",
+      "inlineCommand": "not-executable",
+      "expect": {"decision": "schema-denied", "skipped": []}
+    }
+  ]
+}

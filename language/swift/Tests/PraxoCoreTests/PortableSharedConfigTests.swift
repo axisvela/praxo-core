@@ -89,7 +89,7 @@ final class PortableSharedConfigTests: XCTestCase {
     private var proposalDirectory: URL {
         var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         while directory.path != "/" {
-            let candidate = directory.appendingPathComponent("spec/proposals/portable-config")
+            let candidate = directory.appendingPathComponent("spec/portable-config")
             if FileManager.default.fileExists(atPath: candidate.path) {
                 return candidate
             }
@@ -97,7 +97,7 @@ final class PortableSharedConfigTests: XCTestCase {
         }
         return URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
-            .appendingPathComponent("spec/proposals/portable-config")
+            .appendingPathComponent("spec/portable-config")
     }
 
     private func fixture(_ name: String) throws -> Data {

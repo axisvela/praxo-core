@@ -13,12 +13,13 @@ from scripts.validation.spec04_native_python import replay_case
 
 ROOT = Path(__file__).resolve().parents[2]
 PROPOSAL = ROOT / "spec/proposals/0.4.0"
+ACTIVE = ROOT / "spec/contract-0.4.0"
 
 
 class Spec04Tests(unittest.TestCase):
     def setUp(self):
         self.contract = json.loads((PROPOSAL / "contract.json").read_text(encoding="utf-8"))
-        self.fixture = json.loads((PROPOSAL / "delegation.json").read_text(encoding="utf-8"))
+        self.fixture = json.loads((ACTIVE / "delegation.json").read_text(encoding="utf-8"))
 
     def test_catalog_activates_0_4_0_and_preserves_prior_bindings(self):
         from scripts.checks.check_implementation_bindings import release_binding
@@ -26,28 +27,58 @@ class Spec04Tests(unittest.TestCase):
         catalog = json.loads((ROOT / "spec/contract-versions.json").read_text(encoding="utf-8"))
         self.assertEqual((ROOT / "spec/SPEC_VERSION").read_text().strip(), "0.4.0")
         self.assertEqual(catalog["versions"]["0.4.0"], {
-            "status": "active", "vectors": "vectors", "wire": "wire", "execution": "execution",
+            "status": "active", "vectors": "vectors", "wire": "wire",
+            "execution": "execution", "components": "contract-0.4.0",
         })
         self.assertEqual(catalog["versions"]["0.3.0"], {
-            "status": "supported", "vectors": "vectors-0.3.0", "wire": "wire-0.3.0", "execution": "execution-0.3.0",
+            "status": "supported", "vectors": "vectors-0.3.0", "wire": "wire-0.3.0",
+            "execution": "execution-0.3.0",
+        })
+        self.assertEqual(catalog["versions"]["0.2.0"], {
+            "status": "supported", "vectors": "vectors-0.2.0", "wire": "wire-0.2.0",
         })
         bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))
         groups = {g["specVersion"]: g["releases"] for g in bindings["releaseGroups"]}
-        self.assertEqual(groups["0.4.0"], {
+        initial04 = {
             "Go": "go/v2.24.0", "Python": "python/v0.26.0",
             "TypeScript": "typescript/v0.26.0", "Java": "java/v0.26.0",
             "Rust": "rust/v0.26.0", "C#": "csharp/v0.24.0", "C": "c/v0.29.0",
             "PHP": "php/v0.26.0", "Ruby": "ruby/v0.25.0", "Lua": "lua/v0.22.0",
-        })
-        prior = {"Go": "go/v2.23.0", "Python": "python/v0.25.0", "TypeScript": "typescript/v0.25.0", "Java": "java/v0.25.0"}
-        for language, tag in prior.items():
-            self.assertEqual(groups["0.3.0"][language], tag)
-            version, vectors = release_binding(ROOT, language, tag)
-            self.assertEqual(version, "0.3.0")
-            self.assertEqual(vectors, ROOT / "spec" / "vectors-0.3.0")
-            new_version, new_vectors = release_binding(ROOT, language, groups["0.4.0"][language])
-            self.assertEqual(new_version, "0.4.0")
-            self.assertEqual(new_vectors, ROOT / "spec" / "vectors")
+        }
+        for language, tag in initial04.items():
+            self.assertEqual(groups["0.4.0"].get(language), tag)
+        self.assertEqual(len(set(groups["0.4.0"].values())), len(groups["0.4.0"]))
+        expected03 = {
+            "Go": "go/v2.23.0", "Python": "python/v0.25.0",
+            "TypeScript": "typescript/v0.25.0", "Java": "java/v0.25.0",
+            "Rust": "rust/v0.25.0", "C#": "csharp/v0.23.0",
+            "PowerShell": "powershell/v0.19.0", "PHP": "php/v0.25.0",
+            "Ruby": "ruby/v0.24.0", "Lua": "lua/v0.21.0", "C": "c/v0.28.0",
+            "C++": "cpp/v0.23.0", "Swift": "swift/v0.22.0",
+            "Julia": "julia/v0.22.0", "Dart": "dart/v0.20.0",
+            "Haskell": "haskell/v0.21.0", "R": "r/v0.25.0",
+            "Fortran": "fortran/v0.22.0", "MATLAB": "matlab/v0.21.0",
+            "Octave": "octave/v0.21.0", "Perl": "perl/v0.20.0",
+            "Delphi": "delphi/v0.21.0", "OCaml / Caml": "ocaml/v0.22.0",
+            "Objective-C": "objc/v0.20.0", "Elixir": "elixir/v0.24.0",
+            "Erlang": "erlang/v0.23.0", "Nim": "nim/v0.20.0",
+            "V": "v/v0.20.0", "D": "d/v0.20.0", "Zig": "zig/v0.21.0",
+            "COBOL": "cobol/v0.19.0",
+        }
+        expected02 = {
+            "Visual Basic": "visual-basic/v0.9.1", "Shell": "shell/v0.1.0",
+            "Lisp": "lisp/v0.1.0", "JavaScript": "javascript/v0.8.0",
+            "Kotlin": "kotlin/v0.10.0", "Scala": "scala/v0.10.0",
+            "F#": "fsharp/v0.9.1", "Clojure": "clojure/v0.10.0",
+            "OpenCL": "opencl/v0.10.0", "Groovy": "groovy/v0.10.0",
+            "TCL": "tcl/v0.1.0", "Prolog": "prolog/v0.1.1",
+        }
+        self.assertEqual(groups["0.3.0"], expected03)
+        self.assertEqual(groups["0.2.0"], expected02)
+        for language, tag in expected03.items():
+            self.assertEqual(release_binding(ROOT, language, tag), ("0.3.0", ROOT / "spec/vectors-0.3.0"))
+        for language, tag in groups["0.4.0"].items():
+            self.assertEqual(release_binding(ROOT, language, tag), ("0.4.0", ROOT / "spec/vectors"))
 
     def test_candidate_scope_and_requirements_are_complete(self):
         self.assertEqual(self.contract["status"], "active")
@@ -55,35 +86,79 @@ class Spec04Tests(unittest.TestCase):
         self.assertEqual(self.contract["targetSpecVersion"], "0.4.0")
         self.assertEqual(
             [item["id"] for item in self.contract["components"]],
-            ["governance", "portable-configuration", "governed-delegation"]
+            ["governance", "portable-configuration", "governed-delegation"],
         )
         declared = [
             requirement for item in self.contract["components"]
             for requirement in item["requirements"]
         ]
-        text = (PROPOSAL / "README.md").read_text(encoding="utf-8")
+        text = (ACTIVE / "README.md").read_text(encoding="utf-8")
         rows = re.findall(r"^\| ((?:GOV4|CONFIG4|MCP4|DELEG4)-\d+) \|", text, re.MULTILINE)
         self.assertEqual(rows, declared)
+        self.assertEqual(len(declared), 16)
         self.assertEqual(len(declared), len(set(declared)))
+        requirements_text = (ROOT / "spec/execution/requirements.md").read_text(encoding="utf-8")
+        for requirement in declared:
+            self.assertIn(f"| {requirement} |", requirements_text)
+
+        bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))
+        group04 = next(g["releases"] for g in bindings["releaseGroups"] if g["specVersion"] == "0.4.0")
+        migration = json.loads((PROPOSAL / "migration.json").read_text(encoding="utf-8"))
+        release_claims = migration["releaseClaims"]
+        self.assertEqual(set(release_claims), set(group04))
+        for language, entry in release_claims.items():
+            self.assertEqual(entry["releaseTag"], group04[language])
+
         for item in self.contract["components"]:
             self.assertEqual(item["nativeAcceptance"], "complete")
             self.assertEqual(item["artifactAcceptance"], "complete")
-            self.assertTrue(item["claimedBy"])
+            key = item["id"]
+            expected_claimed = {
+                lang for lang, entry in release_claims.items()
+                if entry["firstPartyPraxoCoreClaims"][key] is True
+            }
+            expected_public = {
+                lang for lang, entry in release_claims.items()
+                if entry["publicReleaseClaims"][key] is True
+            }
+            expected_not = set(release_claims) - expected_claimed
+            self.assertEqual(len(item["claimedBy"]), len(set(item["claimedBy"])))
+            self.assertEqual(len(item["publicReleaseClaimedBy"]), len(set(item["publicReleaseClaimedBy"])))
+            self.assertEqual(set(item["claimedBy"]), expected_claimed)
+            self.assertEqual(set(item["publicReleaseClaimedBy"]), expected_public)
+            self.assertEqual(set(item["notClaimedBy"]), expected_not)
             self.assertFalse(set(item["claimedBy"]) & set(item["notClaimedBy"]))
-            batch2 = ["Rust", "C#", "C", "PHP", "Ruby", "Lua"]
-            if item["id"] == "governance":
-                self.assertEqual(item["claimedBy"], ["Go", "Python", "TypeScript", "Java", *batch2])
-                self.assertEqual(item["publicReleaseClaimedBy"], ["Go", "Python", "TypeScript", "Java", *batch2])
+            if key == "governance":
+                self.assertEqual(item["notClaimedBy"], [])
             else:
-                self.assertEqual(item["claimedBy"], ["Go", "Python", *batch2])
-                self.assertEqual(item["notClaimedBy"], ["TypeScript", "Java"])
-                self.assertEqual(item["publicReleaseClaimedBy"], batch2)
+                self.assertTrue({"TypeScript", "Java"} <= set(item["notClaimedBy"]))
             for relative in item["fixtures"]:
                 self.assertTrue((ROOT / relative).is_file(), relative)
+                self.assertNotIn("spec/proposals/governance/v1.json", relative)
+                self.assertNotIn("spec/proposals/0.4.0/configuration.json", relative)
+                self.assertNotIn("spec/proposals/0.4.0/delegation.json", relative)
+                self.assertNotIn("spec/proposals/0.4.0/config-manifest.json", relative)
             for evidence in item.get("sourceEvidence", {}).values():
                 self.assertEqual(evidence["status"], "native-acceptance-complete")
                 for relative in evidence["nativeTests"]:
                     self.assertTrue((ROOT / relative).is_file(), relative)
+                for relative in evidence.get("artifactTests", []):
+                    self.assertTrue((ROOT / relative).is_file(), relative)
+
+        expansion_ids = []
+        for expansion in self.contract.get("expansions", []):
+            expansion_ids.append(expansion["id"])
+            planned = expansion["plannedSourceTags"]
+            self.assertEqual(set(planned), set(expansion["languages"]))
+            for language, tag in planned.items():
+                self.assertEqual(group04.get(language), tag)
+            for language in expansion["publicReleaseClaimsAllThree"]:
+                self.assertIn(language, planned)
+                claims = release_claims[language]["publicReleaseClaims"]
+                self.assertEqual(claims, {
+                    "governance": True, "portable-configuration": True, "governed-delegation": True,
+                })
+        self.assertEqual(len(expansion_ids), len(set(expansion_ids)))
 
     def test_bilingual_docs_keep_candidate_and_evidence_boundaries(self):
         for prefix in ("", "zh-CN/"):
@@ -121,7 +196,7 @@ class Spec04Tests(unittest.TestCase):
                 self.assertEqual(native["effects"], expected["effects"])
 
     def test_config_contract_and_mcp_binding_cases(self):
-        fixture = json.loads((PROPOSAL / "configuration.json").read_text(encoding="utf-8"))
+        fixture = json.loads((ACTIVE / "configuration.json").read_text(encoding="utf-8"))
         self.assertEqual(fixture["evidenceLevel"], "specification-model-and-native-assembly")
         ids = [case["id"] for case in fixture["cases"]]
         self.assertEqual(len(ids), len(set(ids)))
@@ -229,49 +304,56 @@ class Spec04Tests(unittest.TestCase):
         self.assertEqual(migration["status"], "accepted")
         ids = [item["id"] for item in migration["intentionalChanges"]]
         self.assertEqual(len(ids), len(set(ids)))
-        batch2 = {"Rust", "C#", "C", "PHP", "Ruby", "Lua"}
-        original = {"Go", "Python", "TypeScript", "Java"}
+
+        optional_keys = ("portable-configuration", "governed-delegation")
+        release_claims = migration["releaseClaims"]
         claims = migration["candidateImplementationClaims"]
-        self.assertEqual(set(claims), original | batch2)
+        self.assertTrue({
+            "Go", "Python", "TypeScript", "Java", "Rust", "C#", "C", "PHP", "Ruby", "Lua",
+        } <= set(claims))
         for language, posture in claims.items():
-            with self.subTest(language=language):
-                self.assertEqual(posture["governance"], "supported-public-native")
-                if language in batch2:
-                    expected_optional = "supported-public-native"
-                elif language in ("Go", "Python"):
-                    expected_optional = "first-party-internal-host"
-                else:
-                    expected_optional = "not-claimed"
-                self.assertEqual(posture["portable-configuration"], expected_optional)
-                self.assertEqual(posture["governed-delegation"], expected_optional)
-        for language, entry in migration["releaseClaims"].items():
-            with self.subTest(release_claim=language):
-                if language in batch2:
-                    self.assertEqual(entry["publicReleaseClaims"], {
-                        "governance": True, "portable-configuration": True, "governed-delegation": True,
-                    })
-                    self.assertEqual(entry["firstPartyPraxoCoreClaims"], {
-                        "governance": True, "portable-configuration": True, "governed-delegation": True,
-                    })
-                else:
-                    self.assertEqual(entry["publicReleaseClaims"], {
-                        "governance": True, "portable-configuration": False, "governed-delegation": False,
-                    })
-                    expected_internal = language in ("Go", "Python")
-                    self.assertEqual(entry["firstPartyPraxoCoreClaims"], {
-                        "governance": True,
-                        "portable-configuration": expected_internal,
-                        "governed-delegation": expected_internal,
-                    })
+            self.assertEqual(posture["governance"], "supported-public-native")
+            if language not in release_claims:
+                continue
+            public = release_claims[language]["publicReleaseClaims"]
+            internal = release_claims[language]["firstPartyPraxoCoreClaims"]
+            for key in optional_keys:
+                self.assertEqual(posture[key] == "supported-public-native", public[key])
+                self.assertEqual(
+                    posture[key] in ("supported-public-native", "first-party-internal-host"),
+                    internal[key],
+                )
+
+        batch2 = {"Rust", "C#", "C", "PHP", "Ruby", "Lua"}
+        for language, entry in release_claims.items():
+            public = entry["publicReleaseClaims"]
+            internal = entry["firstPartyPraxoCoreClaims"]
+            for claim_set in (public, internal):
+                self.assertEqual(set(claim_set), {"governance", *optional_keys})
+                for value in claim_set.values():
+                    self.assertIs(type(value), bool)
+                self.assertTrue(claim_set["governance"])
+            for key in optional_keys:
+                if public[key]:
+                    self.assertTrue(internal[key])
+            if language in ("Go", "Python"):
+                self.assertFalse(public["portable-configuration"] or public["governed-delegation"])
+                self.assertTrue(internal["portable-configuration"] and internal["governed-delegation"])
+            elif language in ("TypeScript", "Java"):
+                for claim_set in (public, internal):
+                    self.assertFalse(claim_set["portable-configuration"] or claim_set["governed-delegation"])
+            elif language in batch2:
+                self.assertTrue(all(public.values()) and all(internal.values()))
+
         for gate in ("migrationReview", "releaseBindings", "versionIsolation"):
             self.assertEqual(self.contract["activation"][gate], "complete")
         self.assertTrue(all(v == "complete" for v in self.contract["activation"].values()))
 
     def test_config_manifest_is_version_isolated_and_matches_sources(self):
-        manifest = json.loads((PROPOSAL / "config-manifest.json").read_text(encoding="utf-8"))
+        manifest = json.loads((ACTIVE / "config-manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["targetSpecVersion"], "0.4.0")
         self.assertEqual(len(manifest["cases"]), 40)
-        portable = ROOT / "spec/proposals/portable-config"
+        portable = ROOT / "spec/portable-config"
         sources = {}
         expected = []
         for rel, allow_key in (("fixtures/manifest.json", "hostAllowNoPolicy"), ("fixtures/mcp-manifest.json", "hostAllowNoPolicy"), ("strict-numeric/manifest.json", "allowNoPolicy")):
@@ -288,7 +370,8 @@ class Spec04Tests(unittest.TestCase):
         self.assertEqual(sources, {"fixtures/manifest.json": 32, "fixtures/mcp-manifest.json": 6, "strict-numeric/manifest.json": 2})
 
     def test_governance_native_vectors_cover_required_edge_categories(self):
-        proposal = json.loads((ROOT / "spec/proposals/governance/v1.json").read_text(encoding="utf-8"))
+        proposal = json.loads((ACTIVE / "governance.json").read_text(encoding="utf-8"))
+        self.assertEqual(proposal["status"], "active")
         common = [v for v in proposal["vectors"] if v["scope"] == "common"]
         self.assertEqual(len(common), 11)
         ids = {v["id"] for v in common}
@@ -304,49 +387,17 @@ class Spec04Tests(unittest.TestCase):
             self.assertIn("praxo-core", page)
 
     def test_runner_inventory_accounts_for_every_bound_release(self):
+        from scripts.checks.check_implementation_bindings import check_runner_inventory
+
+        check_runner_inventory(ROOT)
         bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))
-        versions = json.loads((ROOT / "spec/contract-versions.json").read_text(encoding="utf-8"))["versions"]
+        group04 = next(g["releases"] for g in bindings["releaseGroups"] if g["specVersion"] == "0.4.0")
         inventory = json.loads((PROPOSAL / "runners.json").read_text(encoding="utf-8"))
-        expected = {}
-        for group in bindings["releaseGroups"]:
-            for language, tag in group["releases"].items():
-                expected[(language, tag)] = group["specVersion"]
-        actual = {(row["language"], row["releaseTag"]): row for row in inventory["runners"]}
-        self.assertEqual(len(actual), len(inventory["runners"]))
-        self.assertEqual(set(actual), set(expected))
-        new_tags = set(self.contract["releaseBindingPolicy"]["newSourceTags"].values())
-        for key, version in expected.items():
-            row = actual[key]
-            with self.subTest(release=key):
-                self.assertEqual(row["boundSpecVersion"], version)
-                self.assertEqual(row["currentVectorDirectory"], versions[version]["vectors"])
-                if row["releaseTag"] in new_tags:
-                    self.assertEqual(version, "0.4.0")
-                    self.assertEqual(row["spec04Action"], "bound-0.4.0")
-                    self.assertEqual(row["spec04TargetGroup"], "0.4.0")
-                    self.assertEqual(row["sourceTagStatus"], "planned-uncreated-at-activation")
-                    if row["language"] in ("Rust", "C#", "C", "PHP", "Ruby", "Lua"):
-                        self.assertEqual(row["spec04Claims"], {
-                            "governance": True, "portable-configuration": True, "governed-delegation": True,
-                        })
-                        self.assertEqual(row["firstPartyPraxoCoreClaims"], {
-                            "governance": True, "portable-configuration": True, "governed-delegation": True,
-                        })
-                    else:
-                        self.assertEqual(row["spec04Claims"], {
-                            "governance": True, "portable-configuration": False, "governed-delegation": False,
-                        })
-                        optional = row["language"] in ("Go", "Python")
-                        self.assertEqual(row["firstPartyPraxoCoreClaims"], {
-                            "governance": True, "portable-configuration": optional, "governed-delegation": optional,
-                        })
-                else:
-                    self.assertEqual(row["spec04Action"], "keep-bound-until-upgraded")
-        self.assertEqual(inventory["activeSpecVersion"], "0.4.0")
         target_04 = [r for r in inventory["runners"] if r["spec04TargetGroup"] == "0.4.0"]
-        self.assertEqual({r["language"] for r in target_04}, {
-            "Go", "Python", "TypeScript", "Java", "Rust", "C#", "C", "PHP", "Ruby", "Lua",
-        })
+        self.assertEqual(len(inventory["runners"]), sum(len(g["releases"]) for g in bindings["releaseGroups"]))
+        self.assertEqual(len(target_04), len(group04))
+        self.assertEqual({r["language"] for r in target_04}, set(group04))
+        self.assertEqual(inventory["activeSpecVersion"], "0.4.0")
 
     def test_private_artifact_checks_exist_in_owner_ci_jobs_without_promoting_components(self):
         for relative in self.contract["preparation"]["privateArtifactChecks"] + self.contract["preparation"]["governanceArtifactChecks"]:

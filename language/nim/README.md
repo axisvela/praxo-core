@@ -1,8 +1,10 @@
 # PRAXO-CORE Nim Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Nim Core with source tag `nim/v0.20.0`. It passes all eleven shared vector
-groups with `Nim 2.2.12` and includes the native agent loop, context compaction,
+native Nim Core with source tag `nim/v0.21.0`. It binds `SPEC_VERSION` `0.4.0`
+with public native governance, portable configuration/MCP and governed
+delegation entry points, passes all eleven shared vector groups with `Nim 2.2.12`
+and includes the native agent loop, context compaction,
 memory store, path policy, checkpoint allowlist, tool-call parsing, and opt-in
 agent tool selection, PII redaction, structured output, call limits, and
 human-in-the-loop interrupts. Vector coverage does not establish full Core
@@ -29,7 +31,7 @@ From the repository root with Nim and a C compiler on `PATH`:
 python language/nim/api-snapshot.py --check
 nim c --path:language/nim/src --hints:off --out:build/praxo-nim-conformance.exe language/nim/conformance/run.nim
 ./build/praxo-nim-conformance.exe
-nim c --path:language/nim/src --hints:off --out:build/praxo-nim-tests.exe language/nim/tests/run_tests.nim
+nim c --mm:atomicArc --path:language/nim/src --hints:off --out:build/praxo-nim-tests.exe language/nim/tests/run_tests.nim
 ./build/praxo-nim-tests.exe
 ```
 

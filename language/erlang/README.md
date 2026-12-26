@@ -1,27 +1,33 @@
 # PRAXO-CORE Erlang Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Erlang Core with source tag `erlang/v0.23.0`. It passes all eleven shared
+native Erlang Core with source tag `erlang/v0.24.0`. It passes all eleven shared
 vector groups on Erlang/OTP 29 and includes the native agent loop, memory store,
 checkpoint allowlist, lexical path policy, context compaction, event sinks,
 middleware helpers, tool selection, and human-in-the-loop interrupt decisions.
 It does not call Go or another Core.
 
 - Implementation type: Core.
-- Package version: `0.17.0`; supported `SPEC_VERSION`: `0.3.0`.
+- Core version: `0.24.0`; staged source tag `erlang/v0.24.0`.
+- `SPEC_VERSION`: `0.4.0`
+- Tag shape: `erlang/v0.24.0`
 - Hex package name: `praxo_core_erlang`; OTP application name: `praxo_core`.
-- The Hex package is `praxo_core_erlang`.
+- The Hex package is `praxo_core_erlang`; Hex remains at published `0.23.0`
+  while this source version is staged.
 - Toolchain: Erlang/OTP 29 or newer. JSON uses the OTP `json` module.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Erlang, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
 ## Get started
 
-Install the published package:
+Install the published package (Hex pin stays on the published `0.23.0`):
 
 ```bash
 {praxo_core, "0.23.0", {pkg, praxo_core_erlang}}
 ```
+
+Current source version is `0.24.0` bound to execution contract `0.4.0`; the
+registry package version remains `0.23.0` until the staged release is published.
 
 Then run the smallest deterministic example:
 
@@ -141,9 +147,66 @@ uses streaming mode, delivers SSE lines incrementally within the 64 MiB stream
 limit, and reassembles the final response. Set `on_delta` in the agent options
 to use the streaming path.
 
-Public declarations are inventoried in [`api/0.4.0.txt`](api/0.4.0.txt).
+Public declarations are inventoried in [`api/0.24.0.txt`](api/0.24.0.txt).
 This is a source declaration check, not a binary ABI promise. Regenerate it with
 `python api-snapshot.py`.
+
+### Execution Contract 0.4.0
+
+Public native entries are `praxo_contract04_agent:new/1` and `run/3`,
+`praxo_contract04_config:load/2` and `load/3`, revision-pinned
+`praxo_contract04_assembly:run/3` and idempotent `release/1`, and
+`praxo_contract04_delegation:start/2` with opaque parent handles,
+admission-before-queue workers, `run_child/6`, reservations, cancellation and
+`await/3`. `praxo_models:spec_version/0` reports `0.4.0`; the historical
+`praxo_candidate:target_spec_version/0` stays `0.3.0` while
+`praxo_candidate:released_spec_version/0` reports the `0.4.0` binding.
+
+```erlang
+Options = praxo_contract04_agent:set_scope(
+    praxo_contract04_agent:new(praxo_agent:static_model(<<"hello">>),
+        #{allow_no_policy => true}),
+    []),
+{ok, Result, _} = praxo_contract04_agent:run(
+    Options, praxo_models:session(<<"s1">>), <<"go">>).
+```
+
+Final prepared tool calls are reauthorized, including explicit HITL edits;
+approval callbacks preserve the original snapshot; policy errors fail closed;
+recorded final tool calls and tool result IDs match execution. Portable
+configuration parses bounded strict UTF-8 JSON for exactly `0.4.0`, rejects
+duplicate keys, unknown fields and nested non-finite numbers, freezes declared
+tool identities, preflights capabilities, extensions and host-bound MCP
+bindings, rejects present optional identity/capability mismatches, records only
+absent optional skips, rolls back owned transports in reverse order with bounded
+cleanup, never closes borrowed resources, and pins runs until teardown.
+
+Governed delegation requires explicit immutable `maxDepth` and all three
+nonnegative integer limits (`childRuns`, `modelCalls`, `toolCalls`), inherited
+parent policies, narrowed frozen tool scope, atomic shared accounting and
+cumulative admission. Queued cancellation never enters the runner; started or
+failed operations and canceled admissions do not refund budget.
+
+Migration: use `praxo_contract04_config` for exact `0.4.0` documents. The legacy
+`praxo_portable_config:load/2,3` loader accepts only `0.3.0` and rejects
+`0.4.0`. The generic `praxo_delegation:subagent_run/2` adapter remains
+ungoverned.
+
+Verification on Windows Erlang/OTP 29 only; other operating systems and runtime
+versions are unverified. All builds produce `.beam` files and no new `.exe`:
+
+```bash
+python language/erlang/run-tests.py
+python language/erlang/tests/run_spec04_artifact_consumer.py
+python language/erlang/api-snapshot.py --check
+```
+
+Native SPEC04 evidence covers 11 common governance vectors (one Go-only seam
+explicitly skipped), 40 config manifests, 8 MCP scenarios, 17 delegation
+traces, 8 real-Agent scenarios, one 24-request concurrent admission test and
+6 lifecycle cases with real Python stdio and loopback HTTP fake MCP servers.
+The artifact consumer runs installed code and fixtures outside the checkout and
+requires omission of `praxo_contract04_config.beam` to fail.
 
 ## Anthropic and Gemini Adapters
 
@@ -201,7 +264,10 @@ cancel, and typed call errors.
 - Path checks are lexical and do not resolve symlinks or reparse points; they
   are not an OS containment boundary.
 - Model and tool callbacks are caller-supplied functions. Callback exceptions
-  are not converted to contract errors.
+  are not converted to contract errors except at the governed candidate and
+  contract 0.4.0 boundaries.
+- MCP transport verification uses the shared fake stdio and loopback HTTP
+  servers; live provider integration and non-Windows runtimes are unverified.
 - Core-local errors and exception terms are not new shared wire error codes.
   Passing the vectors does not establish full Core parity or production
   readiness.

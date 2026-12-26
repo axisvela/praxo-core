@@ -17,7 +17,7 @@ from scripts.validation.spec04_config import evaluate as evaluate_config
 from scripts.validation.spec04_delegation import evaluate as evaluate_delegation
 
 ROOT = Path(__file__).resolve().parents[2]
-SPEC04 = ROOT / "spec/proposals/0.4.0"
+SPEC04 = ROOT / "spec/contract-0.4.0"
 
 
 def model_results():

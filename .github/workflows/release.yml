@@ -5,6 +5,14 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      target:
+        description: "verify-only checks without publishing, or publish a tag ref"
+        type: choice
+        options:
+          - verify-only
+          - publish
+        default: verify-only
 
 permissions:
   contents: read
@@ -35,10 +43,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m scripts.release.verify_release_checks --repo "$GITHUB_REPOSITORY" --sha "$(git rev-parse HEAD)"
+      - name: Record dispatch verification mode
+        if: github.event_name == 'workflow_dispatch' && inputs.target != 'publish'
+        run: echo "### verify-only dispatch: checks ran, no release was published" >> "$GITHUB_STEP_SUMMARY"
 
   release:
     needs: verify-checks
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && github.ref_protected)
     runs-on: ubuntu-latest
     permissions:
       contents: write

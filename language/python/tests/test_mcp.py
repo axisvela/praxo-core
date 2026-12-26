@@ -24,7 +24,7 @@ from praxo.tool import Registry
 
 SERVER = (
     Path(__file__).resolve().parents[3]
-    / "spec/proposals/portable-config/fixtures/fake_mcp_server.py"
+    / "spec/portable-config/fixtures/fake_mcp_server.py"
 )
 
 

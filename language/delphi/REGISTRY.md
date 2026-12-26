@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Delphi / Free Pascal, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on GitHub release (OPM listing unverified). Current version `0.21.0`, source
-tag `delphi/v0.21.0`. Registry pages are release snapshots; verify
+**Status:** published on GitHub release (OPM listing unverified). Current version `0.22.0`, source
+tag `delphi/v0.22.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `PRAXO-CORE` |
 | Registry | [GitHub release (OPM listing unverified)](https://github.com/axisvela/praxo-core/releases) |
-| Version | `0.21.0` |
+| Version | `0.22.0` |
 | Install | `Download Delphi assets from https://github.com/axisvela/praxo-core/releases` |
 | Install (source/release prepared) | `Source checkout: language/delphi (see README)` |
-| Source tag | `delphi/v0.21.0` |
+| Source tag | `delphi/v0.22.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.3.0` |
+| Contract | `SPEC_VERSION` `0.4.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/delphi/ |
 
 ## Get Started

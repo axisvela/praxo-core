@@ -174,14 +174,14 @@ def main() -> int:
             continue
         if name.startswith("scripts/release/powershell/"):
             release_powershell = True
-        if name in {"spec/proposals/0.4.0/delegation.json", "spec/proposals/0.4.0/configuration.json"}:
+        if name in {"spec/contract-0.4.0/delegation.json", "spec/contract-0.4.0/configuration.json"}:
             core = docs = True
             continue
-        if name == "spec/proposals/0.4.0/config-manifest.json":
+        if name == "spec/contract-0.4.0/config-manifest.json":
             docs = True
             languages.update({"go", "python"})
             continue
-        if name.startswith("spec/proposals/portable-config/"):
+        if name.startswith("spec/portable-config/"):
             docs = True
             if name.endswith(".md"):
                 continue

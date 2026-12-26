@@ -2,6 +2,7 @@ from pathlib import Path
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -13,7 +14,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from build_opm import DESCRIPTOR, validate_package
+from build_opm import DESCRIPTOR, package_version, validate_package
 
 
 class PackageTests(unittest.TestCase):
@@ -142,8 +143,9 @@ class PackageTests(unittest.TestCase):
 
     def test_source_version(self):
         source = self.src / "praxo.pas"
-        source.write_text(source.read_text(encoding="utf-8").replace(
-            "PraxoSdkVersion = '0.21.0'", "PraxoSdkVersion = '0.12.0'"), encoding="utf-8")
+        source.write_text(re.sub(
+            r"PraxoSdkVersion\s*=\s*'[^']+'", "PraxoSdkVersion = '0.12.0'",
+            source.read_text(encoding="utf-8"), count=1), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "source/VERSION"):
             validate_package(self.root)
 
@@ -180,14 +182,14 @@ class PackageTests(unittest.TestCase):
             "PackageData0": {"RepositoryFileName": artifact.name,
                              "RepositoryFileSize": len(content),
                              "RepositoryFileHash": hashlib.md5(content).hexdigest()},
-            "PackageFiles0": [{"Name": DESCRIPTOR, "VersionAsString": "0.21.0.0"}],
+            "PackageFiles0": [{"Name": DESCRIPTOR, "VersionAsString": f"{package_version(self.root)}.0"}],
         }
         for failure in (None, "JSON version", "ZIP name/size/hash"):
             with self.subTest(failure=failure):
                 if failure == "JSON version":
                     metadata["PackageFiles0"][0]["VersionAsString"] = "0.12.0.0"
                 elif failure == "ZIP name/size/hash":
-                    metadata["PackageFiles0"][0]["VersionAsString"] = "0.21.0.0"
+                    metadata["PackageFiles0"][0]["VersionAsString"] = f"{package_version(self.root)}.0"
                     metadata["PackageData0"]["RepositoryFileSize"] += 1
                 artifact.with_suffix(".json").write_text(json.dumps(metadata), encoding="utf-8")
                 result = subprocess.run(

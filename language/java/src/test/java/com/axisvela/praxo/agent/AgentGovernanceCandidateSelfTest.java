@@ -70,8 +70,8 @@ public final class AgentGovernanceCandidateSelfTest {
             passed++;
         }
         Map<String, Object> proposal = Json.object(Files.readString(
-                root.resolve("spec/proposals/governance/v1.json")));
-        check("proposed".equals(proposal.get("status")), "proposal status");
+                root.resolve("spec/contract-0.4.0/governance.json")));
+        check("active".equals(proposal.get("status")), "active governance status");
         check("0.3.0".equals(proposal.get("baseSpecVersion")), "proposal base");
         check("0.4.0".equals(proposal.get("targetSpecVersion")), "proposal target");
         int proposalPassed = 0;

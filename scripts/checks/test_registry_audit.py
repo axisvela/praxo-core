@@ -65,6 +65,19 @@ class RegistryAuditTests(unittest.TestCase):
             missing = lambda _url: {"releases": {"0.15.0": []}}
             self.assertEqual(audit.main(["--check", "--only", "Python"], root, missing), 1)
 
+    def test_fail_on_newer_reports_newer_registry_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "language").mkdir()
+            (root / "language/registry-metadata.json").write_text(
+                json.dumps({"Python": {"published_version": "0.14.0"}}), encoding="utf-8")
+            same = lambda _url: {"releases": {"0.14.0": []}}
+            self.assertEqual(audit.main(["--fail-on-newer", "--only", "Python"], root, same), 0)
+            newer = lambda _url: {"releases": {"0.14.0": [], "0.15.0": []}}
+            self.assertEqual(audit.main(["--fail-on-newer", "--only", "Python"], root, newer), 1)
+            rows = audit.audit({"Python": {"published_version": "0.14.0"}}, newer, {"Python"})
+            self.assertEqual(audit.newer_available(rows), rows)
+
 
 if __name__ == "__main__":
     unittest.main()

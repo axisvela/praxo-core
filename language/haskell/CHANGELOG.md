@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-25
+
+Staged source tag `haskell/v0.22.0` (tag not created; registry publication unchanged).
+
+- Bind `SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP and governed delegation entry points.
+- Add `Praxo.Contract04.{Hash,Json,Schema,Config,Types,Lifecycle,Governance,Delegation,DelegationAgent}` modules covering strict JSON/SHA256, schema/semantic validation, config assembly/lifecycle, MCP/extension preflight, approval snapshot integrity, and governed delegation with shared budgets, inherited policy, frozen scope, immutable depth, cancellation and concurrency.
+- Keep the legacy 0.3.0 portable-config loader bound to 0.3.0 and rejecting 0.4.0 documents.
+- Verification: governance common=11, config manifest=40, scenarios=8, delegation traces=17 (46 steps), lifecycle/strictness=8, real Agent delegation tests=11 incl. concurrent admission admitted=4 denied=20, isolated staged-package artifact consumer with omission negative control, runghc no-exe harness.
+
 ## 0.21.0 - 2026-12-23
 
 Source tag `haskell/v0.21.0`.

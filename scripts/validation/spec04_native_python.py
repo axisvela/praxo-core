@@ -18,7 +18,7 @@ from praxo.model import Message, Response  # noqa: E402
 from praxo.policy import Decision  # noqa: E402
 from praxo.portable_config import MCPServerBinding, PortableConfigError, load_with_report  # noqa: E402
 
-SPEC04 = ROOT / "spec/proposals/0.4.0"
+SPEC04 = ROOT / "spec/contract-0.4.0"
 
 
 class _Tool:

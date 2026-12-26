@@ -43,8 +43,8 @@ reference implementation.
 
 ## Package
 
-- `SPEC_VERSION`: `0.3.0`
-- Core version: `0.20.0`
+- `SPEC_VERSION`: `0.4.0`
+- Core version: `0.21.0`
 - Tier: core
 - License: MIT
 - Dependencies: Perl core modules only (`JSON::PP`, `File::Spec`, `Cwd`)
@@ -105,7 +105,69 @@ modules remain available.
 perl language/perl/conformance/run.pl
 perl language/perl/api-snapshot.pl --check
 perl language/perl/tests/run.pl
+python language/perl/tests/run_spec04.py
+python language/perl/tests/run_spec04_mcp.py
+python language/perl/tests/run_spec04_artifact_consumer.py
 ```
+
+## Native execution contract 0.4.0
+
+Source `0.21.0` is staged as `perl/v0.21.0`, not published. CPAN remains at
+`0.20.0` until a separate release. Use `Praxo::Candidate::Options` and
+`Praxo::Candidate::Runner->new($options)->run($session, $prompt)` for governed
+Agent runs; `Praxo::Agent` remains the permissive compatibility entry.
+Approval callback mutation rejects; explicit HITL edits are separately authorized.
+
+`Praxo::Contract04::Config::load($json_bytes, $bindings, $host_options)` requires
+exact `contractVersion: "0.4.0"` and returns an Assembly. Its `run`, `report`,
+`revision`, `release` and `cleanup_errors` methods pin active runs and clean up
+owned resources once. Call `release` explicitly; borrowed resources are never
+closed. `validate($bytes, $host_options)` returns structured diagnostic records.
+The legacy `Praxo::Experimental::PortableConfig::load` accepts only `0.3.0`.
+
+Host bindings are callbacks named `model(adapter, model)`, `tool(name, binding)`,
+`policy(binding)`, `supports_capability(id)`, `supports_extension(id)`,
+`plan_extension(id, config)` and `extension(id, config)`. A supported extension's
+optional plan must validate without effects. `mcp_server(id, binding)` returns
+`undef` only for absence, or a hash with exact `id`, `binding`, `capabilities`,
+`owned`, `open` and `close`. The zero-argument `open` returns the lease resource;
+`close(resource)` must honor the host's bounded cleanup contract. Present
+mismatches reject even when optional. All dependencies and extension plans
+preflight before opening leases or activating extensions. Discovered tools still
+need explicit declared bindings and frozen scope. Host options include
+`allow_no_policy`, `max_steps_ceiling` and `cleanup_timeout` (seconds, default 2).
+
+```perl
+use Praxo::Contract04::Config ();
+my $definition = '{"apiVersion":"praxo.config/v1","contractVersion":"0.4.0",'
+    . '"agent":{"model":{"adapter":"fixture","model":"fixture"},'
+    . '"governance":{"policy":{"mode":"none"},"toolScope":{"mode":"none"}}}}';
+my $assembly = Praxo::Contract04::Config::load($definition,
+    {model => sub { Praxo::Agent::StaticModel->new('hello') }},
+    {allow_no_policy => 1});
+print $assembly->run(Praxo::Models::session(id => 'configured'), 'go')->{output};
+$assembly->release;
+```
+
+`Praxo::Contract04::Delegation->new($root, \@parent_policies, $registry)`
+accepts a trusted root with explicit `maxDepth`, integer `limits` for
+`childRuns`/`modelCalls`/`toolCalls`, and `tools`/`delegable`/`ceiling` arrays.
+Registry identities freeze at construction. `root` returns an opaque parent
+handle; `launch($parent, {tools => [...]}, $optional_child_policy)` returns an
+`outcome` and, on admission, a child `handle`. Untrusted JSON cannot name a parent
+or reset policy, depth or ledger. `run_agent($handle, $options, $session, $prompt)`
+runs a real governed child; `run_next($options_factory, $session, $prompt)` drains
+one admitted task from the bounded queue. `cancel($handle)` cascades without
+refund of admission or started operations. `task` and `snapshot` return copies.
+`reserve($handle, $unit, $tool, $optional_id)`, `dispatch($id)`, `release($id)`
+and `call($handle, $unit, $tool)` expose the same atomic reservation boundaries.
+
+Delegation requires Perl ithreads and `threads::shared`. Concurrent admissions
+share a locked root ledger; Agent workers drain synchronously and tool batches
+remain sequential. Policies unavailable in a worker interpreter fail closed.
+Only Windows Perl 5.40.3 was exercised locally; Linux/macOS, non-ithreads builds
+and live services are unverified. MCP tests use host-supplied stdio framing and
+the existing native HTTP transport against real local fake servers.
 
 ## Quickstart
 
@@ -236,7 +298,7 @@ delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `perl/v0.20.0`. The tag targets `SPEC_VERSION` `0.3.0`. CPAN
+Tag shape: `perl/v0.21.0`. The staged source targets `SPEC_VERSION` `0.4.0`. CPAN
 publication uses `.github/workflows/release-perl.yml`; see
 [PUBLISHING.md](PUBLISHING.md).
 

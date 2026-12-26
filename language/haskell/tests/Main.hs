@@ -29,6 +29,11 @@ import Praxo.Pattern
 import Praxo.Plugin
 import qualified Praxo.PluginProcess as PP
 import qualified PluginBoundaryTest
+import qualified Spec04Governance
+import qualified Spec04Configuration
+import qualified Spec04Lifecycle
+import qualified Spec04Delegation
+import qualified Spec04DelegationAgent
 import Praxo.Runtime
 import Praxo.ToolCall
 import Praxo.Wire
@@ -54,10 +59,15 @@ main = do
     harmovelaTests
     mcpTests
     portableConfigTests
+    Spec04Governance.runSpec04Governance
+    Spec04Configuration.runSpec04Configuration
+    Spec04Lifecycle.runSpec04Lifecycle
+    Spec04Delegation.runSpec04Delegation
+    Spec04DelegationAgent.runSpec04DelegationAgent
     seamTests
     pluginProcessTests
     PluginBoundaryTest.run
-    assert "contract version" (specVersion == "0.3.0" && sdkVersion == "0.21.0")
+    assert "contract version" (specVersion == "0.4.0" && sdkVersion == "0.22.0")
     forM_ ["", "01", "1.", "+1", "NaN", "1e", "[1,]", "{\"a\":1,}", "{}{}", "\"\\q\"", "\"\\ud800\"", "\"\\udc00\"", "\"\\ud800\\u0041\"", "\"line\nbreak\"", "true garbage"] $ \raw ->
         assert ("invalid JSON " ++ show raw) (isLeft (parseJson raw))
     assert "unicode escape" (parseJson "\"\\u00e9\\ud83d\\ude00\"" == Right (JString "\x00e9\x1f600"))
@@ -1885,8 +1895,8 @@ portableConfigTests = do
 
 fixtureManifestTests :: IO ()
 fixtureManifestTests = do
-    repositoryManifest <- doesFileExist "../../spec/proposals/portable-config/fixtures/manifest.json"
-    let base = if repositoryManifest then "../../spec/proposals/portable-config/" else "tests/fixtures/portable-config/"
+    repositoryManifest <- doesFileExist "../../spec/portable-config/fixtures/manifest.json"
+    let base = if repositoryManifest then "../../spec/portable-config/" else "tests/fixtures/portable-config/"
     forM_ ["manifest.json", "mcp-manifest.json"] $ \manifestName -> do
         raw <- readFile (base ++ "fixtures/" ++ manifestName)
         let manifest = json raw
@@ -1914,8 +1924,8 @@ fixtureManifestTests = do
 
 portableMcpBindingTest :: IO ()
 portableMcpBindingTest = do
-    repositoryManifest <- doesFileExist "../../spec/proposals/portable-config/fixtures/manifest.json"
-    let base = if repositoryManifest then "../../spec/proposals/portable-config/" else "tests/fixtures/portable-config/"
+    repositoryManifest <- doesFileExist "../../spec/portable-config/fixtures/manifest.json"
+    let base = if repositoryManifest then "../../spec/portable-config/" else "tests/fixtures/portable-config/"
     raw <- readFile (base ++ "valid/with-mcp-servers.json")
     case PC.load False raw of
         Left diagnostics -> fail ("MCP fixture load: " ++ show (map PC.diagnosticCode diagnostics))

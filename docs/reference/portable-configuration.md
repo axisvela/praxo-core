@@ -460,23 +460,27 @@ would merely reproduce SDK differences in another format.
   provider adapters and host bindings are rejected, and it is not a supported
   CLI. Packaged consumers and proposal-only CI triggering remain the next gate.
 
-## Entry Audit (2026-12-22)
+## Entry Audit (2026-12-25)
 
-- Python: `praxo.portable_config` is an importable module included by the
-  package discovery configuration (`praxo*`) in wheel/sdist builds, but it is
-  not re-exported in the top-level `praxo.__all__` or the stable API snapshot.
-  Its local loader/reference tests pass; portable-config artifact acceptance is
-  still pending.
-- Go: the loader remains `language/go/internal/portableconfig`; `cmd/praxo`
-  provides prototype `config validate` and `config check` only. No public
-  `pkg/...` facade, API snapshot change, or portable-config artifact consumer
-  exists; adding a facade requires a separate consumer/export/compatibility
-  review.
+- Legacy public `praxo.config/v1` loaders (`0.3.0`, including Python
+  `praxo.portable_config` and Go `language/go/internal/portableconfig`) remain
+  `0.3.0`-only experimental/legacy entries and reject `0.4.0` documents. They
+  are not the active `0.4.0` portable-configuration entry.
+- The active `0.4.0` `portable-configuration` component is declared by 17
+  bound implementations: Go and Python claim the first-party internal host path
+  without a public release claim; TypeScript and Java are not claimants; the
+  15 public release claimants include Rust, C#, C, PHP, Ruby, Lua and the nine
+  newly verified implementations (Dart, Elixir, Perl, R, Erlang, Julia,
+  PowerShell, MATLAB and Octave, with MATLAB exercised under GNU Octave). These
+  claimants have native configuration, MCP lifecycle and isolated packaged
+  artifact/omission evidence in their declared scopes.
 - Haskell exposes `Praxo.PortableConfig` and `Praxo.PortableConfig.Assembly` in
-  its Cabal exposed modules, but the isolated Cabal consumer remains blocked by
-  the local toolchain. Other implementations remain internal/experimental source
-  loaders. No implementation has portable-config `artifact_verified` evidence;
-  starter/artifact allow/deny checks do not substitute for loader consumption.
+  its Cabal exposed modules but the isolated Cabal consumer remains blocked by
+  the local toolchain. The remaining implementations are still on `0.3.0`
+  pending executable-capable acceptance; starter/artifact allow/deny checks do
+  not substitute for loader consumption.
+- Extension declarations remain proposal-only: no implementation publishes them
+  as an accepted component yet.
 
 ## Working Decisions (2026-12-11)
 

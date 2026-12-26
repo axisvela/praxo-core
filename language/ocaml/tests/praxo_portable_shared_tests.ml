@@ -16,15 +16,15 @@ let is_proposal_root path =
 
 let rec find_proposal_root directory =
   let candidates =
-    [ Filename.concat directory "spec/proposals/portable-config";
-      Filename.concat directory "tests/spec/proposals/portable-config" ]
+    [ Filename.concat directory "spec/portable-config";
+      Filename.concat directory "tests/spec/portable-config" ]
   in
   match List.find_opt is_proposal_root candidates with
   | Some path -> path
   | None ->
       let parent = Filename.dirname directory in
       if parent = directory then
-        failwith "cannot locate spec/proposals/portable-config"
+        failwith "cannot locate spec/portable-config"
       else find_proposal_root parent
 
 let proposal_root =
@@ -33,8 +33,8 @@ let proposal_root =
     let base = Sys.argv.(1) in
     let candidates =
       [ base;
-        Filename.concat base "spec/proposals/portable-config";
-        Filename.concat base "tests/spec/proposals/portable-config" ]
+        Filename.concat base "spec/portable-config";
+        Filename.concat base "tests/spec/portable-config" ]
     in
     match List.find_opt is_proposal_root candidates with
     | Some path -> path

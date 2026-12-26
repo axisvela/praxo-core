@@ -14,7 +14,7 @@ from scripts.validation.portable_config import (
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PROPOSAL = ROOT / "spec/proposals/portable-config"
+PROPOSAL = ROOT / "spec/portable-config"
 EXAMPLE = PROPOSAL / "example.catalog-read.json"
 MANIFEST = PROPOSAL / "fixtures/manifest.json"
 

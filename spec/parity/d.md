@@ -1,13 +1,16 @@
 # D Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`d/v0.11.0` ships the core loop and the released execution-contract 0.3.0
-surface. The Core passes all eleven vector groups, its native tests, and its
-public API snapshot. `partial` marks a surface that covers the vector behavior
-and common path but not every optional Go hook or provider adapter. `n/a` marks a
-requirement the D Core does not claim.
+Staged source `d/v0.21.0` binds execution contract 0.4.0 for governance,
+portable configuration/MCP and governed delegation (tag not created; registry
+publication unchanged). `d/v0.11.0` shipped the core loop and released
+execution-contract 0.3.0 surface; legacy 0.3.0 loaders remain bound to 0.3.0 and
+reject 0.4.0 documents. The Core passes all eleven vector groups, its native
+tests, and its public API snapshot (`api/0.21.0.txt`). `partial` marks a surface
+that covers the vector behavior and common path but not every optional Go hook
+or provider adapter. `n/a` marks a requirement the D Core does not claim.
 
 | Go symbol | D symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -75,7 +78,7 @@ Released execution hooks (not additional Go symbols):
 - Cleanup/run-error hooks: `praxo.candidate.Options.onCleanup`, `praxo.candidate.Options.onRunError` (EXEC-05).
 - Cancellation: `praxo.candidate.Options.cancellation`, `praxo.candidate.Cancellation` (EXEC-04).
 - Metrics: `praxo.candidate.Options.metrics`, `praxo.candidate.Metrics` (OBS-01).
-| `agent.Result` | `praxo.candidate.ExecutionOutcome`, `Runner.lastOutcome` | parity | P2 |
+Summary columns: `agent.Result`, `praxo.candidate.ExecutionOutcome`, `Runner.lastOutcome`, parity, P2.
 
 Requirement acceptance:
 
@@ -94,7 +97,17 @@ Requirement acceptance:
 - `ERR-02` Native causes stay local and are excluded from default projection. `parity` (P2).
 - `ERR-03` Execution state, reason, and effect certainty remain distinct; no code implies zero effects or retry safety. `parity` (P2).
 - `OBS-01` Metrics use bounded `{code, category, operation}` labels, not messages or correlation ids. `parity` (P2).
-- `SPEC-01` Claimed optional capabilities satisfy their complete declared behavior. `n/a` (no optional capability is claimed beyond the released surface).
+- `SPEC-01` Claimed optional capabilities satisfy their complete declared behavior. `parity` (P2) — portable configuration/MCP and governed delegation are claimed as public native 0.4.0 entry points.
+
+## Staged 0.4.0 Components
+
+Public native entry points: `praxo.contract04.config_types` (`Contract04Bindings`, `Contract04AssemblyHandle`, `Contract04McpPlan`, `Contract04ExtensionInstaller`, `Contract04Policy`), `praxo.contract04.config_schema` (`Contract04Diagnostic`, `schemaDiagnostics`), `praxo.contract04.config_validate` (`parseContract04`, `validateContract04`), `praxo.contract04.json_strict` (`parseStrictAnyBytes`, `copyContractJson`), `praxo.contract04.config_assembly` (`Contract04Assembler`), `praxo.contract04.config_lifecycle` (`Contract04ResourceLifetime`), `praxo.contract04.delegation` / `delegation_types` / `delegation_agent` (`Contract04Delegation`, `Contract04Parent`, `Contract04Reservation`, `Contract04Task`, `runDelegatedAgent`), and governance through `praxo.candidate` (`Options`/`Runner` approval snapshot integrity, final reauthorization, `AGENT_POLICY_DENIED`/`AGENT_APPROVAL_DENIED`).
+
+- **`GOV4-01`..`GOV4-03`**: D status: parity; Evidence: 11 common `governance.json` vectors on real `praxo.candidate.Runner` paths; Go-only `on-tool-call` seam explicitly skipped with declared reason (`language/d/source/spec04/governance.d`)
+- **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: D status: parity; Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8 (`language/d/source/spec04/configuration.d`, `lifecycle.d`); legacy 0.3.0 loader rejects 0.4.0 before model resolution
+- **`DELEG4-01`..`DELEG4-06`**: D status: parity; Evidence: 17 `delegation.json` traces (46 steps) + root/reservation edges=17 and 11 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, queued/in-flight cancellation and concurrent admission admitted=4 denied=20 (`language/d/source/spec04/delegation.d`, `delegation_agent.d`)
+
+Packaged-artifact acceptance (`language/d/tests/run_spec04_artifact_consumer.py`) stages the canonical split package, executes all 0.4.0 suites from the isolated package and performs omission negative control on the staged delegation module. Local no-exe harness: `language/d/tests/run_spec04_local_noexe.py` (DLL + ctypes, zero executable creation). Staged source tag `d/v0.21.0`.
 
 See `language/d/CHANGELOG.md` and `language/d/source/tests.d` for the named
 EXEC-01 through EXEC-06, ERR-03, and OBS-01 regression evidence. Adapter/deadline

@@ -21,17 +21,20 @@ Python（`praxo.portable_config`）和 TypeScript（`src/portableconfig.ts`）�
 已实现的源码入口见[治理 API 指南](../guides/governance-api.md)，已有要求见
 [执行契约演进](contract-evolution.md)。
 
-## 入口核对（2026-12-22）
+## 入口核对（2026-12-25）
 
-- Python：`praxo.portable_config` 是可导入模块，并按 `pyproject.toml` 的 `praxo*` 包发现进入 wheel/sdist，
-  但未重新导出到顶层 `praxo.__all__` 或稳定 API snapshot；本地 loader/reference 测试通过，
-  portable-config 制品验收仍未完成。
-- Go：loader 仍位于 `language/go/internal/portableconfig`；`cmd/praxo` 仅提供原型
-  `config validate` 与 `config check`。没有公开 `pkg/...` facade、API snapshot 变化或
-  portable-config 制品消费者；新增 facade 需要单独的消费者、导出面与兼容评审。
-- Haskell 在 Cabal `exposed-modules` 公开 `Praxo.PortableConfig` 与 `Praxo.PortableConfig.Assembly`，
-  但隔离 Cabal 消费者受本机工具链阻塞。其余实现仍是内部/实验源码 loader；没有实现达到
-  portable-config `artifact_verified`，starter 的 allow/deny 检查不能替代 loader 消费验收。
+- 旧公开 `praxo.config/v1` `0.3.0` loader（含 Python `praxo.portable_config` 与 Go
+  `language/go/internal/portableconfig`）仍只接受 `0.3.0` 文档并拒绝 `0.4.0` 文档，
+  属于实验/遗留入口，不是 active `0.4.0` portable-configuration 入口。
+- active `0.4.0` `portable-configuration` 组件由 17 个已绑定实现声明：Go 与 Python 声明
+  第一方内部 host 路径且没有公开 release claim；TypeScript 与 Java 不是声明方；15 个公开
+  release claim 方包含 Rust、C#、C、PHP、Ruby、Lua 以及 9 个新验收实现（Dart、Elixir、
+  Perl、R、Erlang、Julia、PowerShell、MATLAB 与 Octave；MATLAB 在 GNU Octave 下验证）。
+  这些声明方在各自声明范围内具备原生配置、MCP 生命周期与隔离打包制品/缺文件负控证据。
+- Haskell 在 Cabal `exposed-modules` 公开 `Praxo.PortableConfig` 与
+  `Praxo.PortableConfig.Assembly`，但隔离 Cabal 消费者受本机工具链阻塞。其余实现仍在
+  `0.3.0`，等待具备可执行验收条件；starter 的 allow/deny 检查不能替代 loader 消费验收。
+- 扩展（extension）声明仍是提案；尚无实现将其作为已接受组件发布。
 
 ## 目标与边界
 

@@ -8,7 +8,7 @@ module PortableConfigTests
     root = nil
     directory = __dir__
     loop do
-      candidate = File.join(directory, 'spec/proposals/portable-config')
+      candidate = File.join(directory, 'spec/portable-config')
       if Dir.exist?(candidate)
         root = candidate
         break
@@ -17,7 +17,7 @@ module PortableConfigTests
       break if parent == directory
       directory = parent
     end
-    root ||= File.expand_path('../../../spec/proposals/portable-config', __dir__)
+    root ||= File.expand_path('../../../spec/portable-config', __dir__)
     %w[manifest.json mcp-manifest.json].each do |manifest_name|
       manifest = JSON.parse(File.read(File.join(root, 'fixtures', manifest_name)))
 

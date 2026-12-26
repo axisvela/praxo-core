@@ -127,7 +127,7 @@ static void test_revision_frozen_and_legacy(void) {
     free(other_raw);
 
     char *legacy_raw = repo_file(
-        "spec/proposals/portable-config/example.catalog-read.json");
+        "spec/portable-config/example.catalog-read.json");
     C4Lifecycle legacy_state;
     memset(&legacy_state, 0, sizeof(legacy_state));
     legacy_state.doc = px_parse(&arena, legacy_raw);

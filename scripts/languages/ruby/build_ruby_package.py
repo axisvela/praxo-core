@@ -10,10 +10,10 @@ ROOT = Path(__file__).resolve().parents[3]
 
 EXTRA_SPEC_FILES = (
     "spec/contract-versions.json",
-    "spec/proposals/0.4.0/config-manifest.json",
-    "spec/proposals/0.4.0/configuration.json",
-    "spec/proposals/0.4.0/delegation.json",
-    "spec/proposals/governance/v1.json",
+    "spec/contract-0.4.0/config-manifest.json",
+    "spec/contract-0.4.0/configuration.json",
+    "spec/contract-0.4.0/delegation.json",
+    "spec/contract-0.4.0/governance.json",
 )
 
 SOURCE_DIRS = ("lib", "api", "tests")
@@ -53,7 +53,7 @@ def payload(root=ROOT):
                 raise ValueError(f"Symlink is not a package input: {path}")
             if package_input(path):
                 files[path.relative_to(sdk).as_posix()] = portable(path.read_bytes())
-    for path in sorted((root / "spec/proposals/portable-config").rglob("*")):
+    for path in sorted((root / "spec/portable-config").rglob("*")):
         if package_input(path):
             files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
     for rel in EXTRA_SPEC_FILES:

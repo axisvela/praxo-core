@@ -22,6 +22,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "!spec/contract-0.4.0/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -73,6 +74,7 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
+      - "!spec/contract-0.4.0/**"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -154,15 +156,18 @@ jobs:
         with:
           otp-version: "29"
           elixir-version: "1.20.4"
-          install-hex: false
+          install-hex: true
           install-rebar: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - run: python language/elixir/api-snapshot.py --check
       - run: mkdir -p language/elixir/build/ebin
-      - run: elixirc -o language/elixir/build/ebin language/elixir/lib/praxo/*.ex language/elixir/lib/praxo/adapters/*.ex
+      - run: elixirc -o language/elixir/build/ebin language/elixir/lib/praxo/*.ex language/elixir/lib/praxo/adapters/*.ex language/elixir/lib/praxo/contract04/*.ex
       - run: elixir -pa language/elixir/build/ebin language/elixir/tests/run_tests.exs
+      - run: elixir -pa language/elixir/build/ebin language/elixir/tests/run_spec04.exs
+      - run: python language/elixir/check-spec04-parity.py
+      - run: python language/elixir/tests/run_spec04_artifact_consumer.py
       - run: elixir -pa language/elixir/build/ebin language/elixir/tests/governance_candidate.exs
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

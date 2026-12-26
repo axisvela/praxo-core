@@ -9,13 +9,75 @@ Use it when an existing Fortran application needs a governed model/tool loop
 without adding a Python or Go sidecar. It is not an HTTP user agent, crawler,
 hosted agent service, or model provider.
 
-Current source is `fortran/v0.22.0` (version `0.17.0`). Version `0.6.0` adds cancellation, stream
-callbacks, a native SSE parser, and caller-provided batch tool dispatch. Version
-`0.4.0` replaced the bounded ASCII matcher with upstream RE2 through a small C
-ABI library. The agent loop, JSON, policy, middleware, and human-in-the-loop
-interrupt decisions remain Fortran. All 63 normative vectors across eleven
-groups and native regressions pass locally. Source tags do not imply
-package-registry publication.
+Current source version is `0.23.0` with staged source tag `fortran/v0.23.0` (planned
+source tag; no git tag is created and no registry package is published for this
+change). The primary declared `SPEC_VERSION` constant (`PRAXO_SPEC_VERSION` in
+`praxo_types`) is `0.4.0`, and `PRAXO_SDK_VERSION` is `0.23.0`. Version `0.6.0`
+added cancellation, stream callbacks, a native SSE parser, and caller-provided
+batch tool dispatch. Version `0.4.0` replaced the bounded ASCII matcher with
+upstream RE2 through a small C ABI library. The agent loop, JSON, policy,
+middleware, and human-in-the-loop interrupt decisions remain Fortran. All 65
+normative vectors across eleven groups and native regressions pass locally.
+Source tags do not imply package-registry publication.
+
+PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Fortran, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
+
+## SPEC 0.4.0 Governance, Portable Configuration, and Delegation
+
+Version `0.23.0` adds native SPEC `0.4.0` contract support on the public `run_agent`
+path (`praxo_contract04_*` modules):
+
+- Governance: `run_agent` re-authorizes tool calls after `before_tool` middleware
+  and after HITL decisions (`approve`/`edit`), preserves approval argument
+  integrity (mutation of approved arguments fails closed), and surfaces policy
+  backend failures (`POLICY_ERROR`/`AGENT_POLICY_DENIED`) without executing tools.
+  All 11 `scope: "common"` vectors in `spec/contract-0.4.0/governance.json` run on
+  real `run_agent` loops with real tool dispatch; the Go-only `scope: "seam"`
+  `on-tool-call` vector is explicitly skipped with a recorded reason.
+- Portable configuration and MCP: strict JSON parsing (duplicate keys, exact
+  integer bounds, non-finite and overflowing floats rejected), schema and
+  semantic validation, preflight binding/extension resolution before opening
+  transports, host-bound MCP planning (`mcpServers` declared servers do not grant
+  implicit tool authority or policy), owned/borrowed resource lifetime tracking,
+  rollback cleanup that preserves the primary failure code, pinned revision
+  hashes, and version promotion via `contract04_promote_version` for 0.4.0 assembly.
+  The legacy 0.3.0 loader entry `contract04_legacy_030_load` accepts `0.3.0`
+  documents and rejects `0.4.0` documents.
+- Governed delegation: root-owned depth and budget ledgers (`childRuns`,
+  `modelCalls`, `toolCalls`), admission before queuing charged once, reservation
+  reserve/dispatch/release/cancel boundaries, private reservation tool
+  snapshots, inherited mandatory parent policies (child allow policies cannot
+  override parent denial), frozen child scope intersected with parent delegable
+  scope and host ceiling (later host registry changes do not widen it), shared
+  parent/descendant budgets, descendant cancellation, and non-refunded failed
+  calls. All 17 `delegation.json` traces replay on native boundaries, and real
+  child/descendant `run_agent` runs execute through `contract04_delegation_launch_agent`
+  with shared budget and policy gates.
+
+Native entry points and limits for 0.4.0:
+
+- Native suites (all run by `python language/fortran/run-tests.py` on CI):
+  `tests/spec04.f90` (`spec04-tests`, 11 governance vectors, 40 manifest cases,
+  8 configuration scenarios, lifecycle/strictness, 17 delegation traces, and
+  real-Agent delegation checks). CI also runs the packaged-artifact consumer
+  `python3 language/fortran/tests/run_spec04_artifact_consumer.py`, which stages
+  the canonical mirror with `scripts.discovery.sync_language_mirrors.build_mirror`,
+  builds and runs native executables from the staged package, verifies omission
+  negative controls (`omit-delegation`, `omit-config`), and restores.
+- Local zero-`.exe` verification (shared `.dll` + ctypes, `-Werror` clean):
+  `python language/fortran/tests/run_spec04_local_noexe.py` and
+  `python language/fortran/tests/run_spec04_artifact_consumer.py --no-exe`, plus
+  full base regression `python language/fortran/tests/run_regression_local_noexe.py`.
+- **Documented serial admission and task execution**: the delegation manager
+  serializes admission and executes queued child/descendant Agent tasks
+  deterministically in submission order on the calling thread when resumed (or
+  immediately on non-paused launch). It does not claim an internal multithreaded
+  worker pool; deterministic capacity tests assert exact admitted/refused counts
+  under pause and resume. Fortran parallel user code remains the caller's
+  responsibility (serialized access to a shared manager).
+- MCP transports are `host-bound` via host planner callbacks; inline stdio
+  `command` fields are rejected by schema. MCP discovery alone grants no tool
+  authority without tool bindings, scope, policy, and approval.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Fortran, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 

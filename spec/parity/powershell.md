@@ -1,12 +1,13 @@
 # PowerShell Core Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
+- Source version: 0.20.0 (`powershell/v0.20.0`)
 
 The PowerShell Core is a shared-runtime wrapper over the C# Core. The agent
 loop, policy, middleware, checkpoints, and event contracts execute in the C#
 Core assembly; PowerShell exposes typed constructors and command wrappers. The
-wrapper binds to `SPEC_VERSION` 0.3.0 through the released C# Core.
+wrapper binds to `SPEC_VERSION` 0.4.0 through the C# Core `0.24.0` release.
 
 | Go symbol | PowerShell symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -41,6 +42,67 @@ Released execution acceptance (not additional Go symbols):
 - Governed options and scope: `New-PraxoAgentOptions -Governed`,
   `New-PraxoToolScope`, C# `AgentOptions.AllowNoPolicy`, and
   `AgentOptions.Scope`.
+
+## Execution Contract 0.4.0
+
+Source version `0.20.0` (`powershell/v0.20.0`) targets `SPEC_VERSION` `0.4.0`
+through the in-process C# Core `0.24.0` runtime (`Praxo.Core.Config04` and
+`Praxo.Core.Delegation`). It passes all 11 common `governance` vectors on the
+public PowerShell Agent path, skipping only the Go-only `on-tool-call` seam, and
+adds public native PowerShell entries for portable configuration/MCP and
+governed delegation:
+
+- Governance: existing `New-PraxoAgentOptions`/`New-PraxoAgent`/`Invoke-PraxoAgent`,
+  `New-PraxoInterruptHandler`, `New-PraxoInterruptDecision`,
+  `New-PraxoInterruptApproval`, and `Add-PraxoInterruptTool` now run against
+  the 0.4.0 C# Core approval-integrity behavior: callback mutation fails closed
+  with `AGENT_APPROVAL_DENIED` and zero effects, explicit HITL edit decisions are
+  reauthorized once on the edited arguments, history/result IDs match execution,
+  and policy backend failures fail closed.
+- Portable configuration/MCP: `New-PraxoConfigBindings`,
+  `Test-PraxoConfigDocument`, `Import-PraxoConfigAssembly`, and
+  `Close-PraxoConfigAssembly` wrap `PortableConfig04` over a separate
+  `Praxo.PowerShell.dll` bridge (same .NET process, no FFI). They enforce strict
+  bounded UTF-8 parsing, exact `0.4.0` contract binding, explicit host
+  capability/extension/binding resolution, host-bound MCP preflight and owned
+  lifecycle, frozen declared tool scope, and reverse cleanup with bounded
+  timeout. The legacy 0.3.0 `PortableConfigBridge` loader stays bound to `0.3.0`
+  and rejects `0.4.0` documents.
+- Governed delegation: `New-PraxoDelegationLimits`,
+  `ConvertFrom-PraxoDelegationLimits`, `New-PraxoGovernedDelegation`,
+  `Invoke-PraxoDelegationLaunch`, `Invoke-PraxoDelegationCancel`,
+  `Get-PraxoDelegationTask`, `Get-PraxoDelegationNode`,
+  `New-PraxoDelegationCall`, `Invoke-PraxoDelegationDispatch`,
+  `Invoke-PraxoDelegationRelease`, `Get-PraxoDelegationUsage`, and
+  `Close-PraxoGovernedDelegation` wrap `DelegationNode04` and
+  `GovernedDelegation04` with host-owned root limits, shared atomic ledger,
+  immutable depth, inherited policy chain, frozen delegable scope, queued and
+  in-flight cancellation, real Agent child runs, and concurrent admission over a
+  bounded worker queue. The generic `SubagentManager`/`Invoke-PraxoSubagent`
+  path remains unchanged and is not governed delegation.
+
+Native tests live in `language/powershell/tests/spec04_governance.ps1`,
+`spec04_config.ps1`, `spec04_config_lifecycle.ps1`, `spec04_mcp_transport.ps1`,
+`spec04_delegation.ps1`, and `spec04_delegation_agent.ps1`. The config lifecycle
+tests use the host-owned transport seam for preflight, reverse cleanup, bounded
+timeout, partial-open rollback, and extension activation failure rollback; the
+MCP transport test separately exercises the shared C# Core's real MCP client
+over fake stdio and loopback Streamable HTTP fixtures, including tool allow/deny
+results, process reaping, and DELETE session cleanup. Source/artifact verification is
+`pwsh -NoProfile -File language/powershell/tests/run_spec04_suite.ps1` and
+`python language/powershell/tests/run_spec04_artifact_consumer.py`; the latter
+runs the suite from an isolated module directory containing the `.psd1`,
+`.psm1`, `Contract04.ps1`, `Praxo.Core.dll`, and `Praxo.PowerShell.dll` with a
+clean `pwsh -NoProfile`, asserts all code origins are inside the isolated
+package, and runs omission negative controls deleting `Contract04.ps1` and
+`Praxo.PowerShell.dll`.
+
+Intentional 0.4.0 compatibility notes: present optional MCP binding mismatches
+reject, nested non-finite configuration numbers reject, delegation limits and
+depth are explicit trusted-parent inputs, and MCP IDs follow the schema pattern
+(`catalog.v1` is valid) rather than the extension ID grammar. The PowerShell
+Gallery registry version remains the published `0.19.0` until the staged
+`powershell/v0.20.0` source release is published.
 
 ## Execution Contract 0.3.0
 

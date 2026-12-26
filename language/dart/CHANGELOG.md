@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-25
+
+Source tag `dart/v0.21.0`.
+
+- Stage source release `0.21.0` with public `SPEC_VERSION` `0.4.0`; pub.dev remains
+  at `0.14.0` until a separate authorized publication.
+- Add native `Contract04Config.assemble` / `load`, structured diagnostics,
+  trusted MCP/extension binding plans, frozen tool identities, revision handles,
+  bounded reverse cleanup and idempotent teardown.
+- Add `Contract04Delegation.admit`, reservation/dispatch/release/cancel methods
+  and `launchAgent` / `runAgent`: opaque parent handles, inherited policy chains,
+  narrowed frozen scopes, immutable depth, one root budget ledger and bounded
+  same-isolate event-loop worker admission before queuing.
+- Harden public `Agent.run` policy failure and preparation/approval boundaries.
+  `AgentOptions.prepareTool` edits are snapshotted before authorization; explicit
+  HITL edits are reauthorized, approval callback mutation rejects without tool
+  effects, and final call history matches execution and result IDs.
+- Preserve the legacy `tool/portable_config.dart` binding to exact `0.3.0`
+  (including explicit rejection of `0.4.0`); generic `SubagentManager` does not
+  become governed delegation. The historical candidate-specific version
+  constants remain scoped to its `0.3.0` execution path, as in batch-2 languages;
+  the public runtime `SPEC_VERSION` in `praxo_core.dart` is `0.4.0`.
+- Migration: explicitly use `Contract04Config` for `0.4.0` definitions and provide
+  trusted model/policy/tool bindings; use `Contract04Delegation` rather than
+  injecting parent IDs or resetting budgets. `intentionalChanges`: present
+  optional MCP mismatch rejects; nested non-finite/overflow numbers reject;
+  delegation requires three explicit budgets and host-derived depth; MCP IDs
+  use the schema grammar, including `catalog.v1`.
+- Verify all active component fixtures, real Agent budgets/policies, async
+  admission, native stdio and loopback HTTP MCP teardown/rollback, and an
+  isolated source archive consumer with runtime-file omission negative control.
+  HTTP JSON-RPC requests now send exact UTF-8 Content-Length. Stdio close waits
+  for child termination. Only Windows Dart 3.13.7 was executed locally.
+- No executable generation is required or performed: artifact consumers run
+  Dart source with the existing runtime. AOT executable checks are
+  `blocked_by_user_no_exe`; no SEP bypass or executable renaming is used.
+
 ## 0.20.0 - 2026-12-23
 
 Source tag `dart/v0.20.0`.

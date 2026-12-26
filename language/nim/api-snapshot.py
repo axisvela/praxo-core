@@ -28,6 +28,7 @@ def snapshot(candidate: bool) -> str:
     spec = match.group(1)
     entries: set[str] = set()
     paths = sorted((ROOT / "src" / "praxo").glob("*.nim"))
+    paths += sorted((ROOT / "src" / "praxo" / "contract04").glob("*.nim"))
     paths += sorted((ROOT / "src" / "praxo" / "candidate").glob("*.nim"))
     paths.append(ROOT / "src" / "praxo.nim")
     for path in paths:

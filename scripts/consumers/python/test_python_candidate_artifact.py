@@ -8,8 +8,8 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[3]
-SPEC04 = ROOT / "spec" / "proposals" / "0.4.0"
-PORTABLE = ROOT / "spec" / "proposals" / "portable-config"
+SPEC04 = ROOT / "spec" / "contract-0.4.0"
+PORTABLE = ROOT / "spec" / "portable-config"
 CONSUMER_SCRIPT = Path(__file__).resolve().with_name("candidate_artifact_consumer.py")
 
 
@@ -62,7 +62,7 @@ class PythonCandidateArtifactTests(unittest.TestCase):
             consumer.mkdir()
             for name in ("delegation.json", "configuration.json", "config-manifest.json"):
                 shutil.copy2(SPEC04 / name, consumer / name)
-            shutil.copy2(ROOT / "spec/proposals/governance/v1.json", consumer / "governance-v1.json")
+            shutil.copy2(ROOT / "spec/contract-0.4.0/governance.json", consumer / "governance-v1.json")
             shutil.copy2(PORTABLE / "example.catalog-read.json", consumer / "example.catalog-read.json")
             shutil.copytree(PORTABLE, consumer / "portable-fixtures", ignore=shutil.ignore_patterns("*.py", "__pycache__"))
 

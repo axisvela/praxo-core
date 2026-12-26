@@ -1,12 +1,16 @@
 # V Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-Released source tag `v/v0.20.0` ships the native core loop plus the released
-governed execution path bound to `SPEC_VERSION` 0.3.0. The Core passes all eleven
-0.3.0 vector groups, its native tests including the named execution-contract
-regressions, and its public API snapshot. The `candidate` module is part of the
+Staged source `v/v0.21.0` binds execution contract `0.4.0` for governance,
+portable configuration/MCP and governed delegation (tag not created; registry
+publication unchanged). `v/v0.20.0` shipped the native core loop plus the
+released governed execution path bound to `SPEC_VERSION` 0.3.0; legacy 0.3.0
+portable-config loaders remain bound to 0.3.0 and reject 0.4.0 documents. The
+Core passes all eleven active vector groups, its native tests including the
+named execution-contract regressions, contract04 suites, and its public API
+snapshot (`api/0.21.0.txt`). The `candidate` module is part of the
 `0.12.0` API snapshot: it adds required Policy and tool-scope controls, tool/model
 middleware, batch outcome observation, cancellation ordering, effect certainty and
 bounded metric labels over the permissive `praxo` entry point. `partial` marks a
@@ -151,6 +155,16 @@ GOV-05, ERR-01/02 and the named execution regressions
 `exec06_completion_delivery_failure`, `err03_effect_certainty` and
 `obs01_metric_labels`. `language/v/conformance/run.v` runs the eleven
 `SPEC_VERSION` 0.3.0 vector groups.
+
+## Staged 0.4.0 Components
+
+Public native entry points: `praxo.contract04_config` (`contract04_bindings`, `contract04_mcp_plan`, `contract04_assemble`, `contract04_assemble_bytes`, `Contract04AssemblyHandle`, `Contract04Bindings`, `Contract04McpPlan`, `Contract04ExtensionInstaller`), `praxo.contract04_config_schema` (`contract04_parse_contract04`, `contract04_validate_text`, `contract04_schema_diagnostics`, `contract04_semantic_diagnostics`), `praxo.contract04_json`, `praxo.contract04_lifecycle`, `praxo.contract04_delegation` (`contract04_new_delegation`, `contract04_new_delegation_config`, `admit`, `reserve`, `dispatch`, `release`, `call`, `cancel`, `launch_agent`, `contract04_run_delegated_agent`), `praxo.contract04_meta` (`contract04_spec_version`, `contract04_sdk_version`, `contract04_sha256_text`), and governance through `praxo.run_agent` approval snapshot integrity, final reauthorization and policy backend error classification.
+
+- Governance `GOV4-01`..`GOV4-03`: 11 common `governance.json` vectors on real `praxo.run_agent` paths; Go-only seam skipped with declared reason (`language/v/praxo/spec04suite/spec04suite.v`).
+- Portable configuration/MCP `CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`: 40 `config-manifest.json` cases, 8 `configuration.json` scenarios, strict numeric/non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pin, legacy 0.3.0 isolation, lifecycle/strictness=5.
+- Governed delegation `DELEG4-01`..`DELEG4-06`: 17 `delegation.json` traces (46 steps), root/reservation edges=6, 11 real-Agent tests with shared budgets, inherited policy, scope/depth immutability, cancellation and concurrent admission admitted=4 denied=20.
+
+Local no-exe workflow: `language/v/tests/run_spec04_local_noexe.py` compiles a shared library and runs it through Python ctypes with zero executable creation. Packaged-artifact acceptance: `language/v/tests/run_spec04_artifact_consumer.py` stages the canonical split package and performs omission negative control on the staged delegation module. Staged source tag `v/v0.21.0`.
 
 Packaged consumer: `language/v/packaged-consumer.py` stages the `praxo` and
 `candidate` modules in an isolated temporary directory outside the checkout and

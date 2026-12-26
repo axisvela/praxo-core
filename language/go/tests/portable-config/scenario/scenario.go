@@ -69,7 +69,7 @@ func RepoRoot() (string, error) {
 		return "", err
 	}
 	for {
-		if _, err := os.Stat(filepath.Join(current, "spec", "proposals", "portable-config")); err == nil {
+		if _, err := os.Stat(filepath.Join(current, "spec", "portable-config")); err == nil {
 			return current, nil
 		}
 		parent := filepath.Dir(current)
@@ -81,7 +81,7 @@ func RepoRoot() (string, error) {
 }
 
 func configPath(root, name string) string {
-	return filepath.Join(root, "spec", "proposals", "portable-config", filepath.FromSlash(name))
+	return filepath.Join(root, "spec", "portable-config", filepath.FromSlash(name))
 }
 
 // Run executes one scenario with the Go internal assembly and returns its

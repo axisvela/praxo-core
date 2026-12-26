@@ -11,7 +11,7 @@ const FIXTURE = path.join(
 );
 const PROPOSAL = path.join(
   __dirname,
-  "../../../spec/proposals/governance/v1.json"
+  "../../../spec/contract-0.4.0/governance.json"
 );
 const SUPPORTED_SEAMS = new Set();
 const SEAM_REASON = {
@@ -297,8 +297,8 @@ for (const vector of fixture.vectors) {
   });
 }
 
-test("governance proposal metadata stays proposed", () => {
-  assert.equal(proposal.status, "proposed");
+test("active governance fixture metadata is active for 0.4.0", () => {
+  assert.equal(proposal.status, "active");
   assert.equal(proposal.baseSpecVersion, "0.3.0");
   assert.equal(proposal.targetSpecVersion, "0.4.0");
 });

@@ -4,7 +4,7 @@ if (!exists("root")) {
 }
 source(file.path(root, "language", "r", "tool", "portable_config.R"))
 
-portable_root <- normalizePath(file.path(root, "spec", "proposals", "portable-config"))
+portable_root <- normalizePath(file.path(root, "spec", "portable-config"))
 portable_read <- function(path) {
   size <- file.info(path)$size
   rawToChar(readBin(path, "raw", n = size))

@@ -1,23 +1,23 @@
 # MATLAB/Octave Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`matlab/v0.21.0` ships the core loop plus the governed execution path bound to
-released `SPEC_VERSION` 0.3.0. It adds model middleware shared by streaming and
-non-streaming calls, tool middleware with final authorized call-history
-reconciliation, complete batch outcome observation, atomic cancellation and
-terminal ordering, primary-error precedence, completion-delivery separation,
-explicit effect certainty, and bounded metric labels. The Core passes all eleven
-vector groups, its native tests, the released candidate and execution-contract
-tests, and its released public API snapshot, which now includes the governed
-symbols previously candidate-only. `partial` marks a surface that covers the
-vector behavior and common path but not every optional Go hook or provider
-adapter. The agent integrates opt-in PII redaction, structured output, call
-limits, and tool selection; fallback models are supported. Runtime verification
-uses GNU Octave 11.3.0; MATLAB itself is not independently verified. The
-published source release remains `matlab/v0.11.0` and File Exchange remains
-`0.10.0` until the `matlab/v0.21.0` tag is created.
+`matlab/v0.22.0` ships the core loop plus the governed execution path bound to
+active `SPEC_VERSION` 0.4.0. The staged source release adds the three public
+`0.4.0` component surfaces in the shared MATLAB/Octave Core: approval-integrity
+governance on the public Agent path, strict portable configuration/MCP
+preflight and lifecycle, and governed delegation with shared root budgets,
+frozen scope, inherited policy, cancellation, and real Agent execution. The
+Core passes all eleven vector groups, its native tests, the active `0.4.0`
+governance vectors, the 40-case configuration manifest, 8 shared configuration
+scenarios, MCP lifecycle/transport-seam cases, the 17 delegation traces, real
+Agent tests, and native serial admission boundary tests. `partial` marks a
+surface that covers the vector behavior and common path but not every optional
+Go hook or provider adapter. Runtime verification uses GNU Octave 11.3.0;
+native MATLAB itself is not independently verified. The published source
+release remains `matlab/v0.11.0` and File Exchange remains `0.10.0` until the
+`matlab/v0.22.0` tag is created.
 
 | Go symbol | MATLAB/Octave symbol | Status | Phase |
 | --- | --- | --- | --- |
@@ -53,17 +53,16 @@ published source release remains `matlab/v0.11.0` and File Exchange remains
 | `agent/middleware.StructuredOutput` | `praxo.structured_output` | parity | P1 |
 | `agent/middleware.ToolSelectionMiddleware` | `praxo.tool_selection` | parity | P1 |
 
-| `agent/hitl.Interrupt` | `praxo.agent_run` | parity | P2 |
-| `agent/hitl.InterruptAction` | `praxo.agent_run` | parity | P2 |
-| `agent/hitl.InterruptDecision` | `praxo.agent_run` | parity | P2 |
-| `agent/hitl.InterruptHandler` | `praxo.agent_run` | parity | P2 |
-| `agent.Options.OnInterrupt` | `praxo.agent_options` | parity | P2 |
-| `agent.Options.Scope` | `praxo.candidate_options` | parity | P2 |
-| `agent.Options.AllowNoPolicy` | `praxo.candidate_options` | parity | P2 |
-| `agent.ToolScopeAllRegistered` | `praxo.candidate_all_registered_tools` | parity | P2 |
-| `agent.Options.ModelMiddleware` | `praxo.candidate_options` | parity | P2 |
-| `agent/types.ModelMiddleware` | `praxo.candidate_options` | parity | P2 |
-| `agent/types.Hooks.OnToolResult` | `praxo.candidate_options` | partial | P2 |
+- **`agent/hitl.InterruptAction`**: `praxo.agent_run`: `praxo.agent_run`; parity: parity; P2: P2
+- **`agent/hitl.InterruptDecision`**: `praxo.agent_run`: `praxo.agent_run`; parity: parity; P2: P2
+- **`agent/hitl.InterruptHandler`**: `praxo.agent_run`: `praxo.agent_run`; parity: parity; P2: P2
+- **`agent.Options.OnInterrupt`**: `praxo.agent_run`: `praxo.agent_options`; parity: parity; P2: P2
+- **`agent.Options.Scope`**: `praxo.agent_run`: `praxo.candidate_options`; parity: parity; P2: P2
+- **`agent.Options.AllowNoPolicy`**: `praxo.agent_run`: `praxo.candidate_options`; parity: parity; P2: P2
+- **`agent.ToolScopeAllRegistered`**: `praxo.agent_run`: `praxo.candidate_all_registered_tools`; parity: parity; P2: P2
+- **`agent.Options.ModelMiddleware`**: `praxo.agent_run`: `praxo.candidate_options`; parity: parity; P2: P2
+- **`agent/types.ModelMiddleware`**: `praxo.agent_run`: `praxo.candidate_options`; parity: parity; P2: P2
+- **`agent/types.Hooks.OnToolResult`**: `praxo.agent_run`: `praxo.candidate_options`; parity: partial; P2: P2
 
 ## Execution Contract 0.3.0
 
@@ -131,6 +130,39 @@ arbitrary application sinks, execution-deadline integration, remote framework
 code handling, secondary-error storage beyond the first cleanup result, native
 MATLAB verification, and external registry publication. No code authorizes retry
 or proves zero effects.
+
+## Active Execution Contract 0.4.0
+
+The MATLAB layer shares the public `0.4.0` entry points implemented in
+`language/matlab-octave-core/+praxo` with GNU Octave. MATLAB source-layer
+checks run under GNU Octave 11.3.0; native MATLAB execution remains unverified.
+
+Public entry points beyond the rows above (not additional Go symbols):
+
+- Governance: `praxo.contract04_governance` drives the 11 common active
+  governance vectors through the public MATLAB candidate Agent path
+  (`praxo.candidate_options`, `praxo.candidate_run`); the Go-only
+  `on-tool-call` seam is explicitly skipped with reason.
+- Configuration/MCP: `praxo.config04_validate`, `praxo.config04_validate_file`,
+  and `praxo.config04_load` provide strict UTF-8 JSON parsing, schema/semantics
+  validation, preflight binding resolution, MCP lifecycle ownership and
+  idempotent teardown.
+- Delegation: `praxo.delegation04_limits`, `praxo.delegation04_root`,
+  `praxo.delegation04_manager`, and `praxo.delegation04_trace` provide explicit
+  root budgets, frozen scope, inherited policy, admission/reservation/
+  dispatch/release/cancel boundaries, and real Agent child runs.
+
+Acceptance evidence (status `parity` on the shared native core, Phase P2):
+`GOV4-01`..`GOV4-03`, `CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`, and
+`DELEG4-01`..`DELEG4-06` are covered by native tests in
+`language/matlab-octave-core/tests/test_contract04_*.m` and
+`language/matlab/tests/`. The legacy `portable_config` `0.3.0` loader accepts
+only `0.3.0` documents and rejects `0.4.0`. Native MATLAB/Octave execution is
+single-threaded; delegation verifies the native serial admission boundary
+rather than claiming concurrent threads. MCP lifecycle/transport tests use
+caller-supplied loopback transport seams and real MCP client framing; they do
+not claim native socket interoperability. Native MATLAB runtime and artifact
+installation remain unverified.
 
 ## Optional Process Host
 

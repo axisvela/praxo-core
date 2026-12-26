@@ -7,8 +7,8 @@ module Contract04GovernanceTests
   module_function
 
   def run
-    fixture = Contract04Support.read_json(File.join(Contract04Support.spec_root, 'proposals/governance/v1.json'))
-    Contract04Support.check(fixture['status'] == 'proposed' && fixture['targetSpecVersion'] == '0.4.0',
+    fixture = Contract04Support.read_json(File.join(Contract04Support.spec_root, 'contract-0.4.0/governance.json'))
+    Contract04Support.check(fixture['status'] == 'active' && fixture['targetSpecVersion'] == '0.4.0',
                             'governance proposal metadata')
     common = G.common_vectors(fixture)
     Contract04Support.check(common.length == 11, "expected 11 common governance vectors, got #{common.length}")

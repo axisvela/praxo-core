@@ -34,7 +34,7 @@ func repoRoot(t *testing.T) string {
 	}
 	dir := filepath.Dir(file)
 	for {
-		if _, err := os.Stat(filepath.Join(dir, "spec", "proposals", "portable-config")); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, "spec", "portable-config")); err == nil {
 			return dir
 		}
 		parent := filepath.Dir(dir)
@@ -47,7 +47,7 @@ func repoRoot(t *testing.T) string {
 
 func TestSharedFakeServerContract(t *testing.T) {
 	root := repoRoot(t)
-	proposal := filepath.Join(root, "spec", "proposals", "portable-config")
+	proposal := filepath.Join(root, "spec", "portable-config")
 	data, err := os.ReadFile(filepath.Join(proposal, "fixtures", "mcp-fake-server-contract.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -107,7 +107,7 @@ func TestSharedFakeServerContract(t *testing.T) {
 
 func TestSharedFakeServerTimeoutAndCleanup(t *testing.T) {
 	root := repoRoot(t)
-	server := filepath.Join(root, "spec", "proposals", "portable-config", "fixtures", "fake_mcp_server.py")
+	server := filepath.Join(root, "spec", "portable-config", "fixtures", "fake_mcp_server.py")
 	python := os.Getenv("PRAXO_PYTHON")
 	if python == "" {
 		python = "python"
@@ -141,7 +141,7 @@ func TestSharedFakeServerTimeoutAndCleanup(t *testing.T) {
 
 func TestSharedFakeHTTPServerContract(t *testing.T) {
 	root := repoRoot(t)
-	proposal := filepath.Join(root, "spec", "proposals", "portable-config")
+	proposal := filepath.Join(root, "spec", "portable-config")
 	data, err := os.ReadFile(filepath.Join(proposal, "fixtures", "mcp-fake-server-contract.json"))
 	if err != nil {
 		t.Fatal(err)

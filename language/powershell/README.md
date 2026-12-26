@@ -19,6 +19,11 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - Typed events, memory, checkpoints, context budgets, middleware, JSON Schema,
   and plugin manifests.
 - MCP, OpenTelemetry, retriever, delegation, and KELIVELA sandbox helpers.
+- Public native 0.4.0 governance, portable configuration/MCP
+  (`New-PraxoConfigBindings`, `Test-PraxoConfigDocument`,
+  `Import-PraxoConfigAssembly`, `Close-PraxoConfigAssembly`), and governed
+  delegation (`New-PraxoGovernedDelegation` and related helpers) over the shared
+  C# Core.
 - A deterministic consumer starter with allow/deny checks.
 
 ## Limits
@@ -38,18 +43,22 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Package
 
-- `SPEC_VERSION`: `0.3.0`
-- Core version: `0.19.0`
+- `SPEC_VERSION`: `0.4.0`
+- Core version: `0.20.0`
 - Package: `praxo-core-ps`
 - Tier: core
 - License: MIT
+
+The source release is `0.20.0` targeting execution contract `0.4.0`; the
+PowerShell Gallery package version remains published `0.19.0` until the staged
+release is published.
 
 ## Get started
 
 Install the published package:
 
 ```powershell
-Install-Module praxo-core-ps
+Install-Module praxo-core-ps -RequiredVersion 0.19.0
 ```
 
 Then run the smallest deterministic example:
@@ -86,7 +95,7 @@ Runnable examples live under [`language/powershell/examples`](https://github.com
 ## Install
 
 ```powershell
-Install-Module praxo-core-ps
+Install-Module praxo-core-ps -RequiredVersion 0.19.0
 ```
 
 For a source checkout:
@@ -168,6 +177,23 @@ synchronous subagent delegation (`New-PraxoFuncSubagentRunner`,
 Event data stays excluded from OpenTelemetry spans unless listed in
 `AllowedDataKeys`.
 
+The 0.4.0 public entries cover the three active contract components through the
+in-process C# Core: approval-integrity governance on the public
+`New-PraxoAgentOptions`/`New-PraxoAgent` path, portable configuration with
+host-bound MCP preflight and lifecycle (`New-PraxoConfigBindings`,
+`Test-PraxoConfigDocument`, `Import-PraxoConfigAssembly`,
+`Close-PraxoConfigAssembly`), and governed delegation with shared budgets,
+frozen scopes, inherited policies, cancellation, and bounded admission
+(`New-PraxoGovernedDelegation`, `Invoke-PraxoDelegationLaunch`,
+`Invoke-PraxoDelegationCancel`, `Get-PraxoDelegationTask`,
+`Get-PraxoDelegationNode`, `New-PraxoDelegationCall`,
+`Invoke-PraxoDelegationDispatch`, `Invoke-PraxoDelegationRelease`,
+`Get-PraxoDelegationUsage`, `Close-PraxoGovernedDelegation`). The legacy 0.3.0
+portable loader (`PortableConfigBridge`) continues to accept only 0.3.0
+documents, and the generic `SubagentManager` path remains unchanged and separate
+from governed delegation. The module requires `Praxo.PowerShell.dll` beside
+`Praxo.Core.dll`; it has no source-checkout fallback once packaged.
+
 The KELIVELA adapter (`New-PraxoKelivelaConfig`, `Open-PraxoKelivelaSession`,
 `Connect-PraxoKelivelaSession`, `Get-PraxoKelivelaTools`,
 `Close-PraxoKelivelaSession`) wraps a remote sandbox as C# `FuncTool` objects
@@ -188,10 +214,10 @@ Close-PraxoKelivelaSession -Session $session
 
 ```bash
 dotnet build language/csharp/Praxo.Core/Praxo.Core.csproj -c Release
-dotnet run --project language/csharp/Praxo.Conformance -c Release
-dotnet run --project language/csharp/Praxo.Tests -c Release
+dotnet build language/powershell/Praxo.PowerShell/Praxo.PowerShell.csproj -c Release
 pwsh -NoProfile -File language/powershell/tests/run.ps1
 pwsh -NoProfile -File language/powershell/api-snapshot.ps1 -Check
+python language/powershell/tests/run_spec04_artifact_consumer.py
 ```
 
 ## Layout

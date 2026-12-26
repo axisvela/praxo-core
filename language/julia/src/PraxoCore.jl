@@ -23,6 +23,7 @@ include("adapters/Anthropic.jl")
 include("adapters/Gemini.jl")
 include("adapters/Mcp.jl")
 include("Candidate.jl")
+include("Contract04.jl")
 include("adapters/Otel.jl")
 
 using .Models
@@ -42,6 +43,10 @@ using .PluginProcess
 using .Errors
 using .Execution
 
+const SPEC_VERSION = "0.4.0"
+spec_version() = SPEC_VERSION
+
+export SPEC_VERSION, spec_version, Contract04
 export Json, ParsedToolCall, ToolCallParser
 export with_deadline, current_deadline, remaining_time, deadline_expired,
        deadline_owned, deadline_active

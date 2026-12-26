@@ -49,7 +49,11 @@ class JuliaPackageTests(unittest.TestCase):
 
     def test_fixture_dependencies_are_local_and_complete(self):
         for name in ("spec/execution/errors.json", "spec/parity/julia.md",
-                     "spec/SPEC_VERSION", "spec/contract-versions.json"):
+                     "spec/SPEC_VERSION", "spec/contract-versions.json",
+                     "spec/contract-0.4.0/governance.json",
+                     "spec/contract-0.4.0/configuration.json",
+                     "spec/contract-0.4.0/delegation.json",
+                     "spec/contract-0.4.0/config-manifest.json"):
             self.assertIn(name, self.files)
         catalog = json.loads(self.files["spec/contract-versions.json"])
         for entry in catalog["versions"].values():

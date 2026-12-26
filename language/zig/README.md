@@ -4,13 +4,58 @@ Zig 0.17 implementation of the PRAXO-CORE AI agent framework contract. The norma
 contract is [`spec/`](../../spec/README.md); Go remains the reference
 implementation.
 
-- `SPEC_VERSION`: `0.3.0`
-- Core version: `0.21.0`
+- `SPEC_VERSION`: `0.4.0`
+- Core version: `0.22.0`
+- Planned source tag: `zig/v0.22.0`
 - Tier: core
 - License: MIT
 - Dependencies: Zig standard library only
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Zig, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
+
+## Execution Contract 0.4.0
+
+`praxo-core-zig` `0.22.0` implements the active `0.4.0` governance, portable
+configuration/MCP lifecycle, and governed delegation capabilities.
+
+- Governance (`src/contract04/portable.zig` integration plus
+  `src/spec04_governance.zig`): all 11 common `governance.json` vectors run on the
+  real `candidate.Candidate` Agent path with tool middleware, policy backend
+  failures, approval callback snapshot integrity, HITL edit reauthorization, and
+  final call/history/effect checks. The Go-only `on-tool-call` seam is skipped
+  explicitly and never counted as a pass.
+- Portable configuration and MCP (`src/contract04/strict_json.zig`,
+  `schema.zig`, `portable.zig`): strict bounded UTF-8 JSON parsing, unknown-field
+  and null rejection, strict integer ranges and nested non-finite rejection,
+  exact installed-contract checks, required/optional host-bound MCP binding
+  resolution and skip records, extension preflight before opening transports,
+  partial rollback with primary-error precedence and bounded cleanup diagnostics,
+  borrowed-resource preservation, and pinned run revisions.
+- Governed delegation (`src/contract04/delegation.zig`): root-owned shared
+  budgets (`childRuns`, `modelCalls`, `toolCalls`), immutable depth, frozen child
+  scope subset and host ceiling, inherited parent policy plus narrowing child
+  policy, private reservation snapshots, pre-dispatch release, non-refunded
+  started/failed calls, descendant cancellation, real Agent child and descendant
+  runs, queued cancellation with zero runner entries, and atomic concurrent
+  admission capacity enforcement.
+- Legacy `0.3.0` portable-configuration loader isolation is preserved:
+  `portable_shared_config.load` still accepts `0.3.0` documents and rejects
+  `0.4.0` documents before model resolution; `candidate.TARGET_SPEC_VERSION`
+  remains `0.3.0`.
+
+Local no-executable verification (`zig build-lib -dynamic` + Python `ctypes`, no
+`.exe` created):
+
+```bash
+python language/zig/tests/run_spec04_local_noexe.py
+python language/zig/tests/run_spec04_artifact_consumer.py --no-exe
+python language/zig/api-snapshot.py --check
+python language/zig/api-snapshot.py --candidate --check
+```
+
+The same suites are wired into the existing `portable_shared_test.zig` CI test
+entry, and the packaged-artifact consumer defaults to a native executable on
+GitHub CI runners.
 
 ## PII and event redaction
 
@@ -156,8 +201,10 @@ zig test src/otel_test.zig
 zig test src/retriever_test.zig
 zig test src/delegation_test.zig
 zig test src/candidate_test.zig
+zig test src/portable_shared_test.zig
 python api-snapshot.py --check
 python api-snapshot.py --candidate --check
+python tests/run_spec04_artifact_consumer.py
 ```
 
 The process plugin host binds the C Core library:

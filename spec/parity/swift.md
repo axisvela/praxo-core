@@ -1,12 +1,13 @@
 # Swift Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`swift/v0.22.0` ships the core loop and releases execution contract 0.3.0. The
-Core passes all eleven vector groups at `SPEC_VERSION` 0.3.0, its core and
-execution-contract tests, and its released public API snapshot, which now
-includes the formerly candidate-only symbols. `partial` marks a surface that
+`swift/v0.23.0` ships the core loop and releases execution contract 0.4.0. The
+Core passes all eleven vector groups at `SPEC_VERSION` 0.4.0, its core and
+execution-contract tests, the active SPEC 0.4.0 governance, configuration/MCP
+lifecycle and governed-delegation suites, and its released public API snapshot
+(`language/swift/api/0.23.0.txt`). `partial` marks a surface that
 covers the vector behavior and common path but not every optional Go hook or
 provider adapter. `n/a` marks a Go surface with no Swift equivalent claim.
 
@@ -59,6 +60,65 @@ provider adapter. `n/a` marks a Go surface with no Swift equivalent claim.
 | `agent.StatusCancelled` | `CandidateOptions.cancellation`, `AGENT_CANCELLED` | partial | P2 |
 | `agent.Options.MaxParallelTools` | `CandidateOptions.maxParallelTools` (bounded batch observer) | partial | P2 |
 | `agent.Agent.Run` | `CandidateRunner.run` released governed entry with final effective-call history, shared stream model middleware, observed batch outcomes, cancellation ordering, primary-error precedence and completion delivery handling | parity | P2 |
+
+## Execution Contract 0.4.0
+
+`0.23.0` claims the active `0.4.0` component contract:
+
+- GOV4-01..03: `CandidateRunner` privately snapshots the final tool target and
+  arguments before approval/middleware, enforces approval callback integrity on
+  the `approved-original-once` adjudication, reauthorizes final target and
+  arguments after middleware/HITL edits, and keeps final history/result IDs tied
+  to the same effective call. `Tests/PraxoCoreTests/Spec04GovernanceTests.swift`
+  runs all 11 `scope: common` vectors from
+  `spec/contract-0.4.0/governance.json` on real public `CandidateRunner` paths
+  and explicitly skips the single Go-only `scope: seam` `on-tool-call` vector
+  (not counted as a pass). Governance reference trust negative
+  `trust.memory-role-untrusted` is exercised through a denied real tool call
+  with zero effects.
+- CONFIG4-01..04 and MCP4-01..03: `Contract04Config`, `Contract04Bindings`,
+  `Contract04McpPlan`, `Contract04McpServerBinding`,
+  `Contract04ExtensionInstaller`, `Contract04AssemblyHandle`,
+  `Contract04AssemblyReport`, `Contract04ResourceLifetime`,
+  `Contract04ConfigSchema` and `Contract04Diagnostic` implement bounded strict
+  UTF-8 JSON parsing (duplicate keys, unknown fields, invalid numeric ranges,
+  non-finite nested values), schema/semantics diagnostics, exact `0.4.0`
+  contract binding, host-bound MCP identity/capability preflight, required
+  rejection vs optional explicit skip, extension plan/verify preflight before
+  transport open, owned/borrowed resource ownership, reverse bounded cleanup
+  (`CONFIG_CLEANUP_FAILED`/`CONFIG_CLEANUP_INCOMPLETE` without overwriting the
+  primary error), frozen tool identity snapshots and pinned
+  revision/definition digests. `Spec04ConfigurationTests.swift`,
+  `Spec04LifecycleTests.swift` and `Spec04McpTests.swift` run the 8
+  `configuration.json` scenarios, all 40 `config-manifest.json` cases,
+  lifecycle/strictness checks and real stdio/loopback HTTP MCP allow/deny/
+  approval/scope/rollback scenarios.
+- DELEG4-01..06: `Contract04Delegation`, `Contract04Parent`,
+  `Contract04Reservation`, `Contract04ReservationResult`, `Contract04Admission`,
+  `Contract04Task` and `Contract04TaskResult` implement child scope subset of
+  parent delegable scope and host ceiling, inherited mandatory parent policies
+  with child narrowing only, immutable root depth/`maxDepth`, explicit root
+  limits, shared atomic `childRuns`/`modelCalls`/`toolCalls` ledger across
+  siblings/descendants, admission before queueing charged once, reservation
+  release only before dispatch, no refund for started/failed calls, queued and
+  in-flight cancellation, private reservation argument snapshots and rejection
+  of depth/limit/ledger/policy resets, unknown or foreign parents. Real child
+  execution uses `CandidateRunner` with shared budgets and inherited policy in
+  `Spec04DelegationAgentTests.swift`; concurrency uses native Swift threads
+  (no serial-admission fallback) for exact 4-admitted/20-denied capacity.
+- Legacy isolation: `PortableSharedConfig` remains the public legacy `0.3.0`
+  loader; it accepts `0.3.0` documents and rejects `0.4.0` documents before
+  binding/model resolution. `Candidate.targetSpecVersion` remains `0.3.0`.
+- Native test files: `Tests/PraxoCoreTests/Spec04Support.swift`,
+  `Spec04GovernanceTests.swift`, `Spec04ConfigurationTests.swift`,
+  `Spec04LifecycleTests.swift`, `Spec04McpTests.swift`,
+  `Spec04DelegationTests.swift`, `Spec04DelegationAgentTests.swift`,
+  `Spec04Runner.swift`; local no-exe runner
+  `Tests/run_spec04_local_noexe.py` and artifact consumer
+  `Tests/run_spec04_artifact_consumer.py` (native CI executable or local
+  `--no-exe` DLL+ctypes with delegation-module omission negative control).
+  All 17 `delegation.json` traces and 11 common governance vectors pass, and the
+  eleven core conformance vector groups pass at `SPEC_VERSION` `0.4.0`.
 
 ## Execution Contract 0.3.0
 

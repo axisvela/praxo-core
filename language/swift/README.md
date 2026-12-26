@@ -13,6 +13,22 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   injectable transport.
 - MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and synchronous
   delegation seams.
+- SPEC 0.4.0 public governance on `CandidateRunner`: private approval snapshots,
+  approval mutation integrity (`approved-original-once`), final target and
+  argument reauthorization after middleware/HITL edits, and fail-closed policy
+  backend errors.
+- SPEC 0.4.0 portable configuration and MCP lifecycle (`Contract04Config`,
+  `Contract04Bindings`, `Contract04McpPlan`, `Contract04ExtensionInstaller`,
+  `Contract04AssemblyHandle`): strict bounded JSON, schema/semantics
+  diagnostics, exact contract binding, host-bound MCP/extension preflight and
+  reverse cleanup, frozen tool identities, and revision pinning.
+- SPEC 0.4.0 governed delegation (`Contract04Delegation`, `Contract04Parent`,
+  `Contract04Reservation`, `Contract04Task`): inherited policy, frozen scope,
+  immutable depth, shared atomic budgets, reservation release before dispatch,
+  cancellation semantics, real `CandidateRunner` child execution, and
+  native-thread concurrent admission.
+- Legacy `0.3.0` portable loader isolation: `PortableSharedConfig` accepts only
+  `0.3.0` documents and rejects `0.4.0` documents.
 - XCTest coverage, an API snapshot, and a conformance runner.
 - Provider HTTP responses are incrementally bounded to 16 MiB (64 MiB for
   streaming requests); non-2xx bodies are capped at 64 KiB and URLSession
@@ -22,8 +38,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Package
 
-- `SPEC_VERSION`: `0.3.0`
-- Core version: `0.22.0`
+- `SPEC_VERSION`: `0.4.0`
+- Core version: `0.23.0`
 - Tier: core
 - License: MIT
 
@@ -40,19 +56,22 @@ deterministic local checks, not live-provider or production evidence.
 
 ## Scope
 
-Current source `0.22.0` implements all eleven conformance vector groups: tool-call parsing, JSON
-Schema, plugin manifests, memory, events, stream kinds, checkpoint envelopes,
-path policy, context budgets, middleware, HITL interrupt decisions, and the
-agent loop. It also includes
-streaming OpenAI-compatible and Anthropic plus streaming Gemini model adapters, MCP
-transport seams, Harmovela, OpenTelemetry, retriever, and synchronous delegation
-seams.
+Current source `0.23.0` implements all eleven conformance vector groups at
+`SPEC_VERSION` `0.4.0`: tool-call parsing, JSON Schema, plugin manifests, memory,
+events, stream kinds, checkpoint envelopes, path policy, context budgets,
+middleware, HITL interrupt decisions, and the agent loop. It also includes
+streaming OpenAI-compatible and Anthropic plus streaming Gemini model adapters,
+MCP transport seams, Harmovela, OpenTelemetry, retriever, and synchronous
+delegation seams, plus the public SPEC 0.4.0 governance, portable
+configuration/MCP lifecycle, and governed delegation modules.
 
 ## Install
 
 ```swift
 .package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.22.0")
 ```
+
+The snippet pins the published SwiftPM release; current source is `0.23.0` (source tag staged, not published).
 
 ## Build and test
 
@@ -190,6 +209,27 @@ durable queue, or cross-process worker.
 
 `PluginProcessHost` speaks the framework JSON-Lines process plugin protocol with
 token authentication, health handshake, invocation timeout, and typed errors.
+## Execution Contract 0.4.0
+
+The governed `CandidateRunner` path adds private approval snapshots, final
+target/argument reauthorization and fail-closed policy errors. Portable
+configuration is assembled through `Contract04Config` with hosted
+`Contract04Bindings` and `Contract04McpPlan` resources; required bindings and
+extension plans are resolved before transports open, borrowed host resources
+are never closed by the assembly, candidate-owned resources close in reverse
+order with bounded cleanup, and runs pin the effective revision and frozen tool
+identities. `Contract04Delegation` governs child runs with inherited policy,
+frozen scope, immutable root depth and a shared atomic budget ledger, using
+real `CandidateRunner` runs for child models/tools.
+
+Legacy `0.3.0` documents remain isolated in `PortableSharedConfig`; the new
+0.4.0 assembler accepts exact `0.4.0` only. Native test entry points are in
+`Tests/PraxoCoreTests/Spec04*.swift` (run by `swift test` in CI) and the local
+Windows no-exe DLL+ctypes harness is
+`Tests/run_spec04_local_noexe.py`; packaged-artifact acceptance is
+`Tests/run_spec04_artifact_consumer.py` (native executable in CI,
+`--no-exe` DLL+ctypes locally).
+
 ## Limits
 
 - Core is an execution framework, not a model provider, hosted agent service,
@@ -212,7 +252,7 @@ token authentication, health handshake, invocation timeout, and typed errors.
 
 ## Release
 
-Tag shape: `swift/v0.22.0`. The tag targets `SPEC_VERSION` `0.3.0`. SPM and
+Planned source tag shape: `swift/v0.23.0`. The tag targets `SPEC_VERSION` `0.4.0`. SPM and
 Swift Package Index consumption require a split repository with root
 `Package.swift` and plain semver tags; see [PUBLISHING.md](PUBLISHING.md).
 

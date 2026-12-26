@@ -32,8 +32,9 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
-      - "spec/proposals/portable-config/**"
-      - "!spec/proposals/portable-config/**/*.md"
+      - "!spec/contract-0.4.0/**"
+      - "spec/portable-config/**"
+      - "!spec/portable-config/**/*.md"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -91,8 +92,9 @@ on:
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
       - "!spec/proposals/**"
-      - "spec/proposals/portable-config/**"
-      - "!spec/proposals/portable-config/**/*.md"
+      - "!spec/contract-0.4.0/**"
+      - "spec/portable-config/**"
+      - "!spec/portable-config/**/*.md"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -171,6 +173,9 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y octave
       - run: python language/matlab/run-tests.py --octave octave-cli
+      - run: python language/matlab/api-snapshot.py --check
+      - run: python language/matlab/api-snapshot.py --candidate --check
+      - run: python language/matlab/tests/run_spec04_artifact_consumer.py
       - run: octave-cli --no-gui --quiet language/matlab/application/signal-trends-review/run.m
 
   octave-conformance:
@@ -184,6 +189,10 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y octave default-jre-headless
       - run: python language/octave/run-tests.py --octave octave-cli
+      - run: python language/octave/api-snapshot.py --check
+      - run: python language/octave/api-snapshot.py --check-candidate
+      - run: python language/octave/test_api_snapshot.py
+      - run: python language/octave/tests/run_spec04_artifact_consumer.py
       - run: octave-cli --no-gui --quiet language/octave/application/signal-trends-review/run.m
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -220,6 +229,7 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y ocaml
       - run: python language/ocaml/run-tests.py --compiler ocamlc
+      - run: python language/ocaml/tests/run_spec04_artifact_consumer.py
       - run: ocaml unix.cma review.ml --test < /dev/null
         working-directory: language/ocaml/application/architecture-graph-review
 
@@ -237,6 +247,7 @@ jobs:
       - run: mkdir -p build
       - run: clang -c -fobjc-arc -fblocks -I language/objc/src -I language/c/include language/objc/application/privacy-review/privacy.m -o build/privacy-review.o
       - run: python language/objc/run-tests.py --compiler clang
+      - run: python language/objc/tests/run_spec04_artifact_consumer.py
 
   nim-conformance:
     needs: changes
@@ -253,15 +264,16 @@ jobs:
       - run: python -m unittest scripts.languages.test_split_package -v
       - run: python -m scripts.languages.nim.build_nim_package --output "$RUNNER_TEMP/nim-package"
       - run: python -m scripts.languages.nim.build_nim_package --output "$RUNNER_TEMP/nim-package" --check
-      - run: nim c --path:"$RUNNER_TEMP/nim-package/src" --hints:off --out:build/praxo-nim-package-tests "$RUNNER_TEMP/nim-package/tests/run_tests.nim"
+      - run: nim c --mm:atomicArc --path:"$RUNNER_TEMP/nim-package/src" --hints:off --out:build/praxo-nim-package-tests "$RUNNER_TEMP/nim-package/tests/run_tests.nim"
       - run: ./build/praxo-nim-package-tests
       - run: python language/nim/api-snapshot.py --check
       - run: nim check --path:language/nim/src language/nim/application/maintenance-triage-review/maintenance.nim
       - run: mkdir -p build
       - run: nim c --path:language/nim/src --hints:off --out:build/praxo-nim-conformance language/nim/conformance/run.nim
       - run: ./build/praxo-nim-conformance
-      - run: nim c --path:language/nim/src --hints:off --out:build/praxo-nim-tests language/nim/tests/run_tests.nim
+      - run: nim c --mm:atomicArc --path:language/nim/src --hints:off --out:build/praxo-nim-tests language/nim/tests/run_tests.nim
       - run: ./build/praxo-nim-tests
+      - run: python language/nim/tests/run_spec04_artifact_consumer.py
       - run: cmake -S language/c -B language/c/build
       - run: cmake --build language/c/build
       - run: nim c --path:language/nim/src --hints:off --passL:language/c/build/libpraxo_core.a --passL:-lm --out:build/praxo-nim-plugin-process language/nim/tests/plugin_process.nim
@@ -304,6 +316,7 @@ jobs:
       - run: ./build/praxo-v-conformance
       - run: v -path "@vlib|$GITHUB_WORKSPACE/kelivela-open/sdk/v" -o build/praxo-v-tests language/v/tests/run.v
       - run: ./build/praxo-v-tests
+      - run: python language/v/tests/run_spec04_artifact_consumer.py
   d-conformance:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'd')
@@ -345,6 +358,9 @@ jobs:
       - run: ./build/plugin_process_tests
       - run: dmd -c -Isource application/portfolio-risk-review/risk.d -of=build/portfolio-risk-review.o
       - run: python3 api-snapshot.py --check
+      - name: D SPEC 0.4.0 artifact consumer
+        working-directory: ${{ github.workspace }}
+        run: python3 language/d/tests/run_spec04_artifact_consumer.py
 
   zig-conformance:
     needs: changes
@@ -383,6 +399,9 @@ jobs:
       - run: cmake --build ../../language/c/build
       - run: zig test src/plugin_process.zig -I ../../language/c/include -L ../../language/c/build -lpraxo_core -lc
       - run: python3 api-snapshot.py --check
+      - run: python3 api-snapshot.py --candidate --check
+      - run: python3 language/zig/tests/run_spec04_artifact_consumer.py
+        working-directory: ${{ github.workspace }}
 
   perl-conformance:
     needs: changes
@@ -393,5 +412,9 @@ jobs:
       - run: perl language/perl/conformance/run.pl
       - run: perl language/perl/api-snapshot.pl --check
       - run: perl language/perl/tests/run.pl
+      - run: python3 language/perl/tests/run_spec04.py
+      - run: python3 language/perl/tests/run_spec04_mcp.py
+      - run: perl language/perl/tests/spec04_parity.pl
+      - run: python3 language/perl/tests/run_spec04_artifact_consumer.py
       - run: python3 language/perl/tests/http_integration.py
       - run: perl language/perl/application/compliance-tracking-review/app.pl --test

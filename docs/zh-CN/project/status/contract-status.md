@@ -1,11 +1,11 @@
 # 契约与证据状态
 
-**状态：** 公开规划参考，2026-12-24 核对源码默认值、GitHub 发布与已验证的注册表发布状态；当前核心版本 `2.24.0`。历史证据保留原 revision 和限制。本页定义路线图使用的状态词，并记录主要契约
+**状态：** 公开规划参考，2026-12-25 核对源码默认值、GitHub 发布与已验证的注册表发布状态；当前核心版本 `2.24.0`。历史证据保留原 revision 和限制。本页定义路线图使用的状态词，并记录主要契约
 领域的当前状态。它不是发布排期，也不扩大任何 API 或 Profile。
 
-`v2.23.0` 根标签、对应 GitHub Release（Latest）、`go/v2.23.0` 源码标签与 Release，以及
-`axisvela/praxo-core-go` 上的 Go 模块发布镜像标签与 Release `v2.23.0` 已于
-2026-12-23 发布。根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；
+`v2.24.0` 根标签、对应 GitHub Release（Latest）、`go/v2.24.0` 源码标签与 Release，以及
+`axisvela/praxo-core-go` 上的 Go 模块发布 `v2.24.0` 已发布（2026-12-25 核验）；`v2.23.0`
+是前序发布。根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；
 Go 源码在本单仓库中使用 `go/vX.Y.Z` 标签，Go 模块标签在
 `axisvela/praxo-core-go` 上继续使用无前缀 `vX.Y.Z`。源码版本、源码标签、
 Release 资产、注册表可获取性与消费者验收仍是独立声明；旧运行记录保留各自范围。活动源码契约为 `0.4.0`；参见[迁移说明](../release/migration-governance.md)与
@@ -39,6 +39,9 @@ Release 资产、注册表可获取性与消费者验收仍是独立声明；旧
 | 领域 | 状态 | 范围与限制 |
 | --- | --- | --- |
 | Standard Embedding | 源码已实现 `SPEC_VERSION` `0.4.0`；验证仍绑定 revision | Go `agent.New` 要求 Policy，除非显式设置 `AllowNoPolicy`；要求显式 `Scope` 或旧式具名 `AllowedTools`。显式空范围只暴露零工具；`NewLegacy` 在迁移期间保留宽松默认值。旧发布包保留各自契约；不是安全认证 |
+| Governance `0.4.0`（GOV4） | 声明范围内 active；全部 31 个 Core 实现在 `0.4.0` 组绑定 | 全部 31 个 Core 实现在真实公开 Agent 路径上覆盖 11 条 common 治理向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明）；最新 12 个扩展波次均在 live GitHub CI 原生套件与隔离制品检查（含缺文件负控与恢复）通过后绑定。MATLAB 与 Octave 共享核心代码并在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。暂存源码标签未创建未推送 |
+| Portable configuration / MCP `0.4.0`（CONFIG4） | 声明范围内 active；29 个声明、27 个公开 release claim | Go 与 Python 声明第一方内部 host 路径（第一方声明 true、公开 release claim false）；TypeScript 与 Java 不声明该组件（`notClaimedBy`）。27 个公开 release 声明方提供公开原生入口，具备原生 config-manifest/configuration/MCP fixture 测试与制品检查；legacy `0.3.0` loader 仍只接受 `0.3.0` 并拒绝 `0.4.0` 文档 |
+| Governed delegation `0.4.0`（DELEG4） | 声明范围内 active；29 个声明、27 个公开 release claim | 声明边界与 CONFIG4 相同（29 个第一方声明含 Go/Python 内部宿主，27 个公开 release claim）。声明的受控委派与通用 `SubagentManager` 分开；显式原生 manager 执行共享预算、深度与策略继承。MATLAB/Octave、Fortran 与 COBOL 如实记录原生串行准入与串行任务执行；串行执行不冒充多线程并发 |
 | Execution Correctness Suite | 清单提案；已实现 EC-D 局部机制 runner；完整套件未运行 | EC-01 至 EC-14，EC-D/EC-I/EC-O 分轨；runner 覆盖 EC-01/03/04/06/08/10/14 的局部机制（EC-14 仅为恢复顺序）以及独立的 EC-11 本地 containment scope，不是完整套件或 Profile 通过。Core 的期限、副作用确定性与次级错误保留和可选 outcome ledger 属于本地观察边界；持久 outcome/effect ledger、审批恢复、lease/fencing 与 exactly-once 仍由应用负责（见[执行错误](../../reference/execution-errors.md#deadline-outcome-ledger-and-durable-execution-boundary)） |
 | Go 参考 API 与共享 Wire 产物（事件、错误、JSON Schema 子集、插件） | 已实现；按发布 revision 验证 | `spec/` 中的规范文件与向量；不证明真实 provider 或产品部署 |
 | Tool、Model、Checkpoint Wire 描述 | 已实现；`SPEC_VERSION` 0.4.0 的描述性文件 | 共享 Tool/Model 形状与 Checkpoint allowlist envelope 属于 Wire；Go checkpoint 与解析后 tool-call 投影标记为 `"wire": false`，不是冻结的跨语言契约 |
@@ -68,7 +71,7 @@ Release 资产、注册表可获取性与消费者验收仍是独立声明；旧
 | 编程 Agent 集成映射 | 已实现；版本由文档测试校验 | 包映射、集成契约与验证命令；不是安装渠道、自动 Skill 或采用证据 |
 | 编程 Agent 发现辅助 | 已实现；`llms.txt` 存在且链接由测试校验 | 机器可读仓库入口；不保证工具发现、搜索排序、安装或采用 |
 | 编程 Agent Skill 模板 | 实验；两项有范围的工具结果 | 工具中立的 `SKILL.md`。Claude Code `2.1.196` 于 2026-11-08（`bdd36d7`）在临时 home 中安装并列出 Skill 组件；该 CLI 未登录，因此未执行任务。opencode `1.18.18` 发现了项目本地副本，并用已发布 PyPI `praxo-core==0.3.2`、显式工具范围和 allow/deny 测试完成确定性 Python 任务（3/3 通过；模型 `deepseek/deepseek-flash`；2026-11-08，`7004a08`）。Codex、Copilot、自动安装、MCP 与运行时 Skill 行为仍未验证 |
-| Registry 页面元数据 | 已记录发布与源码版本分开；渲染页面复审仍待完成 | 已记录 registry 版本与地址见 [Registry 发布状态](../../languages/registry-status.md)。2026-12-23 观察到 `v2.23.0` 根标签与 GitHub Release（Latest）、`go/v2.23.0` 源码标签与 Release，以及 `axisvela/praxo-core-go` 镜像标签与 Release `v2.23.0` 已存在；各语言注册表发布仍独立处理并记录在 [Registry 发布状态](../../languages/registry-status.md)。Java 源码为 `0.25.0`，Maven Central 已发布 `0.20.0`（2026-12-24 依据 Maven Central 元数据核对）。源码层对齐不证明渲染页、下载产物或外部索引已刷新。 |
+| Registry 页面元数据 | 已记录发布与源码版本分开；渲染页面复审仍待完成 | 已记录 registry 版本与地址见 [Registry 发布状态](../../languages/registry-status.md)。2026-12-25 观察到 `v2.24.0` 根标签与 GitHub Release（Latest）、`go/v2.24.0` 源码标签与 Release，以及 `axisvela/praxo-core-go` 发布 `v2.24.0` 已存在；各语言注册表发布仍独立处理并记录在 [Registry 发布状态](../../languages/registry-status.md)。2026-12-25 在线核对：Java 源码 `0.26.0`、Maven Central `0.20.0`；crates.io `0.26.0`、NuGet `0.24.0`、RubyGems `0.25.0`、LuaRocks `0.22.0-1`、Packagist `0.26.0`、Octave Packages `0.15.0`。源码层对齐不证明渲染页、下载产物或外部索引已刷新。 |
 | 参考应用 | 八项优先级均已有源码实现；逐应用验收仍未完成 | 两个 PHP 作业于 2026-11-25 在 `45655799714`、`92ba764c` 通过；该运行因 C++ 失败而整体失败，其他应用跳过。`45720963270`、`f8242fb3` 仅通过 C++ 静态库构建，其他应用全部跳过。Java `java-ai-commerce` 于 2026-11-28 在 `46018135957`、attempt 2、`b531f6ab` 通过托管确定性 CI：首次 Maven 解析 `0.12.3` 失败后仅重跑失败作业，其他应用跳过。本地 Windows JVM 对较早的电商套件仍阻塞；Spring Boot 服务台于 2026-12-24 使用 Maven Central `com.axisvela:praxo-core:0.20.0` 本地通过 8/8 测试。没有 Java 真实模型或整个组合验收。Go/Rust 使用本地源码依赖，不是 registry 安装。七个托管真实模型参考应用运行不验证单独的托管 starter 路径，也不证明独立采用。运行时和效果限制见[验证证据](../evaluation/verification-evidence.md) |
 | 每语言 Registry 与编程 Agent 入口 | 已实现；生成并由链接测试校验 | 每个 `language/<language>/` 目录都有 `REGISTRY.md`、`llms.txt` 与 `llms.md`，并提供中央索引和 README 链接。npm、Python sdist、Cargo、NuGet、RubyGems、Hex、CPAN 与 Hackage 的允许清单已包含这些文件；Maven Central 仍以 POM 元数据为主。这是源码证据，不证明 Registry 页面已刷新 |
 | 编程 Agent 采用实验 | 已运行试点；完整基线未运行 | [采用基线协议](../evaluation/adoption-baseline.md)定义轨道、任务、指标与证据。一次 opencode `1.18.18` 与 `deepseek/deepseek-flash` 试点记录：指定集成在有无 Skill 时各通过一次；自由选型无 Skill 时 3/3 次未发现 PRAXO-CORE，有 Skill 时 3/3 次选择它；原不适用 workflow 任务超时且未计分，受限后续任务 3/3 次推荐非 Core workflow/sandbox 组合，并在有 Skill 时 3/3 次明确排除 PRAXO-CORE。预注册的 held-out 任务一次超时、每种条件三次完成：两种条件在全部完成试验中都选择 PRAXO-CORE，与无 Skill 时 3/3 regression 未发现的结果不一致；有 Skill 时一次试验需要一次修复。一次受限升级试点在源码不变的情况下安装 0.3.2 并通过 8/8 测试；后续任务将 `requirements.txt` 更新为 0.3.2，源码不变且 8/8 测试通过。后续变更后的留存仍未观察；不是采用证据 |

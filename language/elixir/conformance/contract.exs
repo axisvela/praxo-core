@@ -1,5 +1,5 @@
 defmodule Praxo.Conformance.Contract do
-  @spec_version "0.3.0"
+  @spec_version "0.4.0"
 
   def spec_version, do: @spec_version
 

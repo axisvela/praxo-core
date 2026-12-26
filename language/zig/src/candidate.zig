@@ -54,6 +54,8 @@ const Effective = struct {
     events: ?runtime.EventSink,
     policy: ?agent.PolicyFn,
     policy_ctx: ?*anyopaque,
+    policy_result: ?options_module.PolicyResultFn,
+    policy_result_ctx: ?*anyopaque,
     system_prompt: []const u8,
     context: ?runtime.ContextBudget,
     max_steps: i64,
@@ -128,7 +130,7 @@ pub const Candidate = struct {
     fn prepare(self: *Candidate, allocator: Allocator) !PrepareResult {
         const options = self.options;
         const require_policy = options.require_policy or self.frozen_require_policy;
-        if (options.policy == null and (!self.frozen_allow_no_policy or require_policy)) {
+        if (options.policy == null and options.policy_result == null and (!self.frozen_allow_no_policy or require_policy)) {
             return .{ .failed = classify(.missing_policy, null) };
         }
         const omitted = scopeOmitted(options.tool_scope);
@@ -158,6 +160,8 @@ pub const Candidate = struct {
             .events = options.events,
             .policy = options.policy,
             .policy_ctx = options.policy_ctx,
+            .policy_result = options.policy_result,
+            .policy_result_ctx = options.policy_result_ctx,
             .system_prompt = try allocator.dupe(u8, options.system_prompt),
             .context = options.context,
             .max_steps = options.max_steps,
@@ -559,13 +563,19 @@ fn applyInterrupt(allocator: Allocator, effective: Effective, call: *models.Tool
             return .{ .proceed = {} };
         }
         if (std.mem.eql(u8, decision.action, agent.INTERRUPT_REJECT)) {
-            return .{ .failed = classify(.approval_denial, null) };
+            var failure = classify(.approval_denial, null);
+            failure.detail = "denied by approval";
+            return .{ .failed = failure };
         }
         if (std.mem.eql(u8, decision.action, agent.INTERRUPT_RESPOND)) return .{ .respond = decision.response };
         return .{ .failed = classify(.approval_invalid, null) };
     }
     if (effective.on_interrupt) |approval| {
-        if (!approval.approve(interrupt)) return .{ .failed = classify(.approval_denial, null) };
+        if (!approval.approve(interrupt)) {
+            var failure = classify(.approval_denial, null);
+            failure.detail = "denied by approval";
+            return .{ .failed = failure };
+        }
         return .{ .proceed = {} };
     }
     return .{ .failed = classify(.approval_handler_missing, null) };
@@ -601,10 +611,27 @@ fn advertisedTools(allocator: Allocator, effective: Effective) ![]models.ToolSpe
 }
 
 fn authorize(effective: Effective, action: models.Action) ?Failure {
+    if (effective.policy_result) |policy_result| {
+        const ctx = effective.policy_result_ctx orelse return classify(.policy_failure, null);
+        const decision = policy_result(ctx, action) catch |err| {
+            const failure = classify(.policy_failure, err);
+            return failure;
+        };
+        if (!decision.allowed) {
+            var failure = classify(.policy_denial, null);
+            failure.detail = if (decision.reason.len > 0) decision.reason else "denied";
+            return failure;
+        }
+        return null;
+    }
     const policy = effective.policy orelse return null;
     const ctx = effective.policy_ctx orelse return classify(.policy_failure, null);
     const decision = policy(ctx, action);
-    if (!decision.allowed) return classify(.policy_denial, null);
+    if (!decision.allowed) {
+        var failure = classify(.policy_denial, null);
+        failure.detail = if (decision.reason.len > 0) decision.reason else "denied";
+        return failure;
+    }
     return null;
 }
 

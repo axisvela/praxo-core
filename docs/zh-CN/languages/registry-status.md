@@ -1,7 +1,7 @@
 # 注册表发布状态
 
 公开审计：2026-11-29。以下版本化 URL 记录发布可用性，不代表包介绍验收或消费者安装验证。
-2026-12-24 依据 Go proxy、PyPI、npm、Java Maven Central 与 R r-universe 元数据核对当前状态，其余行依据已有记录，不是新一轮全面在线审计。
+2026-12-25 在线 API/页面核对了 Maven Central、crates.io、NuGet、RubyGems、LuaRocks、Packagist 与 Octave Packages；Go proxy 与 R r-universe 保留 2026-12-24 证据，其余行依据已记录发布证据，不是全面渲染页面复审。
 Go `v2.24.0` 是当前源码版本，也是 Go proxy 上已发布的模块版本（于 2026-12-24 核对）。
 未更新的待处理行保留较早证据。
 
@@ -18,12 +18,10 @@ Go `v2.24.0` 是当前源码版本，也是 Go proxy 上已发布的模块版本
 Go `2.24.0`、Python `0.26.0`、TypeScript `0.26.0`、Java `0.26.0` 为当前源码版本，
 对应源码标签（`go/v2.24.0`、`python/v0.26.0`、`typescript/v0.26.0`、`java/v0.26.0`）均已推送。
 Go 模块代理 `v2.24.0`、PyPI `0.26.0` 与 npm `0.26.0` 已发布并通过隔离消费者验证；
-Java Maven Central 仍为 `0.20.0`（Maven Central 0.26.0 发布延后）。Rust `0.26.0`、C# `0.24.0`、C `0.29.0`、PHP `0.26.0`、Ruby `0.25.0` 与 Lua `0.22.0-1` 是绑定契约 `0.4.0` 的第二批源码版本；这些源码 tag 仅在计划中、尚未推送，注册表发布仍保持上表记录版本。
+Java Maven Central 仍为 `0.20.0`（Maven Central 0.26.0 发布延后）。Rust `0.26.0`、C# `0.24.0`、C `0.29.0`、PHP `0.26.0`、Ruby `0.25.0` 与 Lua `0.22.0-1` 是绑定契约 `0.4.0` 的第二批源码版本；这些源码 tag 已推送，在线核验 crates.io `0.26.0`、NuGet `0.24.0`、RubyGems `0.25.0`、LuaRocks `0.22.0-1` 与 Packagist `0.26.0`（C 的 xmake 仍为已记录的 `0.16.0`）。
 Haskell 路径策略的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
 
-MATLAB 与 Octave 的当前源码版本为 `matlab/v0.21.0` 与 `octave/v0.21.0`。
-File Exchange 记录 `0.10.0`（2026-12-01），Octave Packages 记录 `0.12.0`（2026-12-06），下一次软件包更新待处理。运行时仅使用 GNU
-Octave 验证，不代表原生 MATLAB 验证。
+Dart `0.21.0`、Elixir `0.25.0`、Perl `0.21.0`、R `0.26.0`、Erlang `0.24.0`、Julia `0.23.0`、PowerShell `0.20.0`、MATLAB `0.22.0` 与 Octave `0.22.0` 是新验收并绑定契约 `0.4.0` 的源码版本；暂存源码标签尚未创建或推送，下表注册表版本保持已记录发布版（Dart `0.20.0`、Elixir `0.24.0`、Perl `0.20.0`、R `0.25.0`、Erlang `0.23.0`、Julia 未注册、PowerShell `0.19.0`、MATLAB File Exchange `0.10.0`、Octave Packages `0.15.0`）。MATLAB/Octave 共享核心运行时仅在 GNU Octave 11.3.0 下验证，不代表原生 MATLAB 验证。
 
 ## 教程、候选场景与参考应用
 
@@ -44,26 +42,26 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | Python | PyPI | `0.26.0` | https://pypi.org/project/praxo-core/0.26.0/ | 已发布 2026-12-24；源码标签 `python/v0.26.0` |
 | TypeScript | npm | `0.26.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.26.0 | 已发布 0.26.0；源码标签 `typescript/v0.26.0`；可移植配置 |
 | Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | 已发布 0.20.0；源码标签 `java/v0.26.0` 待创建；可移植配置 |
-| Rust | crates.io | `0.25.0` | https://crates.io/crates/praxo-core/0.25.0 | 已发布 0.25.0；源码标签 `rust/v0.26.0`；可移植配置 |
-| C# | NuGet | `0.23.0` | https://www.nuget.org/packages/Praxo.Core/0.23.0 | 已发布 0.23.0；源码标签 `csharp/v0.24.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
+| Rust | crates.io | `0.26.0` | https://crates.io/crates/praxo-core/0.26.0 | 已发布 0.26.0；源码标签 `rust/v0.26.0`；可移植配置 |
+| C# | NuGet | `0.24.0` | https://www.nuget.org/packages/Praxo.Core/0.24.0 | 已发布 0.24.0；源码标签 `csharp/v0.24.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.29.0`；vcpkg 与 Conan 待完成 |
-| C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码标签 `cpp/v0.23.0`；vcpkg 与 Conan 待完成 |
-| Elixir | Hex / HexDocs | `0.24.0` | https://hex.pm/packages/praxo_core/0.24.0; https://praxo-core.hexdocs.pm/0.24.0/ | 已发布 0.24.0；源码标签 `elixir/v0.24.0` |
-| Erlang | Hex | `0.23.0` | https://hex.pm/packages/praxo_core_erlang/0.23.0 | 已发布 0.23.0；源码标签 `erlang/v0.23.0` |
-| Ruby | RubyGems | `0.24.0` | https://rubygems.org/gems/praxo-core/versions/0.24.0 | 已发布 0.24.0；源码标签 `ruby/v0.25.0` |
-| Lua | LuaRocks | `0.21.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.21.0-1 | 已发布 0.21.0-1；源码标签 `lua/v0.22.0` |
-| PHP | Packagist | `0.24.0` | https://packagist.org/packages/axisvela/praxo-core#v0.24.0 | 已发布 0.24.0；源码标签 `php/v0.26.0`；可移植配置 |
-| Dart | pub.dev | `0.20.0` | https://pub.dev/packages/praxo_core/versions/0.20.0 | 已发布 0.20.0；源码标签 `dart/v0.20.0`；公共 API 已有 dartdoc 覆盖 |
-| D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | 已发布 0.11.0；源码标签 `d/v0.20.0`；0.12.0 索引待完成；DMD 插件进程测试通过 |
-| Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已发布 0.13.0；源码标签 `swift/v0.22.0`；0.14.0 split/索引待完成；未记录消费者 smoke |
-| MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 2026-12-01 已发布；源码标签 `matlab/v0.21.0`；引用 `0.10.0`；MATLAB 兼容性未验证 |
-| Octave | Octave Packages | `0.12.0` | https://gnu-octave.github.io/packages/praxo-core/ | 2026-12-06 已索引；源码标签 `octave/v0.21.0`；0.14.0 包 PR #907 待合并；未记录消费者安装 smoke |
-| PowerShell Core | PowerShell Gallery | `0.19.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.19.0 | 已发布 0.19.0；源码标签 `powershell/v0.19.0`；已核对发布内容与验证产物一致 |
+| C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码标签 `cpp/v0.24.0`；vcpkg 与 Conan 待完成；暂存源码绑定（标签未创建） |
+| Elixir | Hex / HexDocs | `0.24.0` | https://hex.pm/packages/praxo_core/0.24.0; https://praxo-core.hexdocs.pm/0.24.0/ | 已发布 0.24.0；源码标签 `elixir/v0.25.0`；暂存源码绑定（标签未推送） |
+| Erlang | Hex | `0.23.0` | https://hex.pm/packages/praxo_core_erlang/0.23.0 | 已发布 0.23.0；源码标签 `erlang/v0.24.0`；暂存源码绑定（标签未推送） |
+| Ruby | RubyGems | `0.25.0` | https://rubygems.org/gems/praxo-core/versions/0.25.0 | 已发布 0.25.0；源码标签 `ruby/v0.25.0` |
+| Lua | LuaRocks | `0.22.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.22.0-1 | 已发布 0.22.0-1；源码标签 `lua/v0.22.0` |
+| PHP | Packagist | `0.26.0` | https://packagist.org/packages/axisvela/praxo-core#v0.26.0 | 已发布 0.26.0；源码标签 `php/v0.26.0`；可移植配置 |
+| Dart | pub.dev | `0.20.0` | https://pub.dev/packages/praxo_core/versions/0.20.0 | 已发布 0.20.0；源码标签 `dart/v0.21.0`；公共 API 已有 dartdoc 覆盖；暂存源码绑定（标签未推送） |
+| D | DUB | `0.11.0` | https://code.dlang.org/packages/praxo-core/versions/0.11.0 | 已发布 0.11.0；源码标签 `d/v0.21.0`；0.12.0 索引待完成；DMD 插件进程测试通过；暂存源码绑定（标签未创建） |
+| Swift | SPM / Swift Package Index | `0.13.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已发布 0.13.0；源码标签 `swift/v0.23.0`；0.14.0 split/索引待完成；未记录消费者 smoke；暂存源码绑定（标签未创建） |
+| MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 2026-12-01 已发布；源码标签 `matlab/v0.22.0`；引用 `0.10.0`；MATLAB 兼容性未验证；暂存源码绑定（标签未推送） |
+| Octave | Octave Packages | `0.15.0` | https://gnu-octave.github.io/packages/praxo-core/ | 2026-12-25 已索引（包 0.15.0）；源码标签 `octave/v0.22.0`；0.21.0 包 PR #913 待合并；未记录消费者安装 smoke；暂存源码绑定（标签未推送） |
+| PowerShell Core | PowerShell Gallery | `0.19.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.19.0 | 已发布 0.19.0；源码标签 `powershell/v0.20.0`；已核对发布内容与验证产物一致；暂存源码绑定（标签未推送） |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
-| Perl | CPAN | `0.20.0` | https://metacpan.org/dist/Praxo-Core | 已发布 0.20.0；源码标签 `perl/v0.20.0`；可移植配置 |
-| Haskell | Hackage | `0.21.0` | https://hackage.haskell.org/package/praxo-core | 已发布 0.21.0；源码标签 `haskell/v0.21.0`；可移植配置库；0.15.0 发布待完成 |
-| R | r-universe | `0.25.0` | https://axisvela.r-universe.dev/praxocore | 已发布 0.25.0；源码标签 `r/v0.25.0`；可移植配置；CRAN 未发布 |
-| Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | split 仓库 `v0.9.0` 已打 tag；nimpkgs 重新抓取待完成；源码标签 `nim/v0.20.0` |
+| Perl | CPAN | `0.20.0` | https://metacpan.org/dist/Praxo-Core | 已发布 0.20.0；源码标签 `perl/v0.21.0`；可移植配置；暂存源码绑定（标签未推送） |
+| Haskell | Hackage | `0.21.0` | https://hackage.haskell.org/package/praxo-core | 已发布 0.21.0；源码标签 `haskell/v0.22.0`；可移植配置库；0.15.0 发布待完成；暂存源码绑定（标签未创建） |
+| R | r-universe | `0.25.0` | https://axisvela.r-universe.dev/praxocore | 已发布 0.25.0；源码标签 `r/v0.26.0`；可移植配置；CRAN 未发布；暂存源码绑定（标签未推送） |
+| Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | split 仓库 `v0.9.0` 已打 tag；nimpkgs 重新抓取待完成；源码标签 `nim/v0.21.0`；暂存源码绑定（标签未创建） |
 
 ### PHP 0.10.1 缺陷与 0.10.2 修正（2026-11-28）
 
@@ -81,19 +79,19 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Julia | Julia General Registry | not registered | https://github.com/JuliaRegistries/General/pull/178224 | mirror 标签 `0.10.0`；General PR 待审核；mirror tag 不等于 General 可用 |
-| V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | registry 可用性未验证；split 仓库 `0.8.0` 已打 tag；VPM 提交待完成 |
-| Delphi / Free Pascal | OPM / GitHub release | `0.12.2` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2 | 已验证的 GitHub 资产基线为 0.12.2.0（含示例项目）；已发布的 0.12.0 描述符有缺陷；源码 `delphi/v0.12.2` 打包补丁准备中，未创建标签或发布；OPM 收录、Lazarus IDE 和 widgetsets 未验证 |
+| Julia | Julia General Registry | not registered | https://github.com/JuliaRegistries/General/pull/178224 | 源码标签 `julia/v0.23.0`（暂存，标签未推送）；mirror 标签 `0.10.0`；General PR 待审核；mirror tag 不等于 General 可用 |
+| V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | registry 可用性未验证；split 仓库 `0.8.0` 已打 tag；VPM 提交待完成；当前源码标签 `v/v0.21.0`（暂存，未创建标签） |
+| Delphi / Free Pascal | OPM / GitHub release | `0.12.2` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2 | 已验证的 GitHub 资产基线为 0.12.2.0（含示例项目）；已发布的 0.12.0 描述符有缺陷；源码 `delphi/v0.12.2` 打包补丁准备中，未创建标签或发布；OPM 收录、Lazarus IDE 和 widgetsets 未验证；当前源码标签 `delphi/v0.22.0`（暂存，未创建标签） |
 
 ## 仅源码或未发布到注册表
 
 | 语言 | 源码标签 | 注册表状态 |
 | --- | --- | --- |
-| Fortran | 0.15.0 | fpm registry 上游暂停 |
-| COBOL | 0.11.0 | 无主流注册表 |
-| OCaml | 0.14.0 | 未发布到 opam；替代提交待审核；split 源码已对齐到 `0.11.1` 并在本地验证；见[发布状态](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
-| Objective-C | 0.11.0 | CocoaPods 发布暂缓；需要 macOS/Xcode 与 Trunk token |
-| Zig | 0.12.0 | 无中央注册表 |
+| Fortran | `fortran/v0.23.0`（暂存源码标签，未创建标签） | fpm registry 上游暂停 |
+| COBOL | `cobol/v0.20.0`（暂存源码标签，未创建标签） | 无主流注册表 |
+| OCaml | `ocaml/v0.23.0`（暂存源码标签，未创建标签） | 未发布到 opam；替代提交待审核；split 源码已对齐到 `0.11.1` 并在本地验证；见[发布状态](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
+| Objective-C | `objc/v0.21.0`（暂存源码标签，未创建标签） | CocoaPods 发布暂缓；需要 macOS/Xcode 与 Trunk token |
+| Zig | `zig/v0.22.0`（暂存源码标签，未创建标签） | 无中央注册表 |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`、`lisp/v0.1.0`、`prolog/v0.1.1` | 桥接包；注册表发布待完成 |
 
 成熟度、行为证据和 consumer smoke 的区别见[支持政策](support.md)。

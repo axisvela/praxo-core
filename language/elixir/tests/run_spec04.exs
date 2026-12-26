@@ -1,0 +1,12 @@
+Code.require_file("spec04_support.exs", __DIR__)
+Code.require_file("spec04_governance.exs", __DIR__)
+Code.require_file("spec04_config.exs", __DIR__)
+Code.require_file("spec04_delegation.exs", __DIR__)
+Code.require_file("spec04_delegation_agent.exs", __DIR__)
+Code.require_file("spec04_lifecycle.exs", __DIR__)
+
+Praxo.Spec04.Governance.run()
+Praxo.Spec04.Config.run()
+Praxo.Spec04.Delegation.run()
+Praxo.Spec04.DelegationAgent.run()
+Praxo.Spec04.Lifecycle.run()

@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Objective-C, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** source-only; not published to a registry. Current version `0.20.0`, source
-tag `objc/v0.20.0`. Registry pages are release snapshots; verify
+**Status:** source-only; not published to a registry. Current version `0.21.0`, source
+tag `objc/v0.21.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core-objc` |
 | Registry | Source |
-| Version | `0.20.0` |
+| Version | `0.21.0` |
 | Install | not published |
 | Install (source/release prepared) | `See README/SETUP.md` |
-| Source tag | `objc/v0.20.0` |
+| Source tag | `objc/v0.21.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.3.0` |
+| Contract | `SPEC_VERSION` `0.4.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/objc/ |
 
 ## Get Started

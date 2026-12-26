@@ -1,5 +1,5 @@
 # PRAXO-CORE Zig API 0.12.0
-# SPEC_VERSION 0.3.0
+# SPEC_VERSION 0.4.0
 # Candidate only; target execution contract 0.3.0; not accepted
 
 ASSISTANT
@@ -74,6 +74,7 @@ PluginError
 PluginManifest
 PluginProcessError
 PolicyFn
+PolicyResultFn
 Projection
 ProviderError
 Registry
@@ -199,6 +200,7 @@ parseManifest
 parseResponse
 parseToolCall
 payload
+portable
 preserve
 projection
 providerCode
@@ -220,6 +222,7 @@ runAgent
 runCandidate
 runResultWire
 runtime
+schema
 search
 secondaryErrors
 send
@@ -230,6 +233,7 @@ start
 stop
 streamPart
 stream_kinds
+strict_json
 string
 stringify
 stripMarkup

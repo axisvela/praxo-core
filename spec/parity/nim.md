@@ -1,18 +1,21 @@
 # Nim Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-Released source tag `nim/v0.20.0` ships the core loop with the released governed
-execution contract 0.3.0. The Core passes all eleven vector groups at
-`SPEC_VERSION` 0.3.0, its tests, the execution-contract tests, and its public API
-snapshot, which now includes the previously candidate-only governance and
-execution symbols. The agent integrates opt-in PII redaction, structured output,
-call limits, and tool selection. `callbackModel` accepts a synchronous consumer
-closure from `Request` to `Response`; catchable errors propagate and can trigger
-`fallbackModel`. `partial` marks a surface that covers the vector behavior and
-common path but not every optional Go hook or provider adapter. Built-in provider
-integrations, streaming wire encodings, and plugin hosts are not provided.
+Staged source `nim/v0.21.0` binds execution contract 0.4.0 for governance,
+portable configuration/MCP and governed delegation (tag not created; registry
+publication unchanged). `nim/v0.20.0` shipped the core loop with released
+execution-contract 0.3.0 surface; the legacy 0.3.0 loader remains bound to 0.3.0
+and rejects 0.4.0 documents. The Core passes all eleven vector groups at
+`SPEC_VERSION` 0.4.0, its native tests, the 0.4.0 suites, and its public API
+snapshot (`api/0.21.0.txt`). The agent integrates opt-in PII redaction,
+structured output, call limits, and tool selection. `callbackModel` accepts a
+synchronous consumer closure from `Request` to `Response`; catchable errors
+propagate and can trigger `fallbackModel`. `partial` marks a surface that covers
+the vector behavior and common path but not every optional Go hook or provider
+adapter. Built-in provider integrations, streaming wire encodings, and plugin
+hosts are not provided.
 
 Local tests, conformance, and the API snapshot passed with Nim 2.2.12 and MinGW
 `gcc 15.2.0`. Toolchain and check instructions are recorded in
@@ -128,18 +131,24 @@ observation and reporting failures. EXEC-06 reports `SINK_DELIVERY_FAILED` for a
 failed `run.completed` delivery without emitting `run.failed`. ERR-03 and OBS-01
 exercise the outcome/effect structure and bounded metric labels.
 
-`language/nim/conformance/run.nim` runs the eleven `SPEC_VERSION` 0.3.0 vector
-groups. The API generator includes the released candidate and execution symbols
-in the default `api/0.13.0.txt` snapshot; `--candidate` remains coherent at the
-same version.
+`language/nim/conformance/run.nim` runs the eleven `SPEC_VERSION` 0.4.0 vector
+groups. The API generator includes the contract04, candidate and execution
+symbols in the default `api/0.21.0.txt` snapshot; `--candidate` remains coherent
+at its candidate version.
 
-Packaged consumer: release preparation staged the `src` tree in an isolated
-temporary directory with no checkout `--path`, then compiled and ran allow and
-Policy-deny scenarios against that artifact.
+## Staged 0.4.0 Components
+
+Public native entry points: `praxo.contract04.config_types` (`Bindings04`,
+`AssemblyHandle04`, `McpPlan04`, `ExtensionInstaller04`, `Policy`), `praxo.contract04.config_schema` (`Diagnostic04`, `validateConfig04`), `praxo.contract04.json_strict` (`parseStrictDoc04`, `deepCopy04`, `sha256Hex04`), `praxo.contract04.lifecycle` (`OwnedLifetime04`, `openOwned04`), `praxo.contract04.config_assembly` (`assembleConfig04`, `runConfig04`, `closeConfig04`, `releaseConfig04`), `praxo.contract04.delegation` / `delegation_types` / `delegation_agent` (`DelegationManager04`, `DelegationNode04`, `DelegationReservation04`, `DelegationTask04`, `launchAgent04`, `waitTask04`), and governance through `praxo.agent` approval snapshot integrity and final reauthorization.
+
+- **`GOV4-01`..`GOV4-03`**: Nim status: parity; Evidence: 11 common `governance.json` vectors on real `praxo.agent.runAgent` paths; Go-only `on-tool-call` seam explicitly skipped with declared reason (`language/nim/tests/spec04_governance.nim`)
+- **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: Nim status: parity; Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8 (`language/nim/tests/spec04_configuration.nim`, `spec04_lifecycle.nim`); legacy 0.3.0 loader rejects 0.4.0 before model resolution
+- **`DELEG4-01`..`DELEG4-06`**: Nim status: parity; Evidence: 17 `delegation.json` traces (46 steps) + root/reservation edges=17 and 12 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, queued/in-flight cancellation and concurrent native-thread admission admitted=4 denied=20 (`language/nim/tests/spec04_delegation.nim`, `spec04_delegation_agent.nim`)
+
+Packaged-artifact acceptance (`language/nim/tests/run_spec04_artifact_consumer.py`) stages the canonical split package, executes all 0.4.0 suites from the isolated package and performs omission negative control on the staged delegation module. Local no-exe harness: `language/nim/tests/run_spec04_local_noexe.py` (DLL + ctypes, zero executable creation). Staged source tag `nim/v0.21.0`.
 
 Remaining gaps stay partial rather than claimed: full exporter privacy for
-arbitrary application sinks, execution-deadline integration, remote framework
-code handling, secondary-error storage, SPEC-01 capability claims, live provider
+arbitrary application sinks, remote framework code handling, live provider
 verification and external registry publication. The Go reference tests remain
 reference evidence; the native Nim tests above establish the Nim behavior. The
 repository release binding and `spec/languages.md` matrix are updated by the

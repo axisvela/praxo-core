@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-26
+
+Staged source tag `fortran/v0.23.0` (planned source tag, not created; nothing published to registries).
+
+- Declare primary `PRAXO_SPEC_VERSION` (`praxo_types`) as `0.4.0` and `PRAXO_SDK_VERSION` as `0.23.0`; conformance vectors resolve active catalog `0.4.0` (`spec/vectors`, 65 vectors in 11 groups).
+- Add SPEC 0.4.0 governance on `run_agent`: re-authorize after `before_tool` middleware and HITL edit, enforce approval integrity, propagate policy reason/message including `POLICY_ERROR` fail-closed backend errors, and pass all 11 `governance.json` common vectors (Go-only `on-tool-call` seam skipped with recorded reason).
+- Add SPEC 0.4.0 portable configuration and host-bound MCP assembly (`praxo_contract04_config*` modules): strict JSON/schema/semantic validation, preflight resolution, owned/borrowed lifecycle and bounded rollback preserving primary errors, revision pinning, 40-case `config-manifest.json` and 8 `configuration.json` scenarios, and `contract04_legacy_030_load` accepting `0.3.0` while rejecting `0.4.0`.
+- Add SPEC 0.4.0 governed delegation (`praxo_contract04_delegation*` modules): 17 `delegation.json` traces, reservation boundaries, shared budgets, depth/scope immutability, mandatory inherited parent policies, frozen tool snapshots via new `registry%snapshot`/`registry_snapshot`, and real-Agent child/descendant runs with documented serial admission.
+- Split contract04 runtime modules by responsibility (all under 500 lines), add `api/0.23.0.txt`, wire `spec04-tests` into `run-tests.py` and artifact consumer into `fortran-conformance` CI.
+- Keep legacy candidate target `0.3.0` and legacy config loader `0.3.0` isolation intact.
+
 ## 0.22.0 - 2026-12-21
 
 Source tag `fortran/v0.22.0`.

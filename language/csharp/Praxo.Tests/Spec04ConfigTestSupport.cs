@@ -15,7 +15,7 @@ public static class Spec04Paths
             var directory = new DirectoryInfo(start);
             while (directory != null)
             {
-                if (File.Exists(Path.Combine(directory.FullName, "spec", "proposals", "0.4.0", "config-manifest.json")))
+                if (File.Exists(Path.Combine(directory.FullName, "spec", "contract-0.4.0", "config-manifest.json")))
                 {
                     return directory.FullName;
                 }

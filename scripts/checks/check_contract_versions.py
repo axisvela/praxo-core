@@ -40,6 +40,31 @@ def validate(root: Path) -> None:
             raise ValueError("contract vectors must not be empty")
         if status != "proposed" and target.is_relative_to((spec / "proposals").resolve()):
             raise ValueError("active or supported vectors cannot come from proposals")
+        if "components" in entry:
+            components = entry["components"]
+            if status == "proposed" or not isinstance(components, str) or not components:
+                raise ValueError("invalid contract components directory")
+            directory = (spec / components).resolve()
+            if (not directory.is_relative_to(spec.resolve())
+                    or not directory.is_dir()
+                    or not list(directory.glob("*.json"))):
+                raise ValueError("invalid contract components directory")
+            if directory.is_relative_to((spec / "proposals").resolve()):
+                raise ValueError("active or supported components cannot come from proposals")
+            if version == "0.4.0":
+                for name in ("configuration.json", "delegation.json", "config-manifest.json"):
+                    fixture = json.loads((directory / name).read_text(encoding="utf-8"))
+                    if fixture.get("status") != "active" or not fixture.get("cases"):
+                        raise ValueError(f"{name} must be active with cases")
+                governance = json.loads((directory / "governance.json").read_text(encoding="utf-8"))
+                vectors = governance.get("vectors", [])
+                common = [v for v in vectors if isinstance(v, dict) and v.get("scope") == "common"]
+                ids = [v.get("id") for v in vectors if isinstance(v, dict)]
+                if (governance.get("status") != "active"
+                        or governance.get("targetSpecVersion") != "0.4.0"
+                        or len(common) != 11
+                        or len(ids) != len(set(ids))):
+                    raise ValueError("active 0.4.0 governance fixture must have 11 unique common vectors")
         if status == "active":
             selected.append(version)
         if "wire" in entry:
@@ -67,4 +92,4 @@ def validate(root: Path) -> None:
 
 if __name__ == "__main__":
     validate(ROOT)
-    print("contract version catalog is current; runner isolation is not implied")
+    print("contract version catalog and active component fixtures are current")

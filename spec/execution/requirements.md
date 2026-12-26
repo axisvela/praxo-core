@@ -30,6 +30,31 @@ MUST and MUST NOT in this section describe the active execution contract.
 | OBS-01 | Metrics MUST use bounded classifications, not raw messages or correlation IDs | Unique run IDs do not create metric series |
 | SPEC-01 | Claimed optional capabilities MUST satisfy their complete declared behavior | Unsupported is not reported as pass |
 
+## 0.4.0 Component Requirements
+
+These 16 requirement IDs belong to the active `0.4.0` component specifications bound by
+`contract-versions.json` (`"components": "contract-0.4.0"`). `GOV4-01..03` apply to every `0.4.0`
+governance claimant; `CONFIG4`/`MCP4` and `DELEG4` apply in full when those capabilities are claimed.
+
+| ID | Scope | Normative text |
+| --- | --- | --- |
+| GOV4-01 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#approval-and-final-authorization) |
+| GOV4-02 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#approval-and-final-authorization) |
+| GOV4-03 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#approval-and-final-authorization) |
+| CONFIG4-01 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#portable-configuration-and-mcp) |
+| CONFIG4-02 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#portable-configuration-and-mcp) |
+| CONFIG4-03 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#portable-configuration-and-mcp) |
+| CONFIG4-04 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#portable-configuration-and-mcp) |
+| MCP4-01 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#portable-configuration-and-mcp) |
+| MCP4-02 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#portable-configuration-and-mcp) |
+| MCP4-03 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#portable-configuration-and-mcp) |
+| DELEG4-01 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#governed-delegation) |
+| DELEG4-02 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#governed-delegation) |
+| DELEG4-03 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#governed-delegation) |
+| DELEG4-04 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#governed-delegation) |
+| DELEG4-05 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#governed-delegation) |
+| DELEG4-06 | Active in `0.4.0` declared scope | [0.4.0 component spec](../contract-0.4.0/README.md#governed-delegation) |
+
 ## Acceptance Requirements
 
 Accepting a requirement requires exact semantics, reference and affected SDK

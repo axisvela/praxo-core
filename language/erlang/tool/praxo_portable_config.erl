@@ -57,16 +57,26 @@ load(Data, Bindings) ->
 
 load(Data, Bindings, Options) ->
     AllowNoPolicy = maps:get(allow_no_policy, Options, false),
-    case validate(Data, AllowNoPolicy) of
-        [] ->
-            {ok, Document} = parse(Data),
-            try assemble(Document, Bindings, AllowNoPolicy, Options) of
-                Result -> Result
-            catch
-                throw:{portable_error, Diagnostics} -> {error, Diagnostics}
-            end;
-        Diagnostics ->
-            {error, Diagnostics}
+    case parse(Data) of
+        {error, Diagnostic} ->
+            {error, [Diagnostic]};
+        {ok, Document} ->
+            case maps:get(<<"contractVersion">>, Document, undefined) of
+                <<"0.3.0">> ->
+                    case validate(Data, AllowNoPolicy) of
+                        [] ->
+                            try assemble(Document, Bindings, AllowNoPolicy, Options) of
+                                Result -> Result
+                            catch
+                                throw:{portable_error, Diagnostics} -> {error, Diagnostics}
+                            end;
+                        Diagnostics ->
+                            {error, Diagnostics}
+                    end;
+                _ ->
+                    {error, [diag(<<"semantics">>, <<"CONFIG_CONTRACT_UNSUPPORTED">>,
+                        [<<"contractVersion">>], <<"legacy loader requires 0.3.0">>)]}
+            end
     end.
 
 valid_utf8(Data) ->

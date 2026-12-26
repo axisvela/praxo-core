@@ -1,5 +1,10 @@
 # Elixir Execution Contract 0.3.0
 
+This document describes the historical `0.3.0` entry and experimental loader.
+Staged source `elixir/v0.25.0` declares `SPEC_VERSION` `0.4.0` through the
+public native `Praxo.Contract04` entries documented in README.md. The
+version-specific `Praxo.Candidate.target_spec_version/0` remains `0.3.0`.
+
 `elixir/v0.14.0` releases the governed execution path that was previously
 opt-in as `Praxo.Candidate`. The package version is 0.14.0 and the released
 conformance binding is `SPEC_VERSION` 0.3.0. The `Praxo.Candidate` namespace is

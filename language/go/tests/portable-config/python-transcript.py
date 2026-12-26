@@ -7,7 +7,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 ROOT = here
-while ROOT != ROOT.parent and not (ROOT / "spec" / "proposals" / "portable-config").is_dir():
+while ROOT != ROOT.parent and not (ROOT / "spec" / "portable-config").is_dir():
     ROOT = ROOT.parent
 sys.path.insert(0, str(ROOT / "language" / "python"))
 
@@ -16,7 +16,7 @@ from praxo.model import Message, Response, ToolCall
 from praxo.policy import Decision
 from praxo.tool import Registry
 
-PROPOSAL = ROOT / "spec" / "proposals" / "portable-config"
+PROPOSAL = ROOT / "spec" / "portable-config"
 
 
 class ScriptModel:

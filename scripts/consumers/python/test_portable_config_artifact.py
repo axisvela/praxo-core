@@ -12,7 +12,7 @@ import venv
 
 
 ROOT = Path(__file__).resolve().parents[3]
-CONFIG = ROOT / "spec/proposals/portable-config/example.catalog-read.json"
+CONFIG = ROOT / "spec/portable-config/example.catalog-read.json"
 
 CONSUMER = r'''\
 from pathlib import Path

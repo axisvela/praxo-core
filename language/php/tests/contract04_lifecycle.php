@@ -32,7 +32,7 @@ final class LifecycleContext
 
 function lifecycleDocument(): array
 {
-    $raw = to04Json(fixturePath('spec/proposals/portable-config/valid/with-mcp-servers.json'));
+    $raw = to04Json(fixturePath('spec/portable-config/valid/with-mcp-servers.json'));
     $document = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
     $document['mcpServers'][] = [
         'id' => 'calendar.secondary.v1',
@@ -42,7 +42,7 @@ function lifecycleDocument(): array
         'required' => true,
     ];
     $extensions = json_decode(to04Json(
-        fixturePath('spec/proposals/portable-config/valid/with-extensions.json')
+        fixturePath('spec/portable-config/valid/with-extensions.json')
     ), true, 512, JSON_THROW_ON_ERROR);
     foreach ($extensions['extensions'] as &$extension) {
         $extension['required'] = true;

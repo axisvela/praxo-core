@@ -1,11 +1,13 @@
 # Fortran Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-Released source tag `fortran/v0.19.0`. All 63 vectors in eleven groups, native
-regression tests, and the API declaration snapshot pass locally; the remote
-`fortran-conformance` job runs the same suite. `partial` marks a surface that
+Staged source tag `fortran/v0.23.0` (source version `0.23.0`; planned source tag,
+not created). All 65 vectors in eleven groups against active SPEC `0.4.0`, native
+regression tests, the `spec04-tests` native suite, and the API declaration snapshot
+`api/0.23.0.txt` pass locally; the remote `fortran-conformance` job runs the same
+suite plus the native packaged-artifact consumer. `partial` marks a surface that
 covers the vector behavior and common path but not every optional Go hook,
 provider integration, or full wire/model surface. See
 `language/fortran/README.md` for bounded JSON, pattern, path-policy, and stream
@@ -77,6 +79,31 @@ upstream RE2 within documented byte and memory budgets in current source.
 truncated or half-packet streams with `MODEL_STREAM`. `praxo_types.sdk_error`,
 `string_item`, `string_value`, and `same_string` support these native APIs.
 
+## SPEC 0.4.0 Contract Claims (`0.23.0`, staged tag `fortran/v0.23.0`)
+
+Primary declared `PRAXO_SPEC_VERSION` (`praxo_types`) is `0.4.0`; legacy candidate
+`0.3.0` and `contract04_legacy_030_load` remain isolated to `0.3.0` documents.
+
+- **GOV4 governance**: Native symbols: `praxo_agent.run_agent`, `praxo_agent_types` approval/policy hooks, `praxo_execution_helpers`; parity (11/11 common; seam skipped); Evidence: `tests/spec04.f90`: all 11 `governance.json` common vectors on real `run_agent` loops with real tool dispatch; `on-tool-call` `seam` skipped with explicit Go-only reason
+- **CONFIG4 portable config**: Native symbols: `praxo_contract04_config.contract04_assemble`, `contract04_validate*`, `contract04_parse_*`; parity; Evidence: `tests/spec04.f90`: 40 `config-manifest.json` cases with byte promotion and expected stage/code diagnostics, 8 `configuration.json` scenarios, legacy `0.3.0` accept/`0.4.0` reject
+- **MCP4 host-bound MCP**: Native symbols: `praxo_contract04_config_preflight` `plan_mcp_server`, planner/open/close callbacks; parity; Evidence: `tests/spec04.f90`: preflight binding identity and capability checks before open, required-absent denied, optional-absent recorded in `skipped_mcp_servers`, inline `command` schema-rejected, partial-open rollback (`open:a open:b close:a`), borrowed resources never closed
+- **DELEG4 delegation model**: Native symbols: `praxo_contract04_delegation` admit/reserve/dispatch/release/call/cancel, `praxo_contract04_delegation_*`; parity; Evidence: `tests/spec04.f90`: all 17 `delegation.json` traces (46 steps) with step outcomes, `consumed` budgets and `effects` checked
+- **DELEG4 real Agent**: Native symbols: `praxo_contract04_delegation_agent.contract04_delegation_launch_agent`; partial (serial admission documented); Evidence: `tests/spec04.f90`: real child and descendant `run_agent` runs with shared budgets, inherited parent policy enforced over child allow policy, scope widening denied, depth ceiling, budget exhaustion zero extra tool effects, pause queue/resume
+
+**Limits and documented semantics:**
+- **Serial admission and serial task execution**: `contract04_delegation_manager`
+  tasks execute deterministically in submission order on the resuming thread (or
+  immediately at launch when not paused); no internal thread pool is claimed.
+  Exact admission capacity (`4` admitted / `20` refused under pause with limit
+  `4`) is tested deterministically; parallel host threads must serialize access
+  to a manager.
+- MCP transports are host-bound (`transport: host-bound`) through host planner
+  callbacks; inline stdio commands are rejected by schema. Declared MCP servers
+  grant no tool authority without tool bindings, scope, policy, and approval.
+- Tool snapshots bind polymorphic copies (`registry%snapshot`) at manager
+  initialization; later host registry registration or same-name replacement does
+  not widen frozen child tools.
+
 ## Released Execution Contract 0.3.0
 
 The `0.16.0` release adds `praxo_execution` (bounded classification primitives)
@@ -90,7 +117,7 @@ released declaration inventory. Native evidence is `tests/execution.f90`
 - GOV-01 parity P3: `execution_run`, `candidate_run`; missing Policy rejects with `AGENT_POLICY_REQUIRED` unless independently and explicitly opted out.
 - GOV-02 parity P3: omitted scope rejects with `AGENT_TOOL_SCOPE_REQUIRED`; explicit empty scope allows zero tools and still denies a requested tool.
 - GOV-03 partial P3: `candidate_runner%init` snapshots registered names at assembly; the snapshot binds names, not tool object identities.
-- GOV-04 partial P3: `execution_run` and `candidate_run` revalidate and copy the effective option record at every entry; caller-owned service objects keep their own mutable state.
+- GOV-04 partial P3: `execution_run` and `candidate_run` revalidate and copy the effective option record at every entry; `run_agent` re-authorizes effective tool calls after middleware and HITL hooks, while caller-owned service objects keep their own mutable state.
 - GOV-05 parity P3: `allow_no_policy` and `allow_all_tools` are independent opt-outs and do not disable existing Policy denial, approval, selector, cancellation, or resource limits.
 - EXEC-01 parity P3: `execution_run` writes the final authorized calls (post middleware/HITL) into the assistant history and matches result ids (`tests/execution.f90`).
 - EXEC-02 parity P3: stream and non-stream model invocations traverse one declared wrapper chain; a declared wrapper is not dropped in stream mode.
@@ -105,20 +132,23 @@ released declaration inventory. Native evidence is `tests/execution.f90`
 - SPEC-01 partial P3: claimed execution capabilities are exercised by native tests; wire-only and post-commit sink delivery behavior remain outside the released claim.
 
 BLOCKED by structural limits, not faked: the legacy `run_agent` loop keeps its
-0.2.0 permissive history and single-provider model dispatch, so EXEC-01 through
-EXEC-06 are proven only through `execution_run`; `sdk_error` has no trusted
-native cause chain; Policy callbacks and event sinks have no error channel; the
-registry exposes no tool getter, so scope gates authorization but does not filter
-the advertised spec list; no execution deadline mapping or real metrics exporter
-is added.
+single-provider model dispatch (with post-middleware/HITL policy re-authorization
+added in `0.23.0`), so EXEC-01 through EXEC-06 batch/terminal ledger invariants
+are proven through `execution_run`; `sdk_error` carries code, message and
+secondary codes without a trusted native cause chain; Policy callbacks report
+decisions via `decision%reason` (e.g. `POLICY_ERROR`) and event sinks cannot raise;
+`registry%snapshot` provides private name-keyed snapshots, while scope gates
+authorization and child `tools_registry` construction rather than mutating
+caller registries; no real metrics exporter is added.
 
 ### Tool registry pointer-state contract
 
 `praxo_interfaces.registry` stores a polymorphic copy of each registered tool
 with private entries; pointer components inside user-defined tools retain the
-caller's lifetime obligations. Candidate scope/all-registered snapshots bind
-registered names, not tool object identities, because the registry has no
-getter; the advertised spec list is not filtered by scope. Callers must keep
+caller's lifetime obligations. Delegation `frozen_tools` and `registry%snapshot`
+snapshot polymorphic tool copies at initialization so later registry changes
+cannot widen frozen child tools; candidate `execution` scope snapshots bind
+registered names, and the base advertised spec list is not filtered by scope. Callers must keep
 callback targets and referenced data alive for the run and must serialize
 mutating access to a shared model, registry, memory store, or sink across
 threads. A tool-getter or per-tool identity binding is not part of this release.

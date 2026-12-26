@@ -26,7 +26,7 @@ from praxo.tool import Registry
 
 ROOT = Path(__file__).resolve().parents[3]
 VECTORS = ROOT / "spec/testdata/governance-candidate.json"
-PROPOSAL = ROOT / "spec/proposals/governance/v1.json"
+PROPOSAL = ROOT / "spec/contract-0.4.0/governance.json"
 SUPPORTED_SEAMS: set[str] = set()
 SEAM_REASON = {
     "on-tool-call": "python has no post-approval tool-call hook seam; HITL edit covers argument-change reauthorization",
@@ -148,7 +148,7 @@ class GovernanceCandidateTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_proposal_common_vectors(self):
         proposal = json.loads(PROPOSAL.read_text(encoding="utf-8"))
-        self.assertEqual(proposal["status"], "proposed")
+        self.assertEqual(proposal["status"], "active")
         common = [
             vector
             for vector in proposal["vectors"]

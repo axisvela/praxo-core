@@ -109,5 +109,7 @@ jobs:
       - if: steps.core.outputs.java == 'true'
         run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceCandidateSelfTest
         working-directory: language/java
+      - run: python -m scripts.checks.check_contract_versions
+      - run: python -m scripts.checks.check_implementation_bindings
       - run: python -m scripts.ci.check_ci_workflow_coverage
       - run: python -m scripts.ci.sync_ci_routing --check

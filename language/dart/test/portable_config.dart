@@ -200,7 +200,7 @@ Directory _proposalRoot() {
   var directory = Directory.current;
   while (true) {
     final candidate =
-        Directory('${directory.path}/spec/proposals/portable-config');
+        Directory('${directory.path}/spec/portable-config');
     if (candidate.existsSync()) return candidate;
     final parent = directory.parent;
     if (parent.path == directory.path) {

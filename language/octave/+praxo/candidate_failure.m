@@ -18,7 +18,13 @@ end
 function payload = make_payload(code, category, operation, cause)
 record = struct('code', code, 'category', category, 'operation', operation, 'cause', cause);
 token = praxo.candidate_registry('put', record);
-payload = struct('identifier', ['praxo_candidate:' token], 'message', code);
+message = code;
+if isstruct(cause) && isfield(cause, 'identifier') && ischar(cause.identifier) && ...
+        strcmp(cause.identifier, 'praxo:candidate') && isfield(cause, 'message') && ...
+        ischar(cause.message) && ~isempty(cause.message)
+    message = [code ': ' cause.message];
+end
+payload = struct('identifier', ['praxo_candidate:' token], 'message', message);
 end
 
 function rethrow_classified(operation, err)

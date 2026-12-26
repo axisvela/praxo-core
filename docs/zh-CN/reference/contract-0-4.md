@@ -1,6 +1,6 @@
 # 执行契约 0.4.0
 
-**状态：** 已激活（active），2026-12-24。`spec/SPEC_VERSION` 为 `0.4.0`；`0.3.0`
+**状态：** 已激活（active），2026-12-25。`spec/SPEC_VERSION` 为 `0.4.0`；`0.3.0`
 转为 `supported` 并仅指向冻结的 `vectors-0.3.0`、`wire-0.3.0` 与 `execution-0.3.0`
 目录。规范激活本身不等于发布软件包或升级任何已安装发行版。
 
@@ -10,9 +10,9 @@
 
 | 领域 | 激活范围 | 已验证证据边界 |
 | --- | --- | --- |
-| 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | Go、Python、TypeScript、Java、Rust、C#、C、PHP、Ruby、Lua 通过受支持的公开 Agent 入口完成原生与制品验收：真实 Agent 路径上的 11 条共同向量及边界覆盖，并已从打包的 module zip、wheel、npm tarball、JAR、Rust crate、C# nupkg、已安装 C 包以及 PHP/Ruby/Lua 独立包验证 |
-| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权及宿主绑定声明 | 第一方 `praxo-core` 的组合在 Go 与 Python 完成原生与制品验收；Rust、C#、C、PHP、Ruby、Lua 提供公开原生入口并通过原生与制品验收（40 条 `0.4.0` 隔离清单、8 个场景、MCP/生命周期及打包制品）。TypeScript/Java 未声明；Go/Python 仍为第一方内部宿主声明，第二批六种语言声明公开原生支持 |
-| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 第一方 `praxo-core` 的组合在 Go 与 Python 完成原生与制品验收；Rust、C#、C、PHP、Ruby、Lua 提供公开原生入口并通过原生与制品验收（17 条原生轨迹、并发/取消/预算测试及打包制品）。TypeScript/Java 未声明；Go/Python 仍为第一方内部宿主声明，第二批六种语言声明公开原生支持 |
+| 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | 全部 31 个 Core 实现在 `0.4.0` 发行组中绑定，并通过各自受支持的公开 Agent 入口验收。各实现均覆盖真实 Agent 路径上的 11 条共同向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明）；新绑定波次均以 live GitHub CI 原生套件与隔离打包制品消费者（含缺文件负控与恢复）通过为准入门槛。MATLAB 共享核心代码在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。仅原有激活/已发布 tag 在远端存在；暂存源码 tag 绑定不创建 git tag |
+| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权及宿主绑定声明 | 29 个实现声明、其中 27 个公开 release claim：Go/Python 为第一方内部宿主（第一方声明为 true、公开 release claim 为 false），其余 27 个公开声明方提供公开原生入口。TypeScript/Java 未声明（`notClaimedBy`）。声明方具备 40 条清单、8 个场景、MCP/生命周期、原生与隔离制品检查；legacy `0.3.0` loader 仅接受 `0.3.0` 文档并拒绝 `0.4.0` 文档 |
+| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 29 个实现声明、其中 27 个公开 release claim，边界与配置相同（Go/Python 第一方内部宿主，TypeScript/Java `notClaimedBy`）。声明方具备 17 条原生轨迹、真实 Agent 策略/预算继承、线程并发或如实记录的串行准入与串行任务执行（如 MATLAB/Octave、Fortran、COBOL）、原生/制品与缺文件负控证据。声明的受控委派与通用 `SubagentManager` 分开 |
 
 ## 已选择的语义
 
@@ -59,7 +59,7 @@ exactly-once 保证或托管平台。
 `ReleaseContext` 有界等待清理，保留准备失败的主错误并返回脱敏的清理失败/未完成诊断；
 不声称忽略取消的回调已停止或远程效果已回滚。
 
-八项共享配置场景与版本隔离的 `spec/proposals/0.4.0/config-manifest.json` 全部 40 条在 Go
+八项共享配置场景与版本隔离的 `spec/contract-0.4.0/config-manifest.json` 全部 40 条在 Go
 原生组装通过。隔离模块 `language/go/tests/portable-config/lifecycle` 使用真实 MCP stdio 与
 loopback HTTP transport 连接共享 fake server（六项场景覆盖 allow/deny、stdio 进程回收、
 HTTP DELETE 与后续扩展失败后的清理）。专用 `ci-mcp-candidate.yml` 保留为按需门禁。
@@ -96,6 +96,24 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 
 这些实现中的旧 `0.3.0` loader 与 candidate 绑定继续限定为 `0.3.0` 并拒绝 `0.4.0` 文档。
 
+### 后续经 CI 验收的扩展波次绑定
+
+其余 12 个 Core 语言仅在 live GitHub CI 原生套件与隔离打包制品消费者（含缺文件负控与恢复）
+于各自绑定源码树通过后，才绑定进 `0.4.0` 组：
+
+- 波次 A（`ba18a20be` CI 运行）：C++（`cpp/v0.24.0`）、D（`d/v0.21.0`）、Nim（`nim/v0.21.0`）、
+  Objective-C（`objc/v0.21.0`）、Zig（`zig/v0.22.0`）、OCaml（`ocaml/v0.23.0`）、Haskell（`haskell/v0.22.0`）、V（`v/v0.21.0`）。
+- 波次 B：Delphi / Free Pascal（`delphi/v0.22.0`）。
+- 波次 C：Swift（`swift/v0.23.0`）。
+- 波次 F1：Fortran（`fortran/v0.23.0`）。
+- COBOL 波次：COBOL（`cobol/v0.20.0`，包版本 `0.20.0`，GnuCOBOL 原生 CI `cobol-conformance` 覆盖 11 条治理共同向量、
+  40 条清单、8 个场景、17 条委派轨迹与 11 组真实 Agent 委派，并运行
+  `language/cobol/tests/run_spec04_artifact_consumer.py` 原生制品与负控检查）。COBOL 与 Fortran 如实记录原生串行准入与串行任务执行。
+
+每种语言精确的 `nativeTests` 与 `artifactTests` 记录在 `spec/proposals/0.4.0/contract.json` 的
+`components[].sourceEvidence`，绑定 tag 记录在 `spec/implementation-bindings.json` 的 `0.4.0` 组。
+上述暂存 tag 均不由本集成创建，也不向任何注册表发布软件包。
+
 ## 版本隔离与错误映射（已落地）
 
 激活将经过测试的 `plan_catalog_activation` 与 `spec/SPEC_VERSION`（`0.4.0`）一并应用：
@@ -106,8 +124,10 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 - `0.3.0` 为 `supported`，分别指向 `vectors-0.3.0`、`wire-0.3.0` 与 `execution-0.3.0`。
   三个冻结快照保留激活前 `0.3.0` 的精确内容（除 `PROVENANCE.md` 与 CRLF 归一化），
   `scripts.checks.check_contract_isolation` 强制 `0.3.0` 永不指向可变的活动目录。
-- `0.2.0` 继续作为 `supported` 指向 `vectors-0.2.0` 与 `wire-0.2.0`。位于 `0.4.0` 发行组之外的其余实现
-  （包括 C++、Swift、Julia、Dart、Haskell、R、Fortran、MATLAB、Octave、Perl、Delphi、OCaml、Objective-C、Elixir、Erlang、Nim、V、D、Zig、COBOL 与 `0.2.0` 桥接）保留各自声明的 `SPEC_VERSION`，选择自己的目录项与冻结目录。
+- `0.2.0` 继续作为 `supported` 指向 `vectors-0.2.0` 与 `wire-0.2.0`。只有 `0.2.0` 发行组的 12 个桥接实现
+  位于 `0.4.0` 发行组之外，保留 `SPEC_VERSION` `0.2.0` 并选择自己的目录项与冻结目录。全部 31 个 Core 实现
+  均已绑定在 `0.4.0` 发行组（`SPEC_VERSION` `0.4.0`）；`0.3.0` 组保留 31 个冻结 tag 并指向 `vectors-0.3.0`，
+  暂存的 `0.4.0` 源码 tag 绑定不创建 git tag。
 
 **错误映射（零 wire 变更）：** `spec/proposals/0.4.0/errors.json` 只复用既有活动错误码
 （`activation.errorMappings` 为 `complete`），不新增 wire 码，不改 `operations` 词表。
@@ -127,8 +147,8 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 为如实满足 `migration.json` 的 `publicSurfaceGate`，`runners.json` 与 `migration.json` 明确区分
 两组声明：
 
-- **外部公共发行声明（`spec04Claims` / `publicReleaseClaims`）**：原有四个 `0.4.0` 发行 tag 继续只声明治理（`governance: true`、`portable-configuration: false`、`governed-delegation: false`），因为治理通过受支持的公开 Agent API 提供，而 Go/Python 的配置与委派仍为私有模块（`internal/`、下划线模块），TypeScript/Java 未实现它们。第二批六个源码 tag（`rust/v0.26.0`、`csharp/v0.24.0`、`c/v0.29.0`、`php/v0.26.0`、`ruby/v0.25.0`、`lua/v0.22.0`）以公开原生入口声明三组能力，并完成原生与打包制品验收；这些 tag 绑定仅在源码中计划，本变更不创建或发布它们。
-- **第一方 `praxo-core` 声明（`firstPartyPraxoCoreClaims`）**：Go 与 Python 声明治理、可移植配置与受治理委派（通过 `praxohost` / `_candidate_host.py` 组合）；TypeScript 与 Java 仅声明治理；第二批六种发行通过公开原生入口声明三组能力。
+- **外部公共发行声明（`spec04Claims` / `publicReleaseClaims`）**：原有四个 `0.4.0` 激活 tag 保持只声明治理的公开 release claim（`governance: true`、`portable-configuration: false`、`governed-delegation: false`），因为 Go/Python 的配置与委派仍为私有第一方宿主模块（`internal/`、下划线模块），TypeScript/Java 未实现它们。27 个源码发行 tag 以公开原生入口声明三组能力（第二批六个、此前九个扩展 tag 与最新 12 个经 CI 验收的扩展 tag）；最新 12 个及其他暂存波次 tag 仅在源码中绑定，不创建 git tag 也不发布到注册表。
+- **第一方 `praxo-core` 声明（`firstPartyPraxoCoreClaims`）**：Go 与 Python 声明治理、可移植配置与受治理委派（通过 `praxohost` / `_candidate_host.py` 组合，属内部宿主而非公开 release claim）；TypeScript 与 Java 仅声明治理；其余 27 个已绑定实现通过公开原生入口声明三组能力。
 
 打包制品验收在各宿主 CI 运行：
 
@@ -158,7 +178,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Java `java/v0.25.0`
 仍在 `0.3.0` 组中并解析到 `vectors-0.3.0`。
 
-`0.4.0` 组包含四个激活源码发行 tag 与六个计划中的第二批源码发行 tag：
+`0.4.0` 组包含全部 31 个 Core 实现的源码 tag 绑定（四个激活 tag、六个第二批 tag 与 21 个后续经验证源码 tag）：
 
 | 语言 | 源码版本 | 源码 tag（绑定 `0.4.0`） | `SPEC_VERSION` | 记录的已发布注册表版本 |
 | --- | --- | --- | --- | --- |
@@ -172,12 +192,33 @@ Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Ja
 | PHP | `0.26.0` | `php/v0.26.0` | `0.4.0` | Packagist `0.24.0` |
 | Ruby | `0.25.0` | `ruby/v0.25.0` | `0.4.0` | RubyGems `0.24.0` |
 | Lua | `0.22.0-1` | `lua/v0.22.0` | `0.4.0` | LuaRocks `0.21.0-1` |
+| C++ | `0.24.0` | `cpp/v0.24.0` | `0.4.0` | xmake `0.12.0` |
+| COBOL | `0.20.0` | `cobol/v0.20.0` | `0.4.0` | 未发布到包注册表 |
+| D | `0.21.0` | `d/v0.21.0` | `0.4.0` | DUB `0.11.0` |
+| Dart | `0.21.0` | `dart/v0.21.0` | `0.4.0` | pub.dev `0.20.0` |
+| Delphi | `0.22.0` | `delphi/v0.22.0` | `0.4.0` | GitHub release (OPM listing unverified) `0.12.2` |
+| Elixir | `0.25.0` | `elixir/v0.25.0` | `0.4.0` | Hex `0.24.0` |
+| Erlang | `0.24.0` | `erlang/v0.24.0` | `0.4.0` | Hex `0.23.0` |
+| Fortran | `0.23.0` | `fortran/v0.23.0` | `0.4.0` | 未发布到包注册表 |
+| Haskell | `0.22.0` | `haskell/v0.22.0` | `0.4.0` | Hackage `0.21.0` |
+| Julia | `0.23.0` | `julia/v0.23.0` | `0.4.0` | 未发布到包注册表 |
+| MATLAB | `0.22.0` | `matlab/v0.22.0` | `0.4.0` | MATLAB File Exchange `0.10.0` |
+| Nim | `0.21.0` | `nim/v0.21.0` | `0.4.0` | 未发布到包注册表 |
+| OCaml / Caml | `0.23.0` | `ocaml/v0.23.0` | `0.4.0` | 未发布到包注册表 |
+| Objective-C | `0.21.0` | `objc/v0.21.0` | `0.4.0` | 未发布到包注册表 |
+| Octave | `0.22.0` | `octave/v0.22.0` | `0.4.0` | Octave Packages `0.15.0` |
+| Perl | `0.21.0` | `perl/v0.21.0` | `0.4.0` | CPAN (MetaCPAN index) `0.20.0` |
+| PowerShell | `0.20.0` | `powershell/v0.20.0` | `0.4.0` | PowerShell Gallery `0.19.0` |
+| R | `0.26.0` | `r/v0.26.0` | `0.4.0` | r-universe `0.25.0` |
+| Swift | `0.23.0` | `swift/v0.23.0` | `0.4.0` | Swift Package Index `0.13.0` |
+| V | `0.21.0` | `v/v0.21.0` | `0.4.0` | VPM `0.11.0` |
+| Zig | `0.22.0` | `zig/v0.22.0` | `0.4.0` | 未发布到包注册表 |
 
-SDK manifest、`SPEC_VERSION` 常量、API 快照、`spec/languages.md`、`registry-metadata.json` 与 `runners.json` 均引用这些源码 tag。原有四个激活 tag 已单独创建并发布；第二批六个源码 tag 绑定仅在源码中计划，本变更不为它们创建 git tag，也不向注册表发布任何包，其 `published_version` 保持上表所列的既有发布版本。旧 `0.3.0` tag（包括第二批语言的旧 tag）仍保留在 `0.3.0` 组中不变。
+SDK manifest、`SPEC_VERSION` 常量、API 快照、`spec/languages.md`、`registry-metadata.json` 与 `runners.json` 均引用这些源码 tag。原有激活 tag 与更早的已发布 tag 此前已单独创建发布；各波次暂存源码 tag 绑定仅在源码中记录，本集成不为它们创建 git tag，也不向注册表发布任何包，其 `published_version` 保持上表所列既有发布版本（从未发布者标为未发布）。`0.3.0` 组（31 个 tag，含各 Core 实现原 `0.3.0` tag）与 `0.2.0` 组（12 个桥接 tag）保持不变。
 
 `contract.json` 中全部五个 `activation` 门槛（`versionIsolation`、`runnerInventories`、
 `errorMappings`、`releaseBindings`、`migrationReview`）均为 `complete`。契约激活之外仍未完成的
-事项为：独立外部采用、托管真实模型验收、四个激活 SDK 版本的注册表发布，以及第二批六个 SDK 版本的 tag 创建与发布。
+事项为：独立外部采用、托管真实模型验收，以及上述暂存源码 tag 绑定的 git tag 创建与注册表发布。
 
 ## 维护与采用
 

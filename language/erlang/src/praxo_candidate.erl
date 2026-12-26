@@ -21,13 +21,13 @@
 ]).
 
 version() ->
-    <<"0.23.0">>.
+    <<"0.24.0">>.
 
 target_spec_version() ->
     <<"0.3.0">>.
 
 released_spec_version() ->
-    <<"0.3.0">>.
+    <<"0.4.0">>.
 
 model_middleware(Options, Middlewares) when is_map(Options), is_list(Middlewares) ->
     Options#{model_middleware => Middlewares}.

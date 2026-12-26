@@ -6,7 +6,7 @@ const test = require("node:test");
 const praxo = require("../dist");
 const portable = require("../dist/portableconfig.js");
 
-const PROPOSAL = path.join(__dirname, "..", "..", "..", "spec", "proposals", "portable-config");
+const PROPOSAL = path.join(__dirname, "..", "..", "..", "spec", "portable-config");
 const MANIFEST = JSON.parse(
   fs.readFileSync(path.join(PROPOSAL, "fixtures", "manifest.json"), "utf8")
 );

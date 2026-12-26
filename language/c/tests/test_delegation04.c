@@ -242,7 +242,7 @@ static const char *run_trace_step(PxDeleg04Manager *manager,
 }
 
 static void test_traces(void) {
-    char *fixture_text = repo_file("spec/proposals/0.4.0/delegation.json");
+    char *fixture_text = repo_file("spec/contract-0.4.0/delegation.json");
     PxArena top;
     px_arena_init(&top);
     PxValue *fixture = px_parse(&top, fixture_text);

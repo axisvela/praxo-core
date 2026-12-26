@@ -1,9 +1,9 @@
 # Dart Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`dart/v0.20.0` ships the core loop and releases the `0.3.0` execution contract.
+`dart/v0.21.0` stages the core loop and `0.4.0` execution contract.
 The Core passes all eleven vector groups, its core and execution tests, its
 public API snapshot, and an isolated packaged consumer. `partial` marks a
 surface that covers the vector behavior and common path but not every optional
@@ -50,10 +50,45 @@ claim.
 | `agent.Options.OnInterrupt` | `AgentOptions.onInterrupt` / `onInterruptDecision` | parity | P2 |
 | `agent.Options.Scope` | `CandidateOptions.scope` | parity | P2 |
 | `agent.Options.AllowNoPolicy` | `CandidateOptions.allowWithoutPolicy` | parity | P2 |
-| `agent.ToolScopeAllRegistered` | `CandidateOptions.allRegisteredTools()` (assembly-time name snapshot) | parity | P2 |
+| `agent.ToolScopeAllRegistered` | `CandidateOptions.allRegisteredTools()` / `Contract04Config.assemble` (assembly-time identity snapshot) | parity | P2 |
 | `agent.Agent.Run` | `CandidateRunner.run` (revalidated, frozen effective configuration) | parity | P2 |
 
 Released execution acceptance (not additional Go symbols):
+
+- GOV4-01..03: `Agent.run`, `AgentOptions.prepareTool` and explicit HITL decisions
+  preserve final authorization and approval integrity. Active 11 common vectors
+  run against public Agents; the Go-only `on-tool-call` seam is skipped, not passed.
+- CONFIG4-01..04 / MCP4-01..03: public `Contract04Config.assemble` / `load`,
+  `Contract04Bindings`, `Contract04Diagnostic`, `Contract04ConfigException`,
+  `Contract04ParseResult`, `Contract04ModelHints`, `Contract04McpServerBinding`,
+  `Contract04McpPlan`, `Contract04McpAbsentException`, `Contract04ExtensionPlan`,
+  `Contract04ExtensionInstaller`, `Contract04PartialResourceException`,
+  `Contract04AssemblyHandle` and `Contract04AssemblyReport` cover strict native
+  assembly, trusted binding preflight, frozen identities, revision ownership,
+  absent-only optional skips, bounded rollback and release.
+- DELEG4-01..06: `Contract04Delegation`, opaque `Contract04Parent`,
+  `Contract04Admission`, `Contract04Reservation`, `Contract04ReservationResult`,
+  `Contract04Task` and `Contract04TaskResult` implement native admission,
+  reservation/dispatch/release/cancel, root ledger, depth, inherited policy,
+  bounded queue and real Agent execution (`Contract04AgentExecution.runAgent`).
+- Runtime `SPEC_VERSION` / `praxoCoreVersion` identify contract `0.4.0` and source
+  `0.21.0`. `StdioMcpTransport.processId` exposes process ownership evidence;
+  close waits boundedly for child termination.
+- Evidence: `language/dart/test/spec04.dart` runs 11 common governance vectors,
+  40 config manifest inputs, 8 config scenarios, 17 native delegation traces,
+  real Agent and async admission tests, lifecycle and real stdio/HTTP MCP checks.
+  `language/dart/test/run_spec04_artifact_consumer.py` installs an isolated source
+  archive with fixtures and runs the same suite plus omission and restoration.
+  Windows Dart 3.13.7 only; Linux/macOS and other Dart versions remain unverified.
+- Legacy `tool/portable_config.dart` remains exact `0.3.0` and rejects `0.4.0`;
+  the historical candidate entry retains its `0.3.0` binding and generic
+  `SubagentManager` remains ungoverned. MCP tool initiation is synchronous
+  with host-awaited asynchronous replies; no asynchronous Agent-loop claim.
+  Root accounting is single-isolate, not cross-isolate or distributed.
+- Artifact validation interprets source using the existing `dart.exe`, without
+  generating executables. AOT and Go test-binary parity checks are
+  `blocked_by_user_no_exe`; local static parity checks do not replace central
+  Go parity validation.
 
 - EXEC-01 effective call history: `CandidateRunner.run` rewrites recorded
   `toolCalls` to the final authorized ids, names and arguments and pairs results
@@ -124,8 +159,8 @@ Released public symbol inventory beyond the rows above:
 Deterministic protocol: `language/dart/test/candidate.dart` covers GOV-01
 through GOV-05, ERR-01 and ERR-02. `language/dart/test/run.dart` adds named
 native tests for EXEC-01 through EXEC-06, ERR-03 and OBS-01. The conformance
-runner and the API generator target `0.3.0`; default `python api-snapshot.py
---check` verifies the released `api/0.12.2.txt`. The isolated packaged consumer
+runner and the API generator now target `0.4.0`; default `python api-snapshot.py
+--check` verifies staged `api/0.21.0.txt`. The isolated packaged consumer
 in `language/dart/examples/consumer` stages the package through `dart pub` and
 checks allow and deny governance.
 
@@ -134,5 +169,5 @@ bounded batch observer. It does not implement an exporter-specific metrics
 pipeline, durable effects, an effect ledger, exactly-once execution,
 secondary-error storage, execution-deadline integration, native remote-code
 handling, or full Go hook parity. These remain `partial` or `n/a` above rather
-than accepted. `dart/v0.20.0` is source-prepared; pub.dev publication and the
+than accepted. `dart/v0.21.0` is source-prepared; pub.dev publication and the
 shared release binding are separate steps.

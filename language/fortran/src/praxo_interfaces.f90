@@ -3,7 +3,7 @@ module praxo_interfaces
   implicit none
   private
   public :: model, tool, policy, event_sink, registry, delta_interface, delta_handler
-  public :: run_model
+  public :: run_model, registry_snapshot
 
   type :: delta_handler
     procedure(delta_interface), pointer, nopass :: callback => null()
@@ -44,6 +44,7 @@ module praxo_interfaces
     procedure :: invoke => invoke_registered
     procedure :: specs => registry_specs
     procedure :: has => registry_has
+    procedure :: snapshot => registry_snapshot
   end type
 
   abstract interface
@@ -118,6 +119,22 @@ contains
     delta_error%code = ''
     call on_delta(ctx, res%message%content, delta_error)
     if (delta_error%failed()) error = delta_error
+  end subroutine
+
+  subroutine registry_snapshot(self, name, output, found)
+    class(registry), intent(in) :: self
+    character(*), intent(in) :: name
+    class(tool), allocatable, intent(out) :: output
+    logical, intent(out) :: found
+    integer :: i
+    found = .false.
+    if (.not. allocated(self%entries)) return
+    do i = 1, size(self%entries)
+      if (.not. same_string(self%entries(i)%value%spec%name, name)) cycle
+      allocate(output, source=self%entries(i)%value)
+      found = .true.
+      return
+    end do
   end subroutine
 
   logical function registry_has(self, name) result(found)

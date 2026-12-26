@@ -54,7 +54,7 @@ class OcamlPackageRuntimeChecks:
         self.assertIn(b"OCaml Core tests passed", output)
         run([*link, "-g", "-I", "src", "-I", "tests", "-o", str(portable), "unix.cma",
              *core_modules, *experimental_modules, "tests/praxo_portable_shared_tests.cmo"])
-        output = run([str(portable), "spec/proposals/portable-config"], self.output / "tests")
+        output = run([str(portable), "spec/portable-config"], self.output / "tests")
         self.assertIn(b"OCaml portable shared config tests passed", output)
         run([*link, "-a", "-o", "praxo_core.cma", *core_modules])
         consumer = self.root / "consumer"

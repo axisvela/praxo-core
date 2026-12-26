@@ -23,3 +23,8 @@ export 'src/plugin.dart';
 export 'src/plugin_process.dart';
 export 'src/runtime.dart';
 export 'src/toolcall.dart';
+export 'src/version.dart';
+export 'src/contract04/config_schema.dart' show Contract04Diagnostic;
+export 'src/contract04/config_types.dart';
+export 'src/contract04/config_validate.dart';
+export 'src/contract04/delegation.dart';

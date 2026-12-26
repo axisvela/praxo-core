@@ -1,6 +1,6 @@
 @{
     RootModule        = 'praxo-core-ps.psm1'
-    ModuleVersion     = '0.19.0'
+    ModuleVersion     = '0.20.0'
     GUID              = '8f04a4d6-1f3c-4f6e-9d69-7b2f11d3a902'
     Author            = 'AxisVela'
     CompanyName       = 'AxisVela'
@@ -16,6 +16,7 @@ Features:
   - Typed events, memory, checkpoints, context budgets, middleware, JSON Schema,
     and plugin manifests.
   - MCP, OpenTelemetry, retriever, delegation, and KELIVELA sandbox helpers over the C# Core.
+  - Public native 0.4.0 governance, portable configuration/MCP, and governed delegation wrappers.
   - Deterministic consumer starter with allow/deny checks.
 
 Install:
@@ -160,18 +161,39 @@ Source and license (MIT):
         'Remove-PraxoKelivelaFile',
         'Invoke-PraxoKelivelaCommand',
         'Close-PraxoKelivelaSession',
-        'Get-PraxoKelivelaTools'
+        'Get-PraxoKelivelaTools',
+        'New-PraxoConfigBindings',
+        'Test-PraxoConfigDocument',
+        'Import-PraxoConfigAssembly',
+        'Close-PraxoConfigAssembly',
+        'New-PraxoDelegationLimits',
+        'ConvertFrom-PraxoDelegationLimits',
+        'New-PraxoGovernedDelegation',
+        'Invoke-PraxoDelegationLaunch',
+        'Invoke-PraxoDelegationCancel',
+        'Get-PraxoDelegationTask',
+        'Get-PraxoDelegationNode',
+        'New-PraxoDelegationCall',
+        'Invoke-PraxoDelegationDispatch',
+        'Invoke-PraxoDelegationRelease',
+        'Get-PraxoDelegationUsage',
+        'Close-PraxoGovernedDelegation'
     )
     CmdletsToExport   = @()
     VariablesToExport = @()
     AliasesToExport   = @()
     PrivateData = @{
-        PraxoSpecVersion = '0.3.0'
+        PraxoSpecVersion = '0.4.0'
         PSData = @{
             Tags       = @('praxo-core', 'praxocore', 'powershell', 'dotnet', 'ai-agents', 'agent-framework', 'llm', 'tool-calling', 'agent-governance', 'ai-governance', 'policy-engine', 'human-in-the-loop', 'checkpoints', 'mcp', 'opentelemetry')
             LicenseUri = 'https://github.com/axisvela/praxo-core/blob/main/LICENSE'
             ProjectUri = 'https://github.com/axisvela/praxo-core'
             ReleaseNotes = @'
+0.20.0
+- Target SPEC_VERSION 0.4.0 over the shared C# Core with public native governance, portable configuration/MCP, and governed delegation entries.
+- Add public config and delegation wrapper functions, native 0.4.0 test suites, and an isolated artifact consumer.
+- Keep the legacy 0.3.0 portable loader and generic SubagentManager boundaries unchanged; registry version remains published 0.19.0 until release.
+
 0.14.0
 - Bound and restrict the default Kelivela HTTP transport and align shared-runtime redaction helpers with the C# Core.
 

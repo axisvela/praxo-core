@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Erlang, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on Hex. Current version `0.23.0`, source
-tag `erlang/v0.23.0`. Registry pages are release snapshots; verify
+**Status:** published on Hex. Current version `0.24.0`, source
+tag `erlang/v0.24.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo_core_erlang` |
 | Registry | [Hex](https://hex.pm/packages/praxo_core_erlang) |
-| Version | `0.23.0` |
+| Version | `0.24.0` |
 | Install | `{praxo_core, "0.23.0", {pkg, praxo_core_erlang}}` |
 | Install (source/release prepared) | `{praxo_core, {path, "language/erlang"}}` |
-| Source tag | `erlang/v0.23.0` |
+| Source tag | `erlang/v0.24.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.3.0` |
+| Contract | `SPEC_VERSION` `0.4.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/erlang/ |
 
 ## Get Started
