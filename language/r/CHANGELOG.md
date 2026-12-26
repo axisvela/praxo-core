@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.26.1 - 2026-12-26
+
+Source tag `r/v0.26.1`.
+
+- Fix `R CMD check` execution of `tests/spec04.R`: load the installed `praxocore` package when source `R/` files are absent, resolve active `spec/contract-0.4.0` fixtures from the enclosing checkout when `PRAXO_SPEC_ROOT` is unset, and source helper suites from `tests/spec04/` so `R CMD check` does not execute sourced helpers as standalone scripts (`r/v0.26.0` tag left immutable).
+
 ## 0.26.0 - 2026-12-25
 
 Source tag `r/v0.26.0`.

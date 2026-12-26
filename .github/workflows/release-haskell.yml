@@ -65,7 +65,7 @@ jobs:
       - name: Test packaged distribution outside checkout
         run: |
           version="$(awk '/^version:/{print $2; exit}' language/haskell/praxo-core.cabal)"
-          python3 -m scripts.release.archive_consumer haskell "language/haskell/dist-newstyle/sdist/praxo-core-${version}.tar.gz"
+          python3 -m scripts.release.archive_consumer haskell "language/haskell/dist-newstyle/sdist/praxo-core-${version}.tar.gz" --source language/haskell
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: haskell-sdist

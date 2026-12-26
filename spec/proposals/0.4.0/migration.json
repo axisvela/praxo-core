@@ -274,7 +274,7 @@
       }
     },
     "R": {
-      "releaseTag": "r/v0.26.0",
+      "releaseTag": "r/v0.26.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -430,7 +430,7 @@
       }
     },
     "Haskell": {
-      "releaseTag": "haskell/v0.22.0",
+      "releaseTag": "haskell/v0.22.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.22.1 - 2026-12-26
+
+Source tag `haskell/v0.22.1`.
+
+- Declare `bytestring`, `text`, and `containers` in the `wire-tests` Cabal component so `cabal build --offline all` and `cabal test --offline` can compile the SPEC 0.4.0 test modules (`haskell/v0.22.0` tag left immutable).
+- Pass `--source language/haskell` to `archive_consumer` in `release-haskell.yml` so sdist-extracted tests receive the active `spec/contract-0.4.0` fixture root while executing packaged code.
+
 ## 0.22.0 - 2026-12-25
 
 Staged source tag `haskell/v0.22.0` (tag not created; registry publication unchanged).

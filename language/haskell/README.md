@@ -7,7 +7,7 @@ tools, policy hooks, typed events, memory, checkpoints, context budgets,
 middleware, JSON Schema validation, plugin manifest parsing, and runtime helpers.
 
 - Implementation type: Core.
-- Source version: `0.22.0` (source tag `haskell/v0.22.0`); Hackage package: `praxo-core` (published index may lag source).
+- Source version: `0.22.1` (source tag `haskell/v0.22.1`); Hackage package: `praxo-core` (published index may lag source).
 - Supported `SPEC_VERSION`: `0.4.0` with public governance, portable configuration/MCP and governed delegation entry points. Migrating from `0.9.0` requires binding
   `pathChecker`, `pathCheck`, and `pathAllowed` in `IO`; see [CHANGELOG.md](CHANGELOG.md).
 - Local gate: all eleven shared vector groups, native regression tests, and

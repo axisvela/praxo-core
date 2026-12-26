@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-`r/v0.26.0` stages the Core loop with execution contract 0.4.0
+`r/v0.26.1` stages the Core loop with execution contract 0.4.0
 governance, native portable configuration/MCP assembly, and governed delegation.
 The Core passes all eleven active vector
 groups, its core, candidate, and execution tests, the released public API
@@ -102,7 +102,7 @@ Released execution acceptance for requirements without an additional Go symbol:
 
 ## Execution Contract 0.4.0
 
-Source version `0.26.0`, staged source tag `r/v0.26.0`; not published by this
+Source version `0.26.1`, staged source tag `r/v0.26.1`; not published by this
 change. `spec_version()` and `candidate_released_spec_version` report `0.4.0`.
 The historical candidate target remains `0.3.0`; legacy `portable_load` accepts
 only `0.3.0` and rejects `0.4.0`. The generic `subagent_run` remains ungoverned.

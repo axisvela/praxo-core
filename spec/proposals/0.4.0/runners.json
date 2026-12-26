@@ -752,7 +752,7 @@
     },
     {
       "language": "R",
-      "releaseTag": "r/v0.26.0",
+      "releaseTag": "r/v0.26.1",
       "boundSpecVersion": "0.4.0",
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",
@@ -1004,7 +1004,7 @@
     },
     {
       "language": "Haskell",
-      "releaseTag": "haskell/v0.22.0",
+      "releaseTag": "haskell/v0.22.1",
       "boundSpecVersion": "0.4.0",
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",

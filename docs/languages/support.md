@@ -144,7 +144,7 @@ other rows do not claim new consumer smoke or remote corrections.
 | Julia | `julia/v0.23.0` | Mirror tag `0.10.0`; General Registry PR #178224 pending | source 0.23.0 staged (native and packaged artifact verified locally 2026-12-25); published artifact installation not verified |
 | MATLAB | `matlab/v0.22.0` | MATLAB File Exchange `185166` published (`0.10.0`) | source 0.22.0 staged; shared core and isolated MATLAB source package verified under GNU Octave 11.3.0 on 2026-12-25; native MATLAB execution unverified; registry 0.10.0 |
 | Octave | `octave/v0.22.0` | Octave Packages `praxo-core` published `0.15.0` (verified 2026-12-25); 0.21.0 package PR #913 open | source 0.22.0 staged; native GNU Octave 11.3.0 tests and isolated `pkg install` verified on 2026-12-25; published consumer install smoke not recorded |
-| R | `r/v0.26.0` | r-universe `praxocore==0.25.0` published; CRAN not published | source 0.26.0 staged (native and packaged artifact verified locally 2026-12-25); registry 0.25.0; portable configuration |
+| R | `r/v0.26.1` | r-universe `praxocore==0.25.0` published; CRAN not published | source 0.26.1 staged (native and packaged artifact verified locally 2026-12-25); registry 0.25.0; portable configuration |
 | Perl | `perl/v0.21.0` | CPAN `Praxo-Core==0.20.0` published | source 0.21.0 staged (native and packaged artifact verified locally 2026-12-25); registry 0.20.0; portable configuration |
 | PowerShell | `powershell/v0.20.0` | PowerShell Gallery `praxo-core-ps==0.19.0` published | source 0.20.0 staged (native and packaged artifact verified locally 2026-12-25); registry 0.19.0; published payload verified against the validated artifact |
 | Nim | `nim/v0.20.0` | Split repository tagged; nimpkgs recrawl pending | Consumer installation not recorded |
@@ -173,7 +173,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Fortran | `0.23.0` | no recorded publication | availability not inferred |
 | Octave | `0.22.0` | [Octave Packages `0.15.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.24.0` | [Go module proxy / pkg.go.dev `v2.24.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions equal |
-| Haskell | `0.22.0` | [Hackage `0.21.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
+| Haskell | `0.22.1` | [Hackage `0.21.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
 | Java | `0.26.0` | [Maven Central `0.20.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
 | Julia | `0.23.0` | no recorded publication | availability not inferred |
 | Lua | `0.22.0-1` | [LuaRocks `0.22.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | recorded versions equal |
@@ -185,7 +185,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Perl | `0.21.0` | [CPAN (MetaCPAN index) `0.20.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
 | PowerShell | `0.20.0` | [PowerShell Gallery `0.19.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions differ |
 | Python | `0.26.0` | [PyPI `0.26.0`](https://pypi.org/project/praxo-core/) | recorded versions equal |
-| R | `0.26.0` | [r-universe `0.25.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
+| R | `0.26.1` | [r-universe `0.25.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
 | Ruby | `0.25.0` | [RubyGems `0.25.0`](https://rubygems.org/gems/praxo-core) | recorded versions equal |
 | Rust | `0.26.0` | [crates.io `0.26.0`](https://crates.io/crates/praxo-core) | recorded versions equal |
 | Swift | `0.23.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |

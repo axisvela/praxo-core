@@ -152,7 +152,7 @@
         "R": {
           "status": "native-acceptance-complete",
           "nativeTests": [
-            "language/r/tests/spec04_governance.R"
+            "language/r/tests/spec04/spec04_governance.R"
           ],
           "artifactTests": [
             "language/r/tests/run_spec04_artifact_consumer.py"
@@ -450,8 +450,8 @@
         "R": {
           "status": "native-acceptance-complete",
           "nativeTests": [
-            "language/r/tests/spec04_config.R",
-            "language/r/tests/spec04_lifecycle.R"
+            "language/r/tests/spec04/spec04_config.R",
+            "language/r/tests/spec04/spec04_lifecycle.R"
           ],
           "artifactTests": [
             "language/r/tests/run_spec04_artifact_consumer.py"
@@ -819,8 +819,8 @@
         "R": {
           "status": "native-acceptance-complete",
           "nativeTests": [
-            "language/r/tests/spec04_delegation.R",
-            "language/r/tests/spec04_coordinator.R"
+            "language/r/tests/spec04/spec04_delegation.R",
+            "language/r/tests/spec04/spec04_coordinator.R"
           ],
           "artifactTests": [
             "language/r/tests/run_spec04_artifact_consumer.py"
@@ -1175,7 +1175,7 @@
         "Dart": "dart/v0.21.0",
         "Elixir": "elixir/v0.25.0",
         "Perl": "perl/v0.21.0",
-        "R": "r/v0.26.0"
+        "R": "r/v0.26.1"
       },
       "publicReleaseClaimsAllThree": [
         "Dart",
@@ -1257,7 +1257,7 @@
         "Objective-C": "objc/v0.21.0",
         "Zig": "zig/v0.22.0",
         "OCaml / Caml": "ocaml/v0.23.0",
-        "Haskell": "haskell/v0.22.0",
+        "Haskell": "haskell/v0.22.1",
         "V": "v/v0.21.0"
       },
       "publicReleaseClaimsAllThree": [

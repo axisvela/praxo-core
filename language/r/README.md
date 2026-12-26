@@ -49,7 +49,7 @@ endpoint.
 ## Package
 
 - `SPEC_VERSION`: `0.4.0`
-- Source version: `0.26.0`
+- Source version: `0.26.1`
 - Registry: r-universe `praxocore` (published version may lag source)
 - Tier: core
 - License: MIT
@@ -57,7 +57,7 @@ endpoint.
 
 ## Scope
 
-Current source `0.26.0` stages contract `0.4.0`; the registry is unchanged until
+Current source `0.26.1` stages contract `0.4.0`; the registry is unchanged until
 an explicit release. No tag or registry publication is part of this change.
 
 ### Contract 0.4.0 native entry points
@@ -338,7 +338,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\R`.
 
 ### Release
 
-Tag shape: `r/v0.26.0`. The tag targets `SPEC_VERSION` `0.4.0`. r-universe
+Tag shape: `r/v0.26.1`. The tag targets `SPEC_VERSION` `0.4.0`. r-universe
 builds from the repository; CRAN submission uses `R CMD check --as-cran`. See
 [PUBLISHING.md](https://github.com/axisvela/praxo-core/blob/main/language/r/PUBLISHING.md) and
 [CHANGELOG.md](https://github.com/axisvela/praxo-core/blob/main/language/r/CHANGELOG.md).
