@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-cobol`
 - registry: Source
-- version: `0.19.0`
+- version: `0.20.0`
 - install: not published
 - install_source: `Source build (see README)`
-- source_tag: `cobol/v0.19.0`
+- source_tag: `cobol/v0.20.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.3.0`
+- contract: `SPEC_VERSION` `0.4.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/cobol/
 
 ## Start
