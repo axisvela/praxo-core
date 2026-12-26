@@ -270,6 +270,7 @@ jobs:
           cmake --build "$RUNNER_TEMP/praxo-cpp-consumer"
           "$RUNNER_TEMP/praxo-cpp-consumer/praxo-cpp-installed-consumer"
       - run: python3 language/cpp/api-snapshot.py --check
+      - run: python3 language/cpp/tests/run_spec04_artifact_consumer.py
       - run: cmake -S language/c -B language/c/build
       - run: cmake --build language/c/build
       - run: g++ -std=c++20 -O2 -I language/cpp/include language/cpp/tests/plugin_process.cpp -L language/c/build -lpraxo_core -o language/cpp/build/praxo-cpp-plugin-process
@@ -287,6 +288,7 @@ jobs:
       - run: sudo apt-get update
       - run: sudo apt-get install -y gfortran g++ cmake ninja-build
       - run: python3 language/fortran/run-tests.py
+      - run: python3 language/fortran/tests/run_spec04_artifact_consumer.py
       - run: python3 language/fortran/application/weather-simulation-review/run.py
       - run: cmake -S language/c -B language/c/build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build language/c/build --target praxo_core
@@ -312,6 +314,7 @@ jobs:
       - run: sudo apt-get update
       - run: sudo apt-get install -y gnucobol
       - run: python3 language/cobol/run-tests.py
+      - run: python3 language/cobol/tests/run_spec04_artifact_consumer.py
       - run: python3 language/cobol/examples/batch-exception-review/run.py
       - run: python3 language/cobol/tests/run_plugin_process.py
 
