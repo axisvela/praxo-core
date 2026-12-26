@@ -123,7 +123,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Delphi / Free Pascal | `0.22.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases) | 记录版本不同 |
 | Elixir | `0.25.0` | [Hex `0.24.0`](https://hex.pm/packages/praxo_core) | 记录版本不同 |
 | Erlang | `0.24.0` | [Hex `0.23.0`](https://hex.pm/packages/praxo_core_erlang) | 记录版本不同 |
-| Fortran | `0.22.0` | 未记录发布 | 不推断可获取性 |
+| Fortran | `0.23.0` | 未记录发布 | 不推断可获取性 |
 | Octave | `0.22.0` | [Octave Packages `0.15.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
 | Go | `2.24.0` | [Go module proxy / pkg.go.dev `v2.24.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本一致 |
 | Haskell | `0.22.0` | [Hackage `0.21.0`](https://hackage.haskell.org/package/praxo-core) | 记录版本不同 |

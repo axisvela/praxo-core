@@ -20,6 +20,8 @@ middleware, and human-in-the-loop interrupt decisions remain Fortran. All 65
 normative vectors across eleven groups and native regressions pass locally.
 Source tags do not imply package-registry publication.
 
+PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Fortran, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
+
 ## SPEC 0.4.0 Governance, Portable Configuration, and Delegation
 
 Version `0.23.0` adds native SPEC `0.4.0` contract support on the public `run_agent`

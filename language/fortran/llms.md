@@ -8,14 +8,13 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-fortran`
 - registry: Source / CMake
-- version: `0.23.0` (source; registry unpublished)
+- version: `0.23.0`
 - install: not published
 - install_source: `Source build (see README)`
-- source_tag: `fortran/v0.23.0` (planned source tag, not created)
+- source_tag: `fortran/v0.23.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0` (legacy `0.3.0` loader isolated to `0.3.0` documents)
+- contract: `SPEC_VERSION` `0.4.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/fortran/
-- SPEC 0.4.0 native suites: `tests/spec04.f90` (11 governance common vectors on `run_agent`, 40 config-manifest cases, 8 configuration scenarios, 17 delegation traces, real-Agent delegation with documented serial admission); artifact consumer: `tests/run_spec04_artifact_consumer.py`
 
 ## Start
 

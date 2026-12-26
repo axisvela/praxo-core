@@ -1085,6 +1085,27 @@
         "governed-delegation": true
       },
       "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Fortran",
+      "releaseTag": "fortran/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
     }
   ],
   "activationBindingPolicy": "new-release-tags-only; existing release tags and their 0.3.0/0.2.0 bindings are never rebound",

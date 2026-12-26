@@ -46,7 +46,8 @@
         "Haskell",
         "V",
         "Delphi",
-        "Swift"
+        "Swift",
+        "Fortran"
       ],
       "notClaimedBy": [],
       "claimScope": "supported-public-agent-api",
@@ -79,7 +80,8 @@
         "Haskell",
         "V",
         "Delphi",
-        "Swift"
+        "Swift",
+        "Fortran"
       ],
       "sourceEvidence": {
         "Rust": {
@@ -302,6 +304,15 @@
           ],
           "artifactTests": [
             "language/swift/Tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Fortran": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/fortran/tests/spec04.f90"
+          ],
+          "artifactTests": [
+            "language/fortran/tests/run_spec04_artifact_consumer.py"
           ]
         }
       }
@@ -600,6 +611,15 @@
           "artifactTests": [
             "language/swift/Tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "Fortran": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/fortran/tests/spec04.f90"
+          ],
+          "artifactTests": [
+            "language/fortran/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -631,7 +651,8 @@
         "Haskell",
         "V",
         "Delphi",
-        "Swift"
+        "Swift",
+        "Fortran"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -663,7 +684,8 @@
         "Haskell",
         "V",
         "Delphi",
-        "Swift"
+        "Swift",
+        "Fortran"
       ]
     },
     {
@@ -941,6 +963,15 @@
           "artifactTests": [
             "language/swift/Tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "Fortran": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/fortran/tests/spec04.f90"
+          ],
+          "artifactTests": [
+            "language/fortran/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -972,7 +1003,8 @@
         "Haskell",
         "V",
         "Delphi",
-        "Swift"
+        "Swift",
+        "Fortran"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -1004,7 +1036,8 @@
         "Haskell",
         "V",
         "Delphi",
-        "Swift"
+        "Swift",
+        "Fortran"
       ]
     }
   ],
@@ -1231,6 +1264,21 @@
       },
       "publicReleaseClaimsAllThree": [
         "Swift"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-expansion-wave-f1",
+      "date": "2026-12-25",
+      "languages": [
+        "Fortran"
+      ],
+      "plannedSourceTags": {
+        "Fortran": "fortran/v0.23.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "Fortran"
       ],
       "sourceTagsCreated": false,
       "registryPublicationPerformed": false

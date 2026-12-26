@@ -480,6 +480,19 @@
         "portable-configuration": true,
         "governed-delegation": true
       }
+    },
+    "Fortran": {
+      "releaseTag": "fortran/v0.23.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
     }
   },
   "batch2Expansion": {

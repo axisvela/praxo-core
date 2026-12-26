@@ -85,7 +85,8 @@
         "Haskell": "haskell/v0.22.0",
         "V": "v/v0.21.0",
         "Delphi": "delphi/v0.22.0",
-        "Swift": "swift/v0.23.0"
+        "Swift": "swift/v0.23.0",
+        "Fortran": "fortran/v0.23.0"
       }
     }
   ]

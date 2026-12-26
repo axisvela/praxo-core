@@ -54,7 +54,7 @@
 - Objective-C: `praxo-core-objc` — Source — `0.21.0` — https://axisvela.github.io/praxo-core/languages/objc/
 - C: `praxo-core-c` — [xmake](https://packages.xmake.io/packages/praxo-core) — `0.29.0` — https://axisvela.github.io/praxo-core/languages/c/
 - C++: `praxo-core-cpp` — [xmake](https://packages.xmake.io/packages/praxo-core-cpp) — `0.24.0` — https://axisvela.github.io/praxo-core/languages/cpp/
-- Fortran: `praxo-core-fortran` — Source / CMake — `0.22.0` — https://axisvela.github.io/praxo-core/languages/fortran/
+- Fortran: `praxo-core-fortran` — Source / CMake — `0.23.0` — https://axisvela.github.io/praxo-core/languages/fortran/
 - COBOL: `praxo-core-cobol` — Source — `0.19.0` — https://axisvela.github.io/praxo-core/languages/cobol/
 - Zig: `praxo-core-zig` — Source — `0.22.0` — https://axisvela.github.io/praxo-core/languages/zig/
 

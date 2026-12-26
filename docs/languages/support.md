@@ -170,7 +170,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Delphi / Free Pascal | `0.22.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases) | recorded versions differ |
 | Elixir | `0.25.0` | [Hex `0.24.0`](https://hex.pm/packages/praxo_core) | recorded versions differ |
 | Erlang | `0.24.0` | [Hex `0.23.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions differ |
-| Fortran | `0.22.0` | no recorded publication | availability not inferred |
+| Fortran | `0.23.0` | no recorded publication | availability not inferred |
 | Octave | `0.22.0` | [Octave Packages `0.15.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.24.0` | [Go module proxy / pkg.go.dev `v2.24.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions equal |
 | Haskell | `0.22.0` | [Hackage `0.21.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |

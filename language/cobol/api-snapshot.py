@@ -40,11 +40,14 @@ def candidate_part(path):
 def snapshot(root, candidate=False):
     version_file = "CANDIDATE_VERSION" if candidate else "VERSION"
     version = (root / version_file).read_text(encoding="utf-8").strip()
+    spec_path = root / "SPEC_VERSION"
+    spec_version = spec_path.read_text(encoding="utf-8").strip() if spec_path.is_file() else "0.4.0"
     if candidate:
         output = [f"COBOL Candidate API inventory {version}",
                   "Candidate surface; released execution contract 0.3.0"]
     else:
-        output = [f"COBOL API inventory {version}"]
+        output = [f"COBOL API inventory {version}",
+                  f"# SPEC_VERSION {spec_version}"]
     for path in sorted((root / "copy").glob("*.cpy")):
         if candidate and not candidate_part(path):
             continue
