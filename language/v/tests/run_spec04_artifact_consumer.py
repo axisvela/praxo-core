@@ -37,8 +37,7 @@ def build_and_run(v: str, installed: Path, temp: Path, env: dict[str, str],
     case.mkdir(parents=True)
     work = case / "work"
     work.mkdir()
-    paths = ["@vlib|" + str(installed).replace("\\", "/"),
-             "@vlib|" + str(installed / "tests").replace("\\", "/")]
+    paths = ["@vlib|" + str(installed).replace("\\", "/")]
     run_env = dict(env)
     run_env["PRAXO_SPEC_ROOT"] = str(installed / "spec")
     if mode == "no-exe":
@@ -76,7 +75,7 @@ def build_and_run(v: str, installed: Path, temp: Path, env: dict[str, str],
                              timeout=300, capture_output=True, text=True, errors="replace")
     else:
         entry = case / "consumer.v"
-        entry.write_text("module main\nimport spec04suite\nfn main() {\n\tspec04suite.run_all04()\n}\n",
+        entry.write_text("module main\nimport praxo.spec04suite\nfn main() {\n\tspec04suite.run_all04()\n}\n",
                          encoding="utf-8")
         out = work / ("spec04_consumer.exe" if os.name == "nt" else "spec04_consumer")
         cmd = [v, "-gc", "none", "-path", "|".join(paths), "-o", str(out), str(entry)]
@@ -129,7 +128,7 @@ def main() -> int:
         "praxo/contract04_meta.v",
         "praxo/agent.v",
         "tests/spec04_noexe.v",
-        "tests/spec04suite/spec04suite.v",
+        "praxo/spec04suite/spec04suite.v",
         "v.mod",
         "VERSION",
         "spec/contract-0.4.0/governance.json",

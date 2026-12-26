@@ -1,4 +1,5 @@
 const std = @import("std");
+const spec04 = @import("spec04_test.zig");
 const agent = @import("agent.zig");
 const config = @import("portable_shared_config.zig");
 const json = @import("json.zig");
@@ -497,6 +498,12 @@ fn testMcpBinding(allocator: std.mem.Allocator) !void {
         .ok => |value| value,
         .diagnostics => return error.UnexpectedDiagnostics,
     };
+}
+
+test "spec04 native suite" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    try spec04.runAll(arena.allocator(), "../../spec");
 }
 
 test "portable shared config" {

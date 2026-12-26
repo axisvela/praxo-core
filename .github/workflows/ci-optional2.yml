@@ -305,7 +305,7 @@ jobs:
       - run: python -m scripts.languages.v.build_v_package --output "$RUNNER_TEMP/v-package" --check
       - run: mkdir -p build
         working-directory: ${{ runner.temp }}/v-package
-      - run: v -path "@vlib|${{ github.workspace }}/kelivela-open/sdk/v|${{ runner.temp }}/v-package|${{ runner.temp }}/v-package/tests" -o build/package-tests tests/run.v
+      - run: v -path "@vlib|${{ github.workspace }}/kelivela-open/sdk/v|${{ runner.temp }}/v-package" -o build/package-tests tests/run.v
         working-directory: ${{ runner.temp }}/v-package
       - run: ./build/package-tests
         working-directory: ${{ runner.temp }}/v-package
@@ -314,7 +314,7 @@ jobs:
       - run: mkdir -p build
       - run: v -path "@vlib|$GITHUB_WORKSPACE/kelivela-open/sdk/v" -o build/praxo-v-conformance language/v/conformance/run.v
       - run: ./build/praxo-v-conformance
-      - run: v -path "@vlib|$GITHUB_WORKSPACE/kelivela-open/sdk/v|$GITHUB_WORKSPACE/language/v/tests" -o build/praxo-v-tests language/v/tests/run.v
+      - run: v -path "@vlib|$GITHUB_WORKSPACE/kelivela-open/sdk/v" -o build/praxo-v-tests language/v/tests/run.v
       - run: ./build/praxo-v-tests
       - run: python language/v/tests/run_spec04_artifact_consumer.py
   d-conformance:
@@ -401,7 +401,7 @@ jobs:
       - run: python3 api-snapshot.py --check
       - run: python3 api-snapshot.py --candidate --check
       - run: python3 language/zig/tests/run_spec04_artifact_consumer.py
-        working-directory: .
+        working-directory: ${{ github.workspace }}
 
   perl-conformance:
     needs: changes

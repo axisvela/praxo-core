@@ -1,8 +1,10 @@
-# Zig Execution Contract 0.3.0
+# Zig Execution Contract 0.4.0
 
-Zig package `0.12.0` releases execution contract `SPEC_VERSION` 0.3.0. The
-formerly opt-in candidate module and the new execution primitives are part of the
-released API snapshot `api/0.12.0.txt`. `praxo.zig`, `agent.Agent`,
+Zig package `0.22.0` releases execution contract `SPEC_VERSION` 0.4.0. The
+current public API snapshot is `api/0.22.0.txt`. The legacy opt-in `0.3.0`
+candidate target (`candidate.TARGET_SPEC_VERSION = "0.3.0"`, legacy candidate
+snapshot `api/0.12.0.txt`) remains version-isolated: its loader accepts only
+`0.3.0` documents and rejects `0.4.0` documents. `praxo.zig`, `agent.Agent`,
 `agent.AgentOptions`, and `agent.runAgent` remain the permissive compatibility
 path with their shipped defaults.
 
@@ -81,9 +83,57 @@ uses it. `EffectCertainty` is `committed`, `no-effect` or `unknown`, defaults to
 & D:/dev/zig/zig-x86_64-windows-0.17.0/zig.exe test src/agent_test.zig
 python api-snapshot.py --check
 python api-snapshot.py --candidate --check
+python tests/run_spec04_local_noexe.py
+python tests/run_spec04_artifact_consumer.py --no-exe
 ```
 
-Build and run `src/conformance.zig` for the eleven 0.3.0 vector groups. Remaining
-gaps stay `partial` or `n/a`: full exporter privacy for arbitrary sinks, durable
-effects, execution-deadline integration, remote framework code handling, full Go
-hook parity, and external registry publication.
+Build and run `src/conformance.zig` for the eleven 0.4.0 vector groups (the local
+no-exe runner compiles the same conformance entry as a shared library and calls
+it through `ctypes`). Remaining gaps stay `partial` or `n/a`: full exporter
+privacy for arbitrary sinks, durable effects, execution-deadline integration,
+remote framework code handling, full Go hook parity, and external registry
+publication.
+
+## Execution Contract 0.4.0
+
+`src/contract04.zig` exposes the public native 0.4.0 modules:
+`contract04/spec.zig`, `strict_json.zig`, `schema.zig`, `portable.zig` and
+`delegation.zig`. Native suites live in `src/spec04_support.zig`,
+`spec04_governance.zig`, `spec04_configuration.zig`, `spec04_lifecycle.zig`,
+`spec04_delegation.zig`, `spec04_delegation_agent.zig`, and the aggregator
+`spec04_test.zig`; `portable_shared_test.zig` runs the aggregator in CI and
+`tests/run_spec04_local_noexe.py` runs it locally via a shared library without
+creating any `.exe`.
+
+- GOV4-01..03: 11 common `governance.json` vectors execute on the real
+  `candidate.Candidate` Agent path, including tool middleware target/argument
+  edits, nested changes, policy backend failure, approval callback snapshot
+  mutation integrity, unmodified execution-once, rejection, and HITL edit
+  reauthorization. The Go-only `on-tool-call` seam is skipped with a recorded
+  reason, never counted as a pass. `negativeCases` trust negative checks recalled
+  memory remains untrusted user-role data with no tool effect when denied.
+- CONFIG4-01..04 / MCP4-01..03: strict bounded UTF-8 JSON parsing rejects
+  duplicate keys, trailing data, non-finite/nested overflow numbers, unknown and
+  null fields, and invalid integer ranges; all 40 `config-manifest.json` cases
+  and 8 `configuration.json` scenarios run through `contract04.portable`.
+  Preflight resolves required MCP bindings, capability requirements and extension
+  plans before opening transports; absent optional MCP bindings record an explicit
+  skip, present mismatches reject; candidate-owned transports close on partial or
+  later extension failure and teardown with bounded cleanup diagnostics preserving
+  the primary error; borrowed host resources are not closed; run revisions pin
+  the effective input hash. Legacy `0.3.0` loader isolation is verified.
+- DELEG4-01..06: all 17 `delegation.json` traces run on native boundaries, plus
+  11 real-Agent suites covering shared root budgets, immutable depth, frozen
+  scope and host ceiling, inherited parent policy plus narrowing child policy,
+  private reservation argument snapshots, pre-dispatch release, non-refunded
+  started/failed calls, descendant cancellation, queued cancellation before runner
+  entry, in-flight cancellation propagation, and atomic thread-based concurrent
+  admission with exact capacity (4 admitted, 20 denied, zero oversubscription).
+- Packaged artifact: `tests/run_spec04_artifact_consumer.py` stages the canonical
+  Zig package source, manifests, active `spec/contract-0.4.0` fixtures and
+  `spec/portable-config` fixtures outside the checkout, builds an isolated
+  consumer against only the staged package, runs the full suite, performs a
+  staged `contract04/delegation.zig` omission negative control (fresh build
+  cache), and restores to pass. Default mode builds a native executable for
+  GitHub CI; `--no-exe` / `PRAXO_NO_EXE=1` uses a shared library plus `ctypes`
+  and asserts no `.exe` exists.

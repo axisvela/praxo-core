@@ -19,12 +19,19 @@ let is_spec_root path =
   Sys.file_exists (Filename.concat path ("contract-0.4.0/" ^ governance_fixture_file)) ||
   Sys.file_exists (Filename.concat path ("spec/contract-0.4.0/" ^ governance_fixture_file))
 
+let resolve_spec_dir directory =
+  let nested = Filename.concat directory "spec" in
+  if Sys.file_exists (Filename.concat directory ("contract-0.4.0/" ^ governance_fixture_file)) then Some directory
+  else if Sys.file_exists (Filename.concat nested ("contract-0.4.0/" ^ governance_fixture_file)) then Some nested
+  else None
+
 let rec find_spec_root directory depth =
   if depth > 12 then None
-  else if is_spec_root directory then Some directory
-  else
-    let parent = Filename.dirname directory in
-    if parent = directory then None else find_spec_root parent (depth + 1)
+  else match resolve_spec_dir directory with
+    | Some root -> Some root
+    | None ->
+        let parent = Filename.dirname directory in
+        if parent = directory then None else find_spec_root parent (depth + 1)
 
 let spec_root () =
   let candidates =

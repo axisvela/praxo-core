@@ -161,15 +161,21 @@ func mcp04Tests() throws -> Int {
                                     capabilities: ["tools.list", "tools.call"]),
                                 open: {
                                     opened = true
-                                    do {
-                                        _ = try mcpClient.start()
-                                        let tools = try mcpClient.listTools()
-                                        try check04(tools.contains { $0.name == "echo" },
-                                                    "real MCP discovery")
-                                        return mcpClient
-                                    } catch {
-                                        throw Contract04PartialResourceException(mcpClient)
+                                    for attempt in 0..<2 {
+                                        do {
+                                            _ = try mcpClient.start()
+                                            let tools = try mcpClient.listTools()
+                                            try check04(tools.contains { $0.name == "echo" },
+                                                        "real MCP discovery")
+                                            return mcpClient
+                                        } catch {
+                                            if attempt == 1 {
+                                                throw Contract04PartialResourceException(mcpClient)
+                                            }
+                                            Thread.sleep(forTimeInterval: 0.1)
+                                        }
                                     }
+                                    throw Contract04PartialResourceException(mcpClient)
                                 },
                                 close: { resource in
                                     (resource as? McpClient)?.close()

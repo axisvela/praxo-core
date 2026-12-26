@@ -7,7 +7,7 @@ import os
 import praxo
 import praxo.experimental
 import praxo.experimental.portableshared
-import spec04suite
+import praxo.spec04suite
 import time
 import x.json2
 

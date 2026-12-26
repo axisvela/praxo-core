@@ -76,8 +76,8 @@ var
   Index: Integer;
 begin
   for Index := 0 to High(Diagnostics) do
-    if (Diagnostics[Index].Stage = Stage) and
-      (Diagnostics[Index].Code = Code) then
+    if (TrimRight(Diagnostics[Index].Stage) = TrimRight(Stage)) and
+      (TrimRight(Diagnostics[Index].Code) = TrimRight(Code)) then
       Exit(True);
   Result := False;
 end;

@@ -1,6 +1,6 @@
 module main
 
-import spec04suite
+import praxo.spec04suite
 
 @[export: 'praxo_v_spec04_run']
 pub fn praxo_v_spec04_run() int {

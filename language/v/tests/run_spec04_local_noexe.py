@@ -44,8 +44,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="praxo-v-spec04-local-", dir=temp_parent) as tmp:
         temp = Path(tmp).resolve()
         dll = temp / ("spec04.dll" if os.name == "nt" else "libspec04.so")
-        paths = ["@vlib|" + str(PACKAGE).replace("\\", "/"),
-                 "@vlib|" + str(PACKAGE / "tests").replace("\\", "/")]
+        paths = ["@vlib|" + str(PACKAGE).replace("\\", "/")]
         cmd = [v, "-shared", "-enable-globals", "-gc", "none"]
         if os.name == "nt":
             cmd += ["-cc", "tcc"]
