@@ -38,3 +38,4 @@
           05 ch-result-error pic x(64).
           05 ch-result-secondary-count binary-long.
           05 ch-result-secondary-errors occurs 8 times pic x(64).
+          05 ch-result-error-message pic x(256).
