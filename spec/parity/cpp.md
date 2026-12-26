@@ -1,11 +1,11 @@
 # C++ Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
 
-`cpp/v0.19.0` ships the core loop with middleware/lifecycle authorization,
+Staged source `cpp/v0.24.0` extends the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
-run-scoped call limits, and the released `0.3.0` execution contract surface.
+run-scoped call limits, and the `0.4.0` component surface described below.
 The Core passes all eleven vector groups, its core tests, its named execution
 contract tests, and its released public API snapshot. `partial` marks a surface
 that covers the vector behavior and common path but not every optional Go hook
@@ -29,8 +29,8 @@ or provider adapter.
 | `checkpoint.Allowlist` | `CheckpointAllowlist` | parity | P1 |
 | `agent/context.ContextBudget` | `ContextBudget` | parity | P1 |
 | `agent/context.EstimateTokens` | `estimate_tokens` | parity | P1 |
-| `agent.Agent` | `Agent` | parity | P1 |
-| `agent.Options` | `AgentOptions` | parity | P1 |
+| `agent.Agent` | `Agent`, `contract04::ConfigAssembly` | parity | P1 |
+| `agent.Options` | `AgentOptions`, `contract04::governed_options` | parity | P1 |
 | `agent.New` | `Agent::Agent` | parity | P1 |
 | `agent/stream.StreamPart` | `StreamPart` | parity | P2 |
 | `agent.StatusCancelled` | `AgentOptions::cancellation`, `AGENT_CANCELLED` | partial | P2 |
@@ -53,6 +53,7 @@ or provider adapter.
 | `agent/hitl.InterruptDecision` | `InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `AgentOptions::on_interrupt_decision` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions::on_interrupt` | parity | P2 |
+| `agent/delegation.SubagentManager` | `contract04::DelegationManager`, `DelegationHandle`, `DelegationCall` | partial | P2 |
 
 Core-local utility with no direct Go contract symbol: `parse_sse_stream` parses
 OpenAI-compatible server-sent-event text and throws `MODEL_STREAM` for truncated
@@ -83,3 +84,40 @@ under `language/cpp/tests/execution_contract.cpp` and
 - EXEC-06: parity (P2) — completion delivery failure does not roll back or emit an opposite unqualified terminal event.
 - OBS-01: parity (P3) — `metric_labels` and `bounded_metric_labels` allow only `code`, `category`, and `operation`; messages, causes, correlation IDs, tool names, URLs, and arguments are rejected.
 - SPEC-01: partial (P4) — claimed execution capabilities satisfy their declared behavior; some optional provider and adapter surfaces remain `partial`.
+
+## Staged 0.4.0 components
+
+Public names are under `praxo::contract04`, included by `praxo/contract04.hpp`.
+The legacy experimental loader and `candidate::kTargetSpecVersion` remain bound
+to `0.3.0`; generic `SubagentManager` semantics are unchanged.
+
+- GOV4-01 / GOV4-02 / GOV4-03: `governed_options`, `Agent::run` and private
+  approval copies; explicit edits are reauthorized and history uses the effective
+  call. Policy exceptions fail closed.
+- CONFIG4-01 / CONFIG4-02: `parse`, `validate`, `validate_document`,
+  `assemble`/`load`, `ConfigBindings`, `ConfigLoadOptions`, `ConfigLoadResult`,
+  `ConfigDiagnostic`, `ModelHints`, `spec_version`, `sdk_version`.
+- CONFIG4-03 / CONFIG4-04: `ConfigAssembly`, `ConfigReport`, `ExtensionPlan`;
+  frozen tool identities, preflight, revision pins, reverse bounded cleanup.
+- MCP4-01 / MCP4-02 / MCP4-03: `McpServerBinding`, `McpResolution`,
+  `McpLookupStatus`; optional absent skip only, present mismatches reject.
+  Transport is caller-supplied; tests cover threaded NDJSON/HTTP framing
+  loopback, not native socket/process transports.
+- DELEG4-01 / DELEG4-02: `DelegationRootConfig`, `DelegationPolicy`,
+  `DelegationManager`, `DelegationHandle`, `DelegationLaunchResult`;
+  frozen scope, opaque parents and inherited mandatory policy.
+- DELEG4-03 / DELEG4-04: `DelegationLimits`, `DelegationUsage`,
+  `DelegationCall`, `DelegationReserveResult`, `parse_delegation_limits`,
+  `delegation_limits_from_root`; shared mutex-held ledger and no started refunds.
+- DELEG4-05 / DELEG4-06: `DelegationTaskInfo`, `delegation_wire_code`,
+  `DelegationManager::launch_json`, `cancel`, `wait`, `close`;
+  immutable depth, queued cancellation and bounded native worker queue.
+
+Evidence: `language/cpp/tests/contract04_*.cpp` and
+`language/cpp/tests/run_spec04_artifact_consumer.py`.
+Earlier native execution passed 11 common governance vectors (one Go-only seam
+skipped), 40 manifest cases, 8 configuration scenarios, 17 delegation traces,
+8 real-Agent cases and 3 concurrent admission rounds. Subsequent changes have
+static checks only. Final native rerun and isolated artifact/omission acceptance
+are **blocked_by_user_no_exe**, not a completed release gate. The first artifact
+attempt failed its library-origin assertion; its correction remains unrun.

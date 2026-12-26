@@ -3,8 +3,8 @@
 **Native C++ Framework for PRAXO-CORE.** C++20 implementation of the governed agent contract. The normative contract
 is [`spec/`](../../spec/README.md); Go remains the reference implementation.
 
-- `SPEC_VERSION`: `0.3.0`
-- Framework version: `0.23.0`
+- `SPEC_VERSION`: `0.4.0`
+- Framework version: `0.24.0`
 - Tier: core
 - License: MIT
 - Dependencies: C++20 standard library; the optional `ProcessPluginHost` links
@@ -94,6 +94,51 @@ The Core implements all eleven vector groups: toolcall, JSON Schema, plugin,
 memory, event, stream, checkpoint, policy, context, middleware, the agent loop,
 and human-in-the-loop interrupt decisions. It includes a public API snapshot and
 a dependency-free test runner.
+
+### Staged 0.4.0 contract
+
+Source version `0.24.0`, staged source tag `cpp/v0.24.0`, adds the public
+`praxo/contract04.hpp` entry points. This source version is not published to
+xmake; the registry remains at `0.23.0` until a separate release.
+
+- `contract04::governed_options(options, names, allow_no_policy)` requires a
+  policy unless explicitly opted out and freezes tool names and instances;
+  an explicit empty `names` vector grants no tools. Construct `Agent` from the
+  returned options and call `Agent::run`.
+- `contract04::assemble(text, bindings, options)` (or `load`) strictly parses a
+  bounded UTF-8 `praxo.config/v1` document with exact contract `"0.4.0"`.
+  Host callbacks supply models, policies, tools, MCP leases and extension plans.
+  A successful `ConfigAssembly` runs against a stable revision; `release`/`close`
+  blocks new runs, retains active-run leases and closes owned resources once
+  in reverse order when the last run finishes. Borrowed resources are not closed.
+- `contract04::DelegationManager` admits children before its bounded worker queue.
+  Pass an explicit `DelegationLimits` (child runs, model calls, tool calls,
+  maximum depth), host tools/ceiling and a mandatory policy for real Agent runs.
+  Children use opaque parent handles, inherited policy chains and one mutex-held
+  root ledger. Admission is cumulative; started calls never refund budget.
+  `DelegationUsage::effects` counts started tool dispatches, not confirmed remote
+  effects. Canceled remote work is not claimed to be rolled back.
+
+Approval callbacks receive a private value copy; mutation cannot replace the
+approved call. Explicit HITL edits remain reauthorized. Policy backend exceptions
+fail closed with `AGENT_POLICY_FAILED`. The experimental legacy loader in
+`src/portable_shared.hpp` remains contract `0.3.0` only, and
+`candidate::kTargetSpecVersion` retains its version-specific historical value.
+The generic `SubagentManager` does not acquire governed delegation.
+
+C++ MCP uses a caller-supplied transport, not bundled HTTP sockets or a process
+transport. Tests exercise the real `McpClient` through a threaded JSON-RPC
+NDJSON/HTTP framing loopback. They do not verify native sockets, stdio process
+reaping or HTTP session DELETE. Host callbacks and model/tool implementations
+must be thread-safe and own captured lifetimes. Timed-out cleanup continues on
+an owning detached task; timeout reports do not claim confirmed remote cleanup.
+
+Acceptance status: native baseline and component tests ran on Windows/MinGW
+before the user's no-new-executable constraint. Subsequent changes have only
+static validation. Final native reruns and isolated artifact/omission acceptance
+are **blocked_by_user_no_exe**. The first artifact attempt failed its imported
+library origin check; the script correction is not runtime-verified. Linux,
+macOS, MSVC, Meson and xmake builds are unverified for this staged source.
 
 ## Adapters and integrations
 
@@ -275,7 +320,7 @@ zig c++ -std=c++20 -Iinclude src/agent.cpp src/jsonschema.cpp src/middleware.cpp
 
 ### Release
 
-Tag shape: `cpp/v0.13.0`. The tag targets `SPEC_VERSION` `0.2.0`. See
+Tag shape: `cpp/v0.24.0`. The staged source targets `SPEC_VERSION` `0.4.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 </details>

@@ -1,7 +1,7 @@
 project(
   'praxo-cpp',
   'cpp',
-  version: '0.12.0',
+  version: '0.24.0',
   license: 'MIT',
   meson_version: '>=1.2.0',
 )
@@ -23,6 +23,15 @@ sources = files(
   'src/sse.cpp',
   'src/toolcall.cpp',
   'src/harmovela.cpp',
+  'src/contract04_parse.cpp',
+  'src/contract04_validation.cpp',
+  'src/contract04_schema.cpp',
+  'src/contract04_governance.cpp',
+  'src/contract04_config.cpp',
+  'src/contract04_lifecycle.cpp',
+  'src/contract04_ledger.cpp',
+  'src/contract04_delegation.cpp',
+  'src/contract04_delegation_agent.cpp',
 )
 
 libpraxo_cpp = static_library(
