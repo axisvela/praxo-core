@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-25
+
+Staged source tag `objc/v0.21.0` (tag not created; registry publication unchanged).
+
+- Bind `SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP and governed delegation entry points.
+- Add `PraxoContract04.h` and supporting bridge modules for strict config validation/assembly, owned/borrowed lifecycle cleanup, extension and MCP preflight, revision pinning, and strict delegation limits.
+- Add governed delegation manager with node/reservation/task handles, inherited policies, frozen scope, shared budget ledger, cancellation and native worker threads through the repo C runtime.
+- Harden `PXRAgentRun` approval snapshot integrity, edit reauthorization and policy backend error classification.
+- Keep the legacy 0.3.0 shared loader bound to 0.3.0 and rejecting 0.4.0 documents.
+- Verification: governance common=11, config manifest=40, scenarios=8, delegation traces=17 (46 steps), lifecycle/strictness=5, real Agent delegation tests=5 incl. concurrent admission admitted=4 denied=20, isolated staged-package artifact consumer with omission negative control, native CI executable suite and local DLL+ctypes no-executable evidence.
+
 ## 0.20.0 - 2026-12-23
 
 Source tag `objc/v0.20.0`.

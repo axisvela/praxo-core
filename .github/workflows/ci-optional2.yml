@@ -246,6 +246,7 @@ jobs:
       - run: mkdir -p build
       - run: clang -c -fobjc-arc -fblocks -I language/objc/src -I language/c/include language/objc/application/privacy-review/privacy.m -o build/privacy-review.o
       - run: python language/objc/run-tests.py --compiler clang
+      - run: python language/objc/tests/run_spec04_artifact_consumer.py
 
   nim-conformance:
     needs: changes
