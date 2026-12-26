@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-25
+
+Staged source tag `nim/v0.21.0` (tag not created; registry publication unchanged).
+
+- Bind `SPEC_VERSION` `0.4.0` with public native entry points for approval integrity/governance, portable configuration/MCP and governed delegation.
+- Add `praxo.contract04` modules: `meta` (version constants), `sha256`, `json_strict`, `config_schema`, `config_validate`, `config_types`, `lifecycle`, `config_assembly`, `delegation_types`, `delegation` and `delegation_agent`.
+- Harden `praxo.agent` approval snapshot integrity and final reauthorization (`AGENT_APPROVAL_DENIED` on callback mutation; original approved snapshot executes once or explicit HITL edit reauthorizes) and policy backend error classification (`POLICY_ERROR`).
+- Keep the legacy 0.3.0 loader (`praxo.experimental.portable_shared_config`) bound to 0.3.0 and rejecting 0.4.0 documents.
+- Verification: governance common=11, config manifest=40, scenarios=8, delegation traces=17 (46 steps), lifecycle/strictness=8, real Agent delegation=12 incl. concurrent admission (4 admitted / 20 denied), isolated packaged artifact consumer with omission negative control, native tests on GitHub CI and local no-executable DLL evidence.
+
 ## 0.20.0 - 2026-12-23
 
 Source tag `nim/v0.20.0`.
