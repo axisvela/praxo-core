@@ -140,6 +140,7 @@ pub fn fallback_model(primary &Model, fallback &Model) &Model {
 
 pub type PolicyHook = fn (kind string) bool
 pub type PolicyActionHook = fn (action Action) Decision
+pub type PolicyResultHook = fn (action Action) !Decision
 
 pub const interrupt_approve = 'approve'
 pub const interrupt_edit = 'edit'
@@ -186,6 +187,7 @@ pub mut:
 	session_id    string = 's1'
 	policy        ?PolicyHook
 	policy_action ?PolicyActionHook
+	policy_result ?PolicyResultHook
 	allowed_tools []string
 	on_delta      DeltaHandler = noop_delta
 	on_stream     ?StreamHandler
@@ -406,6 +408,20 @@ fn model_call_handler(options AgentOptions) ModelHandler {
 }
 
 fn authorize(options AgentOptions, action_value Action) ! {
+	if hook := options.policy_result {
+		decision_value := hook(action_value) or {
+			message := err.msg()
+			parts := message.split('|')
+			if parts.len > 0 && (parts[0] == 'POLICY_ERROR' || parts[0] == 'AGENT_POLICY_FAILED') {
+				return err
+			}
+			return praxo_error('POLICY_ERROR', 'agent: policy backend failed')
+		}
+		if !decision_value.allowed {
+			return praxo_error('AGENT_POLICY_DENIED', 'agent: ${action_value.kind} denied')
+		}
+		return
+	}
 	if hook := options.policy_action {
 		if !hook(action_value).allowed {
 			return praxo_error('AGENT_POLICY_DENIED', 'agent: ${action_value.kind} denied')
@@ -701,7 +717,7 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 			return deadline_error()
 		}
 	}
-	if options.require_policy && options.policy == none && options.policy_action == none {
+	if options.require_policy && options.policy == none && options.policy_action == none && options.policy_result == none {
 		return praxo_error('AGENT_INVALID_OPTIONS', 'agent: require policy: policy is required')
 	}
 	if options.require_tool_scope && options.allowed_tools.len == 0 {
