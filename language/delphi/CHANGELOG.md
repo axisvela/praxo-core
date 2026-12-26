@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-25
+
+Staged source tag `delphi/v0.22.0` (tag not created; registry publication unchanged).
+
+- Bind `SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP and governed delegation entry points.
+- Add `praxo_contract04_{json,schema,types,lifecycle,config,delegation}.pas` modules for strict JSON/SHA256, schema validation, config assembly/lifecycle, MCP/extension preflight and governed delegation with shared budgets, inherited policy, frozen scope, immutable depth, cancellation and concurrent admission.
+- Update `praxo_runtime.lpk` unit inventory and OPM staging to include the contract04 and portable shared units.
+- Fix stale portable-config fixture paths to spec/portable-config.
+- Verification: governance common=11, config manifest=40, scenarios=8, delegation traces=17 (46 steps), lifecycle/strictness=8, real Agent delegation=12 incl. concurrent admission admitted=4 denied=20, isolated OPM staged-package artifact consumer with omission negative control, DLL local no-exe harness.
+
 ## 0.21.0 - 2026-12-23
 
 Source tag `delphi/v0.21.0`.

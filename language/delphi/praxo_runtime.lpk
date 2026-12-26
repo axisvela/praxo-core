@@ -8,7 +8,7 @@
     <Author Value="AxisVela"/>
     <Description Value="PRAXO-CORE native Free Pascal/Delphi Core: JSON, tool calls, JSON Schema subset, plugin manifests, policy, memory, checkpoints, context, middleware, events, and an agent loop."/>
     <License Value="MIT"/>
-    <Version Major="0" Minor="21" Release="0"/>
+    <Version Major="0" Minor="22" Release="0"/>
     <CompilerOptions>
       <Version Value="11"/>
       <SearchPaths>
@@ -16,7 +16,7 @@
         <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
       </SearchPaths>
     </CompilerOptions>
-    <Files Count="23">
+    <Files Count="29">
       <Item1>
         <Filename Value="src/praxo_pattern.pas"/>
         <UnitName Value="praxo_pattern"/>
@@ -109,6 +109,30 @@
         <Filename Value="src/praxo_mcp.pas"/>
         <UnitName Value="praxo_mcp"/>
       </Item23>
+      <Item24>
+        <Filename Value="src/praxo_contract04_json.pas"/>
+        <UnitName Value="praxo_contract04_json"/>
+      </Item24>
+      <Item25>
+        <Filename Value="src/praxo_contract04_schema.pas"/>
+        <UnitName Value="praxo_contract04_schema"/>
+      </Item25>
+      <Item26>
+        <Filename Value="src/praxo_contract04_types.pas"/>
+        <UnitName Value="praxo_contract04_types"/>
+      </Item26>
+      <Item27>
+        <Filename Value="src/praxo_contract04_lifecycle.pas"/>
+        <UnitName Value="praxo_contract04_lifecycle"/>
+      </Item27>
+      <Item28>
+        <Filename Value="src/praxo_contract04_config.pas"/>
+        <UnitName Value="praxo_contract04_config"/>
+      </Item28>
+      <Item29>
+        <Filename Value="src/praxo_contract04_delegation.pas"/>
+        <UnitName Value="praxo_contract04_delegation"/>
+      </Item29>
     </Files>
     <RequiredPkgs Count="1">
       <Item1>

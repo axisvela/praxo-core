@@ -80,29 +80,61 @@ def validate_package(root: Path, metadata: dict | None = None) -> list[str]:
     return names
 
 
+def _copy_tree_filtered(source: Path, target: Path) -> None:
+    if not source.is_dir():
+        return
+    ignored_parts = {"__pycache__", ".pytest_cache"}
+    ignored_suffixes = {".pyc", ".pyo"}
+    for path in sorted(source.rglob("*")):
+        if not path.is_file():
+            continue
+        if any(part in ignored_parts for part in path.parts):
+            continue
+        if path.suffix in ignored_suffixes:
+            continue
+        destination = target / path.relative_to(source)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, destination)
+
+
+def populate_stage(stage: Path, root: Path = ROOT) -> None:
+    if stage.exists():
+        shutil.rmtree(stage)
+    stage.mkdir(parents=True)
+    (stage / "src").mkdir(parents=True, exist_ok=True)
+    for source in sorted((root / "src").glob("*.pas")):
+        shutil.copy2(source, stage / "src" / source.name)
+    shutil.copy2(root / DESCRIPTOR, stage / DESCRIPTOR)
+    shutil.copy2(root / "README.md", stage / "README.md")
+    shutil.copy2(root / "LICENSE", stage / "LICENSE")
+    shutil.copy2(root / "VERSION", stage / "VERSION")
+    sample = root / "examples" / "opm-sample"
+    if sample.is_dir():
+        shutil.copytree(sample, stage / "examples" / "opm-sample")
+    version = package_version(root)
+    api = root / "api" / f"{version}.txt"
+    if api.is_file():
+        target = stage / "api"
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(api, target / api.name)
+    for name in ("contract-0.4.0", "portable-config"):
+        _copy_tree_filtered(root.parents[1] / "spec" / name,
+                            stage / "spec" / name)
+    contract_versions = root.parents[1] / "spec" / "contract-versions.json"
+    if contract_versions.is_file():
+        (stage / "spec").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(contract_versions, stage / "spec" / "contract-versions.json")
+    for test_source in sorted((root / "tests").glob("spec04_*.pas")):
+        target = stage / "tests"
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(test_source, target / test_source.name)
+
+
 def main() -> None:
     units = validate_package(ROOT)
     version = package_version()
     full_version = f"{version}.0"
-    if STAGE.exists():
-        shutil.rmtree(STAGE)
-    STAGE.mkdir(parents=True)
-
-    (STAGE / "src").mkdir(parents=True, exist_ok=True)
-    for source in sorted((ROOT / "src").glob("praxo*.pas")):
-        shutil.copy2(source, STAGE / "src" / source.name)
-    shutil.copy2(ROOT / DESCRIPTOR, STAGE / DESCRIPTOR)
-    shutil.copy2(ROOT / "README.md", STAGE / "README.md")
-    shutil.copy2(ROOT / "LICENSE", STAGE / "LICENSE")
-    shutil.copy2(ROOT / "VERSION", STAGE / "VERSION")
-    sample = ROOT / "examples" / "opm-sample"
-    if sample.is_dir():
-        shutil.copytree(sample, STAGE / "examples" / "opm-sample")
-    api = ROOT / "api" / f"{version}.txt"
-    if api.is_file():
-        target = STAGE / "api"
-        target.mkdir()
-        shutil.copy2(api, target / api.name)
+    populate_stage(STAGE, ROOT)
 
     zip_path = BUILD / ZIP_NAME
     if zip_path.exists():

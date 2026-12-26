@@ -16,6 +16,32 @@ def interface_text(filename="praxo.pas"):
     return match[1]
 
 
+SNAPSHOT_UNITS = (
+    None,
+    "praxo_agent.pas",
+    "praxo_core.pas",
+    "praxo_openai.pas",
+    "praxo_kelivela.pas",
+    "praxo_plugin_process.pas",
+    "praxo_candidate.pas",
+    "praxo_candidate_types.pas",
+    "praxo_candidate_errors.pas",
+    "praxo_candidate_controls.pas",
+    "praxo_execution.pas",
+    "praxo_contract04_json.pas",
+    "praxo_contract04_schema.pas",
+    "praxo_contract04_types.pas",
+    "praxo_contract04_lifecycle.pas",
+    "praxo_contract04_config.pas",
+    "praxo_contract04_delegation.pas",
+)
+
+
+def combined_interface():
+    return "\n".join(interface_text(name) if name else interface_text()
+                     for name in SNAPSHOT_UNITS)
+
+
 def snapshot():
     from contract import declared_version
 
@@ -26,16 +52,7 @@ def snapshot():
         raise ValueError("Pascal SDK version is missing")
     lines = ["# PRAXO-CORE Delphi/Free Pascal Core API " + sdk[1],
              "# SPEC_VERSION " + spec, ""]
-    for raw in (interface + "\n" + interface_text("praxo_agent.pas") + "\n" +
-                interface_text("praxo_core.pas") + "\n" +
-                interface_text("praxo_openai.pas") + "\n" +
-                interface_text("praxo_kelivela.pas") + "\n" +
-                interface_text("praxo_plugin_process.pas") + "\n" +
-                interface_text("praxo_candidate.pas") + "\n" +
-                interface_text("praxo_candidate_types.pas") + "\n" +
-                interface_text("praxo_candidate_errors.pas") + "\n" +
-                interface_text("praxo_candidate_controls.pas") + "\n" +
-                interface_text("praxo_execution.pas")).splitlines():
+    for raw in combined_interface().splitlines():
         line = raw.strip()
         match = re.match(r"^(function|procedure)\s+(\w+)", line, re.IGNORECASE)
         if match:
@@ -47,12 +64,7 @@ def snapshot():
 
 def parity_errors():
     text = (REPO / "spec/parity/delphi.md").read_text(encoding="utf-8")
-    interface = (interface_text() + "\n" + interface_text("praxo_agent.pas") + "\n" +
-                 interface_text("praxo_core.pas") + "\n" + interface_text("praxo_candidate.pas") +
-                 "\n" + interface_text("praxo_candidate_types.pas") +
-                 "\n" + interface_text("praxo_candidate_errors.pas") +
-                 "\n" + interface_text("praxo_candidate_controls.pas") +
-                 "\n" + interface_text("praxo_execution.pas"))
+    interface = combined_interface()
     from contract import declared_version
 
     spec = declared_version()
