@@ -1,7 +1,56 @@
 # Zig Parity
 
 - Tier: core
-- SPEC_VERSION: 0.3.0
+- SPEC_VERSION: 0.4.0
+
+Source tag `zig/v0.22.0` (planned source tag; not created or published) binds
+the Zig implementation to execution contract `SPEC_VERSION` 0.4.0. Public native
+0.4.0 modules are exposed through `src/contract04.zig`: `contract04/spec.zig`,
+`strict_json.zig`, `schema.zig`, `portable.zig`, and `delegation.zig`.
+
+## Execution Contract 0.4.0
+
+Current package version `0.22.0`; API snapshot `api/0.22.0.txt`. Native SPEC 0.4.0
+suites are `src/spec04_governance.zig`, `src/spec04_configuration.zig`,
+`src/spec04_lifecycle.zig`, `src/spec04_delegation.zig`,
+`src/spec04_delegation_agent.zig`, shared fixture support
+`src/spec04_support.zig`, and aggregator `src/spec04_test.zig` wired into
+`src/portable_shared_test.zig` (CI `zig test`) and
+`tests/run_spec04_local_noexe.py` (local shared-library `ctypes`, no `.exe`).
+`tests/run_spec04_artifact_consumer.py` stages the canonical package outside the
+checkout with an omission negative control and defaults to native CI mode, with
+`--no-exe` / `PRAXO_NO_EXE=1` local mode.
+
+| Requirement | Zig surface and acceptance | Status | Phase |
+| --- | --- | --- | --- |
+| GOV4-01 | Final tool target/arguments snapshot, scope check, and post-preparation authorization on the real `candidate.Candidate` path; nested mutation and tool-name-change vectors | parity | P1 |
+| GOV4-02 | Approval callback mutation snapshot integrity (approved-original-once branch); HITL edit reauthorized; policy backend errors fail closed (`POLICY_ERROR` / `AGENT_POLICY_FAILED`) | parity | P1 |
+| GOV4-03 | Unmodified approval executes once, rejection has zero effects, history/result IDs/effects refer to final call; Go-only `on-tool-call` seam skipped with reason | parity | P1 |
+| GOV4 negatives | `negativeCases` recorded; recalled memory remains untrusted user-role data and denied tool prompt has zero effects | parity | P1 |
+| CONFIG4-01 | Bounded UTF-8 strict JSON in `contract04.strict_json` rejects duplicate keys, trailing data, invalid UTF-8, non-finite/nested overflow numbers, unknown/null fields, invalid integer ranges; 40 `config-manifest.json` cases pass | parity | P1 |
+| CONFIG4-02 | Exact installed contract binding (`CONFIG_CONTRACT_UNSUPPORTED` on mismatch/no downgrade) and trusted host model/policy/tool resolution; 8 `configuration.json` scenarios pass | parity | P1 |
+| CONFIG4-03 | Explicit policy and `none`/`named`/`all-registered` scope retain 0.3.0 governance; declared tool identities frozen at assembly; allow/deny real runs | parity | P1 |
+| CONFIG4-04 | Required dependencies/extension plans preflight before transport open; partial rollback preserves primary error with bounded cleanup diagnostics; revision pinned; closed handle rejects run | parity | P1 |
+| MCP4-01 | Declarations allow only ID, `host-bound` transport, requiredness, capability names, binding IDs; inline commands/secrets rejected | parity | P1 |
+| MCP4-02 | Required unresolved/mismatched/unsupported bindings reject; absent optional binding records explicit skip; present mismatched optional binding rejects | parity | P1 |
+| MCP4-03 | All required MCP bindings resolved before opening transports; declared server grants no tool authority; composed tools still require binding/scope/policy/approval; borrowed resources untouched; candidate-owned transports closed once on failure/teardown with bounded cleanup | parity | P1 |
+| DELEG4-01 | Child tools subset of parent delegable frozen scope and host ceiling; widening rejected; empty scope valid; later registration/replacement cannot widen | parity | P1 |
+| DELEG4-02 | Every inherited parent policy mandatory; child policy only narrows; parent denial/error cannot be converted to allow; final child HITL edit reauthorized | parity | P1 |
+| DELEG4-03 | Root-owned atomic shared ledger for `childRuns`/`modelCalls`/`toolCalls`; explicit non-negative integer limits; no copied/replenished ledger; 17 traces plus shared-budget real Agent runs | parity | P1 |
+| DELEG4-04 | Admit before queue and debit `childRuns` once; reserve before dispatch and debit once; pre-dispatch release; started/failed operations and unknown-effect failures never refund | parity | P1 |
+| DELEG4-05 | Root depth 0 and immutable `maxDepth`; trusted parent depth+1; overflow, unknown/foreign parent, and reset attempts rejected before effects | parity | P1 |
+| DELEG4-06 | Queued cancellation prevents runner entry and effects; in-flight cancellation propagates without refunding dispatch debit; concurrent admission exact capacity without oversubscription (thread-based, 4 admitted/20 denied) | parity | P1 |
+| Legacy isolation | Existing `portable_shared_config.load` accepts `0.3.0` documents and rejects `0.4.0` before model resolution; legacy `candidate.TARGET_SPEC_VERSION = "0.3.0"` kept isolated | parity | P1 |
+
+Delegation concurrency uses native Zig threads (`std.Thread.spawn` + mutex/atomic
+synchronization, `src/contract04/sync.zig`), not serial admission. Run revisions
+use SHA-256 over the raw input and definition digest; MCP discovery does not grant
+tool authority. Remaining gaps stay `partial` or `n/a`: live MCP transport
+verification is outside the host-bound configuration scope, durable/distributed
+budgets and exactly-once effects are not claimed, and full Go hook parity is not
+claimed.
+
+## Execution Contract 0.3.0
 
 Released source tag `zig/v0.21.0` ships the core loop bound to execution contract
 `SPEC_VERSION` 0.3.0. The formerly opt-in `candidate` module is now part of the

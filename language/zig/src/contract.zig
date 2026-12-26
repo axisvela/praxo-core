@@ -23,6 +23,7 @@ pub const Failure = struct {
     category: []const u8,
     operation: []const u8,
     cause: ?anyerror = null,
+    detail: []const u8 = "",
     state: execution.ExecutionState = .failed,
     effect: execution.EffectCertainty = .unknown,
     secondary: ?anyerror = null,
@@ -196,6 +197,10 @@ fn known(value: anyerror) ?Projection {
     if (value == error.AgentMaxTokens) return .{ .code = "AGENT_MAX_TOKENS", .category = "resource", .operation = "run.execute" };
     if (value == error.AgentContextBudget) return .{ .code = "AGENT_CONTEXT_BUDGET", .category = "resource", .operation = "context.prepare" };
     if (value == error.AgentToolNotAllowed) return .{ .code = "AGENT_TOOL_NOT_ALLOWED", .category = "governance", .operation = "tool.authorize" };
+    if (value == error.AgentModelCallLimit) return .{ .code = "AGENT_MODEL_CALL_LIMIT", .category = "resource", .operation = "model.generate" };
+    if (value == error.AgentToolCallLimit) return .{ .code = "AGENT_TOOL_CALL_LIMIT", .category = "resource", .operation = "tool.invoke" };
+    if (value == error.AgentCancelled) return .{ .code = "AGENT_CANCELLED", .category = "lifecycle", .operation = "run.execute" };
+    if (value == error.PolicyError) return .{ .code = "POLICY_ERROR", .category = "governance", .operation = "policy.authorize" };
     if (value == error.AgentInterruptUnhandled) return .{ .code = "AGENT_INTERRUPT_UNHANDLED", .category = "configuration", .operation = "approval.decide" };
     if (value == error.AgentApprovalDenied) return .{ .code = "AGENT_APPROVAL_DENIED", .category = "governance", .operation = "approval.decide" };
     if (value == error.AgentInterruptDecisionInvalid) return .{ .code = "AGENT_INTERRUPT_DECISION_INVALID", .category = "governance", .operation = "approval.decide" };

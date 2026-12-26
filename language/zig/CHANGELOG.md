@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-26
+
+Source tag `zig/v0.22.0` (planned source tag; not created or published).
+
+- Implement SPEC 0.4.0 governance, portable configuration/MCP lifecycle, and
+  governed delegation through public `src/contract04.zig` modules:
+  `src/contract04/spec.zig`, `strict_json.zig`, `schema.zig`, `portable.zig`,
+  `delegation.zig`, and `sync.zig`.
+- Execute all 11 common `governance.json` vectors on the real public candidate
+  Agent path with tool middleware, policy backend failures, approval callback
+  integrity, HITL edit reauthorization, and final history/effect consistency;
+  explicitly skip the Go-only `on-tool-call` seam.
+- Validate and assemble 40 version-isolated `config-manifest.json` cases and 8
+  `configuration.json` scenarios, including strict JSON/numeric bounds, explicit
+  governance, host-bound MCP resolution/skip records, required/optional
+  extension preflight, partial rollback, borrowed-resource ownership, bounded
+  open/cleanup cleanup diagnostics, and pinned run revisions.
+- Implement governed delegation admission, reservations, shared root budget
+  ledger, immutable depth and scope freezing, parent-policy inheritance,
+  private reservation snapshots, descendant cancellation, real Agent child
+  execution, and concurrent exact-capacity admission for all 17 `delegation.json`
+  traces and 11 real-Agent suites.
+- Keep the legacy `0.3.0` portable-configuration loader isolated: it still
+  accepts `0.3.0` documents and rejects `0.4.0` documents before model
+  resolution. Legacy `candidate.TARGET_SPEC_VERSION` remains `0.3.0`.
+- Bump the SDK version to `0.22.0` and the declared `SPEC_VERSION` to `0.4.0`,
+  refresh `api/0.22.0.txt` (and the coherent legacy candidate snapshot), and add
+  isolated packaged-artifact consumer coverage with an omission negative control.
+
 ## 0.21.0 - 2026-12-23
 
 Source tag `zig/v0.21.0`.

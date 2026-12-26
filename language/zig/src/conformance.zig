@@ -7,7 +7,7 @@ const toolcall = @import("toolcall.zig");
 
 const Allocator = std.mem.Allocator;
 
-const praxo_spec_version = "0.3.0";
+const praxo_spec_version = "0.4.0";
 
 const CheckError = error{CheckFailed};
 
@@ -148,8 +148,7 @@ fn runFile(allocator: Allocator, io: std.Io, path: []const u8, group: []const u8
     }
 }
 
-pub fn main() !void {
-    const allocator = std.heap.page_allocator;
+pub fn runVectors(allocator: Allocator) !bool {
     var threaded = std.Io.Threaded.init_single_threaded;
     const io = threaded.io();
     var failures = std.array_list.Managed([]const u8).init(allocator);
@@ -163,8 +162,21 @@ pub fn main() !void {
     }
     if (failures.items.len == 0) {
         std.debug.print("all spec vectors passed\n", .{});
-        return;
+        return true;
     }
     for (failures.items) |failure| std.debug.print("{s}\n", .{failure});
-    std.process.exit(1);
+    return false;
+}
+
+pub fn main() !void {
+    const allocator = std.heap.page_allocator;
+    if (!try runVectors(allocator)) std.process.exit(1);
+}
+
+export fn praxo_zig_conformance_run() c_int {
+    const passed = runVectors(std.heap.page_allocator) catch |err| {
+        std.debug.print("conformance failed: {s}\n", .{@errorName(err)});
+        return 1;
+    };
+    return if (passed) 0 else 1;
 }

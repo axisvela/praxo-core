@@ -29,10 +29,21 @@ def snapshot(candidate: bool) -> tuple[str, str]:
         "portable_shared_test.zig",
         "http_budget.zig",
         "http_integration_driver.zig",
+        "spec04_test.zig",
+        "spec04_support.zig",
+        "spec04_governance.zig",
+        "spec04_configuration.zig",
+        "spec04_lifecycle.zig",
+        "spec04_delegation.zig",
+        "spec04_delegation_agent.zig",
+        "spec04_noexe.zig",
     }
     entries: set[str] = set()
-    for path in sorted((ROOT / "src").glob("*.zig")):
-        if path.name in excluded:
+    files = sorted((ROOT / "src").glob("*.zig"))
+    if not candidate:
+        files += sorted((ROOT / "src" / "contract04").glob("*.zig"))
+    for path in files:
+        if path.name in excluded or path.name == "sync.zig":
             continue
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
