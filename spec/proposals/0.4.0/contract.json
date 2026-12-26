@@ -36,7 +36,19 @@
         "Julia",
         "PowerShell",
         "MATLAB",
-        "Octave"
+        "Octave",
+        "C++",
+        "D",
+        "Nim",
+        "Objective-C",
+        "Zig",
+        "OCaml / Caml",
+        "Haskell",
+        "V",
+        "Delphi",
+        "Swift",
+        "Fortran",
+        "COBOL"
       ],
       "notClaimedBy": [],
       "claimScope": "supported-public-agent-api",
@@ -59,7 +71,19 @@
         "Julia",
         "PowerShell",
         "MATLAB",
-        "Octave"
+        "Octave",
+        "C++",
+        "D",
+        "Nim",
+        "Objective-C",
+        "Zig",
+        "OCaml / Caml",
+        "Haskell",
+        "V",
+        "Delphi",
+        "Swift",
+        "Fortran",
+        "COBOL"
       ],
       "sourceEvidence": {
         "Rust": {
@@ -177,6 +201,129 @@
           ],
           "artifactTests": [
             "language/octave/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "C++": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/cpp/tests/contract04_support.hpp",
+            "language/cpp/tests/contract04_governance.cpp",
+            "language/cpp/tests/contract04_lifecycle.cpp",
+            "language/cpp/tests/contract04_main.cpp"
+          ],
+          "artifactTests": [
+            "language/cpp/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "D": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/d/source/spec04/support.d",
+            "language/d/source/spec04/governance.d",
+            "language/d/source/spec04/run.d"
+          ],
+          "artifactTests": [
+            "language/d/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Nim": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/nim/tests/spec04_support.nim",
+            "language/nim/tests/spec04_governance.nim",
+            "language/nim/tests/spec04_run.nim"
+          ],
+          "artifactTests": [
+            "language/nim/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Objective-C": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/objc/tests/spec04.m"
+          ],
+          "artifactTests": [
+            "language/objc/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Zig": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/zig/src/spec04_governance.zig",
+            "language/zig/src/spec04_support.zig"
+          ],
+          "artifactTests": [
+            "language/zig/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "OCaml / Caml": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/ocaml/tests/praxo_spec04_support.ml",
+            "language/ocaml/tests/praxo_spec04_governance.ml",
+            "language/ocaml/tests/praxo_spec04_run.ml"
+          ],
+          "artifactTests": [
+            "language/ocaml/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Haskell": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/haskell/tests/Spec04Support.hs",
+            "language/haskell/tests/Spec04Governance.hs"
+          ],
+          "artifactTests": [
+            "language/haskell/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "V": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/v/praxo/spec04suite/spec04suite.v",
+            "language/v/tests/run.v"
+          ],
+          "artifactTests": [
+            "language/v/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Delphi": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/delphi/tests/spec04_support.pas",
+            "language/delphi/tests/spec04_governance_tests.pas"
+          ],
+          "artifactTests": [
+            "language/delphi/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Swift": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/swift/Tests/PraxoCoreTests/Spec04Support.swift",
+            "language/swift/Tests/PraxoCoreTests/Spec04GovernanceTests.swift",
+            "language/swift/Tests/PraxoCoreTests/Spec04Runner.swift"
+          ],
+          "artifactTests": [
+            "language/swift/Tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Fortran": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/fortran/tests/spec04.f90"
+          ],
+          "artifactTests": [
+            "language/fortran/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "COBOL": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/cobol/tests/spec04-governance.cob"
+          ],
+          "artifactTests": [
+            "language/cobol/tests/run_spec04_artifact_consumer.py"
           ]
         }
       }
@@ -363,6 +510,137 @@
           "artifactTests": [
             "language/octave/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "C++": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/cpp/tests/contract04_support.hpp",
+            "language/cpp/tests/contract04_config.cpp",
+            "language/cpp/tests/contract04_lifecycle.cpp",
+            "language/cpp/tests/contract04_main.cpp"
+          ],
+          "artifactTests": [
+            "language/cpp/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "D": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/d/source/spec04/support.d",
+            "language/d/source/spec04/configuration.d",
+            "language/d/source/spec04/lifecycle.d",
+            "language/d/source/spec04/run.d"
+          ],
+          "artifactTests": [
+            "language/d/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Nim": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/nim/tests/spec04_support.nim",
+            "language/nim/tests/spec04_configuration.nim",
+            "language/nim/tests/spec04_lifecycle.nim",
+            "language/nim/tests/spec04_run.nim"
+          ],
+          "artifactTests": [
+            "language/nim/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Objective-C": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/objc/tests/spec04.m"
+          ],
+          "artifactTests": [
+            "language/objc/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Zig": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/zig/src/spec04_configuration.zig",
+            "language/zig/src/spec04_lifecycle.zig",
+            "language/zig/src/spec04_support.zig"
+          ],
+          "artifactTests": [
+            "language/zig/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "OCaml / Caml": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/ocaml/tests/praxo_spec04_support.ml",
+            "language/ocaml/tests/praxo_spec04_configuration.ml",
+            "language/ocaml/tests/praxo_spec04_lifecycle.ml"
+          ],
+          "artifactTests": [
+            "language/ocaml/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Haskell": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/haskell/tests/Spec04Support.hs",
+            "language/haskell/tests/Spec04Configuration.hs",
+            "language/haskell/tests/Spec04Lifecycle.hs"
+          ],
+          "artifactTests": [
+            "language/haskell/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "V": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/v/praxo/spec04suite/spec04suite.v",
+            "language/v/tests/run.v"
+          ],
+          "artifactTests": [
+            "language/v/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Delphi": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/delphi/tests/spec04_support.pas",
+            "language/delphi/tests/spec04_configuration_tests.pas",
+            "language/delphi/tests/spec04_lifecycle_tests.pas"
+          ],
+          "artifactTests": [
+            "language/delphi/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Swift": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/swift/Tests/PraxoCoreTests/Spec04Support.swift",
+            "language/swift/Tests/PraxoCoreTests/Spec04ConfigurationTests.swift",
+            "language/swift/Tests/PraxoCoreTests/Spec04LifecycleTests.swift",
+            "language/swift/Tests/PraxoCoreTests/Spec04McpTests.swift",
+            "language/swift/Tests/PraxoCoreTests/Spec04Runner.swift"
+          ],
+          "artifactTests": [
+            "language/swift/Tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Fortran": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/fortran/tests/spec04.f90"
+          ],
+          "artifactTests": [
+            "language/fortran/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "COBOL": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/cobol/tests/spec04-configuration.cob",
+            "language/cobol/tests/spec04-lifecycle.cob"
+          ],
+          "artifactTests": [
+            "language/cobol/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -384,7 +662,19 @@
         "Julia",
         "PowerShell",
         "MATLAB",
-        "Octave"
+        "Octave",
+        "C++",
+        "D",
+        "Nim",
+        "Objective-C",
+        "Zig",
+        "OCaml / Caml",
+        "Haskell",
+        "V",
+        "Delphi",
+        "Swift",
+        "Fortran",
+        "COBOL"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -406,7 +696,19 @@
         "Julia",
         "PowerShell",
         "MATLAB",
-        "Octave"
+        "Octave",
+        "C++",
+        "D",
+        "Nim",
+        "Objective-C",
+        "Zig",
+        "OCaml / Caml",
+        "Haskell",
+        "V",
+        "Delphi",
+        "Swift",
+        "Fortran",
+        "COBOL"
       ]
     },
     {
@@ -573,6 +875,136 @@
           "artifactTests": [
             "language/octave/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "C++": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/cpp/tests/contract04_support.hpp",
+            "language/cpp/tests/contract04_delegation.cpp",
+            "language/cpp/tests/contract04_delegation_agent.cpp",
+            "language/cpp/tests/contract04_main.cpp"
+          ],
+          "artifactTests": [
+            "language/cpp/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "D": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/d/source/spec04/support.d",
+            "language/d/source/spec04/delegation.d",
+            "language/d/source/spec04/delegation_agent.d",
+            "language/d/source/spec04/run.d"
+          ],
+          "artifactTests": [
+            "language/d/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Nim": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/nim/tests/spec04_support.nim",
+            "language/nim/tests/spec04_delegation.nim",
+            "language/nim/tests/spec04_delegation_agent.nim",
+            "language/nim/tests/spec04_run.nim"
+          ],
+          "artifactTests": [
+            "language/nim/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Objective-C": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/objc/tests/spec04.m"
+          ],
+          "artifactTests": [
+            "language/objc/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Zig": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/zig/src/spec04_delegation.zig",
+            "language/zig/src/spec04_delegation_agent.zig",
+            "language/zig/src/spec04_support.zig"
+          ],
+          "artifactTests": [
+            "language/zig/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "OCaml / Caml": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/ocaml/tests/praxo_spec04_support.ml",
+            "language/ocaml/tests/praxo_spec04_delegation.ml",
+            "language/ocaml/tests/praxo_spec04_delegation_agent.ml"
+          ],
+          "artifactTests": [
+            "language/ocaml/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Haskell": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/haskell/tests/Spec04Support.hs",
+            "language/haskell/tests/Spec04Delegation.hs",
+            "language/haskell/tests/Spec04DelegationAgent.hs"
+          ],
+          "artifactTests": [
+            "language/haskell/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "V": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/v/praxo/spec04suite/spec04suite.v",
+            "language/v/tests/run.v"
+          ],
+          "artifactTests": [
+            "language/v/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Delphi": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/delphi/tests/spec04_support.pas",
+            "language/delphi/tests/spec04_delegation_tests.pas",
+            "language/delphi/tests/spec04_delegation_agent_tests.pas"
+          ],
+          "artifactTests": [
+            "language/delphi/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Swift": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/swift/Tests/PraxoCoreTests/Spec04Support.swift",
+            "language/swift/Tests/PraxoCoreTests/Spec04DelegationTests.swift",
+            "language/swift/Tests/PraxoCoreTests/Spec04DelegationAgentTests.swift",
+            "language/swift/Tests/PraxoCoreTests/Spec04Runner.swift"
+          ],
+          "artifactTests": [
+            "language/swift/Tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "Fortran": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/fortran/tests/spec04.f90"
+          ],
+          "artifactTests": [
+            "language/fortran/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "COBOL": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/cobol/tests/spec04-delegation.cob",
+            "language/cobol/tests/spec04-delegation-agent.cob"
+          ],
+          "artifactTests": [
+            "language/cobol/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -594,7 +1026,19 @@
         "Julia",
         "PowerShell",
         "MATLAB",
-        "Octave"
+        "Octave",
+        "C++",
+        "D",
+        "Nim",
+        "Objective-C",
+        "Zig",
+        "OCaml / Caml",
+        "Haskell",
+        "V",
+        "Delphi",
+        "Swift",
+        "Fortran",
+        "COBOL"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -616,7 +1060,19 @@
         "Julia",
         "PowerShell",
         "MATLAB",
-        "Octave"
+        "Octave",
+        "C++",
+        "D",
+        "Nim",
+        "Objective-C",
+        "Zig",
+        "OCaml / Caml",
+        "Haskell",
+        "V",
+        "Delphi",
+        "Swift",
+        "Fortran",
+        "COBOL"
       ]
     }
   ],
@@ -777,6 +1233,102 @@
       "publicReleaseClaimsAllThree": [
         "MATLAB",
         "Octave"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-expansion-wave-a8",
+      "date": "2026-12-25",
+      "languages": [
+        "C++",
+        "D",
+        "Nim",
+        "Objective-C",
+        "Zig",
+        "OCaml / Caml",
+        "Haskell",
+        "V"
+      ],
+      "plannedSourceTags": {
+        "C++": "cpp/v0.24.0",
+        "D": "d/v0.21.0",
+        "Nim": "nim/v0.21.0",
+        "Objective-C": "objc/v0.21.0",
+        "Zig": "zig/v0.22.0",
+        "OCaml / Caml": "ocaml/v0.23.0",
+        "Haskell": "haskell/v0.22.0",
+        "V": "v/v0.21.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "C++",
+        "D",
+        "Nim",
+        "Objective-C",
+        "Zig",
+        "OCaml / Caml",
+        "Haskell",
+        "V"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-expansion-wave-b1",
+      "date": "2026-12-25",
+      "languages": [
+        "Delphi"
+      ],
+      "plannedSourceTags": {
+        "Delphi": "delphi/v0.22.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "Delphi"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-expansion-wave-c1",
+      "date": "2026-12-25",
+      "languages": [
+        "Swift"
+      ],
+      "plannedSourceTags": {
+        "Swift": "swift/v0.23.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "Swift"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-expansion-wave-f1",
+      "date": "2026-12-25",
+      "languages": [
+        "Fortran"
+      ],
+      "plannedSourceTags": {
+        "Fortran": "fortran/v0.23.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "Fortran"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-expansion-wave-cobol1",
+      "date": "2026-12-25",
+      "languages": [
+        "COBOL"
+      ],
+      "plannedSourceTags": {
+        "COBOL": "cobol/v0.20.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "COBOL"
       ],
       "sourceTagsCreated": false,
       "registryPublicationPerformed": false
