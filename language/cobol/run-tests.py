@@ -139,6 +139,25 @@ def main():
                            "src/schema-scalar.cob", "src/slice.cob",
                            "src/stream.cob", "src/toolcall.cob", *json_sources],
     }
+    sys.path.insert(0, str(root / "tests"))
+    from run_spec04_local_noexe import native_suites
+    env["PRAXO_SPEC_ROOT"] = str(root.parent.parent / "spec")
+    spec04_suites = {}
+    for name, (_main_pid, test_rels, rt_rels) in native_suites().items():
+        spec04_suites[name] = list(test_rels) + list(rt_rels)
+    for index, (name, sources) in enumerate(spec04_suites.items()):
+        executable = build / (name + (".exe" if os.name == "nt" else ""))
+        combined = build / f"c04_spec_{index}.cob"
+        parts = [(root / source).read_text(encoding="utf-8")
+                 for source in sources]
+        combined.write_text("\n".join(parts), encoding="utf-8")
+        subprocess.run(
+            [compiler, "-x", "-free", "-debug", "-Wall", "-I", "copy",
+             "-I", "tests", "-I", "src/internal",
+             "-o", str(executable), str(combined)],
+            cwd=root, env=env, check=True,
+        )
+        subprocess.run([str(executable)], cwd=root, env=env, check=True)
     for name, sources in suites.items():
         executable = build / (name + (".exe" if os.name == "nt" else ""))
         combined = build / f"combined_{name}.cob"
