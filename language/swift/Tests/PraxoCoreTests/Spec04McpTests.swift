@@ -57,6 +57,27 @@ private func waitForProcessExit(_ process: Process, timeout: TimeInterval) -> Bo
     return !process.isRunning
 }
 
+private func resolveSpec04Python(_ environment: [String: String]) -> String {
+    var directories = (environment["PATH"] ?? "").split(separator: ":").map(String.init)
+    directories.append(contentsOf: ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])
+    if let configured = environment["PYTHON"], configured.hasPrefix("/"),
+       FileManager.default.isExecutableFile(atPath: configured) {
+        return configured
+    }
+    for directory in directories {
+        for name in ["python3", "python"] {
+            let candidate = directory + "/" + name
+            var isDirectory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: candidate, isDirectory: &isDirectory),
+               !isDirectory.boolValue,
+               FileManager.default.isExecutableFile(atPath: candidate) {
+                return candidate
+            }
+        }
+    }
+    return "/usr/bin/python3"
+}
+
 func mcp04Tests() throws -> Int {
     var scenarios = 0
     let environment = ProcessInfo.processInfo.environment
@@ -69,8 +90,7 @@ func mcp04Tests() throws -> Int {
     try FileManager.default.createDirectory(
         atPath: temporary, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(atPath: temporary) }
-    let python = environment["PYTHON"] ?? (
-        FileManager.default.fileExists(atPath: "/usr/bin/python3") ? "python3" : "python")
+    let python = resolveSpec04Python(environment)
 
     for http in [false, true] {
         for scenario in ["allow", "deny", "approval", "scope", "rollback"] {
