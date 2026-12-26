@@ -59,8 +59,8 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | PowerShell Core | PowerShell Gallery | `0.19.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.19.0 | 已发布 0.19.0；源码标签 `powershell/v0.20.0`；已核对发布内容与验证产物一致；暂存源码绑定（标签未推送） |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.20.0` | https://metacpan.org/dist/Praxo-Core | 已发布 0.20.0；源码标签 `perl/v0.21.0`；可移植配置；暂存源码绑定（标签未推送） |
-| Haskell | Hackage | `0.21.0` | https://hackage.haskell.org/package/praxo-core | 已发布 0.21.0；源码标签 `haskell/v0.22.0`；可移植配置库；0.15.0 发布待完成；暂存源码绑定（标签未创建） |
-| R | r-universe | `0.25.0` | https://axisvela.r-universe.dev/praxocore | 已发布 0.25.0；源码标签 `r/v0.26.0`；可移植配置；CRAN 未发布；暂存源码绑定（标签未推送） |
+| Haskell | Hackage | `0.21.0` | https://hackage.haskell.org/package/praxo-core | 已发布 0.21.0；源码标签 `haskell/v0.22.1`；可移植配置库；0.15.0 发布待完成；暂存源码绑定（标签未创建） |
+| R | r-universe | `0.25.0` | https://axisvela.r-universe.dev/praxocore | 已发布 0.25.0；源码标签 `r/v0.26.1`；可移植配置；CRAN 未发布；暂存源码绑定（标签未推送） |
 | Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | split 仓库 `v0.9.0` 已打 tag；nimpkgs 重新抓取待完成；源码标签 `nim/v0.21.0`；暂存源码绑定（标签未创建） |
 
 ### PHP 0.10.1 缺陷与 0.10.2 修正（2026-11-28）

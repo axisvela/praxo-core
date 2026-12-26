@@ -161,7 +161,7 @@
       "verify": "Rscript language/r/examples/consumer/test_starter.R",
       "governed": null,
       "scope": "Deterministic allow/deny starter; governed negative matrix is not included.",
-      "sourceVersion": "0.26.0"
+      "sourceVersion": "0.26.1"
     }
   ],
   "integrationContract": [

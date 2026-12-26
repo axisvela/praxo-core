@@ -1,0 +1,27 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-26",
+  "target_spec_version": "0.4.0",
+  "note": "Patch source release plan after haskell/v0.22.0 failed cabal test on missing test-component dependencies and r/v0.26.0 failed R CMD check on tests/spec04.R source-layout assumptions. Protected minor tags remain immutable.",
+  "languages": {
+    "Haskell": {
+      "current": "0.22.0",
+      "target": "0.22.1",
+      "source_tag": "haskell/v0.22.1",
+      "mirror_repo": "axisvela/praxo-core-haskell",
+      "mirror_tag": "v0.22.1",
+      "registry_workflow": "release-haskell.yml",
+      "bump": "patch"
+    },
+    "R": {
+      "current": "0.26.0",
+      "target": "0.26.1",
+      "source_tag": "r/v0.26.1",
+      "mirror_repo": "axisvela/praxo-core-r",
+      "mirror_tag": "v0.26.1",
+      "registry_workflow": "release-r.yml",
+      "bump": "patch"
+    }
+  }
+}

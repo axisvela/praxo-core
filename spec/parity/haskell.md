@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Staged source `haskell/v0.22.0` binds execution contract `0.4.0` for governance,
+Staged source `haskell/v0.22.1` binds execution contract `0.4.0` for governance,
 portable configuration/MCP and governed delegation (tag not created; registry
 publication unchanged). `haskell/v0.14.0` shipped the earlier `0.3.0` surface;
 legacy 0.3.0 portable-config loaders remain bound to 0.3.0 and reject 0.4.0
@@ -110,7 +110,7 @@ Public native entry points: `Praxo.Contract04.Config` (`validateConfig04Text`, `
 - **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: Haskell status: `Praxo.Contract04.Config.validateConfig04Text`; Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`Spec04Configuration.hs`, `Spec04Lifecycle.hs`)
 - **`DELEG4-01`..`DELEG4-06`**: Haskell status: `Praxo.Contract04.Delegation.newDelegationManager`; Evidence: 17 `delegation.json` traces (46 steps) + root/reservation edges and 11 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, cancellation and concurrent admission admitted=4 denied=20 (`Spec04Delegation.hs`, `Spec04DelegationAgent.hs`)
 
-Local no-exe workflow uses `runghc -fghci` against `src` and `tests` with zero executable creation; the packaged-artifact consumer stages the canonical Cabal source package and runs the same suites through the interpreter with omission negative control on the staged delegation module. Staged source tag `haskell/v0.22.0`.
+Local no-exe workflow uses `runghc -fghci` against `src` and `tests` with zero executable creation; the packaged-artifact consumer stages the canonical Cabal source package and runs the same suites through the interpreter with omission negative control on the staged delegation module. Staged source tag `haskell/v0.22.1`.
 
 ## Tool registry and candidate invocation boundary
 

@@ -10,7 +10,7 @@ import threading
 
 
 def run(script=None, cwd=None, env=None):
-    script = Path(script or Path(__file__).with_name("spec04_coordinator.R")).resolve()
+    script = Path(script or (Path(__file__).resolve().parent / "spec04" / "spec04_coordinator.R")).resolve()
     executable = os.environ.get("RSCRIPT") or shutil.which("Rscript") or "D:/dev/R/bin/Rscript.exe"
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))

@@ -52,8 +52,11 @@ def main():
             shutil.copytree(ROOT / "spec" / name, resources / name)
         suite = package / "inst" / "spec04"
         suite.mkdir()
-        for test in (SOURCE / "tests").glob("spec04*.R"):
-            shutil.copy2(test, suite / test.name)
+        shutil.copy2(SOURCE / "tests" / "spec04.R", suite / "spec04.R")
+        helpers_out = suite / "spec04"
+        helpers_out.mkdir()
+        for test in (SOURCE / "tests" / "spec04").glob("spec04*.R"):
+            shutil.copy2(test, helpers_out / test.name)
         (suite / "helpers").mkdir()
         shutil.copy2(SOURCE / "tests" / "helpers" / "fake_mcp_server.R", suite / "helpers")
         library = work / "library"
@@ -67,7 +70,7 @@ def main():
         assert_pure_r(package)
         assert_no_executables(work)
         command([R, "--vanilla", "CMD", "build", "--no-build-vignettes", "--no-manual", package], work, env)
-        archive = work / "praxocore_0.26.0.tar.gz"
+        archive = work / "praxocore_0.26.1.tar.gz"
         assert archive.is_file(), "versioned R archive missing"
         with tarfile.open(archive) as contents:
             assert not any(name.lower().endswith(".exe") for name in contents.getnames())
@@ -80,15 +83,15 @@ def main():
         consumer = installed / "spec04" / "spec04.R"
         command([RSCRIPT, "--vanilla", "-e",
                  'p <- library(praxocore, lib.loc=Sys.getenv("PRAXO_LIBRARY"));'
-                 'stopifnot(as.character(packageVersion("praxocore")) == "0.26.0",'
-                 'spec_version() == "0.4.0", sdk_version() == "0.26.0");'
+                 'stopifnot(as.character(packageVersion("praxocore")) == "0.26.1",'
+                 'spec_version() == "0.4.0", sdk_version() == "0.26.1");'
                  'cat("isolated installed version and contract passed\\n")'], work, env)
         command([RSCRIPT, "--vanilla", consumer], work, env)
         module_spec = importlib.util.spec_from_file_location(
             "r_spec04_concurrency", SOURCE / "tests" / "run_spec04_concurrency.py")
         module = importlib.util.module_from_spec(module_spec)
         module_spec.loader.exec_module(module)
-        module.run(installed / "spec04" / "spec04_coordinator.R", work, env)
+        module.run(installed / "spec04" / "spec04" / "spec04_coordinator.R", work, env)
         broken = work / "omitted-library"
         shutil.copytree(library, broken)
         runtime = broken / "praxocore" / "R" / "praxocore.rdb"

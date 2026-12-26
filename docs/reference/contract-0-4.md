@@ -154,7 +154,7 @@ omission negative controls and restoration) passed on each bound source tree:
 
 - Wave A (`ba18a20be` native CI run): C++ (`cpp/v0.24.0`), D (`d/v0.21.0`), Nim
   (`nim/v0.21.0`), Objective-C (`objc/v0.21.0`), Zig (`zig/v0.22.0`),
-  OCaml (`ocaml/v0.23.0`), Haskell (`haskell/v0.22.0`), V (`v/v0.21.0`).
+  OCaml (`ocaml/v0.23.0`), Haskell (`haskell/v0.22.1`), V (`v/v0.21.0`).
 - Wave B: Delphi / Free Pascal (`delphi/v0.22.0`).
 - Wave C: Swift (`swift/v0.23.0`).
 - Wave F1: Fortran (`fortran/v0.23.0`).
@@ -300,7 +300,7 @@ activation tags, the six batch-2 tags, and 21 additional verified source tags):
 | Elixir | `0.25.0` | `elixir/v0.25.0` | `0.4.0` | Hex `0.24.0` |
 | Erlang | `0.24.0` | `erlang/v0.24.0` | `0.4.0` | Hex `0.23.0` |
 | Fortran | `0.23.0` | `fortran/v0.23.0` | `0.4.0` | not published to a package registry |
-| Haskell | `0.22.0` | `haskell/v0.22.0` | `0.4.0` | Hackage `0.21.0` |
+| Haskell | `0.22.1` | `haskell/v0.22.1` | `0.4.0` | Hackage `0.21.0` |
 | Julia | `0.23.0` | `julia/v0.23.0` | `0.4.0` | not published to a package registry |
 | MATLAB | `0.22.0` | `matlab/v0.22.0` | `0.4.0` | MATLAB File Exchange `0.10.0` |
 | Nim | `0.21.0` | `nim/v0.21.0` | `0.4.0` | not published to a package registry |
@@ -309,7 +309,7 @@ activation tags, the six batch-2 tags, and 21 additional verified source tags):
 | Octave | `0.22.0` | `octave/v0.22.0` | `0.4.0` | Octave Packages `0.15.0` |
 | Perl | `0.21.0` | `perl/v0.21.0` | `0.4.0` | CPAN (MetaCPAN index) `0.20.0` |
 | PowerShell | `0.20.0` | `powershell/v0.20.0` | `0.4.0` | PowerShell Gallery `0.19.0` |
-| R | `0.26.0` | `r/v0.26.0` | `0.4.0` | r-universe `0.25.0` |
+| R | `0.26.1` | `r/v0.26.1` | `0.4.0` | r-universe `0.25.0` |
 | Swift | `0.23.0` | `swift/v0.23.0` | `0.4.0` | Swift Package Index `0.13.0` |
 | V | `0.21.0` | `v/v0.21.0` | `0.4.0` | VPM `0.11.0` |
 | Zig | `0.22.0` | `zig/v0.22.0` | `0.4.0` | not published to a package registry |

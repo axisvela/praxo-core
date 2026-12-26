@@ -4,7 +4,7 @@ if (identical(Sys.getenv("PRAXO_INSTALLED_ONLY"), "1")) {
   library(praxocore, lib.loc = Sys.getenv("PRAXO_LIBRARY"))
 } else {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])
-  for (file in list.files(file.path(dirname(script), "..", "R"), "\\.R$", full.names = TRUE)) source(file)
+  for (file in list.files(file.path(dirname(script), "..", "..", "R"), "\\.R$", full.names = TRUE)) source(file)
 }
 manager <- governed_delegation(list(
   tools = list("read"), ceiling = list("read"), delegable = list("read"), maxDepth = 1,

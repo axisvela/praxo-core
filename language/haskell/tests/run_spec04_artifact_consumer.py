@@ -54,7 +54,7 @@ def stage_package(installed: Path) -> None:
         source = PACKAGE / name
         if source.is_file():
             shutil.copy2(source, installed / name)
-    api = PACKAGE / "api" / "0.22.0.txt"
+    api = PACKAGE / "api" / "0.22.1.txt"
     if api.is_file():
         (installed / "api").mkdir()
         shutil.copy2(api, installed / "api" / api.name)
@@ -134,7 +134,7 @@ def main() -> int:
     ghc = find_ghc(runghc)
     env = local.clean_env(runghc)
     version = (PACKAGE / "VERSION").read_text(encoding="utf-8").strip()
-    if version != "0.22.0":
+    if version != "0.22.1":
         raise RuntimeError("unexpected Haskell VERSION")
     temp_parent = os.environ.get("PRAXO_TEST_TEMP")
     with tempfile.TemporaryDirectory(prefix="praxo-haskell-spec04-artifact-", dir=temp_parent) as tmp:
@@ -166,7 +166,7 @@ def main() -> int:
         for rel in required:
             if not (installed / rel).is_file():
                 raise RuntimeError(f"canonical staged package missing {rel}")
-        if 'version: 0.22.0' not in (installed / "praxo-core.cabal").read_text(encoding="utf-8"):
+        if 'version: 0.22.1' not in (installed / "praxo-core.cabal").read_text(encoding="utf-8"):
             raise RuntimeError("staged cabal version mismatch")
         compile_and_run(ghc, runghc, installed, temp, env, mode, "baseline", True)
         delegation = installed / "src" / "Praxo" / "Contract04" / "Delegation.hs"
