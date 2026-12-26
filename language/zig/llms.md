@@ -11,7 +11,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - version: `0.22.0`
 - install: not published
 - install_source: `Source build (see README)`
-- source_tag: `zig/v0.22.0` (planned source tag)
+- source_tag: `zig/v0.22.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.4.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/zig/
@@ -49,10 +49,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`mcp.Client`; stdio and curl-backed `HttpTransport` for Streamable HTTP 2025-03-26)
 - Harmovela sink: native (`harmovela`; bounded `std.http` default transport with 30-second whole-request timeout, redirect refusal, response budget, `timeout_ms` option, and loopback fixtures)
 - OpenTelemetry sink: native (`otel.Sink` and `otel.Metrics`; bounded `std.http` default OTLP/HTTP transport with 30-second whole-request timeout, redirect refusal, response budget, `timeout_ms` option, loopback fixtures, and caller-supplied transport)
-- Governance and HITL integrity (SPEC 0.4.0): native (`contract04` public modules; all 11 common governance vectors on the real Agent path; Go-only `on-tool-call` seam skipped with reason)
-- Portable configuration and host-bound MCP lifecycle (SPEC 0.4.0): native (`contract04.portable`; 40 config-manifest cases, 8 configuration scenarios, strict JSON/numeric validation, required/optional MCP resolution and skip records, extension preflight, bounded cleanup and pinned revision)
-- Governed delegation (SPEC 0.4.0): native (`contract04.delegation`; shared budgets, immutable depth, frozen scope, inherited policy, 17 traces, real Agent concurrency; legacy `0.3.0` loader isolated)
-- Subagent delegation: native (synchronous seam) (`delegation.subagentRun`; no asynchronous manager; generic subagent seam remains ungoverned unless composed with `contract04.delegation`)
+- Subagent delegation: native (synchronous seam) (`delegation.subagentRun`; no asynchronous manager)
 - Retriever: native (`retriever.Document`, `retriever.Retriever`, `retriever.retrieveDocuments`)
 
 ## Boundaries

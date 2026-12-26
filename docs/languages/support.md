@@ -163,24 +163,24 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | --- | --- | --- | --- |
 | C | `0.29.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | recorded versions differ |
 | C# | `0.24.0` | [NuGet `0.24.0`](https://www.nuget.org/packages/Praxo.Core) | recorded versions equal |
-| C++ | `0.23.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
+| C++ | `0.24.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
 | COBOL | `0.19.0` | no recorded publication | availability not inferred |
-| D | `0.20.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | recorded versions differ |
+| D | `0.21.0` | [DUB `0.11.0`](https://code.dlang.org/packages/praxo-core) | recorded versions differ |
 | Dart | `0.21.0` | [pub.dev `0.20.0`](https://pub.dev/packages/praxo_core) | recorded versions differ |
-| Delphi / Free Pascal | `0.21.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases) | recorded versions differ |
+| Delphi / Free Pascal | `0.22.0` | [GitHub release (OPM listing unverified) `0.12.2`](https://github.com/axisvela/praxo-core/releases) | recorded versions differ |
 | Elixir | `0.25.0` | [Hex `0.24.0`](https://hex.pm/packages/praxo_core) | recorded versions differ |
 | Erlang | `0.24.0` | [Hex `0.23.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions differ |
 | Fortran | `0.22.0` | no recorded publication | availability not inferred |
 | Octave | `0.22.0` | [Octave Packages `0.15.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.24.0` | [Go module proxy / pkg.go.dev `v2.24.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions equal |
-| Haskell | `0.21.0` | [Hackage `0.21.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions equal |
+| Haskell | `0.22.0` | [Hackage `0.21.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions differ |
 | Java | `0.26.0` | [Maven Central `0.20.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
 | Julia | `0.23.0` | no recorded publication | availability not inferred |
 | Lua | `0.22.0-1` | [LuaRocks `0.22.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | recorded versions equal |
 | MATLAB | `0.22.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
-| Nim | `0.20.0` | no recorded publication | availability not inferred |
-| OCaml | `0.22.0` | no recorded publication | availability not inferred |
-| Objective-C | `0.20.0` | no recorded publication | availability not inferred |
+| Nim | `0.21.0` | no recorded publication | availability not inferred |
+| OCaml | `0.23.0` | no recorded publication | availability not inferred |
+| Objective-C | `0.21.0` | no recorded publication | availability not inferred |
 | PHP | `0.26.0` | [Packagist `0.26.0`](https://packagist.org/packages/axisvela/praxo-core) | recorded versions equal |
 | Perl | `0.21.0` | [CPAN (MetaCPAN index) `0.20.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
 | PowerShell | `0.20.0` | [PowerShell Gallery `0.19.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions differ |
@@ -188,10 +188,10 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | R | `0.26.0` | [r-universe `0.25.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
 | Ruby | `0.25.0` | [RubyGems `0.25.0`](https://rubygems.org/gems/praxo-core) | recorded versions equal |
 | Rust | `0.26.0` | [crates.io `0.26.0`](https://crates.io/crates/praxo-core) | recorded versions equal |
-| Swift | `0.22.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
+| Swift | `0.23.0` | [Swift Package Index `0.13.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
 | TypeScript | `0.26.0` | [npm `0.26.0`](https://www.npmjs.com/package/@axisvela/praxo-core) | recorded versions equal |
-| V | `0.20.0` | [VPM `0.11.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | recorded versions differ |
-| Zig | `0.21.0` | no recorded publication | availability not inferred |
+| V | `0.21.0` | [VPM `0.11.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | recorded versions differ |
+| Zig | `0.22.0` | no recorded publication | availability not inferred |
 
 Do not install a source-tag-only language from a registry, and do not assume a
 registry package contains the source tag's latest behavior. The language page is

@@ -10,6 +10,7 @@ module praxo_agent_types
   public :: agent_before_run_hook, agent_after_run_hook, agent_before_tool_hook
   public :: agent_cancel_hook, agent_stream_hook, agent_interrupt_hook
   public :: agent_parallel_hook, middleware_hook, agent_options
+  public :: agent_sync_tool_call, agent_apply_hitl_choice
 
   abstract interface
     subroutine agent_before_run_hook(ctx, run_id, prompt, error)
@@ -98,4 +99,46 @@ module praxo_agent_types
     real(real64) :: deadline = -1.0_real64
     class(outcome_ledger), pointer :: outcome_ledger => null()
   end type
+  contains
+    subroutine agent_sync_tool_call(messages, index, item)
+      type(message), allocatable, intent(inout) :: messages(:)
+      integer, intent(in) :: index
+      type(tool_call), intent(in) :: item
+      if (.not. allocated(messages)) return
+      if (size(messages) < 1) return
+      if (.not. allocated(messages(size(messages))%tool_calls)) return
+      if (index < 1 .or. index > size(messages(size(messages))%tool_calls)) return
+      messages(size(messages))%tool_calls(index)%name = item%name
+      messages(size(messages))%tool_calls(index)%arguments = item%arguments
+    end subroutine
+
+    subroutine agent_apply_hitl_choice(decision_action, item, approved_name, &
+        approved_arguments, new_arguments, skip, error)
+      character(*), intent(in) :: decision_action, approved_name, approved_arguments
+      type(tool_call), intent(inout) :: item
+      character(:), allocatable, intent(in) :: new_arguments
+      logical, intent(inout) :: skip
+      type(sdk_error), intent(inout) :: error
+      select case (trim(decision_action))
+        case ('approve')
+          if (item%name /= approved_name .or. &
+              string_value(item%arguments) /= approved_arguments) then
+            error%code = 'AGENT_APPROVAL_DENIED'
+            error%message = 'arguments changed after approval'
+          end if
+        case ('edit')
+          if (.not. allocated(new_arguments)) then
+            error%code = 'AGENT_INTERRUPT_DECISION_INVALID'
+          else
+            item%arguments = new_arguments
+          end if
+        case ('reject')
+          error%code = 'AGENT_APPROVAL_DENIED'
+          error%message = 'denied by approval'
+        case ('respond')
+          skip = .true.
+        case default
+          error%code = 'AGENT_INTERRUPT_DECISION_INVALID'
+      end select
+    end subroutine
 end module praxo_agent_types

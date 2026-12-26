@@ -14,6 +14,10 @@ module praxo_types
   public :: execution_deadline_remaining, execution_deadline_expired
   public :: execution_deadline_owned
   public :: append_message
+  public :: PRAXO_SPEC_VERSION, PRAXO_SDK_VERSION
+
+  character(*), parameter :: PRAXO_SPEC_VERSION = '0.4.0'
+  character(*), parameter :: PRAXO_SDK_VERSION = '0.23.0'
 
   type :: string_item
     character(:), allocatable :: value
@@ -21,6 +25,7 @@ module praxo_types
 
   type :: sdk_error
     character(:), allocatable :: code
+    character(:), allocatable :: message
     character(:), allocatable :: secondary(:)
   contains
     procedure :: failed
