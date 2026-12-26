@@ -332,6 +332,18 @@ static NSDictionary *PXRAction(NSString *kind,
     return action;
 }
 
+static BOOL PXRAgentIsCancelled(NSDictionary<NSString *, id> *options) {
+    BOOL (^cancellation)(void) = options[@"cancellation"];
+    if (cancellation == nil) {
+        return NO;
+    }
+    @try {
+        return cancellation();
+    } @catch (NSException *exception) {
+        return NO;
+    }
+}
+
 static BOOL PXRAuthorize(NSMutableDictionary<NSString *, id> *options,
                          NSDictionary *action,
                          NSError **error) {
@@ -339,7 +351,25 @@ static BOOL PXRAuthorize(NSMutableDictionary<NSString *, id> *options,
     if (policy == nil) {
         return YES;
     }
-    id decision = policy(action);
+    id decision = nil;
+    @try {
+        decision = policy(action);
+    } @catch (NSException *exception) {
+        id code = exception.userInfo[PXRCodeKey];
+        NSString *failureCode = [code isKindOfClass:[NSString class]] && [code length] > 0
+            ? code : @"POLICY_ERROR";
+        if (error != NULL) {
+            *error = PXRCoreError(failureCode,
+                                  exception.reason ?: @"policy backend failed");
+        }
+        return NO;
+    }
+    if ([decision isKindOfClass:[NSError class]]) {
+        if (error != NULL) {
+            *error = decision;
+        }
+        return NO;
+    }
     if ([decision isKindOfClass:[NSDictionary class]] &&
         [decision[@"allowed"] boolValue]) {
         return YES;
@@ -615,6 +645,10 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
     NSDictionary *total = PXRUsageCreate(0, 0);
     PXREmit(sink, PXREventCreate(@"run.started", sessionId, runId, nil));
     for (NSInteger step = 1; step <= maxSteps; step++) {
+        if (PXRAgentIsCancelled(options)) {
+            return PXRAgentFail(options, sessionId, runId, @"AGENT_CANCELLED",
+                                @"agent: run cancelled", error);
+        }
         NSError *streamError = nil;
         NSDictionary *response = nil;
         NSError *modelError = nil;
@@ -688,6 +722,10 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
         [messages addObject:message];
         NSArray *calls = PXRArray(message[@"toolCalls"]);
         if (calls.count == 0) {
+            if (PXRAgentIsCancelled(options)) {
+                return PXRAgentFail(options, sessionId, runId, @"AGENT_CANCELLED",
+                                    @"agent: run cancelled", error);
+            }
             NSString *output = PXRString(message[@"content"]);
             if (structured != nil) {
                 NSError *structuredError = nil;
@@ -706,6 +744,10 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
             return result;
         }
         for (NSDictionary *call in calls) {
+            if (PXRAgentIsCancelled(options)) {
+                return PXRAgentFail(options, sessionId, runId, @"AGENT_CANCELLED",
+                                    @"agent: run cancelled", error);
+            }
             NSString *originalName = PXRString(call[@"name"]);
             NSDictionary *originalArguments =
                 [call[@"arguments"] isKindOfClass:[NSDictionary class]]
@@ -878,6 +920,10 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
                                  @"arguments": active[@"arguments"] ?: @{}},
                                &streamError)) {
                 return PXRAgentStreamFail(options, sessionId, runId, streamError, error);
+            }
+            if (PXRAgentIsCancelled(options)) {
+                return PXRAgentFail(options, sessionId, runId, @"AGENT_CANCELLED",
+                                    @"agent: run cancelled", error);
             }
             PXRToolInvoke invoke = tool[@"invoke"];
             NSError *toolError = nil;

@@ -1,8 +1,8 @@
 #import "PraxoWire.h"
 #import "PraxoJSON.h"
 
-NSString *const PXRSpecVersion = @"0.3.0";
-NSString *const PXRSDKVersion = @"0.20.0";
+NSString *const PXRSpecVersion = @"0.4.0";
+NSString *const PXRSDKVersion = @"0.21.0";
 
 static NSArray<NSArray<NSString *> *> *PXRMatches(NSString *pattern, NSString *text) {
     NSError *error = nil;
