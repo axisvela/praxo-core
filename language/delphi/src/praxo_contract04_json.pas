@@ -282,6 +282,80 @@ begin
   Fail('CONFIG_JSON_INVALID', 'unterminated string');
 end;
 
+function ExceedsFloat64Range(const Token: UTF8String): Boolean;
+var
+  I, ExpPos, MantEnd, IntDigits, LeadZeros, ExplicitExp, DecimalOrder: Integer;
+  SignMult: Integer;
+  HasNonZero: Boolean;
+  ExpText: UTF8String;
+begin
+  Result := False;
+  ExpPos := 0;
+  for I := 1 to Length(Token) do
+    if (Token[I] = 'e') or (Token[I] = 'E') then
+    begin
+      ExpPos := I;
+      Break;
+    end;
+  if ExpPos > 0 then
+    MantEnd := ExpPos - 1
+  else
+    MantEnd := Length(Token);
+  ExplicitExp := 0;
+  if ExpPos > 0 then
+  begin
+    ExpText := Copy(Token, ExpPos + 1, Length(Token) - ExpPos);
+    SignMult := 1;
+    if (Length(ExpText) > 0) and (ExpText[1] = '+') then
+      Delete(ExpText, 1, 1)
+    else if (Length(ExpText) > 0) and (ExpText[1] = '-') then
+    begin
+      SignMult := -1;
+      Delete(ExpText, 1, 1);
+    end;
+    ExplicitExp := 0;
+    for I := 1 to Length(ExpText) do
+    begin
+      if ExplicitExp > 100000 then
+      begin
+        ExplicitExp := 100001;
+        Break;
+      end;
+      ExplicitExp := ExplicitExp * 10 + (Ord(ExpText[I]) - Ord('0'));
+    end;
+    ExplicitExp := ExplicitExp * SignMult;
+  end;
+  IntDigits := 0;
+  LeadZeros := 0;
+  HasNonZero := False;
+  for I := 1 to MantEnd do
+  begin
+    if Token[I] = '.' then
+      Break;
+    Inc(IntDigits);
+    if Token[I] = '0' then
+    begin
+      if not HasNonZero then
+        Inc(LeadZeros);
+    end
+    else
+      HasNonZero := True;
+  end;
+  if not HasNonZero then
+  begin
+    for I := 1 to MantEnd do
+      if (Token[I] >= '1') and (Token[I] <= '9') then
+      begin
+        HasNonZero := True;
+        Break;
+      end;
+  end;
+  if not HasNonZero then
+    Exit(False);
+  DecimalOrder := (IntDigits - LeadZeros - 1) + ExplicitExp;
+  Result := DecimalOrder > 308;
+end;
+
 function TStrictParser.ParseNumberValue: TJSONData;
 var
   StartPos, I: Integer;
@@ -356,12 +430,15 @@ begin
       IntegerValue := Magnitude;
     Exit(TJSONInt64Number.Create(IntegerValue));
   end;
+  if ExceedsFloat64Range(Token) then
+    Fail('CONFIG_JSON_INVALID', 'non-finite number is not allowed');
   FS := DefaultFormatSettings;
   FS.DecimalSeparator := '.';
   try
     FloatValue := StrToFloat(Token, FS);
   except
-    Fail('CONFIG_JSON_INVALID', 'non-finite number is not allowed');
+    on E: Exception do
+      Fail('CONFIG_JSON_INVALID', 'non-finite number is not allowed');
   end;
   if IsNan(FloatValue) or IsInfinite(FloatValue) then
     Fail('CONFIG_JSON_INVALID', 'non-finite number is not allowed');

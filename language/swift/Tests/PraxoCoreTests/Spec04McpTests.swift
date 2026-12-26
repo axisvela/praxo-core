@@ -169,6 +169,8 @@ func mcp04Tests() throws -> Int {
                                                         "real MCP discovery")
                                             return mcpClient
                                         } catch {
+                                            let detail = "\(error)"
+                                            fputs("SPEC04-MCP-OPEN-ERROR http=\(http) scenario=\(scenario) attempt=\(attempt) err=\(detail)\n", stderr)
                                             if attempt == 1 {
                                                 throw Contract04PartialResourceException(mcpClient)
                                             }
@@ -183,10 +185,14 @@ func mcp04Tests() throws -> Int {
                         ],
                         installer: installer04(failActivate: scenario == "rollback")))
             } catch let error as Contract04ConfigException {
+                let diagSummary = error.diagnostics.map {
+                    "\($0.stage)/\($0.code)[\($0.path.joined(separator: "."))]:\($0.message)"
+                }.joined(separator: " | ")
+                fputs("SPEC04-MCP-CFG-ERROR http=\(http) scenario=\(scenario) diags=\(diagSummary)\n", stderr)
                 try check04(
                     scenario == "rollback" &&
                         error.primaryCode == "CONFIG_EXTENSION_UNRESOLVED",
-                    "real transport rollback primary: \(error.primaryCode)")
+                    "real transport rollback primary: \(error.primaryCode) diags: \(diagSummary)")
             }
             if scenario != "rollback" {
                 guard let handle = handle else {

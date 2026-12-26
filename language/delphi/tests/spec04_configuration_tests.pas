@@ -96,7 +96,8 @@ var
   Cases: TJSONArray;
   Index, ExpectIndex, Behavioral: Integer;
   CaseObj, Expected: TJSONObject;
-  FileName, Promoted, Code, Key: UTF8String;
+  FileName, Promoted, Code, Key, ObservedKey: UTF8String;
+  ObservedIndex: Integer;
   Expectations: TJSONArray;
   HostAllow: Boolean;
   Bindings: TPraxoContract04Bindings;
@@ -158,12 +159,15 @@ begin
         for ExpectIndex := 0 to Expectations.Count - 1 do
         begin
           Expected := TJSONObject(Expectations.Items[ExpectIndex]);
+          ObservedKey := '';
+          for ObservedIndex := 0 to High(Keys) do
+            ObservedKey := ObservedKey + Keys[ObservedIndex] + ';';
           Key := OptString04(Expected, 'stage') + '/' +
             OptString04(Expected, 'code');
           Check04(PraxoContract04HasDiagnostic(Diagnostics,
             OptString04(Expected, 'stage'), OptString04(Expected, 'code')) or
             ((Handle <> nil) and (Expectations.Count = 0)),
-            FileName + ' missing ' + Key + ' observed=' + Key);
+            FileName + ' missing ' + Key + ' observed=' + ObservedKey);
         end;
       if Handle = nil then
         Continue;
