@@ -30,6 +30,21 @@ EXPERIMENTAL_MODULES = [
     "praxo_portable_shared_validation",
     "praxo_portable_shared_config",
 ]
+CONTRACT04_MODULES = [
+    "praxo_contract04_json", "praxo_contract04_sha256", "praxo_contract04_diag",
+    "praxo_contract04_schema", "praxo_contract04_lifecycle",
+    "praxo_contract04_config_schema", "praxo_contract04_config_validate",
+    "praxo_contract04_config_types", "praxo_contract04_config_preflight",
+    "praxo_contract04_config_assembly", "praxo_contract04_delegation_input",
+    "praxo_contract04_delegation_types", "praxo_contract04_delegation",
+    "praxo_contract04_delegation_agent", "praxo_contract04",
+]
+SPEC04_TEST_MODULES = [
+    "praxo_spec04_support", "praxo_spec04_governance",
+    "praxo_spec04_configuration", "praxo_spec04_lifecycle",
+    "praxo_spec04_delegation", "praxo_spec04_delegation_agent",
+    "praxo_spec04_run", "praxo_spec04_tests",
+]
 
 
 def sha256(data):
@@ -91,6 +106,11 @@ def payload(root=ROOT):
         mli = sdk / "src/experimental" / (module + ".mli")
         if mli.is_file():
             copy(mli, "src/" + mli.name)
+    for module in CONTRACT04_MODULES:
+        copy(sdk / "src" / (module + ".ml"), "src/" + module + ".ml")
+        mli = sdk / "src" / (module + ".mli")
+        if mli.is_file():
+            copy(mli, "src/" + mli.name)
     copy(sdk / "src/praxo_plugin_io_stubs.c", "src/praxo_plugin_io_stubs.c")
     for name in ("LICENSE", "CHANGELOG.md", "VERSION"):
         copy(sdk / name, name)
@@ -98,6 +118,8 @@ def payload(root=ROOT):
     for name in ("praxo_tests.ml", "praxo_adapter_tests.ml", "praxo_portable_shared_tests.ml",
                  "plugin_pipe.ml"):
         copy(sdk / "tests" / name, "tests/" + name)
+    for module in SPEC04_TEST_MODULES:
+        copy(sdk / "tests" / (module + ".ml"), "tests/" + module + ".ml")
     copy(sdk / "tests/process_plugin.ml", "tests/process_plugin.ml")
     if not (root / "spec/vectors").is_dir():
         raise ValueError("Missing shared spec/vectors directory")
@@ -175,7 +197,7 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
         f"(lang dune 3.0)\n(name praxo_core)\n(version {version})\n"
         "(generate_opam_files false)\n"
     ).encode()
-    modules = " ".join(SRC_MODULES + OPTIONAL_MODULES + EXPERIMENTAL_MODULES)
+    modules = " ".join(SRC_MODULES + OPTIONAL_MODULES + EXPERIMENTAL_MODULES + CONTRACT04_MODULES)
     private_modules = " ".join(module for module in SRC_MODULES
                                if module not in ("praxo_core", "praxo_candidate"))
     files["src/dune"] = f"""(library
@@ -224,6 +246,17 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
  (libraries praxo-core unix)
  (deps (source_tree spec))
  (action (run %{test} spec/portable-config)))
+
+(test
+ (name praxo_spec04_tests)
+ (modes byte)
+ (link_flags (:standard -custom -g))
+ (modules praxo_spec04_support praxo_spec04_governance praxo_spec04_configuration
+          praxo_spec04_lifecycle praxo_spec04_delegation praxo_spec04_delegation_agent
+          praxo_spec04_run praxo_spec04_tests)
+ (libraries praxo-core unix threads)
+ (deps (source_tree spec))
+ (action (run %{test} spec)))
 """
     files["praxo-core.opam"] = f'''opam-version: "2.0"
 name: "praxo-core"

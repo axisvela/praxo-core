@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-25
+
+Staged source tag `ocaml/v0.23.0` (tag not created; registry publication unchanged).
+
+- Bind `SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP and governed delegation entry points.
+- Add contract04 modules for strict JSON/SHA256, schema validation, config assembly/lifecycle, extension and MCP preflight, and governed delegation with shared budgets, inherited policy, scope/depth immutability, cancellation and concurrent native threads.
+- Keep the legacy 0.3.0 shared loader bound to 0.3.0 and rejecting 0.4.0 documents.
+- Verification: governance common=11, config manifest=40, scenarios=8, delegation traces=17 (46 steps), lifecycle/strictness=8, real Agent delegation tests=12 incl. concurrent admission admitted=4 denied=20, staged package artifact consumer with omission negative control, bytecode+ocamlrun local no-exe harness.
+
 ## 0.22.0 - 2026-12-23
 
 Source tag `ocaml/v0.22.0`.

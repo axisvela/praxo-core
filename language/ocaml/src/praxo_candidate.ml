@@ -1,9 +1,9 @@
 open Praxo_core
 open Praxo_candidate_support
 include Praxo_candidate_contract
-let candidate_version = "0.22.0"
+let candidate_version = "0.23.0"
 let target_spec_version = "0.3.0"
-let released_spec_version = "0.3.0"
+let released_spec_version = "0.4.0"
 type model_middleware = model -> model
 type tool_middleware = tool_invocation -> tool_invocation
 type tool_result_observer = tool_invocation -> json -> exn option -> unit
