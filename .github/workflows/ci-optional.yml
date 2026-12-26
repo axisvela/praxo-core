@@ -172,6 +172,7 @@ jobs:
           ghc-version: "9.12.2"
           cabal-version: "3.14.2.0"
       - run: python language/haskell/run-tests.py
+      - run: python language/haskell/tests/run_spec04_artifact_consumer.py
       - run: runghc -ilanguage/haskell/src language/haskell/application/policy-simulation-review/app.hs --test
       - run: cabal build --offline all
         working-directory: language/haskell
@@ -197,6 +198,9 @@ jobs:
       - run: swift test --package-path "$RUNNER_TEMP/swift-package"
       - run: swift run praxo-conformance
       - run: python3 api-snapshot.py --check
+      - run: python3 api-snapshot.py --check --candidate
+      - run: python3 language/swift/Tests/run_spec04_artifact_consumer.py
+        working-directory: ${{ github.workspace }}
 
   dart-conformance:
     needs: changes
