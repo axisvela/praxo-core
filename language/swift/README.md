@@ -68,8 +68,10 @@ configuration/MCP lifecycle, and governed delegation modules.
 ## Install
 
 ```swift
-.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.23.0")
+.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.22.0")
 ```
+
+The snippet pins the published SwiftPM release; current source is `0.23.0` (source tag staged, not published).
 
 ## Build and test
 

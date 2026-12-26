@@ -493,6 +493,19 @@
         "portable-configuration": true,
         "governed-delegation": true
       }
+    },
+    "COBOL": {
+      "releaseTag": "cobol/v0.20.0",
+      "publicReleaseClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      }
     }
   },
   "batch2Expansion": {

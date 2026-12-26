@@ -47,7 +47,8 @@
         "V",
         "Delphi",
         "Swift",
-        "Fortran"
+        "Fortran",
+        "COBOL"
       ],
       "notClaimedBy": [],
       "claimScope": "supported-public-agent-api",
@@ -81,7 +82,8 @@
         "V",
         "Delphi",
         "Swift",
-        "Fortran"
+        "Fortran",
+        "COBOL"
       ],
       "sourceEvidence": {
         "Rust": {
@@ -313,6 +315,15 @@
           ],
           "artifactTests": [
             "language/fortran/tests/run_spec04_artifact_consumer.py"
+          ]
+        },
+        "COBOL": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/cobol/tests/spec04-governance.cob"
+          ],
+          "artifactTests": [
+            "language/cobol/tests/run_spec04_artifact_consumer.py"
           ]
         }
       }
@@ -620,6 +631,16 @@
           "artifactTests": [
             "language/fortran/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "COBOL": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/cobol/tests/spec04-configuration.cob",
+            "language/cobol/tests/spec04-lifecycle.cob"
+          ],
+          "artifactTests": [
+            "language/cobol/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -652,7 +673,8 @@
         "V",
         "Delphi",
         "Swift",
-        "Fortran"
+        "Fortran",
+        "COBOL"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -685,7 +707,8 @@
         "V",
         "Delphi",
         "Swift",
-        "Fortran"
+        "Fortran",
+        "COBOL"
       ]
     },
     {
@@ -972,6 +995,16 @@
           "artifactTests": [
             "language/fortran/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "COBOL": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/cobol/tests/spec04-delegation.cob",
+            "language/cobol/tests/spec04-delegation-agent.cob"
+          ],
+          "artifactTests": [
+            "language/cobol/tests/run_spec04_artifact_consumer.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -1004,7 +1037,8 @@
         "V",
         "Delphi",
         "Swift",
-        "Fortran"
+        "Fortran",
+        "COBOL"
       ],
       "notClaimedBy": [
         "TypeScript",
@@ -1037,7 +1071,8 @@
         "V",
         "Delphi",
         "Swift",
-        "Fortran"
+        "Fortran",
+        "COBOL"
       ]
     }
   ],
@@ -1279,6 +1314,21 @@
       },
       "publicReleaseClaimsAllThree": [
         "Fortran"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-expansion-wave-cobol1",
+      "date": "2026-12-25",
+      "languages": [
+        "COBOL"
+      ],
+      "plannedSourceTags": {
+        "COBOL": "cobol/v0.20.0"
+      },
+      "publicReleaseClaimsAllThree": [
+        "COBOL"
       ],
       "sourceTagsCreated": false,
       "registryPublicationPerformed": false

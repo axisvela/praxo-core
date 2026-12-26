@@ -63,7 +63,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             "Java": ("0.26.0", "0.20.0"),
             "Rust": ("0.26.0", "0.26.0"),
             "C#": ("0.24.0", "0.24.0"),
-            "Haskell": ("0.21.0", "0.21.0"),
+            "Haskell": ("0.22.0", "0.21.0"),
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
@@ -194,9 +194,9 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_delphi_packaging_release_records_published_0122(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Delphi / Free Pascal")
-        self.assertEqual(entry["source_version"], "0.21.0")
-        self.assertEqual(entry["tag"], "delphi/v0.21.0")
-        self.assertEqual(entry["spec_version"], "0.3.0")
+        self.assertEqual(entry["source_version"], "0.22.0")
+        self.assertEqual(entry["tag"], "delphi/v0.22.0")
+        self.assertEqual(entry["spec_version"], "0.4.0")
         self.assertEqual(entry["published_version"], "0.12.2")
         self.assertEqual(entry["url"], "https://github.com/axisvela/praxo-core/releases")
         for marker in ("OPM listing unverified", "Lazarus IDE/widgetsets unverified",

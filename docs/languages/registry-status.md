@@ -58,7 +58,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.24.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.24.0 | published v2.24.0; source tag go/v2.24.0; portable configuration |
+| Go | Go module proxy / pkg.go.dev | `v2.24.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.24.0 | published v2.24.0; source tag `go/v2.24.0`; portable configuration |
 | Python | PyPI | `0.26.0` | https://pypi.org/project/praxo-core/0.26.0/ | published 2026-12-24; source tag `python/v0.26.0` |
 | TypeScript | npm | `0.26.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.26.0 | published 0.26.0; source tag `typescript/v0.26.0`; portable configuration |
 | Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | published 0.20.0; source tag `java/v0.26.0` pending; portable configuration |
@@ -102,17 +102,17 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 | --- | --- | --- | --- | --- |
 | Julia | Julia General Registry | not registered | https://github.com/JuliaRegistries/General/pull/178224 | source tag `julia/v0.23.0` (staged, tag not pushed); mirror tag `0.10.0`; General PR pending review |
 | V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | published 0.11.0; source tag `v/v0.21.0`; 0.12.0 index pending; staged source binding (tag not pushed) |
-| Delphi / Free Pascal | OPM / GitHub release | `0.12.2` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2 | published 0.12.2.0 assets; source tag `delphi/v0.21.0`; portable configuration; 0.13.0 publication pending; OPM listing and Lazarus IDE/widgetsets unverified |
+| Delphi / Free Pascal | OPM / GitHub release | `0.12.2` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.12.2 | published 0.12.2.0 assets; source tag `delphi/v0.22.0`; portable configuration; 0.13.0 publication pending; OPM listing and Lazarus IDE/widgetsets unverified; staged source binding (tag not pushed) |
 
 ## Source-only or not published to a registry
 
 | Language | Source tag | Registry state |
 | --- | --- | --- |
-| Fortran | `fortran/v0.22.0` | fpm registry upstream paused |
-| COBOL | `cobol/v0.19.0` | no mainstream registry |
-| OCaml | `ocaml/v0.22.0` | not published to opam; replacement submission pending; split source aligned to `0.11.1` and validated locally; see [publication status](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
-| Objective-C | `objc/v0.20.0` | CocoaPods publication deferred; requires macOS/Xcode and a Trunk token |
-| Zig | `zig/v0.21.0` | no central registry |
+| Fortran | `fortran/v0.23.0` | fpm registry upstream paused |
+| COBOL | `cobol/v0.20.0` | no mainstream registry |
+| OCaml | `ocaml/v0.23.0` | not published to opam; replacement submission pending; split source aligned to `0.11.1` and validated locally; see [publication status](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
+| Objective-C | `objc/v0.21.0` | CocoaPods publication deferred; requires macOS/Xcode and a Trunk token |
+| Zig | `zig/v0.22.0` | no central registry |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`, `lisp/v0.1.0`, `prolog/v0.1.1` | bridge packages; registry publication pending |
 
 Use the [support policy](support.md) for maturity, behavior evidence, and
