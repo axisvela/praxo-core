@@ -72,7 +72,7 @@ public final class ApiSignatures {
             throw new IllegalArgumentException("no public SDK classes found: " + classes);
         }
         String header = candidate
-                ? "# Unreleased contract04 surface; not a published release claim\n"
+                ? "# Public contract04 surface (SPEC 0.4.0)\n"
                 : "";
         return header + "# PRAXO-CORE Java current API signatures\n\n" + String.join("\n", lines) + "\n";
     }

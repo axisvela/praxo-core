@@ -46,7 +46,7 @@ function snapshot(entry = "index.ts") {
 const check = process.argv.includes("--check");
 const candidate = process.argv.includes("--contract04");
 const target = path.join(root, "api", candidate ? "contract04.txt" : `${pkg.version}.txt`);
-const content = (candidate ? "# Unreleased contract04 surface; not a published release claim\n" : "")
+const content = (candidate ? "# Public contract04 surface (SPEC 0.4.0)\n" : "")
   + snapshot(candidate ? "contract04.ts" : "index.ts");
 if (check) {
   if (!fs.existsSync(target)) {

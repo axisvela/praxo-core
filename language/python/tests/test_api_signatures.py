@@ -73,7 +73,7 @@ class ApiSignatureTests(unittest.TestCase):
 
     def test_staged_contract04_signature_snapshot_is_current(self) -> None:
         path = ROOT / "api" / "contract04.signatures.txt"
-        content = "# Unreleased contract04 surface; not a published release claim\n"
+        content = "# Public contract04 surface (SPEC 0.4.0)\n"
         content += API.snapshot(["praxo.contract04"])
         self.assertEqual(path.read_text(encoding="utf-8"), content)
         for module in API.MODULES:

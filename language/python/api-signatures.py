@@ -197,7 +197,7 @@ def main() -> int:
     path = ROOT / "api" / ("contract04.signatures.txt" if args.contract04 else f"{praxo.__version__}.signatures.txt")
     content = snapshot(["praxo.contract04"] if args.contract04 else None)
     if args.contract04:
-        content = "# Unreleased contract04 surface; not a published release claim\n" + content
+        content = "# Public contract04 surface (SPEC 0.4.0)\n" + content
     if args.check:
         if not path.exists():
             print(f"missing signature snapshot: {path}")

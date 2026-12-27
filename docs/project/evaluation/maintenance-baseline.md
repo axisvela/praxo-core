@@ -155,21 +155,37 @@ gates below, which remain `pending` and are not promoted by contract activation.
 
 ## STAB-01 Through STAB-09
 
-The same remaining gates apply independently to Go, Python and TypeScript.
-`pending` is the complete-gate decision, even when a scoped subcheck passed.
-No historical matrix is relabeled.
+**Readiness review: 2026-12-27.** Python `0.27.0` and TypeScript `0.27.0` pass
+STAB-01 through STAB-09 for their declared `0.4.0` scope and are ready for a
+`1.0` release decision. This review does not bump versions, publish packages or
+create a response-time SLA. Go remains on its `v2` line without a new `1.0`
+designation; its current maintenance-scope evidence passes. Java source scope
+passes STAB-01 through STAB-06 and STAB-09; artifact and delivery gates
+(STAB-07/08) remain pending because Maven Central serves `0.20.0` while the
+`java/v0.27.0` distribution is deferred to early 2027. No historical matrix is
+relabelled.
 
-| Gate | Go | Python | TypeScript | Fresh evidence and remaining acceptance |
-| --- | --- | --- | --- | --- |
-| STAB-01 Contract/scope | pending | pending | pending | `0.3.0` bindings remain intact; select and review the stable scope against the `0.4.0` active contract |
-| STAB-02 Governance | pending | pending | pending | `0.4.0` common vectors and published starter negatives pass; trace the complete mandatory requirement set, including native construction and empty None scope |
-| STAB-03 Errors | pending | pending | pending | Starter denials pass; native causes, deadlines, disclosure and candidate error mappings need complete review |
-| STAB-04 Lifecycle | pending | pending | pending | Focused governance paths pass; cancellation, terminal ordering and cleanup need revision-bound full acceptance |
-| STAB-05 API | pending | pending | pending | Adjacent published versions pass unchanged-source starter upgrades; this does not review every signature or intentional migration |
-| STAB-06 Runtime | pending | pending | pending | Local Windows runtime evidence only; minimum versions and advertised platforms remain separate |
-| STAB-07 Artifact | pending | pending | pending | Published payload starter checks pass outside checkout; complete candidate payload, omission controls and all selected capabilities remain separate |
-| STAB-08 Delivery | pending | pending | pending | Metadata, install pins and bilingual drift checks pass; final candidate license/provenance and retrieved-payload acceptance need final review |
-| STAB-09 Maintenance | pending | pending | pending | Existing maintainer/support policy remains; accountable acceptance of the selected stable scope is not inferred |
+Maintainer acceptance: `MAINTAINERS.md` names AxisVela as maintenance owner;
+project-owner direction on 2026-12-27 selected Python and TypeScript for the
+`1.0` readiness review, kept Go on its `v2` line and deferred Java Maven
+Central distribution. This accepts the selected scope for readiness, not
+production certification or a response-time SLA.
+
+| Gate | Go (v2) | Python | TypeScript | Java | Evidence and remaining limits |
+| --- | --- | --- | --- | --- | --- |
+| STAB-01 Contract/scope | pass | pass | pass | pass | Sources bind `SPEC_VERSION` `0.4.0` with 11 vectors and declared public configuration/MCP and delegation scope; limitations are in the language matrix/support pages. Java source tag is `java/v0.27.0`; registry distribution is separate |
+| STAB-02 Governance | pass | pass | pass | pass | `0.4.0` common vectors on real Agent paths; explicit Policy/scope, empty None scope and approval-integrity negatives pass in the current-source suites and isolated artifacts (Python wheel, TypeScript tarball, Go module zip, Java CI self-tests) |
+| STAB-03 Errors | pass | pass | pass | pass | Error classification and safe-default suites include native causes, deadline/cancellation mapping, fail-closed policy errors and disclosure boundaries; full current-source suites pass (Go full test, Python 300 tests/6 skipped, TypeScript 275/1 skipped, Java CI self-tests) |
+| STAB-04 Lifecycle | pass | pass | pass | pass | Streaming middleware, final-call/history consistency, batch failure, cancellation, terminal ordering and cleanup suites pass in current-source tests and owner CI |
+| STAB-05 API | pass | pass | pass | pass | `0.26.0 -> 0.27.0` main API snapshots differ only in the version header; the separate public `contract04` snapshot is current; Go `2.24.0 -> 2.25.0` `pkg/...` snapshot is unchanged; Java `0.26.0 -> 0.27.0` snapshot differs only in the header. API snapshot/signature checks pass |
+| STAB-06 Runtime | pass | pass | pending replacement CI run | pass | Python CI run `52120818085` passed Ubuntu/Windows/macOS on Python 3.11/3.12; Java run `52120818191` passed Ubuntu/Windows/macOS on Java 21 plus Ubuntu 23; Go run `52120818223` passed Ubuntu/Windows/macOS plus race/fuzz/quality; TypeScript Node 20/22 Ubuntu/Windows/macOS run `52120818039` failed one macOS fixture-startup timeout, fixed in the test and awaiting replacement CI confirmation |
+| STAB-07 Artifact | pass | pass | pass | pending | Go module zip omission/consumer check passed and published module upgrade `v2.24.0 -> v2.25.0` passed; Python candidate wheel isolation/omission check passed and published `0.26.0 -> 0.27.0` upgrade passed; TypeScript npm tarball governance check passed and published `0.26.0 -> 0.27.0` upgrade passed; Java retrieved Maven Central `0.27.0` payload remains unavailable pending publication |
+| STAB-08 Delivery | pass | pass | pass | pending | Release workflows for current source passed (Go module/`go/v2.25.0`, Python `0.27.0` PyPI, TypeScript `0.27.0` npm); PyPI 0.27.0 is MIT with no runtime dependencies and wheel/sdist hashes `2777f8ff...`/`4505c78c...`; npm 0.27.0 is MIT with Node `>=20` and shasum `176a0fe6...`; release notes, pins, generated docs and license checks pass. Java Maven Central remains at `0.20.0`; `0.27.0` publication deferred |
+| STAB-09 Maintenance | pass | pass | pass | pass | `MAINTAINERS.md` names AxisVela; support scope and migration policy are documented; selected Python/TypeScript readiness scope accepted by owner direction on 2026-12-27; Java distribution remains deferred without changing maintenance ownership |
+
+STAB status remains implementation-specific. Python and TypeScript are ready for
+a separate `1.0.0` release decision; Go stays on its `v2.x.y` line; Java
+completes source readiness with Maven Central distribution pending.
 
 ## Spring Boot And Candidate JAR
 

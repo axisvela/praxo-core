@@ -1,4 +1,4 @@
-# Unreleased contract04 surface; not a published release claim
+# Public contract04 surface (SPEC 0.4.0)
 # PRAXO-CORE TypeScript API 0.27.0
 # SPEC_VERSION 0.4.0
 
