@@ -75,6 +75,17 @@ class ConsumerPinTests(unittest.TestCase):
             "module example.com/starter\n\nrequire github.com/axisvela/praxo-core-go/v2 v2.7.0\n",
             encoding="utf-8",
         )
+        (root / "language/go/examples/consumer-go/main_test.go").write_text(
+            'if dependency.Version != "v2.7.0" {\n'
+            '\t\t\t\tt.Fatalf("Core version=%q, want v2.7.0", dependency.Version)\n'
+            '\t\t\t}\n',
+            encoding="utf-8",
+        )
+        (root / "language/go/examples/consumer-go/go.sum").write_text(
+            "github.com/axisvela/praxo-core-go/v2 v2.7.0 h1:abc=\n"
+            "github.com/axisvela/praxo-core-go/v2 v2.7.0/go.mod h1:def=\n",
+            encoding="utf-8",
+        )
         (root / "language/python/examples/consumer/requirements.txt").write_text(
             "praxo-core==0.3.2\n", encoding="utf-8"
         )
@@ -181,6 +192,21 @@ class ConsumerPinTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.assertTrue(any("consumer-go" in error for error in self.errors()))
+
+    def test_go_test_and_sum_mismatch_are_rejected(self):
+        self.build()
+        path = self.root / "language/go/examples/consumer-go/main_test.go"
+        path.write_text('dependency.Version != "v2.6.0"\n', encoding="utf-8")
+        self.assertTrue(any("consumer-go/main_test.go" in error for error in self.errors()))
+        self.build()
+        path = self.root / "language/go/examples/consumer-go/go.sum"
+        path.write_text(
+            "github.com/axisvela/praxo-core-go/v2 v2.6.0 h1:abc=\n"
+            "github.com/axisvela/praxo-core-go/v2 v2.6.0/go.mod h1:def=\n",
+            encoding="utf-8",
+        )
+        errors = self.errors()
+        self.assertTrue(any("consumer-go/go.sum" in error for error in errors))
 
     def test_ruby_mismatch_is_rejected(self):
         self.build()

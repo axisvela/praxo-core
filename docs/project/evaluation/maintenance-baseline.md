@@ -56,6 +56,21 @@ Minimum-runtime and other-platform acceptance is not inferred from these runs.
 The baseline override selects an exact published version; omitting it preserves
 the existing historical test baseline.
 
+### Current Published-Package Upgrades (2026-12-27)
+
+Each run uses an isolated consumer, an exact previous published version, no
+source/checkout replacement, and the current published version from the registry.
+
+| Implementation | Versions | Command | Result |
+| --- | --- | --- | --- |
+| Go | `v2.24.0` -> `v2.25.0` (new module path) | `PRAXO_UPGRADE_BASELINE=v2.24.0 python -m unittest scripts.consumers.go.test_go_upgrade -v` | pass; unchanged consumer, no replacements, governed checks. Fixed stale `consumer-go/main_test.go` and `go.sum` pins from `v2.24.0` to `v2.25.0`; `check_consumer_pins` now checks both statically |
+| Python | `0.26.0` -> `0.27.0` | `PRAXO_UPGRADE_BASELINE=0.26.0 python -m unittest scripts.consumers.python.test_python_upgrade -v` | pass; published wheel install, allow/deny, compatibility and governed checks |
+| TypeScript | `0.26.0` -> `0.27.0` | `PRAXO_UPGRADE_BASELINE=0.26.0 python -m unittest scripts.consumers.typescript.test_typescript_upgrade -v` | pass; npm install, dependency identity, allow/deny and governed checks |
+| Java | Maven Central `0.20.0` -> `0.27.0` deferred to early 2027 | not rerun; historical `0.19.0` -> `0.20.0` evidence remains | current Java source tag is `java/v0.27.0`; Maven Central distribution remains `0.20.0` by owner decision |
+
+These are maintainer consumer checks for the named version pairs, not independent
+adoption or a general upgrade guarantee.
+
 Fresh source checks also pass Go `internal/spec`, Python and TypeScript
 conformance/parity, and Java conformance/parity, together with shared governance
 proposal tests. Go runs its declared hook seam; Python, TypeScript and Java

@@ -15,6 +15,9 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 GO_MOD = re.compile(r"require\s+github\.com/axisvela/praxo-core-go/v2\s+v(\d+\.\d+\.\d+)")
+GO_TEST = re.compile(r'dependency\.Version\s*!=\s*"v(\d+\.\d+\.\d+)"')
+GO_SUM = re.compile(r"^github\.com/axisvela/praxo-core-go/v2 v(\d+\.\d+\.\d+) h1:", re.MULTILINE)
+GO_SUM_MOD = re.compile(r"^github\.com/axisvela/praxo-core-go/v2 v(\d+\.\d+\.\d+)/go\.mod h1:", re.MULTILINE)
 PY_REQ = re.compile(r"^praxo-core==(\d+\.\d+\.\d+)\s*$", re.MULTILINE)
 RUBY_GEM = re.compile(r"gem\s+['\"]praxo-core['\"]\s*,\s*['\"]([^'\"]+)['\"]")
 ELIXIR_DEP = re.compile(r"\{:praxo_core,\s*\"~>\s*([0-9.]+)\"")
@@ -126,6 +129,23 @@ def validate(root: Path) -> list[str]:
         errors.append(
             f"consumer-go/go.mod: {match.group(1)!r} != map {expected.get('Go')!r}"
         )
+
+    go_dir = root / "language/go/examples/consumer-go"
+    for relative, pattern, label in (
+        ("main_test.go", GO_TEST, "consumer-go/main_test.go"),
+        ("go.sum", GO_SUM, "consumer-go/go.sum"),
+        ("go.sum", GO_SUM_MOD, "consumer-go/go.sum go.mod"),
+    ):
+        path = go_dir / relative
+        if not path.is_file():
+            errors.append(f"{label}: missing file")
+            continue
+        text = path.read_text(encoding="utf-8")
+        match = pattern.search(text)
+        if match is None:
+            errors.append(f"{label}: missing version pin")
+        elif match.group(1) != expected.get("Go"):
+            errors.append(f"{label}: {match.group(1)!r} != map {expected.get('Go')!r}")
 
     py_req = (root / "language/python/examples/consumer/requirements.txt").read_text(encoding="utf-8")
     match = PY_REQ.search(py_req)

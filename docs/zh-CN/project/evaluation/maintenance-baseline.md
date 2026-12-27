@@ -48,6 +48,19 @@ Python `3.14.6`、Node `24.18.0`、JDK `25.0.5`、Maven `3.9.10`。
 Java 编译目标为 21，不是 Java 21 运行时测试。本次不推断最低版本及其他平台验收。
 基线覆盖参数只接受精确发布版本；省略参数保留已有历史基线。
 
+### 当前发布包升级（2026-12-27）
+
+每次运行使用隔离消费者、精确的上一已发布版本、无源码/工作区替换，并使用注册表中的当前发布版本。
+
+| 实现 | 版本 | 命令 | 结果 |
+| --- | --- | --- | --- |
+| Go | `v2.24.0` -> `v2.25.0`（新模块路径） | `PRAXO_UPGRADE_BASELINE=v2.24.0 python -m unittest scripts.consumers.go.test_go_upgrade -v` | 通过；不变消费者、无替换、治理检查通过。修复 `consumer-go/main_test.go` 与 `go.sum` 的陈旧 `v2.24.0` pin 到 `v2.25.0`；`check_consumer_pins` 现静态检查两者 |
+| Python | `0.26.0` -> `0.27.0` | `PRAXO_UPGRADE_BASELINE=0.26.0 python -m unittest scripts.consumers.python.test_python_upgrade -v` | 通过；发布 wheel 安装、allow/deny、兼容与治理检查 |
+| TypeScript | `0.26.0` -> `0.27.0` | `PRAXO_UPGRADE_BASELINE=0.26.0 python -m unittest scripts.consumers.typescript.test_typescript_upgrade -v` | 通过；npm 安装、依赖身份、allow/deny 与治理检查 |
+| Java | Maven Central `0.20.0` -> `0.27.0` 延后到 2027 年初 | 未重跑；保留历史 `0.19.0` -> `0.20.0` 证据 | 当前 Java 源码标签为 `java/v0.27.0`；Maven Central 分发依据负责人决定保持 `0.20.0` |
+
+这些是指定版本对的维护者消费者检查，不是独立采用或通用升级保证。
+
 本次源码检查还通过 Go `internal/spec`、Python/TypeScript/Java 一致性与 parity，
 以及共享治理提案测试。Go 执行声明的 hook seam；Python、TypeScript、Java 显式跳过
 不支持的 Go 专有 seam，不跳过共同审批完整性向量。这些是活动 `0.3.0` 与提案检查，
