@@ -1,9 +1,14 @@
 # Current Maintenance Baseline Evidence
 
-**Status:** scoped maintainer evidence, 2026-12-24; not STAB approval or `1.0`.
+**Status:** scoped maintainer evidence, 2026-12-27; not STAB approval or `1.0`.
 Active contract: `0.4.0` (activated 2026-12-24; see [0.4.0](../../reference/contract-0-4.md)); `0.3.0` is supported on frozen snapshots.
-Runs use the working tree based on `00812fc5d` plus the status, specification and
-test-harness changes; they do not verify an immutable new release tag.
+Historical 2026-12-24 runs used the working tree based on `00812fc5d` plus the
+status, specification and test-harness changes; they do not verify an immutable
+new release tag. Current-source checks added on 2026-12-27 use working tree
+`6dcc4bef7` after verifying that the selected runtime source paths match the
+current source tags (`go/v2.25.0`, `python/v0.27.0`, `typescript/v0.27.0`,
+`java/v0.27.0`); they remain revision-scoped maintainer evidence, not a new
+immutable-tag CI run or STAB approval.
 
 **Binding reconciliation: 2026-12-27.** The current inventory contains 90
 `(language, releaseTag)` pairs: 12 bound to `0.2.0`, 31 to `0.3.0`, 43 current
@@ -11,6 +16,24 @@ entries bound to `0.4.0` (31 Core and 12 Bridge/Sample snapshots) and 4 retained
 historical `0.4.0` Core bindings. All 31 current Core source tags and twelve
 Bridge/Sample snapshot tags exist on origin. This metadata/tag check does not
 refresh the historical runtime or STAB results below.
+
+## Current-Source Checks (2026-12-27)
+
+Working-tree revision `6dcc4bef7`; core runtime paths under `language/go/{pkg,internal,contract04}`,
+`language/python/praxo`, `language/typescript/src` and `language/java/src/main`
+have no runtime-source diff from their current source tags (`language/go/contract04/README.md`
+is the only path difference). Local Windows toolchains: Go `go1.23.4`, Python
+`3.14.6`, Node `24.18.0`, JDK `25.0.5` (Java compile target 21).
+
+| Implementation | Command | Result | Limits |
+| --- | --- | --- | --- |
+| Go | `GOWORK=off go test ./...`; `GOWORK=off go vet ./...`; `GOWORK=off go build ./...` | full test suite passed; vet/build passed | source/tag runtime paths match; examples/docs may differ from tag; not immutable-tag CI; race/fuzz not rerun in this refresh |
+| Python | `python -m unittest discover -s tests -q`; `python conformance/run.py`; `python api-snapshot.py --check`; `python api-signatures.py --check` | 300 tests OK, 6 skipped; conformance/API snapshots current | skips are the existing optional KELIVELA dependency and Go-only governance seam; Windows local behavior only |
+| TypeScript | `npm test`; `npm run build`; `npm run api:check`; `npm run conformance` | 275 tests: 274 pass, 1 skipped; build, API snapshots and conformance passed | existing Go-only governance seam skip; Windows local behavior only |
+| Java | offline `mvn -q -o -DskipTests test-compile` (stdin redirected from NUL) | compile passed | full Java runtime suites and local Windows JVM launch remain pending/blocked per existing notes; not Java 21 runtime or Maven Central payload acceptance |
+
+These checks refresh regression evidence only. They do not close any STAB gate
+in the table below; the STAB-01..09 decisions remain `pending`.
 
 ## Published-Package Upgrades
 
