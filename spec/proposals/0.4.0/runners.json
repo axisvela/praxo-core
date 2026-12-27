@@ -2,7 +2,7 @@
   "status": "active",
   "targetSpecVersion": "0.4.0",
   "activeSpecVersion": "0.4.0",
-  "note": "Inventory matching implementation-bindings.json (language, releaseTag) pairs. Every pre-existing release binding is unchanged (0.3.0 tags resolve to frozen vectors-0.3.0; 0.2.0 bindings to vectors-0.2.0). sourceTagStatus is pushed-source-tag for source tags verified on origin and planned-source-tag-not-created for staged expansion tags recorded in source only (not created or pushed). spec04Claims records external public release capability claims; firstPartyPraxoCoreClaims records what first-party praxo-core consumes or verifies.",
+  "note": "Inventory matching implementation-bindings.json (language, releaseTag) pairs. Every pre-existing release binding is unchanged (0.3.0 tags resolve to frozen vectors-0.3.0; 0.2.0 bindings to vectors-0.2.0). sourceTagStatus is pushed-source-tag for source tags verified on origin. spec04Claims records external public release capability claims; firstPartyPraxoCoreClaims records what first-party praxo-core consumes or verifies.",
   "runners": [
     {
       "language": "Visual Basic",
@@ -1147,7 +1147,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Python",
@@ -1168,7 +1168,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "TypeScript",
@@ -1189,7 +1189,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Java",
@@ -1210,7 +1210,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Visual Basic",
@@ -1231,7 +1231,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Shell",
@@ -1252,7 +1252,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Lisp",
@@ -1273,7 +1273,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "JavaScript",
@@ -1294,7 +1294,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Kotlin",
@@ -1315,7 +1315,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Scala",
@@ -1336,7 +1336,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "F#",
@@ -1357,7 +1357,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Clojure",
@@ -1378,7 +1378,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "OpenCL",
@@ -1399,7 +1399,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Groovy",
@@ -1420,7 +1420,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "TCL",
@@ -1441,7 +1441,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Prolog",
@@ -1462,7 +1462,7 @@
         "portable-configuration": false,
         "governed-delegation": false
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     }
   ],
   "activationBindingPolicy": "new-release-tags-only; existing release tags and their 0.3.0/0.2.0 bindings are never rebound",

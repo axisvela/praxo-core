@@ -17,15 +17,15 @@ Go reference implementation has moved to `language/go/` with module path
 `github.com/axisvela/praxo-core-go/v2`; the legacy module path remains frozen at
 `v2.19.1` and new Go module releases are published from the
 `axisvela/praxo-core-go` repository. All 31 released Core Framework Implementations
-are bound to `0.4.0` in current source metadata; 27 current source tags exist on
-origin (verified 2026-12-27), including C `0.29.1`, C++ `0.24.1` and R `0.26.2`,
-while the new Go `2.25.0`, Python `0.27.0`, TypeScript `0.27.0` and Java `0.27.0`
-tags are staged and not created. MATLAB shares code exercised under GNU Octave
-11.3.0; native MATLAB remains unverified. The 12 released Bridge/Sample entries
-are staged on new `0.4.0` tags while their old `0.2.0` bindings remain historical,
-and six planned entries have no release binding. All 31 Core implementations
-claim public configuration/MCP and governed delegation for their current 0.4.0
-bindings; published tags retain their recorded earlier scope.
+are bound to `0.4.0` in current source metadata; all 31 current source tags exist
+on origin (verified 2026-12-27), including Go `2.25.0`, Python `0.27.0`,
+TypeScript `0.27.0`, Java `0.27.0`, C `0.29.1`, C++ `0.24.1` and R `0.26.2`.
+MATLAB shares code exercised under GNU Octave 11.3.0; native MATLAB remains
+unverified. The 12 released Bridge/Sample entries carry new `0.4.0` tags while
+their old `0.2.0` bindings remain historical, and six planned entries have no
+release binding. All 31 Core implementations claim public configuration/MCP and
+governed delegation for their current 0.4.0 bindings; historical tags retain
+their recorded earlier scope.
 See [release binding coverage](../status/contract-status.md#release-binding-coverage).
 
 Version streams are independent: root `VERSION` and root `vX.Y.Z` tags version
@@ -33,7 +33,8 @@ the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
 monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate and is
 tracked in the [Language Release Index](../../languages/registry-status.md);
-Java current source is staged at `0.27.0`, Maven Central publishes `0.20.0` (verified against
+Java current source is `0.27.0` with pushed source tag `java/v0.27.0` built by
+the release workflow, Maven Central publishes `0.20.0` (verified against
 Central metadata on 2026-12-25), and source and registry versions remain
 separate claims. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
@@ -248,7 +249,7 @@ orchestration. A conformance pass or package publication is not adoption.
 | 2. Prototype | Build one coherent local application with tools, streaming, structured output, MCP, workspace access, or telemetry | Thirteen example themes have source entries across thirty-one languages. The catalog is grouped by task, and a first-pass source-depth audit now labels Core references, mechanism checks, and transport-neutral handlers; it does not certify execution. End-to-end prototype tutorials now include the Go Workspace Agent and the Python structured-output application; most other examples remain integration checks | Turn the source-depth audit into recorded runs for one consumer-selected application path; external validation is tracked in [#32](https://github.com/axisvela/praxo-core/issues/32) |
 | 3. Embed | Integrate Core into an existing service with application-owned identity, policy, persistence, events, and shutdown | Vendor-neutral Go/Python/TypeScript/C# HTTP services and authenticated identity/policy services; Go, Python, TypeScript, C#, Ruby, PHP, and Rust support OIDC/JWKS with provider discovery; the Java example passes in Linux CI, while its local Windows JVM is blocked; 30 of 31 declared implementations have source-level RFC 7662 introspection and RFC 7009 revocation, with 29 runtime-verified locally (28 native runtimes plus Octave for the shared MATLAB/Octave module), native MATLAB unverified, and COBOL boundary-only; an optional external Python policy decision service, verified-identity and durable-checkpoint variants, a risk-tiered checklist, and a checkpoint-continuation guide connecting message history, allowlisted stores, and operation state exist | Extend OIDC/external identity to further Framework Implementations, close registry publication gaps for consumer-selected languages, record native MATLAB separately, and validate the checkpoint store for a real consumer |
 | 4. Harden | Make the specific integration safe to upgrade, fail, cancel, and recover | Negative, upgrade, containment, and recovery assets exist. The Go memory-role fix is released in `2.9.0`; retry hazard tests have local deterministic coverage. A source audit found no automatic recall in other Framework Implementation agent paths or in the Bridge `run`/`event stream` paths. The consumer test template now covers two-run memory trust, unknown-effect retry/reconciliation, and language-specific starting points. It has been run against 9 of 10 maintainer-owned fixtures; the local Java run timed out, and these are not external consumers | Apply the template to an external consumer; repository fixtures are not a substitute. Tracked in [#32](https://github.com/axisvela/praxo-core/issues/32) |
-| 5. Extend | Adopt plugins, delegation, long-running operations, workspace providers, or embodied integrations when needed | Application-level delegation examples and Go long-running/workspace/plugin examples exist. Contract `0.4.0` governed delegation has 31 public release claims (4 staged source tags; existing published tags retain earlier claims) | Validate the selected implementation's declared governed path and published payload; generic `SubagentManager` or an application-level example does not establish inherited governance |
+| 5. Extend | Adopt plugins, delegation, long-running operations, workspace providers, or embodied integrations when needed | Application-level delegation examples and Go long-running/workspace/plugin examples exist. Contract `0.4.0` governed delegation has 31 public release claims on all 31 current source tags (all tags pushed; Go/Python/TypeScript packages published; Java source tag built with Maven Central at `0.20.0`; historical tags retain earlier claims) | Validate the selected implementation's declared governed path and published payload; generic `SubagentManager` or an application-level example does not establish inherited governance |
 
 The stages describe the recommended order for adoption. They are not release
 gates and do not require all languages to advance together.

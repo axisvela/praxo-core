@@ -31,7 +31,7 @@ NON_REGISTRY = SAMPLE_ONLY | {"go"}
 class LanguageRegistryDocsTests(unittest.TestCase):
     def test_audited_published_versions(self):
         expected = {
-            "Go": "v2.24.0", "Python": "0.26.0", "TypeScript": "0.26.0",
+            "Go": "v2.25.0", "Python": "0.27.0", "TypeScript": "0.27.0",
             "Java": "0.20.0", "Rust": "0.26.0", "C#": "0.24.0",
             "R": "0.26.2", "Ruby": "0.25.0", "PHP": "0.26.0",
             "Dart": "0.21.0", "Elixir": "0.25.0", "Erlang": "0.24.0",
@@ -57,9 +57,9 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_released_minor_versions_use_unpinned_install_commands(self):
         expected = {
-            "Go": ("v2.25.0", "v2.24.0"),
-            "Python": ("0.27.0", "0.26.0"),
-            "TypeScript": ("0.27.0", "0.26.0"),
+            "Go": ("v2.25.0", "v2.25.0"),
+            "Python": ("0.27.0", "0.27.0"),
+            "TypeScript": ("0.27.0", "0.27.0"),
             "Java": ("0.27.0", "0.20.0"),
             "Rust": ("0.26.0", "0.26.0"),
             "C#": ("0.24.0", "0.24.0"),
@@ -281,7 +281,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                         self.assertEqual(after[key], before[key])
                 self.assertEqual(metadata["Go"]["source_version"], "v2.25.0")
                 go = next(entry for entry in synced["languages"] if entry["language"] == "Go")
-                self.assertEqual(go["version"], "2.24.0")
+                self.assertEqual(go["version"], "2.25.0")
                 self.assertEqual(go["install"], "go get github.com/axisvela/praxo-core-go/v2")
                 for field in ("version", "install", "registryPage", "package"):
                     with self.subTest(field=field):

@@ -2,8 +2,9 @@
 
 PRAXO-CORE (praxo-core, praxocore) exposes native SPEC `0.4.0`
 configuration/MCP and governed delegation through `praxo.contract04` in source
-version `0.27.0` (source tag `python/v0.27.0`; published `0.26.0` retains its
-earlier claim). Existing `praxo.portable_config` `0.3.0` behavior is unchanged.
+version `0.27.0` (source tag `python/v0.27.0`; PyPI `praxo-core==0.27.0` is
+published; earlier `0.26.0` retains its earlier claim). Existing
+`praxo.portable_config` `0.3.0` behavior is unchanged.
 
 Use `load(data, bindings=Bindings(base))`, where `base` is `HostBindings`
 containing trusted model, tool and policy factories. Definitions must declare
@@ -40,4 +41,6 @@ Candidate snapshots are checked with `api-snapshot.py --contract04 --check`
 and `api-signatures.py --contract04 --check`, separately from immutable
 release snapshots. Native vector/lifecycle and public-entry tests do not
 replace all-language or published-registry acceptance. Four-language public
-coverage is staged as source claims for planned tags, not published-package acceptance.
+coverage is recorded as source claims for pushed tags; Go module, PyPI and npm
+published the 2.25.0/0.27.0 packages, while Java Maven Central remains at
+`0.20.0`.

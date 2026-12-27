@@ -15,25 +15,26 @@ design.
 
 - **GOV4:** public Agent paths verify final tool target/arguments, immutable
   approval snapshots, explicit HITL edit reauthorization and matching history;
-  policy backend errors fail closed with zero effects. Nineteen implementations
-  are bound to contract `0.4.0` in this branch: the original ten plus Dart,
-  Elixir, Perl, R, Erlang, Julia, PowerShell, MATLAB and Octave (with MATLAB
-  exercised under GNU Octave 11.3.0).
+  policy backend errors fail closed with zero effects. All 31 Core
+  implementations are bound to contract `0.4.0`; MATLAB shares core code
+  exercised under GNU Octave 11.3.0 and native MATLAB remains unverified.
 - **CONFIG4 / MCP4:** declarative portable configuration is active in its
-  declared scope with 17 claimants (15 public release claims; Go/Python are
-  first-party internal host claims; TypeScript/Java are `notClaimedBy`).
-  Legacy `0.3.0` loaders remain `0.3.0`-only and reject `0.4.0` documents.
-  Present optional MCP binding mismatches reject even when optional, nested
-  non-finite numbers reject, and extension activation waits for preflight.
+  declared scope with 31 public release claims across all Core implementations;
+  Go, Python, TypeScript and Java expose public native entry points, while the
+  12 Bridge/Sample snapshots are `notClaimedBy`. Legacy `0.3.0` loaders remain
+  `0.3.0`-only and reject `0.4.0` documents. Present optional MCP binding
+  mismatches reject even when optional, nested non-finite numbers reject, and
+  extension activation waits for preflight.
 - **DELEG4:** explicit governed delegation managers enforce inherited policy,
   narrowed frozen scopes, shared `childRuns`/`modelCalls`/`toolCalls` budgets,
   immutable depth and cancellation without refunding started work. This is
   separate from the generic `SubagentManager`, which does not automatically gain
   governed delegation.
-- **Distribution:** the 21 target implementations have staged source bumps where
-  listed in the local branch; staged source tags are not created or pushed and
-  registries remain at their recorded published versions. The remaining
-  implementations stay on `0.3.0` pending executable-capable acceptance.
+- **Distribution:** all 31 current Core source tags and the 12 Bridge/Sample
+  snapshot tags exist on origin. Go module `v2.25.0`, PyPI `0.27.0` and npm
+  `0.27.0` are published; Java source tag `java/v0.27.0` was built while Maven
+  Central remains at `0.20.0`. Historical tags and release notes retain their
+  recorded versions. Planned implementations remain without release bindings.
 
 ## Go
 

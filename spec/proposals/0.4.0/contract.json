@@ -1495,8 +1495,15 @@
       "TypeScript",
       "Java"
     ],
-    "sourceTagsCreated": false,
-    "registryPublicationPerformed": false,
+    "sourceTagsCreated": true,
+    "registryPublicationPerformed": true,
+    "registryPublicationByLanguage": {
+      "Go": "v2.25.0",
+      "Python": "0.27.0",
+      "TypeScript": "0.27.0",
+      "Java": null
+    },
+    "registryPublicationNote": "Go module proxy, PyPI and npm publish 2.25.0/0.27.0; java/v0.27.0 is source tagged and built, while Maven Central remains at 0.20.0.",
     "artifactCheck": "scripts/checks/check_contract04_public_candidates.py"
   },
   "deliverySnapshotExpansion": {
@@ -1530,7 +1537,8 @@
       "TCL": "tcl/v0.2.0",
       "Prolog": "prolog/v0.2.0"
     },
-    "sourceTagsCreated": false,
-    "registryPublicationPerformed": false
+    "sourceTagsCreated": true,
+    "registryPublicationPerformed": false,
+    "registryPublicationNote": "Bridge/Sample snapshots have source tags only; no separate package registry release is claimed."
   }
 }

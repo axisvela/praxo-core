@@ -3,9 +3,9 @@
 PRAXO-CORE (praxo-core, praxocore) provides native SPEC `0.4.0`
 configuration/MCP and governed delegation in the Java package
 `com.axisvela.praxo.portableconfig` of source version `0.27.0` (source tag
-`java/v0.27.0`; published `0.26.0` retains its earlier claim). Existing package
-APIs remain governed by their immutable release snapshots and the legacy
-portable loader accepts only `0.3.0`.
+`java/v0.27.0`; Maven Central remains at `0.20.0` and earlier source tags
+retain their earlier claim). Existing package APIs remain governed by their
+immutable release snapshots and the legacy portable loader accepts only `0.3.0`.
 
 ## Configuration and MCP
 
@@ -66,14 +66,15 @@ returns a host with `agent()`, `report()`, `revision()`, `delegation()`,
 `rootHandle()`, `launchChild()`, `waitChild()`, and `close()`. A failed drain
 does not release configuration resources while started work is still running.
 
-## Candidate acceptance, not publication
+## Acceptance and publication boundaries
 
 Native tests cover the 40 configuration cases, eight MCP configuration
 scenarios, 17 delegation traces, public Agent allow/deny, concurrent
 reservations and real Agents, bounded queue/cancel/drain, resource cleanup, and
 stdio/HTTP MCP fixture handshakes/tool calls. Separate isolated JAR consumers
 exercise public runtime behavior and a required-class omission control outside
-the source workspace. Check staged artifacts with `--contract04 --check` on
-`ApiSnapshot` and `ApiSignatures`; immutable `0.26.0` release snapshots remain
-separate. Local candidate checks do not establish Maven Central acceptance or
-published-package coverage for the 31 staged source claims.
+the source workspace. Check candidate `contract04` artifacts with
+`--contract04 --check` on `ApiSnapshot` and `ApiSignatures`; immutable `0.26.0`
+release snapshots remain separate. Source and artifact checks do not establish
+Maven Central acceptance; Java source tag `java/v0.27.0` is built while Maven
+Central remains at `0.20.0`.

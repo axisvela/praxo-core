@@ -331,8 +331,14 @@ class CurrentStatusTests(unittest.TestCase):
 
     def test_rejects_missing_staged_tag_note_and_old_python_vectors(self):
         root = self.copied_root()
-        self.mutate(root, "docs/languages/registry-status.md",
-                    "are staged in source metadata and not created", "are pushed")
+        runners_path = root / "spec/proposals/0.4.0/runners.json"
+        runners = json.loads(runners_path.read_text(encoding="utf-8"))
+        row = next(
+            item for item in runners["runners"]
+            if item["language"] == "Go" and item["releaseTag"] == "go/v2.25.0"
+        )
+        row["sourceTagStatus"] = "planned-source-tag-not-created"
+        runners_path.write_text(json.dumps(runners, indent=2) + "\n", encoding="utf-8")
         self.mutate(root, "language/python/README.md",
                     "current source uses `0.4.0` vectors", "current source uses `0.3.0` vectors")
         errors = check_current_status.validate(root)

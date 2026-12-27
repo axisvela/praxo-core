@@ -73,8 +73,8 @@ Runnable examples live under [`language/java/examples`](https://github.com/axisv
 ```
 
 This is the Maven Central version verified on 2026-12-24, not the current
-`0.26.0` source version. Build the source separately to evaluate unpublished
-changes.
+`0.27.0` source release. Build the source separately to evaluate `java/v0.27.0`
+before Maven Central publication.
 
 ## Requirements
 

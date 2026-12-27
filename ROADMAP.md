@@ -2,8 +2,8 @@
 
 Current core release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25; contract `0.4.0` active).
 
-Go source is staged at `2.25.0` (tag `go/v2.25.0` not created); the published
-root and module releases remain `2.24.0`.
+Go source and module are at `2.25.0` (tag `go/v2.25.0` pushed and Go module
+`v2.25.0` published); the published root release remains `2.24.0`.
 
 **Direction: 2026-12-08.** PRAXO-CORE is maintenance-oriented: prioritize
 security, correctness, compatibility, dependency updates and reliable published
@@ -15,12 +15,11 @@ defaults and explicit migration escapes. This does not upgrade older installed
 packages. See [governance migration](docs/project/release/migration-governance.md).
 
 All 31 released Core Framework Implementations are bound to `0.4.0` in current
-source metadata; 27 current source tags exist on origin and four new
-Go/Python/TypeScript/Java tags are staged for the 2026-12-27 public-capability
-expansion (not created). All 31 claim governance, configuration/MCP and governed
-delegation; published tags retain their earlier narrower claims. The 12
-Bridge/Sample snapshots are staged on `0.4.0` tags with old `0.2.0` bindings
-retained. This is not full registry, artifact or adoption acceptance; see
+source metadata; all 31 current source tags exist on origin, including the
+2026-12-27 Go/Python/TypeScript/Java public-capability tags. All 31 claim
+governance, configuration/MCP and governed delegation; historical tags retain
+their recorded narrower claims. The 12 Bridge/Sample snapshots carry `0.4.0`
+tags with old `0.2.0` bindings retained. This is not full registry, artifact or adoption acceptance; see
 [contract coverage](docs/project/status/contract-status.md#release-binding-coverage)
 and [support and distribution](docs/languages/support.md).
 

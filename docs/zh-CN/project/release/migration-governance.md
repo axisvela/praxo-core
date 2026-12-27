@@ -11,18 +11,20 @@
 ## 0.4.0 新增内容
 
 - **GOV4：** 公开 Agent 路径验证最终工具目标/参数、审批快照不可变、显式 HITL 编辑
-  重新授权与历史一致性；策略后端异常 fail-closed 且 0 效果。本分支有 19 个实现绑定
-  契约 `0.4.0`：原有十个加上 Dart、Elixir、Perl、R、Erlang、Julia、PowerShell、
-  MATLAB 与 Octave（MATLAB 在 GNU Octave 11.3.0 下验证）。
-- **CONFIG4 / MCP4：** 声明式可移植配置在声明范围内 active，17 个声明方（15 个公开
-  release claim；Go/Python 为第一方内部 host claim；TypeScript/Java 为 `notClaimedBy`）。
-  legacy `0.3.0` loader 仍只接受 `0.3.0` 并拒绝 `0.4.0` 文档；present optional MCP
-  binding 不匹配即使 optional 也拒绝；嵌套非有限数拒绝；扩展激活等待 preflight。
+  重新授权与历史一致性；策略后端异常 fail-closed 且 0 效果。全部 31 个 Core 实现均绑定
+  契约 `0.4.0`；MATLAB 共享核心在 GNU Octave 11.3.0 下验证，原生 MATLAB 仍未验证。
+- **CONFIG4 / MCP4：** 声明式可移植配置在声明范围内 active，31 个 Core 实现均具备公开
+  release claim；Go、Python、TypeScript 与 Java 提供公开原生入口，12 个 Bridge/Sample
+  快照为 `notClaimedBy`。legacy `0.3.0` loader 仍只接受 `0.3.0` 并拒绝 `0.4.0` 文档；
+  present optional MCP binding 不匹配即使 optional 也拒绝；嵌套非有限数拒绝；扩展激活
+  等待 preflight。
 - **DELEG4：** 显式受控委派 manager 执行继承策略、收窄冻结范围、共享
   `childRuns`/`modelCalls`/`toolCalls` 预算、不可改深度与取消不退还已开始工作。
   它与通用 `SubagentManager` 分开，后者不会自动获得受控委派。
-- **分发：** 本分支列出的 21 个目标实现具备暂存源码版本；暂存源码标签未创建未推送，
-  注册表仍为已记录发布版本。其余实现仍在 `0.3.0`，等待可执行验收条件。
+- **分发：** 全部 31 个当前 Core 源码标签与 12 个 Bridge/Sample 快照标签均存在于 origin。
+  Go 模块 `v2.25.0`、PyPI `0.27.0` 与 npm `0.27.0` 已发布；Java 源码标签 `java/v0.27.0`
+  已构建而 Maven Central 仍为 `0.20.0`。历史标签与发布说明保留各自记录版本；尚无发布绑定的
+  planned 实现保持 planned。
 
 ## Go
 

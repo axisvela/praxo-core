@@ -3,7 +3,8 @@
 PRAXO-CORE (praxo-core, praxocore) provides native SPEC `0.4.0`
 configuration/MCP and governed delegation in the submodule
 `@axisvela/praxo-core/dist/contract04` of source version `0.27.0`
-(source tag `typescript/v0.27.0`; published `0.26.0` retains its earlier claim).
+(source tag `typescript/v0.27.0`; npm `0.27.0` is published; earlier `0.26.0`
+retains its earlier claim).
 The package root API and the legacy `0.3.0` portable loader retain their
 existing behavior.
 
@@ -75,13 +76,14 @@ without rebinding model/tools/policy a second time. `Host` supplies `agent`,
 and `close`. A failed drain does not release MCP/extension resources while
 started work is still running; retry close after that work finishes.
 
-## Candidate acceptance, not publication
+## Acceptance and publication boundaries
 
 Native tests cover the 40 configuration cases, eight MCP configuration
 scenarios, 17 delegation traces, real Agent allow/deny, native concurrent
 admission, late cleanup, and stdio/HTTP MCP fixture handshakes/tool calls.
 Separate final npm archive consumers exercise public behavior, declaration
 compilation, and a required-runtime-file omission control outside the source
-workspace. These are local candidate checks, not npm registry or production
-acceptance. Check staged API files with `--contract04 --check` on the existing
-API snapshot/signature tools; immutable release snapshots are separate.
+workspace. These source and artifact checks do not establish production
+acceptance. npm `@axisvela/praxo-core@0.27.0` is published. Check candidate
+`contract04` API files with `--contract04 --check` on the existing API
+snapshot/signature tools; earlier release snapshots remain separate.
