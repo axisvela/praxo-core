@@ -128,7 +128,7 @@ packaged artifacts:
   `Praxo.Core.Delegation` and the public Agent path cover the 11 common
   governance vectors, 40-case config manifest, 8 MCP scenarios, lifecycle,
   concurrency/cancellation tests and packaged `.nupkg` consumer checks.
-- C (`c/v0.29.0`, source 0.29.0): `include/praxo_config04.h` and
+- C (`c/v0.29.1`, source 0.29.1): `include/praxo_config04.h` and
   `include/praxo_delegation04.h` provide public native config/MCP lifecycle and
   governed delegation, with 40 manifest cases, 8 scenarios, 17 traces, 11
   governance vectors, real Agent budget/cancellation tests and an installed
@@ -152,7 +152,7 @@ The 12 remaining Core languages were bound into the `0.4.0` group only after liv
 GitHub CI native suites and isolated packaged-artifact consumers (including
 omission negative controls and restoration) passed on each bound source tree:
 
-- Wave A (`ba18a20be` native CI run): C++ (`cpp/v0.24.0`), D (`d/v0.21.0`), Nim
+- Wave A (`ba18a20be` native CI run): C++ (`cpp/v0.24.1`), D (`d/v0.21.0`), Nim
   (`nim/v0.21.0`), Objective-C (`objc/v0.21.0`), Zig (`zig/v0.22.0`),
   OCaml (`ocaml/v0.23.0`), Haskell (`haskell/v0.22.1`), V (`v/v0.21.0`).
 - Wave B: Delphi / Free Pascal (`delphi/v0.22.0`).
@@ -288,11 +288,11 @@ activation tags, the six batch-2 tags, and 21 additional verified source tags):
 | Java | `0.26.0` | `java/v0.26.0` | `0.4.0` | Maven Central `0.20.0` |
 | Rust | `0.26.0` | `rust/v0.26.0` | `0.4.0` | crates.io `0.25.0` |
 | C# | `0.24.0` | `csharp/v0.24.0` | `0.4.0` | NuGet `0.23.0` |
-| C | `0.29.0` | `c/v0.29.0` | `0.4.0` | source `0.16.0` |
+| C | `0.29.1` | `c/v0.29.1` | `0.4.0` | source `0.16.0` |
 | PHP | `0.26.0` | `php/v0.26.0` | `0.4.0` | Packagist `0.24.0` |
 | Ruby | `0.25.0` | `ruby/v0.25.0` | `0.4.0` | RubyGems `0.24.0` |
 | Lua | `0.22.0-1` | `lua/v0.22.0` | `0.4.0` | LuaRocks `0.21.0-1` |
-| C++ | `0.24.0` | `cpp/v0.24.0` | `0.4.0` | xmake `0.12.0` |
+| C++ | `0.24.1` | `cpp/v0.24.1` | `0.4.0` | xmake `0.12.0` |
 | COBOL | `0.20.0` | `cobol/v0.20.0` | `0.4.0` | not published to a package registry |
 | D | `0.21.0` | `d/v0.21.0` | `0.4.0` | DUB `0.11.0` |
 | Dart | `0.21.0` | `dart/v0.21.0` | `0.4.0` | pub.dev `0.20.0` |
@@ -309,7 +309,7 @@ activation tags, the six batch-2 tags, and 21 additional verified source tags):
 | Octave | `0.22.0` | `octave/v0.22.0` | `0.4.0` | Octave Packages `0.15.0` |
 | Perl | `0.21.0` | `perl/v0.21.0` | `0.4.0` | CPAN (MetaCPAN index) `0.20.0` |
 | PowerShell | `0.20.0` | `powershell/v0.20.0` | `0.4.0` | PowerShell Gallery `0.19.0` |
-| R | `0.26.1` | `r/v0.26.1` | `0.4.0` | r-universe `0.25.0` |
+| R | `0.26.2` | `r/v0.26.2` | `0.4.0` | r-universe `0.25.0` |
 | Swift | `0.23.0` | `swift/v0.23.0` | `0.4.0` | Swift Package Index `0.13.0` |
 | V | `0.21.0` | `v/v0.21.0` | `0.4.0` | VPM `0.11.0` |
 | Zig | `0.22.0` | `zig/v0.22.0` | `0.4.0` | not published to a package registry |

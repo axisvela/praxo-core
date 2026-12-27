@@ -89,7 +89,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 
 - Rust（`rust/v0.26.0`，`praxo-core` 0.26.0）：`contract04::governance` 在真实 `Agent` 路径运行 11 条共同向量；`contract04::config` 与公开 `portableconfig` 覆盖 40 条清单、8 个 MCP 场景与预检/自有/借用生命周期；`contract04::delegation` 覆盖 17 条轨迹、真实 Agent 共享预算与线程并发/取消。打包验收使用隔离 `.crate` 消费者。
 - C#（`csharp/v0.24.0`，`Praxo.Core` 0.24.0）：`Praxo.Core.Config04`、`Praxo.Core.Delegation` 与公开 Agent 路径覆盖11 条治理向量、40 条配置清单、8 个 MCP 场景、生命周期、并发/取消测试与打包 `.nupkg` 消费者验收。
-- C（`c/v0.29.0`，源码 0.29.0）：`include/praxo_config04.h` 与 `include/praxo_delegation04.h` 提供公开原生配置/MCP生命周期与受治理委派，覆盖 40 条清单、8 个场景、17 条轨迹、11 条治理向量、真实 Agent 预算/取消测试以及基于已安装头文件和静态库编译的安装包消费者验收。
+- C（`c/v0.29.1`，源码 0.29.1）：`include/praxo_config04.h` 与 `include/praxo_delegation04.h` 提供公开原生配置/MCP生命周期与受治理委派，覆盖 40 条清单、8 个场景、17 条轨迹、11 条治理向量、真实 Agent 预算/取消测试以及基于已安装头文件和静态库编译的安装包消费者验收。
 - PHP（`php/v0.26.0`，0.26.0）：`Praxo\Core\Contract04` 提供公开原生治理、配置/MCP 预检/生命周期与基于 Fiber 的委派，覆盖 11/40/8/17 原生测试与打包消费者验收。
 - Ruby（`ruby/v0.25.0`，0.25.0）：`Praxo::Contract04` 提供公开原生治理、配置/MCP 生命周期与受治理委派，覆盖 11/40/8/17 原生测试与安装 gem/独立包验收。
 - Lua（`lua/v0.22.0`，rock 0.22.0-1）：`praxo.contract04` 提供公开原生治理、配置/MCP 生命周期与受治理委派，覆盖 11/40/8/17 原生测试并在暂存独立包中执行。
@@ -101,7 +101,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 其余 12 个 Core 语言仅在 live GitHub CI 原生套件与隔离打包制品消费者（含缺文件负控与恢复）
 于各自绑定源码树通过后，才绑定进 `0.4.0` 组：
 
-- 波次 A（`ba18a20be` CI 运行）：C++（`cpp/v0.24.0`）、D（`d/v0.21.0`）、Nim（`nim/v0.21.0`）、
+- 波次 A（`ba18a20be` CI 运行）：C++（`cpp/v0.24.1`）、D（`d/v0.21.0`）、Nim（`nim/v0.21.0`）、
   Objective-C（`objc/v0.21.0`）、Zig（`zig/v0.22.0`）、OCaml（`ocaml/v0.23.0`）、Haskell（`haskell/v0.22.1`）、V（`v/v0.21.0`）。
 - 波次 B：Delphi / Free Pascal（`delphi/v0.22.0`）。
 - 波次 C：Swift（`swift/v0.23.0`）。
@@ -188,11 +188,11 @@ Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Ja
 | Java | `0.26.0` | `java/v0.26.0` | `0.4.0` | Maven Central `0.20.0` |
 | Rust | `0.26.0` | `rust/v0.26.0` | `0.4.0` | crates.io `0.25.0` |
 | C# | `0.24.0` | `csharp/v0.24.0` | `0.4.0` | NuGet `0.23.0` |
-| C | `0.29.0` | `c/v0.29.0` | `0.4.0` | source `0.16.0` |
+| C | `0.29.1` | `c/v0.29.1` | `0.4.0` | source `0.16.0` |
 | PHP | `0.26.0` | `php/v0.26.0` | `0.4.0` | Packagist `0.24.0` |
 | Ruby | `0.25.0` | `ruby/v0.25.0` | `0.4.0` | RubyGems `0.24.0` |
 | Lua | `0.22.0-1` | `lua/v0.22.0` | `0.4.0` | LuaRocks `0.21.0-1` |
-| C++ | `0.24.0` | `cpp/v0.24.0` | `0.4.0` | xmake `0.12.0` |
+| C++ | `0.24.1` | `cpp/v0.24.1` | `0.4.0` | xmake `0.12.0` |
 | COBOL | `0.20.0` | `cobol/v0.20.0` | `0.4.0` | 未发布到包注册表 |
 | D | `0.21.0` | `d/v0.21.0` | `0.4.0` | DUB `0.11.0` |
 | Dart | `0.21.0` | `dart/v0.21.0` | `0.4.0` | pub.dev `0.20.0` |
@@ -209,7 +209,7 @@ Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Ja
 | Octave | `0.22.0` | `octave/v0.22.0` | `0.4.0` | Octave Packages `0.15.0` |
 | Perl | `0.21.0` | `perl/v0.21.0` | `0.4.0` | CPAN (MetaCPAN index) `0.20.0` |
 | PowerShell | `0.20.0` | `powershell/v0.20.0` | `0.4.0` | PowerShell Gallery `0.19.0` |
-| R | `0.26.1` | `r/v0.26.1` | `0.4.0` | r-universe `0.25.0` |
+| R | `0.26.2` | `r/v0.26.2` | `0.4.0` | r-universe `0.25.0` |
 | Swift | `0.23.0` | `swift/v0.23.0` | `0.4.0` | Swift Package Index `0.13.0` |
 | V | `0.21.0` | `v/v0.21.0` | `0.4.0` | VPM `0.11.0` |
 | Zig | `0.22.0` | `zig/v0.22.0` | `0.4.0` | 未发布到包注册表 |

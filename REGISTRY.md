@@ -40,13 +40,13 @@ require separately configured providers and credentials.
 | V | `axisvela.praxocore` | [VPM](https://vpm.vlang.io/packages/axisvela.praxocore) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/v/ |
 | D | `praxo-core` | [DUB](https://code.dlang.org/packages/praxo-core) | `0.21.0` | https://axisvela.github.io/praxo-core/languages/d/ |
 | PowerShell | `praxo-core-ps` | [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps) | `0.20.0` | https://axisvela.github.io/praxo-core/languages/powershell/ |
-| R | `praxocore` | [r-universe](https://axisvela.r-universe.dev/praxocore) | `0.26.1` | https://axisvela.github.io/praxo-core/languages/r/ |
+| R | `praxocore` | [r-universe](https://axisvela.r-universe.dev/praxocore) | `0.26.2` | https://axisvela.github.io/praxo-core/languages/r/ |
 | MATLAB | `PRAXO-CORE` | [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | `0.22.0` | https://axisvela.github.io/praxo-core/languages/matlab/ |
 | GNU Octave | `praxo-core` | [Octave Packages](https://gnu-octave.github.io/packages/praxo-core/) | `0.22.0` | https://axisvela.github.io/praxo-core/languages/octave/ |
 | Delphi / Free Pascal | `PRAXO-CORE` | [GitHub release / OPM](https://github.com/axisvela/praxo-core/releases) | `0.22.0` | https://axisvela.github.io/praxo-core/languages/delphi/ |
 | Objective-C | `praxo-core-objc` | Source | `0.21.0` | https://axisvela.github.io/praxo-core/languages/objc/ |
-| C | `praxo-core-c` | [xmake](https://packages.xmake.io/packages/praxo-core) | `0.29.0` | https://axisvela.github.io/praxo-core/languages/c/ |
-| C++ | `praxo-core-cpp` | [xmake](https://packages.xmake.io/packages/praxo-core-cpp) | `0.24.0` | https://axisvela.github.io/praxo-core/languages/cpp/ |
+| C | `praxo-core-c` | [xmake](https://packages.xmake.io/packages/praxo-core) | `0.29.1` | https://axisvela.github.io/praxo-core/languages/c/ |
+| C++ | `praxo-core-cpp` | [xmake](https://packages.xmake.io/packages/praxo-core-cpp) | `0.24.1` | https://axisvela.github.io/praxo-core/languages/cpp/ |
 | Fortran | `praxo-core-fortran` | Source / CMake | `0.23.0` | https://axisvela.github.io/praxo-core/languages/fortran/ |
 | COBOL | `praxo-core-cobol` | Source | `0.20.0` | https://axisvela.github.io/praxo-core/languages/cobol/ |
 | Zig | `praxo-core-zig` | Source | `0.22.0` | https://axisvela.github.io/praxo-core/languages/zig/ |

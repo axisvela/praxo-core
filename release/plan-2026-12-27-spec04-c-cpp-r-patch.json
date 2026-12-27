@@ -1,0 +1,36 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-27",
+  "target_spec_version": "0.4.0",
+  "note": "Patch source release plan after c/v0.29.0 failed MSVC cl.exe C11 atomics in xmake CI, cpp/v0.24.0 failed Android NDK Clang structured-binding lambda capture in xmake CI, and r/v0.26.1 r-universe binary R CMD check failed on tests/spec04.R missing external spec fixtures. Protected tags remain immutable.",
+  "languages": {
+    "C": {
+      "current": "0.29.0",
+      "target": "0.29.1",
+      "source_tag": "c/v0.29.1",
+      "mirror_repo": "axisvela/praxo-core-c",
+      "mirror_tag": "v0.29.1",
+      "registry_workflow": null,
+      "bump": "patch"
+    },
+    "C++": {
+      "current": "0.24.0",
+      "target": "0.24.1",
+      "source_tag": "cpp/v0.24.1",
+      "mirror_repo": "axisvela/praxo-core-cpp",
+      "mirror_tag": "v0.24.1",
+      "registry_workflow": null,
+      "bump": "patch"
+    },
+    "R": {
+      "current": "0.26.1",
+      "target": "0.26.2",
+      "source_tag": "r/v0.26.2",
+      "mirror_repo": "axisvela/praxo-core-r",
+      "mirror_tag": "v0.26.2",
+      "registry_workflow": "release-r.yml",
+      "bump": "patch"
+    }
+  }
+}

@@ -254,6 +254,29 @@ jobs:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build -R "praxo-c-core-tests|praxo-c-plugin-process-tests|praxo-c-portable-shared-tests|praxo-conformance|praxo-c-tests" --output-on-failure
 
+
+  c-msvc-windows:
+    needs: changes
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'c')
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: language/c
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        id: python
+        with:
+          python-version: "3.12"
+      - name: Configure MSVC C build
+        run: cmake -S . -B build-msvc
+      - name: Build MSVC C library and tests
+        run: cmake --build build-msvc --config Release --parallel
+      - name: C tests (MSVC Windows build)
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
+        run: ctest --test-dir build-msvc -C Release --output-on-failure
+
   cpp-conformance:
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'c') || contains(fromJSON(needs.changes.outputs.languages), 'cpp')
@@ -275,6 +298,29 @@ jobs:
       - run: cmake --build language/c/build
       - run: g++ -std=c++20 -O2 -I language/cpp/include language/cpp/tests/plugin_process.cpp -L language/c/build -lpraxo_core -o language/cpp/build/praxo-cpp-plugin-process
       - run: ./language/cpp/build/praxo-cpp-plugin-process
+
+
+  cpp-android-conformance:
+    needs: changes
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'cpp')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779 # v1.6.0
+        id: setup-ndk
+        with:
+          ndk-version: r27d
+      - name: Configure Android API 28 arm64 C++ library
+        run: |
+          cmake -S language/cpp -B "$RUNNER_TEMP/praxo-cpp-android-28" \
+            -DCMAKE_TOOLCHAIN_FILE="${{ steps.setup-ndk.outputs.ndk-path }}/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-28 \
+            -DBUILD_TESTING=OFF
+      - name: Build Android API 28 arm64 C++ library
+        run: cmake --build "$RUNNER_TEMP/praxo-cpp-android-28" --parallel --target praxo_cpp
+      - name: Check Android C++ library artifact
+        run: test -n "$(find "$RUNNER_TEMP/praxo-cpp-android-28" -name 'libpraxo_cpp.a' -print -quit)"
 
   fortran-conformance:
     needs: changes

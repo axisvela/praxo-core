@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.26.2 - 2026-12-27
+
+Source tag `r/v0.26.2`.
+
+- Handle absent repository `spec/contract-0.4.0` fixtures in `tests/spec04.R` by printing a skip notice and exiting with status 0 (matching `portable_config.R`), while still failing fast when `PRAXO_SPEC_ROOT` is explicitly set to an invalid directory; fixes r-universe binary `R CMD check` failures outside a monorepo checkout (`r/v0.26.1` tag remains immutable).
+
 ## 0.26.1 - 2026-12-26
 
 Source tag `r/v0.26.1`.

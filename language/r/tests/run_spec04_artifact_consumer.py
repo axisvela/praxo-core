@@ -70,7 +70,7 @@ def main():
         assert_pure_r(package)
         assert_no_executables(work)
         command([R, "--vanilla", "CMD", "build", "--no-build-vignettes", "--no-manual", package], work, env)
-        archive = work / "praxocore_0.26.1.tar.gz"
+        archive = work / "praxocore_0.26.2.tar.gz"
         assert archive.is_file(), "versioned R archive missing"
         with tarfile.open(archive) as contents:
             assert not any(name.lower().endswith(".exe") for name in contents.getnames())
@@ -83,8 +83,8 @@ def main():
         consumer = installed / "spec04" / "spec04.R"
         command([RSCRIPT, "--vanilla", "-e",
                  'p <- library(praxocore, lib.loc=Sys.getenv("PRAXO_LIBRARY"));'
-                 'stopifnot(as.character(packageVersion("praxocore")) == "0.26.1",'
-                 'spec_version() == "0.4.0", sdk_version() == "0.26.1");'
+                 'stopifnot(as.character(packageVersion("praxocore")) == "0.26.2",'
+                 'spec_version() == "0.4.0", sdk_version() == "0.26.2");'
                  'cat("isolated installed version and contract passed\\n")'], work, env)
         command([RSCRIPT, "--vanilla", consumer], work, env)
         module_spec = importlib.util.spec_from_file_location(

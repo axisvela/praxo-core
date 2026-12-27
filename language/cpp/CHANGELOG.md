@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.24.1 - 2026-12-27
+
+Source tag `cpp/v0.24.1`.
+
+- Rewrite `detail::only_keys` in `src/contract04_validation.cpp` without capturing a structured binding in a nested lambda so Android NDK Clang builds cleanly under `-std=gnu++20` (fixes xmake Android NDK build of `0.24.0`; `cpp/v0.24.0` tag remains immutable).
+- Add an Android NDK C++ library build job to `ci-native.yml` to cover C++ cross-compilation with Clang.
+
 ## 0.24.0 - 2026-12-25
 
 Source tag `cpp/v0.24.0`.

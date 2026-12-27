@@ -64,8 +64,8 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | published 0.20.0; source tag `java/v0.26.0` pending; portable configuration |
 | Rust | crates.io | `0.26.0` | https://crates.io/crates/praxo-core/0.26.0 | published 0.26.0; source tag `rust/v0.26.0`; portable configuration |
 | C# | NuGet | `0.24.0` | https://www.nuget.org/packages/Praxo.Core/0.24.0 | published 0.24.0; source tag `csharp/v0.24.0`; portable configuration; adapter `Praxo.Core.Kelivela` 0.1.0 |
-| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.29.0`; vcpkg and Conan pending |
-| C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake 0.12.0; source tag `cpp/v0.24.0`; vcpkg and Conan pending; pushed source tag |
+| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.29.1`; vcpkg and Conan pending |
+| C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake 0.12.0; source tag `cpp/v0.24.1`; vcpkg and Conan pending; pushed source tag |
 | Elixir | Hex / HexDocs | `0.25.0` | https://hex.pm/packages/praxo_core/0.25.0; https://praxo-core.hexdocs.pm/0.25.0/ | published 0.25.0; source tag `elixir/v0.25.0`; pushed source tag |
 | Erlang | Hex | `0.24.0` | https://hex.pm/packages/praxo_core_erlang/0.24.0 | published 0.24.0; source tag `erlang/v0.24.0`; pushed source tag |
 | Ruby | RubyGems | `0.25.0` | https://rubygems.org/gems/praxo-core/versions/0.25.0 | published 0.25.0; source tag `ruby/v0.25.0` |
@@ -80,7 +80,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.21.0` | https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.21.0 | published 0.21.0 on CPAN; source tag `perl/v0.21.0`; portable configuration; pushed source tag |
 | Haskell | Hackage | `0.22.1` | https://hackage.haskell.org/package/praxo-core-0.22.1 | published 0.22.1; source tag `haskell/v0.22.1`; portable configuration library; pushed source tag |
-| R | r-universe | `0.26.1` | https://axisvela.r-universe.dev/praxocore | published 0.26.1 on r-universe (source tarball published; binary checks failed outside-repo fixture lookup, 0.26.2 pending); source tag `r/v0.26.1`; CRAN not published; pushed source tag |
+| R | r-universe | `0.26.1` | https://axisvela.r-universe.dev/praxocore | published 0.26.1 on r-universe (source tarball published; binary checks failed outside-repo fixture lookup, 0.26.2 pending); source tag `r/v0.26.2`; CRAN not published; pushed source tag |
 | Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.9.0` tagged; nimpkgs recrawl pending; source tag `nim/v0.21.0`; pushed source tag |
 
 ### PHP 0.10.1 Defect and 0.10.2 Correction (2026-11-28)

@@ -30,9 +30,16 @@ bool utf8_valid(const std::string& text) {
 
 bool only_keys(const Json& o, std::initializer_list<const char*> keys) {
     if (!o.is_object()) return false;
-    for (const auto& [k, v] : o.as_object())
-        if (std::none_of(keys.begin(), keys.end(), [&](const char* s) { return k == s; }))
-            return false;
+    for (const auto& entry : o.as_object()) {
+        bool allowed = false;
+        for (const char* candidate : keys) {
+            if (entry.first == candidate) {
+                allowed = true;
+                break;
+            }
+        }
+        if (!allowed) return false;
+    }
     return true;
 }
 std::string text_at(const Json& o, const std::string& k) {

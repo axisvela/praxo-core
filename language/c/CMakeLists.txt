@@ -64,6 +64,9 @@ if(NOT WIN32)
 else()
     target_link_libraries(praxo_core PUBLIC bcrypt)
 endif()
+if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(praxo_core PRIVATE /experimental:c11atomics)
+endif()
 install(TARGETS praxo_core
     EXPORT praxo-core-targets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -83,7 +86,7 @@ configure_package_config_file(
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/praxo-core)
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config-version.cmake
-    VERSION 0.29.0
+    VERSION 0.29.1
     COMPATIBILITY SameMajorVersion)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config.cmake

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.29.1 - 2026-12-27
+
+Source version `0.29.1`.
+
+- Enable MSVC C11 atomics on `praxo_core` by passing `/experimental:c11atomics` alongside `/std:c11` for `cl.exe` so `config04` and `delegation04` sources compile under Visual Studio MSVC (fixes xmake Windows MSVC build of `0.29.0`; `c/v0.29.0` tag remains immutable).
+- Add an MSVC Windows C build and test job to `ci-native.yml` so Visual Studio `cl.exe` builds are covered in CI.
+
 ## 0.29.0 - 2026-12-25
 
 Source version `0.29.0`; `SPEC_VERSION` `0.4.0`.

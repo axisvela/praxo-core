@@ -607,7 +607,7 @@
       "language": "C",
       "deliveryKind": "independent-core",
       "localRegressionStatus": "passed-native",
-      "releaseTag": "c/v0.29.0",
+      "releaseTag": "c/v0.29.1",
       "boundSpecVersion": "0.4.0",
       "currentVectorDirectory": "vectors",
       "spec04Action": "bound-0.4.0",
@@ -752,7 +752,7 @@
     },
     {
       "language": "R",
-      "releaseTag": "r/v0.26.1",
+      "releaseTag": "r/v0.26.2",
       "boundSpecVersion": "0.4.0",
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",
@@ -878,7 +878,7 @@
     },
     {
       "language": "C++",
-      "releaseTag": "cpp/v0.24.0",
+      "releaseTag": "cpp/v0.24.1",
       "boundSpecVersion": "0.4.0",
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",

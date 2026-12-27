@@ -183,7 +183,7 @@
       }
     },
     "C": {
-      "releaseTag": "c/v0.29.0",
+      "releaseTag": "c/v0.29.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -274,7 +274,7 @@
       }
     },
     "R": {
-      "releaseTag": "r/v0.26.1",
+      "releaseTag": "r/v0.26.2",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -352,7 +352,7 @@
       }
     },
     "C++": {
-      "releaseTag": "cpp/v0.24.0",
+      "releaseTag": "cpp/v0.24.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
