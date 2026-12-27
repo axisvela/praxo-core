@@ -15,7 +15,7 @@ the installed package version before relying on a feature.
 | Package | `praxo-core-swift` |
 | Registry | [Swift Package Index](https://swiftpackageindex.com/axisvela/praxo-core-swift) |
 | Version | `0.23.0` |
-| Install | `.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.22.0")` |
+| Install | `.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.23.0")` |
 | Install (source/release prepared) | `.package(path: "language/swift")` |
 | Source tag | `swift/v0.23.0` |
 | Tier | Core |

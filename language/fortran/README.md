@@ -9,9 +9,9 @@ Use it when an existing Fortran application needs a governed model/tool loop
 without adding a Python or Go sidecar. It is not an HTTP user agent, crawler,
 hosted agent service, or model provider.
 
-Current source version is `0.23.0` with staged source tag `fortran/v0.23.0` (planned
-source tag; no git tag is created and no registry package is published for this
-change). The primary declared `SPEC_VERSION` constant (`PRAXO_SPEC_VERSION` in
+Current source version is `0.23.0` with pushed source tag `fortran/v0.23.0` (source
+tag pushed to origin; this implementation is source-only and no registry package
+is published for it). The primary declared `SPEC_VERSION` constant (`PRAXO_SPEC_VERSION` in
 `praxo_types`) is `0.4.0`, and `PRAXO_SDK_VERSION` is `0.23.0`. Version `0.6.0`
 added cancellation, stream callbacks, a native SSE parser, and caller-provided
 batch tool dispatch. Version `0.4.0` replaced the bounded ASCII matcher with

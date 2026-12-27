@@ -1183,7 +1183,7 @@
         "Perl",
         "R"
       ],
-      "sourceTagsCreated": false,
+      "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     },
     {
@@ -1201,7 +1201,7 @@
         "Erlang",
         "Julia"
       ],
-      "sourceTagsCreated": false,
+      "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     },
     {
@@ -1216,7 +1216,7 @@
       "publicReleaseClaimsAllThree": [
         "PowerShell"
       ],
-      "sourceTagsCreated": false,
+      "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     },
     {
@@ -1234,7 +1234,7 @@
         "MATLAB",
         "Octave"
       ],
-      "sourceTagsCreated": false,
+      "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     },
     {
@@ -1270,7 +1270,7 @@
         "Haskell",
         "V"
       ],
-      "sourceTagsCreated": false,
+      "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     },
     {
@@ -1285,7 +1285,7 @@
       "publicReleaseClaimsAllThree": [
         "Delphi"
       ],
-      "sourceTagsCreated": false,
+      "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     },
     {
@@ -1300,7 +1300,7 @@
       "publicReleaseClaimsAllThree": [
         "Swift"
       ],
-      "sourceTagsCreated": false,
+      "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     },
     {
@@ -1315,7 +1315,7 @@
       "publicReleaseClaimsAllThree": [
         "Fortran"
       ],
-      "sourceTagsCreated": false,
+      "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     },
     {
@@ -1330,7 +1330,7 @@
       "publicReleaseClaimsAllThree": [
         "COBOL"
       ],
-      "sourceTagsCreated": false,
+      "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     }
   ]

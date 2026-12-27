@@ -18,8 +18,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Install
 
-The split source repository is `axisvela/praxo-core-nim`. Registry crawler
-completion and Nimble publication are unverified. Use the source checkout at
+The split source repository is `axisvela/praxo-core-nim` (tag `0.21.0` pushed).
+Registry crawler completion and Nimble publication are unverified. Use the source checkout at
 `language/nim` and the build instructions below rather than assuming a registry
 package is available.
 

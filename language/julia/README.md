@@ -4,7 +4,7 @@
 
 - `SPEC_VERSION`: `0.4.0`; public governed entries are `PraxoCore.Candidate.Options` / `Runner` and `PraxoCore.Contract04`; legacy `AgentOptions` defaults are separate.
 - Framework version: `0.23.0`; source tag `julia/v0.23.0`
-- Standalone split package: Julia General Registry pending; see [PUBLISHING.md](PUBLISHING.md)
+- Standalone split package: General registration withdrawn after upstream policy review (split tag `0.23.0`); see [PUBLISHING.md](PUBLISHING.md)
 - Tier: core
 - License: MIT
 - Dependency: JSON.jl
@@ -14,8 +14,9 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Get started
 
-General registration is pending; no registry package is published. The standalone
-repository has a separate pending registration; it is not this monorepo checkout.
+General registration is not active: earlier General PRs were withdrawn after
+upstream LLM package policy review. Install from the standalone split repository
+(`axisvela/PraxoCore.jl`, tag `0.23.0`), not from General.
 For development from the package directory:
 
 ```julia
