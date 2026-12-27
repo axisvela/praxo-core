@@ -33,10 +33,10 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         expected = {
             "Go": "v2.24.0", "Python": "0.26.0", "TypeScript": "0.26.0",
             "Java": "0.20.0", "Rust": "0.26.0", "C#": "0.24.0",
-            "R": "0.26.0", "Ruby": "0.25.0", "PHP": "0.26.0",
+            "R": "0.26.1", "Ruby": "0.25.0", "PHP": "0.26.0",
             "Dart": "0.21.0", "Elixir": "0.25.0", "Erlang": "0.24.0",
             "Lua": "0.22.0-1", "Perl": "0.21.0", "Haskell": "0.22.1",
-            "D": "0.21.0", "Swift": "0.22.0", "MATLAB": "0.10.0",
+            "D": "0.21.0", "Swift": "0.23.0", "MATLAB": "0.10.0",
             "GNU Octave": "0.15.0", "Delphi / Free Pascal": "0.15.0",
         }
         for entry in SYNC.LANGUAGES:

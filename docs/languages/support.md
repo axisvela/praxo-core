@@ -140,11 +140,11 @@ other rows do not claim new consumer smoke or remote corrections.
 | PHP | `php/v0.26.0` | Packagist `axisvela/praxo-core==0.26.0` published | source and registry 0.26.0; registry listing verified 2026-12-25; portable configuration |
 | Dart | `dart/v0.21.0` | pub.dev `praxo_core==0.21.0` published | source and registry 0.21.0; pub.dev listing verified 2026-12-26; consumer smoke not rerun |
 | D | `d/v0.21.0` | DUB `praxo-core==0.21.0` published | source and DUB 0.21.0; DUB listing verified 2026-12-26; DMD conformance and plugin-process tests pass in CI |
-| Swift | `swift/v0.23.0` | SPI `0.22.0` indexed; `0.23.0` SPM tag on split | SPM resolves `0.23.0` tag on praxo-core-swift; SPI page re-index to 0.23.0 pending; consumer smoke not recorded |
+| Swift | `swift/v0.23.0` | SPI `0.23.0` indexed | SPI page Latest Release verified as `0.23.0` on 2026-12-26; consumer smoke not recorded |
 | Julia | `julia/v0.23.0` | Not registered on General (withdrawn); split tag `0.23.0` | Split release tag `0.23.0` on PraxoCore.jl; General registration withdrawn after policy review; registry install not available |
 | MATLAB | `matlab/v0.22.0` | MATLAB File Exchange `185166` published (`0.10.0`) | source 0.22.0 staged; shared core and isolated MATLAB source package verified under GNU Octave 11.3.0 on 2026-12-25; native MATLAB execution unverified; registry 0.10.0 |
 | Octave | `octave/v0.22.0` | Octave Packages `praxo-core` published `0.15.0` (verified 2026-12-25); 0.21.0 package PR #913 open | source 0.22.0 staged; native GNU Octave 11.3.0 tests and isolated `pkg install` verified on 2026-12-25; published consumer install smoke not recorded |
-| R | `r/v0.26.1` | r-universe `praxocore==0.26.0` published; CRAN not published | source tag `r/v0.26.1` pushed and release-r CI passed; r-universe currently serves 0.26.0 pending rebuild; portable configuration |
+| R | `r/v0.26.1` | r-universe `praxocore==0.26.1` source published (binary checks failed); CRAN not published | r-universe API reports `Version` 0.26.1 and source tarball published (verified 2026-12-26); binary jobs failed on missing external `spec/` fixture, pending `0.26.2` fix; source tag `r/v0.26.1` |
 | Perl | `perl/v0.21.0` | CPAN `Praxo-Core==0.21.0` published | source and registry 0.21.0; MetaCPAN indexed v0.21.0 on 2026-12-26; consumer smoke not rerun; portable configuration |
 | PowerShell | `powershell/v0.20.0` | PowerShell Gallery `praxo-core-ps==0.20.0` published | source and registry 0.20.0; Gallery API version verified 2026-12-26; consumer smoke not rerun |
 | Nim | `nim/v0.20.0` | Split repository tagged; nimpkgs recrawl pending | Consumer installation not recorded |
@@ -185,10 +185,10 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Perl | `0.21.0` | [CPAN (MetaCPAN index) `0.21.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions equal |
 | PowerShell | `0.20.0` | [PowerShell Gallery `0.20.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions equal |
 | Python | `0.26.0` | [PyPI `0.26.0`](https://pypi.org/project/praxo-core/) | recorded versions equal |
-| R | `0.26.1` | [r-universe `0.26.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
+| R | `0.26.1` | [r-universe `0.26.1`](https://axisvela.r-universe.dev/praxocore) | recorded versions equal |
 | Ruby | `0.25.0` | [RubyGems `0.25.0`](https://rubygems.org/gems/praxo-core) | recorded versions equal |
 | Rust | `0.26.0` | [crates.io `0.26.0`](https://crates.io/crates/praxo-core) | recorded versions equal |
-| Swift | `0.23.0` | [Swift Package Index `0.22.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |
+| Swift | `0.23.0` | [Swift Package Index `0.23.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions equal |
 | TypeScript | `0.26.0` | [npm `0.26.0`](https://www.npmjs.com/package/@axisvela/praxo-core) | recorded versions equal |
 | V | `0.21.0` | [VPM `0.11.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | recorded versions differ |
 | Zig | `0.22.0` | no recorded publication | availability not inferred |

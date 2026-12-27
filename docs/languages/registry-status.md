@@ -73,14 +73,14 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | PHP | Packagist | `0.26.0` | https://packagist.org/packages/axisvela/praxo-core#v0.26.0 | published 0.26.0; source tag `php/v0.26.0`; portable configuration |
 | Dart | pub.dev | `0.21.0` | https://pub.dev/packages/praxo_core/versions/0.21.0 | published 0.21.0; source tag `dart/v0.21.0`; public API has dartdoc coverage; pushed source tag |
 | D | DUB | `0.21.0` | https://code.dlang.org/packages/praxo-core | published 0.21.0; source tag `d/v0.21.0`; DMD plugin-process tests pass; pushed source tag |
-| Swift | SPM / Swift Package Index | `0.22.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | published 0.22.0; source tag `swift/v0.23.0`; 0.23.0 SPM tag on split; SPI page at 0.22.0; consumer smoke not recorded; pushed source tag |
+| Swift | SPM / Swift Package Index | `0.23.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | published 0.23.0; source tag `swift/v0.23.0`; consumer smoke not recorded; pushed source tag |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.22.0`; citation `0.10.0`; MATLAB compatibility unverified; pushed source tag |
 | Octave | Octave Packages | `0.15.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-12-25 (package 0.15.0); source tag `octave/v0.22.0`; 0.21.0 package PR #913 open; consumer install smoke not recorded; pushed source tag |
 | PowerShell Core | PowerShell Gallery | `0.20.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.20.0 | published 0.20.0; source tag `powershell/v0.20.0`; published payload verified against the validated artifact; pushed source tag |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.21.0` | https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.21.0 | published 0.21.0 on CPAN; source tag `perl/v0.21.0`; portable configuration; pushed source tag |
 | Haskell | Hackage | `0.22.1` | https://hackage.haskell.org/package/praxo-core-0.22.1 | published 0.22.1; source tag `haskell/v0.22.1`; portable configuration library; pushed source tag |
-| R | r-universe | `0.26.0` | https://axisvela.r-universe.dev/praxocore | published 0.26.0 on r-universe; source tag `r/v0.26.1`; portable configuration; CRAN not published; pushed source tag |
+| R | r-universe | `0.26.1` | https://axisvela.r-universe.dev/praxocore | published 0.26.1 on r-universe (source tarball published; binary checks failed outside-repo fixture lookup, 0.26.2 pending); source tag `r/v0.26.1`; CRAN not published; pushed source tag |
 | Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.9.0` tagged; nimpkgs recrawl pending; source tag `nim/v0.21.0`; pushed source tag |
 
 ### PHP 0.10.1 Defect and 0.10.2 Correction (2026-11-28)
