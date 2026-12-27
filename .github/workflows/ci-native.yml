@@ -277,12 +277,20 @@ jobs:
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build-msvc -C Release --output-on-failure
-      - name: Print in-process StackWalk64 symbol trace (temporary)
+      - name: Symbolize crash via both in-process and cdb PDB lookup (temporary)
         if: failure()
         run: |
+          $base = (Get-Location).Path
+          $pdbDirs = Get-ChildItem .\build-msvc -Recurse -Filter *.pdb | ForEach-Object { $_.DirectoryName } | Sort-Object -Unique
+          Write-Output "PDB dirs:" $pdbDirs
+          $sym = ($pdbDirs -join ";")
           Push-Location build-msvc
-          cmd /c "Release\praxo-c-config04-tests.exe 2>&1"
+          cmd /c "Release\praxo-c-config04-tests.exe"
           Write-Output "exit=$LASTEXITCODE"
+          $dmp = (Resolve-Path ".\praxo-temp-crash.dmp" -ErrorAction SilentlyContinue).Path
+          if ($dmp) {
+            & $cdb -lines -y $sym -z $dmp -c ".reload /f /i; .ecxr; kv 25; q"
+          }
           Pop-Location
 
   cpp-conformance:

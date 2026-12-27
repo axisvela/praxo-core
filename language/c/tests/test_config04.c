@@ -483,53 +483,65 @@ static void temp_out(const char *s) {
     WriteFile(GetStdHandle(STD_ERROR_HANDLE), s, (DWORD)strlen(s), &n, NULL);
 }
 static LONG WINAPI praxo_temp_dump_handler(EXCEPTION_POINTERS *info) {
-    temp_out("=== TEMP_STACKWALK_BEGIN ===\n");
-    SymSetOptions(SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
-    if (!SymInitialize(GetCurrentProcess(), NULL, TRUE)) {
-        temp_out("SymInitialize failed\n");
+    char modPath[1024];
+    GetModuleFileNameA(NULL, modPath, sizeof(modPath));
+    char linebuf[1200];
+    HANDLE hf = CreateFileA("praxo-temp-crash.dmp", GENERIC_WRITE, 0, NULL,
+        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (hf != INVALID_HANDLE_VALUE) {
+        MINIDUMP_EXCEPTION_INFORMATION mei;
+        mei.ThreadId = GetCurrentThreadId();
+        mei.ExceptionPointers = info;
+        mei.ClientPointers = FALSE;
+        MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hf,
+            MiniDumpWithFullMemory, info ? &mei : NULL, NULL, NULL);
+        CloseHandle(hf);
+        temp_out("WROTE praxo-temp-crash.dmp\n");
     }
-    char linebuf[1024];
+
+    SymSetOptions(SYMOPT_LOAD_LINES | SYMOPT_UNDNAME);
+    SymInitialize(GetCurrentProcess(), NULL, FALSE);
+    DWORD64 base = (DWORD64)GetModuleHandleA(NULL);
+    DWORD64 loaded = SymLoadModule64(GetCurrentProcess(), NULL, modPath, NULL, base, 0);
+    snprintf(linebuf, sizeof(linebuf), "SymLoadModule64 base=0x%llx loaded=0x%llx err=%lu\n",
+             (unsigned long long)base, (unsigned long long)loaded, GetLastError());
+    temp_out(linebuf);
+
     char sym_storage[sizeof(SYMBOL_INFO) + 256];
-    SYMBOL_INFO *sym = (SYMBOL_INFO *)sym_storage;
     memset(sym_storage, 0, sizeof(sym_storage));
+    SYMBOL_INFO *sym = (SYMBOL_INFO *)sym_storage;
     sym->SizeOfStruct = sizeof(SYMBOL_INFO);
     sym->MaxNameLen = 255;
 
     STACKFRAME64 sf;
     memset(&sf, 0, sizeof(sf));
     CONTEXT ctx = *info->ContextRecord;
-    sf.AddrPC.Offset = ctx.Rip;
-    sf.AddrPC.Mode = AddrModeFlat;
-    sf.AddrStack.Offset = ctx.Rsp;
-    sf.AddrStack.Mode = AddrModeFlat;
-    sf.AddrFrame.Offset = ctx.Rbp;
-    sf.AddrFrame.Mode = AddrModeFlat;
+    sf.AddrPC.Offset = ctx.Rip; sf.AddrPC.Mode = AddrModeFlat;
+    sf.AddrStack.Offset = ctx.Rsp; sf.AddrStack.Mode = AddrModeFlat;
+    sf.AddrFrame.Offset = ctx.Rbp; sf.AddrFrame.Mode = AddrModeFlat;
 
-    for (int frame = 0; frame < 32; frame++) {
+    temp_out("=== TEMP_STACKWALK_BEGIN ===\n");
+    for (int frame = 0; frame < 20; frame++) {
         if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, GetCurrentProcess(),
                 GetCurrentThreadId(), &sf, &ctx, NULL,
-                SymFunctionTableAccess64, SymGetModuleBase64, NULL)) {
-            break;
-        }
+                SymFunctionTableAccess64, SymGetModuleBase64, NULL)) break;
         DWORD64 addr = sf.AddrPC.Offset;
         if (addr == 0) break;
-        DWORD64 disp = 0;
-        DWORD line_disp = 0;
+        DWORD64 disp = 0, line_disp = 0;
         IMAGEHLP_LINE64 il;
         memset(&il, 0, sizeof(il));
         il.SizeOfStruct = sizeof(il);
         const char *fname = "??";
-        const char *sfile = "??";
+        char sfile[512] = "??";
         unsigned long lineno = 0;
         if (SymFromAddr(GetCurrentProcess(), addr, &disp, sym)) fname = sym->Name;
-        char tmpfile[512] = {0};
         if (SymGetLineFromAddr64(GetCurrentProcess(), addr, &line_disp, &il)) {
             lineno = il.LineNumber;
-            snprintf(tmpfile, sizeof(tmpfile), "%s", il.FileName);
-            sfile = tmpfile;
+            strncpy(sfile, il.FileName, sizeof(sfile)-1);
         }
-        snprintf(linebuf, sizeof(linebuf), "FRAME %2d: %s+0x%llx at %s:%lu (addr=0x%llx)\n",
-                 frame, fname, (unsigned long long)disp, sfile, lineno, (unsigned long long)addr);
+        snprintf(linebuf, sizeof(linebuf), "FRAME %2d: %s+0x%llx at %s:%lu (rva=0x%llx)\n",
+                 frame, fname, (unsigned long long)disp, sfile, lineno,
+                 (unsigned long long)(addr - base));
         temp_out(linebuf);
     }
     temp_out("=== TEMP_STACKWALK_END ===\n");
