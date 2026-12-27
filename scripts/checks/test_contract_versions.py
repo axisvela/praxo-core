@@ -82,6 +82,14 @@ class ContractVersionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "proposals"):
             self.check()
 
+    def test_rejects_release_records_for_active_or_supported(self):
+        records = self.spec / "release-records" / "vectors"
+        records.mkdir(parents=True)
+        (records / "case.json").write_text("{}", encoding="utf-8")
+        self.catalog["versions"]["0.2.0"]["vectors"] = "release-records/vectors"
+        with self.assertRaisesRegex(ValueError, "release-records"):
+            self.check()
+
     def test_active_0_4_components_must_not_be_proposals_or_proposed(self):
         comp = self.spec / "contract-0.4.0"
         comp.mkdir()

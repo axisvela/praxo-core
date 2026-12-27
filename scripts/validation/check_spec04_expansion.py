@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLAIM_KEYS = ("governance", "portable-configuration", "governed-delegation")
-RECORD = Path("spec/proposals/0.4.0")
+RECORD = Path("spec/release-records/0.4.0")
 META_KEYS = {"Octave": "GNU Octave", "OCaml / Caml": "OCaml", "Delphi": "Delphi / Free Pascal"}
 
 

@@ -56,7 +56,7 @@ bound to `0.3.0`, 12 to `0.2.0` and zero to `0.4.0`. `git diff` on `spec/vectors
 relative to HEAD. Python and TypeScript `select_vectors` reject `proposed`
 contracts, and `check_implementation_bindings` rejects release bindings to
 `proposed` versions. `check_contract_versions` now also rejects `active` or
-`supported` `vectors` or `wire` directories under `spec/proposals/`, with tests.
+`supported` `vectors` or `wire` directories under `spec/release-records/`, with tests.
 
 Local native conformance and API/self-test suites passed for **30 of the 31**
 `0.3.0` release bindings: C (`ctest` 39/39 plus `api-snapshot.py --check`), C#
@@ -111,7 +111,7 @@ recorded 47 `(language, releaseTag)` pairs; later expansion snapshots recorded 5
 and 62 pairs, before the current 90-pair inventory above), additive `0.4.0`
 release bindings for new source tags (leaving all prior
 bindings unchanged), migration review and declared-scope native/artifact checks
-(`spec/proposals/0.4.0/contract.json` `activation` gates are all `complete`). This
+(`spec/release-records/0.4.0/contract.json` `activation` gates are all `complete`). This
 specification activation is distinct from the framework/SDK `1.0` maintenance
 gates below, which remain `pending` and are not promoted by contract activation.
 

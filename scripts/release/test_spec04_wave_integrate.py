@@ -60,12 +60,12 @@ class Spec04WaveIntegrateTests(unittest.TestCase):
             },
         })
         g_claims = {"governance": True, "portable-configuration": False, "governed-delegation": False}
-        write("spec/proposals/0.4.0/migration.json", {
+        write("spec/release-records/0.4.0/migration.json", {
             "releaseClaims": {
                 "Go": {"releaseTag": "go/v2.24.0", "publicReleaseClaims": g_claims, "firstPartyPraxoCoreClaims": g_claims},
             },
         })
-        write("spec/proposals/0.4.0/contract.json", {
+        write("spec/release-records/0.4.0/contract.json", {
             "expansions": [],
             "components": [
                 {"id": "governance", "claimedBy": ["Go"], "publicReleaseClaimedBy": ["Go"], "notClaimedBy": []},
@@ -73,7 +73,7 @@ class Spec04WaveIntegrateTests(unittest.TestCase):
                 {"id": "governed-delegation", "claimedBy": [], "publicReleaseClaimedBy": [], "notClaimedBy": []},
             ],
         })
-        write("spec/proposals/0.4.0/runners.json", {
+        write("spec/release-records/0.4.0/runners.json", {
             "runners": [
                 {"language": "Go", "releaseTag": "go/v2.23.0", "boundSpecVersion": "0.3.0", "currentVectorDirectory": "vectors-0.3.0", "spec04Action": "keep-bound-until-upgraded"},
                 {"language": "C++", "releaseTag": "cpp/v0.23.0", "boundSpecVersion": "0.3.0", "currentVectorDirectory": "vectors-0.3.0", "spec04Action": "keep-bound-until-upgraded"},
@@ -113,10 +113,10 @@ class Spec04WaveIntegrateTests(unittest.TestCase):
         self.assertEqual(groups["0.2.0"], self.bindings["releaseGroups"][0]["releases"])
         self.assertEqual(groups["0.4.0"], {"Go": "go/v2.24.0", "C++": "cpp/v0.24.0"})
 
-        contract = json.loads((self.root / "spec/proposals/0.4.0/contract.json").read_text(encoding="utf-8"))
+        contract = json.loads((self.root / "spec/release-records/0.4.0/contract.json").read_text(encoding="utf-8"))
         self.assertEqual(contract["components"][0]["claimedBy"].count("C++"), 1)
         self.assertEqual(len(contract["expansions"]), 1)
-        runners = json.loads((self.root / "spec/proposals/0.4.0/runners.json").read_text(encoding="utf-8"))["runners"]
+        runners = json.loads((self.root / "spec/release-records/0.4.0/runners.json").read_text(encoding="utf-8"))["runners"]
         self.assertEqual(len(runners), 5)
 
         mat = (self.root / "spec/languages.md").read_text(encoding="utf-8").split("## Matrix\n")[1].split("## CI Coverage")[0]

@@ -82,7 +82,7 @@ tutorial changes select tutorial jobs; application-only changes select applicati
 jobs. Go/core changes retain Go, bridge, adapter, security, and quality coverage.
 Their paths are excluded from unrelated SDK workflow triggers, so even their
 `changes` filter runners are not allocated. OCaml packaging likewise excludes
-release-binding metadata, proposals, and generated coding-agent introductions.
+release-binding metadata, historical release records, and generated coding-agent introductions.
 Ordinary push/PR jobs belong to their dedicated workflows. Duplicate portfolio
 jobs in `ci.yml` run only for full requests; unique portfolio gates remain scoped.
 Labs run for lab/core changes, schedule, or manual dispatch. Lab language arguments are intersections with the selected languages, and their

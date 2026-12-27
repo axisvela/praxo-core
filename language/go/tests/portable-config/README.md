@@ -53,8 +53,8 @@ invokes the Python transcript when a `python3` or `python` interpreter is
 available, skipping otherwise. This runs inside the Go core test job
 (`go test ./...`) without adding or regenerating a workflow.
 
-`spec/proposals/**` remains documentation-only in CI routing, so editing only
-proposal fixtures does not trigger the core Go job. The docs job still runs the
-Python static validator. Cross-language runtime comparison is therefore CI-gated
-for core changes, not for proposal-only changes. The separate `compare.py` entry
-below remains available for on-demand runs.
+`spec/release-records/**` remains documentation-only in CI routing, so editing
+only archived release records does not trigger the core Go job. Shared fixture
+changes under `spec/portable-config/` do trigger the relevant owner jobs, while
+the docs job still runs the Python static validator. The separate `compare.py`
+entry below remains available for on-demand runs.

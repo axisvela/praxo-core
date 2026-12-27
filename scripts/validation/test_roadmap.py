@@ -266,7 +266,7 @@ class CurrentStatusTests(unittest.TestCase):
         root = Path(directory.name)
         files = {
             "spec/SPEC_VERSION", "spec/implementation-bindings.json", "spec/languages.md",
-            "spec/proposals/0.4.0/runners.json", "spec/proposals/0.4.0/migration.json",
+            "spec/release-records/0.4.0/runners.json", "spec/release-records/0.4.0/migration.json",
             "language/registry-metadata.json", "language/python/README.md", "ROADMAP.md",
         }
         for relative, _ in (*check_current_status.SOURCE_DECLARATIONS.values(),
@@ -331,7 +331,7 @@ class CurrentStatusTests(unittest.TestCase):
 
     def test_rejects_missing_staged_tag_note_and_old_python_vectors(self):
         root = self.copied_root()
-        runners_path = root / "spec/proposals/0.4.0/runners.json"
+        runners_path = root / "spec/release-records/0.4.0/runners.json"
         runners = json.loads(runners_path.read_text(encoding="utf-8"))
         row = next(
             item for item in runners["runners"]

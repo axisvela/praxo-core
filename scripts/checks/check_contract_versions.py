@@ -17,6 +17,7 @@ def validate(root: Path) -> None:
     if not isinstance(versions, dict) or not versions:
         raise ValueError("contract versions must not be empty")
     active = (spec / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    record_dirs = [(spec / name).resolve() for name in ("proposals", "release-records")]
     selected = []
     for version, entry in versions.items():
         if not re.fullmatch(r"\d+\.\d+\.\d+", version):
@@ -38,8 +39,8 @@ def validate(root: Path) -> None:
                 raise ValueError("proposal cannot declare active vectors")
         elif not target.is_dir() or not list(target.rglob("*.json")):
             raise ValueError("contract vectors must not be empty")
-        if status != "proposed" and target.is_relative_to((spec / "proposals").resolve()):
-            raise ValueError("active or supported vectors cannot come from proposals")
+        if status != "proposed" and any(target.is_relative_to(record) for record in record_dirs):
+            raise ValueError("active or supported vectors cannot come from proposals or release-records")
         if "components" in entry:
             components = entry["components"]
             if status == "proposed" or not isinstance(components, str) or not components:
@@ -49,8 +50,8 @@ def validate(root: Path) -> None:
                     or not directory.is_dir()
                     or not list(directory.glob("*.json"))):
                 raise ValueError("invalid contract components directory")
-            if directory.is_relative_to((spec / "proposals").resolve()):
-                raise ValueError("active or supported components cannot come from proposals")
+            if any(directory.is_relative_to(record) for record in record_dirs):
+                raise ValueError("active or supported components cannot come from proposals or release-records")
             if version == "0.4.0":
                 for name in ("configuration.json", "delegation.json", "config-manifest.json"):
                     fixture = json.loads((directory / name).read_text(encoding="utf-8"))
@@ -74,8 +75,8 @@ def validate(root: Path) -> None:
             directory = (spec / wire).resolve()
             if not directory.is_relative_to(spec.resolve()) or not directory.is_dir():
                 raise ValueError("invalid contract wire directory")
-            if directory.is_relative_to((spec / "proposals").resolve()):
-                raise ValueError("active or supported wire cannot come from proposals")
+            if any(directory.is_relative_to(record) for record in record_dirs):
+                raise ValueError("active or supported wire cannot come from proposals or release-records")
         if "execution" in entry:
             execution = entry["execution"]
             if status == "proposed" or not isinstance(execution, str) or not execution:
@@ -84,8 +85,8 @@ def validate(root: Path) -> None:
             if (not directory.is_relative_to(spec.resolve()) or not directory.is_dir()
                     or not list(directory.glob("*.json"))):
                 raise ValueError("invalid contract execution directory")
-            if directory.is_relative_to((spec / "proposals").resolve()):
-                raise ValueError("active or supported execution cannot come from proposals")
+            if any(directory.is_relative_to(record) for record in record_dirs):
+                raise ValueError("active or supported execution cannot come from proposals or release-records")
     if selected != [active]:
         raise ValueError("catalog active version must match SPEC_VERSION")
 

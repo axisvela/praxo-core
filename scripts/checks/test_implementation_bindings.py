@@ -36,19 +36,19 @@ class ImplementationBindingTests(unittest.TestCase):
             for rel in (
                 "spec/contract-versions.json",
                 "spec/implementation-bindings.json",
-                "spec/proposals/0.4.0/runners.json",
-                "spec/proposals/0.4.0/contract.json",
-                "spec/proposals/0.4.0/migration.json",
+                "spec/release-records/0.4.0/runners.json",
+                "spec/release-records/0.4.0/contract.json",
+                "spec/release-records/0.4.0/migration.json",
             ):
                 target = root / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / rel, target)
             check_runner_inventory(root)
-            runners_path = root / "spec/proposals/0.4.0/runners.json"
+            runners_path = root / "spec/release-records/0.4.0/runners.json"
             original = json.loads(runners_path.read_text(encoding="utf-8"))
 
             broken = json.loads(json.dumps(original))
-            migration = json.loads((root / "spec/proposals/0.4.0/migration.json").read_text(encoding="utf-8"))
+            migration = json.loads((root / "spec/release-records/0.4.0/migration.json").read_text(encoding="utf-8"))
             current_go = migration["releaseClaims"]["Go"]["releaseTag"]
             row = next(r for r in broken["runners"]
                        if r["boundSpecVersion"] == "0.4.0" and r["releaseTag"] == current_go)

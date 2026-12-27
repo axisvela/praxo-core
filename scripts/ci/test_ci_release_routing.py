@@ -153,7 +153,7 @@ jobs:
             for file in ("spec/vectors/toolcall.json", "spec/contract-versions.json",
                          "language/ocaml/src/praxo_core.ml"):
                 self.assertTrue(workflow_triggered([file], "ocaml-package.yml", event), file)
-            for file in ("spec/proposals/future.md", "language/ocaml/llms.txt"):
+            for file in ("spec/release-records/future.md", "language/ocaml/llms.txt"):
                 self.assertFalse(workflow_triggered([file], "ocaml-package.yml", event), file)
 
     def test_csharp_release_publishes_only_its_validated_core_package(self):

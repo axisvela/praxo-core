@@ -116,8 +116,8 @@ def validate(root: Path = ROOT) -> list[str]:
     other = [e for e in entries if e["status"] == "released" and not e["tier"].startswith("Core")]
     planned = [e for e in entries if e["status"] == "planned"]
     runners = {(r["language"], r["releaseTag"]): r
-               for r in _json(root, "spec/proposals/0.4.0/runners.json")["runners"]}
-    claims = _json(root, "spec/proposals/0.4.0/migration.json")["releaseClaims"]
+               for r in _json(root, "spec/release-records/0.4.0/runners.json")["runners"]}
+    claims = _json(root, "spec/release-records/0.4.0/migration.json")["releaseClaims"]
     for entry in entries:
         name, bound = entry["language"], entry["boundSpecVersion"]
         if entry["status"] == "released" and bound is None:

@@ -1,5 +1,9 @@
 # Execution Contract 0.4.0 Activation And Migration Record
 
+**Status:** archived release/activation record (moved from the retired
+`spec/proposals/0.4.0/` directory on 2026-12-27). Not an active or proposed
+runtime fixture.
+
 **Active normative component specification:** [../../contract-0.4.0/README.md](../../contract-0.4.0/README.md).
 Active component fixtures are bound through `spec/contract-versions.json`
 (`"components": "contract-0.4.0"`). This directory retains the machine scope
@@ -21,6 +25,9 @@ record; this file is the activation narrative context and is not a runtime fixtu
 - [errors.json](errors.json): reviewed error-mapping decision (`status: proposed`
   is the retained review-document status field; activation gate `errorMappings`
   is `complete` and zero wire codes / operations vocabulary entries were added).
+- [governance-vectors-review.md](governance-vectors-review.md): historical
+  governance-vector proposal narrative and adjudication pointer; now superseded
+  by the active `spec/contract-0.4.0/governance.json` fixture.
 
 ## Activation Summary (2026-12-24)
 

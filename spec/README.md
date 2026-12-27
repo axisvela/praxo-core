@@ -23,15 +23,22 @@ spec/
   execution/                    active execution-correctness requirements, error catalog, and vectors
   contract-0.4.0/               active 0.4.0 component fixtures (governance, configuration, delegation)
   portable-config/              shared praxo.config/v1 schema and parser fixtures
+  testdata/                     legacy candidate fixtures used by existing tests (not active vectors)
   wire-0.2.0/                   frozen wire artifacts for the supported 0.2.0 contract
   vectors-0.2.0/                frozen behavior fixtures for the supported 0.2.0 contract
   vectors-0.3.0/                frozen vectors for the supported 0.3.0 contract
   wire-0.3.0/                   frozen wire artifacts for the supported 0.3.0 contract
   execution-0.3.0/              frozen execution errors and requirements for the supported 0.3.0 contract
-  proposals/                    non-active design proposals and historical activation review records
+  release-records/0.4.0/        archived 0.4.0 activation, migration and review records (not runtime fixtures)
   contract-versions.json        active/supported/proposed contract catalog
   implementation-bindings.json  language-to-release-tag bindings per contract version
 ```
+
+`release-records/` holds historical activation evidence only. Active and supported
+contracts never resolve their vectors, wire, execution or component fixtures to
+`release-records/` (or to a future `proposals/` directory); checks enforce that
+isolation. New design proposals, if needed, add a `proposed` catalog entry with
+an explicit `proposal` document instead of reusing historical records as fixtures.
 
 Implemented:
 
@@ -91,7 +98,7 @@ The active `0.4.0` contract includes approval integrity/final reauthorization,
 portable configuration/MCP declarations and governed delegation scope, shared
 budgets and depth in declared scopes. Its active component fixtures live in
 [`contract-0.4.0/`](contract-0.4.0/README.md) and are bound by the `0.4.0` entry's
-`"components": "contract-0.4.0"` field; `proposals/` never supplies active
+`"components": "contract-0.4.0"` field; `release-records/` never supplies active
 contract fixtures.
 
 `0.3.0` is `supported` on its frozen `vectors-0.3.0`, `wire-0.3.0` and

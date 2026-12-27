@@ -1230,9 +1230,9 @@
       "spec/execution-0.3.0"
     ],
     "isolationChecker": "scripts/checks/check_contract_isolation.py",
-    "errorMappingProposal": "spec/proposals/0.4.0/errors.json",
-    "runnerInventoryProposal": "spec/proposals/0.4.0/runners.json",
-    "migrationProposal": "spec/proposals/0.4.0/migration.json",
+    "errorMappingProposal": "spec/release-records/0.4.0/errors.json",
+    "runnerInventoryProposal": "spec/release-records/0.4.0/runners.json",
+    "migrationProposal": "spec/release-records/0.4.0/migration.json",
     "privateArtifactChecks": [
       "scripts/consumers/go/test_go_candidate_artifact.py",
       "scripts/consumers/python/test_python_candidate_artifact.py"
