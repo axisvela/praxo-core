@@ -2,8 +2,8 @@
 
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
-Current-state reconciliation: 2026-12-27. Twenty-seven current Core source tags were checked on origin; four new Go/Python/TypeScript/Java tags and twelve Bridge/Sample tags are staged in source metadata and not created. Registry rows retain their individually recorded publication evidence, including the 2026-12-25 API/page checks and later 2026-12-26/27 updates in [Support](support.md); this is not a full live registry-page or consumer-install audit.
-Go `v2.24.0` is the last published root/module release (verified on 2026-12-24); current source is staged at `2.25.0`.
+Current-state reconciliation: 2026-12-27. All 31 current Core source tags and the 12 current Bridge/Sample tags were verified on origin; Go `v2.25.0`, PyPI `0.27.0` and npm `0.27.0` are published, and Java source tag `java/v0.27.0` is built while Maven Central remains `0.20.0`. Registry rows retain their individually recorded publication evidence, including the 2026-12-25 API/page checks and later 2026-12-26/27 updates in [Support](support.md); this is not a full live registry-page or consumer-install audit.
+Go `v2.25.0` is the latest published source/module release (verified on 2026-12-27); current source is `2.25.0`.
 Unchanged pending rows retain their earlier evidence.
 
 This page summarizes where each language implementation is published. Source
@@ -21,11 +21,11 @@ Each language source directory also has a registry-facing `REGISTRY.md`,
 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
 entries, not evidence that a registry page has been refreshed.
 
-Go `2.25.0`, Python `0.27.0`, TypeScript `0.27.0`, and Java `0.27.0` are staged
-current source versions; their planned source tags (`go/v2.25.0`, `python/v0.27.0`,
-`typescript/v0.27.0`, `java/v0.27.0`) are not created yet. Published packages
-remain Go module proxy `v2.24.0`, PyPI `0.26.0` and npm `0.26.0`; Java Maven
-Central remains at `0.20.0` (Maven Central 0.26.0 publication deferred).
+Go `2.25.0`, Python `0.27.0`, TypeScript `0.27.0`, and Java `0.27.0` are current
+source versions with pushed source tags (`go/v2.25.0`, `python/v0.27.0`,
+`typescript/v0.27.0`, `java/v0.27.0`). Published packages include Go module proxy
+`v2.25.0`, PyPI `0.27.0` and npm `0.27.0`; Java Maven Central remains at `0.20.0`
+(Maven Central `0.27.0` publication deferred).
 Rust `0.26.0`, C# `0.24.0`, C `0.29.1`, PHP `0.26.0`, Ruby `0.25.0`, and Lua
 `0.22.0-1` are batch-2 source versions bound to contract `0.4.0`; their source tags
 are pushed, and live registry metadata confirms crates.io `0.26.0`, NuGet `0.24.0`,
@@ -34,9 +34,8 @@ its recorded `0.16.0`). Haskell's path-policy `IO` migration is part of this rel
 see each implementation's changelog.
 
 All 31 released Core Framework Implementations are bound to `0.4.0` in current
-source metadata: 27 source tags are pushed and 4 are staged for the public
-capability expansion. The 12 Bridge/Sample snapshots are staged on new `0.4.0`
-tags while their old `0.2.0` tags remain historical. Recorded published versions include Dart `0.21.0`, Elixir
+source metadata: all 31 current Core source tags are pushed. The 12 Bridge/Sample
+snapshots carry new `0.4.0` tags while their old `0.2.0` tags remain historical. Recorded published versions include Dart `0.21.0`, Elixir
 `0.25.0`, Perl `0.21.0`, R `0.26.2`, Erlang `0.24.0`, PowerShell `0.20.0`,
 Swift `0.23.0` and Haskell `0.22.1`. Julia remains unregistered on General;
 MATLAB File Exchange stays at `0.10.0` and Octave Packages at `0.15.0`.
@@ -61,10 +60,10 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.24.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.24.0 | published v2.24.0; source tag `go/v2.25.0` staged (not created); portable configuration |
-| Python | PyPI | `0.26.0` | https://pypi.org/project/praxo-core/0.26.0/ | published 2026-12-24; source tag `python/v0.27.0` staged (not created) |
-| TypeScript | npm | `0.26.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.26.0 | published 0.26.0; source tag `typescript/v0.27.0` staged (not created); portable configuration |
-| Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | published 0.20.0; source tag `java/v0.27.0` staged (not created); Maven Central 0.26.0 deferred |
+| Go | Go module proxy / pkg.go.dev | `v2.25.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.25.0 | published v2.25.0; source tag `go/v2.25.0`; portable configuration |
+| Python | PyPI | `0.27.0` | https://pypi.org/project/praxo-core/0.27.0/ | published 2026-12-27; source tag `python/v0.27.0`; portable configuration |
+| TypeScript | npm | `0.27.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.27.0 | published 0.27.0; source tag `typescript/v0.27.0`; portable configuration |
+| Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | published 0.20.0; source tag `java/v0.27.0`; Maven Central 0.27.0 deferred |
 | Rust | crates.io | `0.26.0` | https://crates.io/crates/praxo-core/0.26.0 | published 0.26.0; source tag `rust/v0.26.0`; portable configuration |
 | C# | NuGet | `0.24.0` | https://www.nuget.org/packages/Praxo.Core/0.24.0 | published 0.24.0; source tag `csharp/v0.24.0`; portable configuration; adapter `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.29.1`; vcpkg and Conan pending |

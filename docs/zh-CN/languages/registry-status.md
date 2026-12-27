@@ -1,8 +1,8 @@
 # 注册表发布状态
 
 公开审计：2026-11-29。以下版本化 URL 记录发布可用性，不代表包介绍验收或消费者安装验证。
-当前状态核对：2026-12-27；核验了 origin 上 27 个当前 Core 源码标签，新的 Go/Python/TypeScript/Java 四个标签与十二个 Bridge/Sample 标签仅在元数据中暂存、尚未创建。注册表各行保留各自已记录发布证据，包括 2026-12-25 API/页面核对及[支持页](support.md)中的 2026-12-26/27 更新；不是全面在线页面或消费者安装复审。
-Go `v2.24.0` 是最后一个已发布根/模块版本（于 2026-12-24 核对）；当前源码暂存为 `2.25.0`。
+当前状态核对：2026-12-27；核验了 origin 上 31 个当前 Core 源码标签与 12 个当前 Bridge/Sample 标签；Go `v2.25.0`、PyPI `0.27.0` 与 npm `0.27.0` 已发布，Java 源码标签 `java/v0.27.0` 已构建而 Maven Central 仍为 `0.20.0`。注册表各行保留各自已记录发布证据，包括 2026-12-25 API/页面核对及[支持页](support.md)中的 2026-12-26/27 更新；不是全面在线页面或消费者安装复审。
+Go `v2.25.0` 是最新已发布源码/模块版本（于 2026-12-27 核对）；当前源码为 `2.25.0`。
 未更新的待处理行保留较早证据。
 
 本页汇总各语言实现当前发布到哪里。源码标签、包注册表版本、一致性测试和生产验证是
@@ -15,14 +15,14 @@ Go `v2.24.0` 是最后一个已发布根/模块版本（于 2026-12-24 核对）
 [语言 Registry 与编程 Agent 入口](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md)。这些是源码入口，
 不是 Registry 页面已刷新的证据。
 
-Go `2.25.0`、Python `0.27.0`、TypeScript `0.27.0`、Java `0.27.0` 为暂存的当前源码版本，
-计划源码标签（`go/v2.25.0`、`python/v0.27.0`、`typescript/v0.27.0`、`java/v0.27.0`）尚未创建。
-已发布包仍为 Go 模块代理 `v2.24.0`、PyPI `0.26.0` 与 npm `0.26.0`；
-Java Maven Central 仍为 `0.20.0`（Maven Central 0.26.0 发布延后）。Rust `0.26.0`、C# `0.24.0`、C `0.29.1`、PHP `0.26.0`、Ruby `0.25.0` 与 Lua `0.22.0-1` 是绑定契约 `0.4.0` 的第二批源码版本；这些源码 tag 已推送，在线核验 crates.io `0.26.0`、NuGet `0.24.0`、RubyGems `0.25.0`、LuaRocks `0.22.0-1` 与 Packagist `0.26.0`（C 的 xmake 仍为已记录的 `0.16.0`）。
+Go `2.25.0`、Python `0.27.0`、TypeScript `0.27.0`、Java `0.27.0` 为当前源码版本，
+对应源码标签（`go/v2.25.0`、`python/v0.27.0`、`typescript/v0.27.0`、`java/v0.27.0`）均已推送。
+已发布包包括 Go 模块代理 `v2.25.0`、PyPI `0.27.0` 与 npm `0.27.0`；
+Java Maven Central 仍为 `0.20.0`（Maven Central 0.27.0 发布延后）。Rust `0.26.0`、C# `0.24.0`、C `0.29.1`、PHP `0.26.0`、Ruby `0.25.0` 与 Lua `0.22.0-1` 是绑定契约 `0.4.0` 的第二批源码版本；这些源码 tag 已推送，在线核验 crates.io `0.26.0`、NuGet `0.24.0`、RubyGems `0.25.0`、LuaRocks `0.22.0-1` 与 Packagist `0.26.0`（C 的 xmake 仍为已记录的 `0.16.0`）。
 Haskell 路径策略的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
 
-全部 31 个已发布 Core 框架实现均绑定 `0.4.0`（当前源码元数据）：27 个源码标签已推送，
-4 个为公开能力扩展暂存。12 个 Bridge/Sample 快照暂存在新的 `0.4.0` 标签，旧 `0.2.0` 标签保留为历史。
+全部 31 个已发布 Core 框架实现均绑定 `0.4.0`（当前源码元数据）：31 个当前 Core 源码标签均已推送。
+12 个 Bridge/Sample 快照携带新的 `0.4.0` 标签，旧 `0.2.0` 标签保留为历史。
 已记录发布版包括
 Dart `0.21.0`、Elixir `0.25.0`、Perl `0.21.0`、R `0.26.2`、Erlang `0.24.0`、
 PowerShell `0.20.0`、Swift `0.23.0` 与 Haskell `0.22.1`。Julia 仍未注册到 General；
@@ -45,10 +45,10 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.24.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.24.0 | 已发布 v2.24.0；暂存源码标签 `go/v2.25.0`（尚未创建）；可移植配置 |
-| Python | PyPI | `0.26.0` | https://pypi.org/project/praxo-core/0.26.0/ | 已发布 2026-12-24；暂存源码标签 `python/v0.27.0`（尚未创建） |
-| TypeScript | npm | `0.26.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.26.0 | 已发布 0.26.0；暂存源码标签 `typescript/v0.27.0`（尚未创建）；可移植配置 |
-| Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | 已发布 0.20.0；暂存源码标签 `java/v0.27.0`（尚未创建）；Maven Central 0.26.0 延后 |
+| Go | Go module proxy / pkg.go.dev | `v2.25.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.25.0 | 已发布 v2.25.0；源码标签 `go/v2.25.0`；可移植配置 |
+| Python | PyPI | `0.27.0` | https://pypi.org/project/praxo-core/0.27.0/ | 已发布 2026-12-27；源码标签 `python/v0.27.0`；可移植配置 |
+| TypeScript | npm | `0.27.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.27.0 | 已发布 0.27.0；源码标签 `typescript/v0.27.0`；可移植配置 |
+| Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | 已发布 0.20.0；源码标签 `java/v0.27.0`；Maven Central 0.27.0 延后 |
 | Rust | crates.io | `0.26.0` | https://crates.io/crates/praxo-core/0.26.0 | 已发布 0.26.0；源码标签 `rust/v0.26.0`；可移植配置 |
 | C# | NuGet | `0.24.0` | https://www.nuget.org/packages/Praxo.Core/0.24.0 | 已发布 0.24.0；源码标签 `csharp/v0.24.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.29.1`；vcpkg 与 Conan 待完成 |

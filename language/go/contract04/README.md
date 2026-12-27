@@ -3,7 +3,8 @@
 PRAXO-CORE (praxo-core, praxocore) exposes the native SPEC `0.4.0`
 configuration/MCP and governed-delegation implementations through
 `github.com/axisvela/praxo-core-go/v2/contract04` in source version `2.25.0`
-(source tag `go/v2.25.0`; published `go/v2.24.0` retains its earlier claim).
+(tag `go/v2.25.0`; published module `v2.25.0` includes this facade; earlier
+`go/v2.24.0` retains its earlier claim).
 It does not change the existing `pkg/...` interfaces or the legacy `0.3.0`
 portable configuration loader.
 
@@ -41,4 +42,5 @@ External-package tests exercise assembly, real parent/child Agent calls,
 allow/deny, scope/reset rejection, and child budget exhaustion using only
 public imports. Internal native vector and lifecycle tests remain required.
 Four-language public capability acceptance and release binding updates are
-recorded as staged source claims for planned tags, not published-package acceptance.
+recorded as source claims for pushed tags; registry installation is verified
+separately from source-archive acceptance.

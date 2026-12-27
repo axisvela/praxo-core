@@ -8,9 +8,9 @@ test-harness changes; they do not verify an immutable new release tag.
 **Binding reconciliation: 2026-12-27.** The current inventory contains 90
 `(language, releaseTag)` pairs: 12 bound to `0.2.0`, 31 to `0.3.0`, 43 current
 entries bound to `0.4.0` (31 Core and 12 Bridge/Sample snapshots) and 4 retained
-historical `0.4.0` Core bindings. Twenty-seven current Core source tags exist on
-origin; four new Core tags and twelve snapshot tags are staged and not created.
-This metadata/tag check does not refresh the historical runtime or STAB results below.
+historical `0.4.0` Core bindings. All 31 current Core source tags and twelve
+Bridge/Sample snapshot tags exist on origin. This metadata/tag check does not
+refresh the historical runtime or STAB results below.
 
 ## Published-Package Upgrades
 

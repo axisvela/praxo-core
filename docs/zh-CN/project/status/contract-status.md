@@ -1,6 +1,6 @@
 # 契约与证据状态
 
-**状态：** 公开规划参考，2026-12-27 核对源码默认值与发布绑定；注册表证据保留各自记录日期。当前核心版本 `2.25.0`（暂存源码；最新已发布根版本 `2.24.0`）。历史证据保留原 revision 和限制。本页定义路线图使用的状态词，并记录主要契约
+**状态：** 公开规划参考，2026-12-27 核对源码默认值与发布绑定；注册表证据保留各自记录日期。当前核心版本 `2.25.0`（源码标签；最新已发布根版本 `2.24.0`）。历史证据保留原 revision 和限制。本页定义路线图使用的状态词，并记录主要契约
 领域的当前状态。它不是发布排期，也不扩大任何 API 或 Profile。
 
 `v2.24.0` 根标签、对应 GitHub Release（Latest）、`go/v2.24.0` 源码标签与 Release，以及
@@ -39,9 +39,9 @@ Release 资产、注册表可获取性与消费者验收仍是独立声明；旧
 | 领域 | 状态 | 范围与限制 |
 | --- | --- | --- |
 | Standard Embedding | 源码已实现 `SPEC_VERSION` `0.4.0`；验证仍绑定 revision | Go `agent.New` 要求 Policy，除非显式设置 `AllowNoPolicy`；要求显式 `Scope` 或旧式具名 `AllowedTools`。显式空范围只暴露零工具；`NewLegacy` 在迁移期间保留宽松默认值。旧发布包保留各自契约；不是安全认证 |
-| Governance `0.4.0`（GOV4） | 声明范围内 active；全部 31 个 Core 实现在 `0.4.0` 组绑定 | 全部 31 个 Core 实现在真实公开 Agent 路径上覆盖 11 条 common 治理向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明）；扩展证据包括原生 CI 套件与含缺文件负控的隔离制品检查。MATLAB 与 Octave 共享核心代码并在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。27 个当前 Core 标签已推送，4 个 2026-12-27 新源码标签处于暂存、尚未创建，旧发布物保留各自原有声明 |
-| Portable configuration / MCP `0.4.0`（CONFIG4） | 声明范围内 active；31 个当前源码 tag 公开 release claim（4 个暂存、27 个已推送） | Go、Python、TypeScript 与 Java 现提供公开原生配置/MCP 入口（`contract04`、`praxo.contract04`、`dist/contract04`、`portableconfig.Contract04`），并为计划中的新 0.4.0 源码标签声明该组件；其余 27 个公开声明方保留已有记录。原生 config-manifest/configuration/MCP fixture 测试与含缺项负控的隔离制品检查覆盖；legacy `0.3.0` loader 拒绝不兼容的版本声明 |
-| Governed delegation `0.4.0`（DELEG4） | 声明范围内 active；31 个当前源码 tag 公开 release claim（4 个暂存、27 个已推送） | 全部 31 个 Core 实现对当前 0.4.0 绑定声明受治理委派，Go/Python/TypeScript/Java 使用暂存新标签，其余 27 个使用已推送标签。声明的受控委派与通用 `SubagentManager` 分开；显式原生 manager 执行共享预算、深度与策略继承。MATLAB/Octave、Fortran 与 COBOL 如实记录原生串行准入与串行任务执行 |
+| Governance `0.4.0`（GOV4） | 声明范围内 active；全部 31 个 Core 实现在 `0.4.0` 组绑定 | 全部 31 个 Core 实现在真实公开 Agent 路径上覆盖 11 条 common 治理向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明）；扩展证据包括原生 CI 套件与含缺文件负控的隔离制品检查。MATLAB 与 Octave 共享核心代码并在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。31 个当前 Core 标签均已推送；Go 模块、PyPI 与 npm 已发布 2.25.0/0.27.0 源码线，Java 源码标签 `java/v0.27.0` 已构建而 Maven Central 仍为 `0.20.0`，历史标签保留各自原声明 |
+| Portable configuration / MCP `0.4.0`（CONFIG4） | 声明范围内 active；31 个当前源码 tag 公开 release claim（31 个标签均已推送） | Go、Python、TypeScript 与 Java 提供公开原生配置/MCP 入口（`contract04`、`praxo.contract04`、`dist/contract04`、`portableconfig.Contract04`），并为当前 0.4.0 源码标签声明该组件；Go 模块、PyPI 与 npm 已发布 2.25.0/0.27.0 源码线，Java Maven Central 仍为 `0.20.0`。原生 config-manifest/configuration/MCP fixture 测试与含缺项负控的隔离制品检查覆盖；legacy `0.3.0` loader 拒绝不兼容的版本声明 |
+| Governed delegation `0.4.0`（DELEG4） | 声明范围内 active；31 个当前源码 tag 公开 release claim（31 个标签均已推送） | 全部 31 个 Core 对当前已推送源码标签声明受治理委派。声明的受控委派与通用 `SubagentManager` 分开；显式原生 manager 执行共享预算、深度与策略继承。MATLAB/Octave、Fortran 与 COBOL 如实记录原生串行准入与串行任务执行 |
 | Execution Correctness Suite | 清单提案；已实现 EC-D 局部机制 runner；完整套件未运行 | EC-01 至 EC-14，EC-D/EC-I/EC-O 分轨；runner 覆盖 EC-01/03/04/06/08/10/14 的局部机制（EC-14 仅为恢复顺序）以及独立的 EC-11 本地 containment scope，不是完整套件或 Profile 通过。Core 的期限、副作用确定性与次级错误保留和可选 outcome ledger 属于本地观察边界；持久 outcome/effect ledger、审批恢复、lease/fencing 与 exactly-once 仍由应用负责（见[执行错误](../../reference/execution-errors.md#deadline-outcome-ledger-and-durable-execution-boundary)） |
 | Go 参考 API 与共享 Wire 产物（事件、错误、JSON Schema 子集、插件） | 已实现；按发布 revision 验证 | `spec/` 中的规范文件与向量；不证明真实 provider 或产品部署 |
 | Tool、Model、Checkpoint Wire 描述 | 已实现；`SPEC_VERSION` 0.4.0 的描述性文件 | 共享 Tool/Model 形状与 Checkpoint allowlist envelope 属于 Wire；Go checkpoint 与解析后 tool-call 投影标记为 `"wire": false`，不是冻结的跨语言契约 |
@@ -80,28 +80,30 @@ Release 资产、注册表可获取性与消费者验收仍是独立声明；旧
 | AKROVELA / DIDACTOVELA 集成 | AKROVELA 0.13.0 组件发布；P1/F5 与 E1-E8 确定性/本地组件证据；G1-G8 适用门禁通过；Core `v2.10.0` 升级已合并；DIDACTOVELA 提案 | AKROVELA 像 PRAXOVELA 一样通过产品侧适配器嵌入 PRAXO-CORE；现已有精确操作工具、治理运行时装配、PostgreSQL Run/对账日志、公开 v1 操作/回执与卫星命令契约、F5 本地组件/adapter 证据，以及 E1-E8 确定性/本地组件矩阵，并已在本地验证；G1-G8 适用门禁通过，G2/G6 仿真不适用。DIDACTOVELA 仍为可选学习边界。AKROVELA 为 0.13.0 组件发布，嵌入 PRAXO-CORE `v2.10.0`；DIDACTOVELA 仍为未发布 0.1.0 产品。尚无真实 ROS 2/Gazebo/Linux 执行、硬件效果、独立观测/验证者、live KINETOVELA 集成、PEIRAVELA 运行或 E1-E8 试点验收 |
 | 语言一致性、功能覆盖与运行证据 | 参见 `spec/parity.md`、语言总表与 Behavior Lab | 分开的维度；源码标签不提供运行证据 |
 
-## 暂存的公开能力与快照扩展
+## 公开能力与快照扩展
 
 2026-12-27 的当前源码版本 Go `2.25.0`、Python `0.27.0`、TypeScript `0.27.0`、Java `0.27.0`
 在原生实现之上提供公开配置/MCP 与受治理委派入口。仅经公开入口的测试覆盖 40 个配置案例、
 8 个 MCP 配置场景、17 条委派轨迹、真实 Agent 允许/拒绝与并发、有界清理，以及真实
 stdio/HTTP MCP fixture 调用；隔离 Go 源码归档、Python wheel、npm tarball 与 Java JAR
 消费者另有必需文件/类缺失负控。新源码标签 `go/v2.25.0`、`python/v0.27.0`、
-`typescript/v0.27.0`、`java/v0.27.0` 仅暂存在元数据中，尚未创建或发布；既有发布包与标签
-保留原有声明。候选 API 快照与不可变已发布快照分开保存。
+`typescript/v0.27.0`、`java/v0.27.0` 均存在于 origin；Go 模块 `v2.25.0`、PyPI
+`praxo-core==0.27.0` 与 npm `@axisvela/praxo-core@0.27.0` 已发布；Java 源码标签
+`java/v0.27.0` 已由 `release-java.yml` 构建，Maven Central 仍为 `0.20.0`。历史标签保留
+较早声明。候选 API 快照与不可变已发布快照分开保存。
 
-十二个 Bridge/Sample 快照以更新后的宿依赖和治理允许/拒绝样例暂存到新的 0.4.0 源码标签：
+十二个 Bridge/Sample 快照以更新后的宿依赖和治理允许/拒绝样例携带新的 0.4.0 源码标签：
 Shell `0.2.0`、Lisp `0.2.0`、TCL `0.2.0`、Prolog `0.2.0`、Visual Basic `0.10.0`、
 JavaScript `0.9.0`、Kotlin `0.11.0`、Scala `0.11.0`、F# `0.10.0`、Clojure `0.11.0`、
 OpenCL `0.11.0`、Groovy `0.11.0`。Bridge runtime 现声明 `SPEC_VERSION` `0.4.0`。
-这些快照标签同样为计划标签、尚未创建；原 `0.2.0` 快照绑定保持不变。没有声称注册表发布、
-git 标签推送或独立采用。
+12 个快照标签均存在于 origin；原 `0.2.0` 快照绑定保持不变。这些源码快照不声明独立包注册表
+发布或独立采用。
 
 ## 发布绑定覆盖 {#release-binding-coverage}
 
 2026-12-27 清单核对了当前矩阵发布、源码契约声明、绑定、runner 与能力声明，并保留四个历史
-绑定。27 个当前 Core 源码标签存在于 origin，4 个当前 Core 标签与 12 个 Bridge/Sample 标签
-处于暂存、尚未创建。不代表重跑所有运行时或已安装的注册表包。
+绑定。31 个当前 Core 源码标签与 12 个 Bridge/Sample 标签均存在于 origin。不代表重跑所有
+运行时或已安装的注册表包。
 PowerShell 是 C# 共享运行时 Core wrapper，不是独立 Agent loop。
 
 | 范围 | 契约 | 当前条目数 |
@@ -114,10 +116,10 @@ PowerShell 是 C# 共享运行时 Core wrapper，不是独立 Agent loop。
 | 受治理委派公开 release claim | `0.4.0` | 31 |
 
 四个 Bridge 是 Shell、Lisp、TCL、Prolog；八个 Sample 是 Visual Basic、JavaScript、
-Kotlin、Scala、F#、Clojure、OpenCL、Groovy。新快照绑定暂存在 0.4.0 且不声明 Core 能力；
+Kotlin、Scala、F#、Clojure、OpenCL、Groovy。新快照绑定位于 0.4.0 且不声明 Core 能力；
 旧 `0.2.0` 标签保持不可变历史绑定。Ada、Mojo、Kotlin/Native、Gleam、Odin、Solidity 仍为
 planned，不是已实现发布。全部 31 个 Core 实现均声明治理、配置/MCP 与受治理委派；早于该扩展的
-已发布标签保留各自记录的较窄声明。
+历史标签保留各自记录的较窄声明。
 
 因此当前矩阵条目均绑定 `0.4.0`，但新源码标签与已发布注册表包不是同一项声明。绑定只表示声明
 范围的一致性，不等于全部可选能力、原生 MATLAB 验证、稳定 `1.0` 验收或生产就绪。
