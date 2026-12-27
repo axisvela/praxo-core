@@ -158,7 +158,7 @@ def check_runner_inventory(root: Path) -> None:
                 if row.get("firstPartyPraxoCoreClaims") != claims["firstPartyPraxoCoreClaims"]:
                     raise ValueError(f"{key}: firstPartyPraxoCoreClaims mismatch")
                 claim_values = claims["publicReleaseClaims"]
-                if row.get("deliveryKind") == "independent-core":
+                if row.get("deliveryKind", "independent-core") == "independent-core":
                     if claim_values.get("governance") is not True:
                         raise ValueError(f"{key}: 0.4.0 binding requires governance claim")
                 elif any(value is not False for value in claim_values.values()):
