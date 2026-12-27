@@ -277,15 +277,20 @@ jobs:
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build-msvc -C Release --output-on-failure
-      - name: Diagnose uninitialized locals with MSVC RTCu under cdb (temporary)
+      - name: Capture real crash stack via cdb first-chance breaks (temporary)
         if: failure()
         run: |
+          $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
+          Push-Location build-msvc
+          Write-Output "=== RELEASE cdb (sxe av before g) START ==="
+          & $cdb -c "sxe av; g; .ecxr; kv; q" .\Release\praxo-c-config04-tests.exe
+          Write-Output "=== RELEASE cdb END ==="
+          Pop-Location
           cmake -S . -B build-rtc "-DCMAKE_C_FLAGS_DEBUG=/MDd /Od /Zi /RTCu /D_DEBUG" -DBUILD_TESTING=ON
           cmake --build build-rtc --config Debug --target praxo-c-config04-tests --parallel
-          $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
-          Write-Output "=== RTCu cdb run start ==="
-          & $cdb -g -c "sxe bpe; sxe av; g; kv; q" .\build-rtc\Debug\praxo-c-config04-tests.exe
-          Write-Output "=== RTCu cdb run end ==="
+          Write-Output "=== RTCu cdb (sxe bpe before g) START ==="
+          & $cdb -c "sxe bpe; sxe av; g; kv; q" .\build-rtc\Debug\praxo-c-config04-tests.exe
+          Write-Output "=== RTCu cdb END ==="
 
   cpp-conformance:
     needs: changes
