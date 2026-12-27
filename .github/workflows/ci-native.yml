@@ -277,28 +277,19 @@ jobs:
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build-msvc -C Release --output-on-failure
-      - name: Capture WER crash dump for non-debugger AV (temporary)
+      - name: Read self-written crash dump via cdb (temporary)
         if: failure()
         run: |
-          $dumpDir = Join-Path $env:RUNNER_TEMP "praxo-crashes"
-          New-Item -ItemType Directory -Force -Path $dumpDir | Out-Null
-          $reg = "HKCU:\Software\Microsoft\Windows\Windows Error Reporting\LocalDumps"
-          New-Item -Path $reg -Force | Out-Null
-          Set-ItemProperty -Path $reg -Name DumpFolder -Value $dumpDir
-          Set-ItemProperty -Path $reg -Name DumpCount -Value 5 -Type DWord
-          Set-ItemProperty -Path $reg -Name DumpType -Value 2 -Type DWord
+          $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
           Push-Location build-msvc
-          1..2 | ForEach-Object {
-            cmd /c "Release\praxo-c-config04-tests.exe"
-            Write-Output "direct run exit=$LASTEXITCODE"
+          cmd /c "Release\praxo-c-config04-tests.exe"
+          Write-Output "exit=$LASTEXITCODE"
+          $dmp = (Resolve-Path ".\praxo-temp-crash.dmp" -ErrorAction SilentlyContinue).Path
+          Write-Output "dump path=$dmp"
+          if ($dmp) {
+            & $cdb -z $dmp -c ".ecxr; kv; r; q"
           }
           Pop-Location
-          $dumps = Get-ChildItem $dumpDir -Filter *.dmp
-          Write-Output "dumps found: $($dumps.Count)"
-          $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
-          if ($dumps.Count -gt 0) {
-            & $cdb -z $dumps[0].FullName -c ".ecxr; kv; r; q"
-          }
 
   cpp-conformance:
     needs: changes

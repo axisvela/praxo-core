@@ -474,7 +474,30 @@ static void test_configuration_scenarios(const char *root) {
     puts("c config04 configuration scenarios 8 cases passed");
 }
 
+#ifdef _WIN32
+#include <windows.h>
+#include <dbghelp.h>
+#pragma comment(lib, "dbghelp.lib")
+static LONG WINAPI praxo_temp_dump_handler(EXCEPTION_POINTERS *info) {
+    HANDLE h = CreateFileA("praxo-temp-crash.dmp", GENERIC_WRITE, 0, NULL,
+        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h != INVALID_HANDLE_VALUE) {
+        MINIDUMP_EXCEPTION_INFORMATION mei;
+        mei.ThreadId = GetCurrentThreadId();
+        mei.ExceptionPointers = info;
+        mei.ClientPointers = FALSE;
+        MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), h,
+            MiniDumpWithFullMemory, info ? &mei : NULL, NULL, NULL);
+        CloseHandle(h);
+    }
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+#endif
+
 int main(void) {
+#ifdef _WIN32
+    SetUnhandledExceptionFilter(praxo_temp_dump_handler);
+#endif
     char *root = px_repo_root();
     assert(root != NULL);
     test_manifest_40(root);
