@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://axisvela.github.io/praxo-core/spec/proposals/portable-config/fixtures/manifest.schema.json",
+  "$id": "https://axisvela.github.io/praxo-core/spec/portable-config/fixtures/manifest.schema.json",
   "title": "PRAXO-CORE portable configuration fixture manifest (proposal)",
   "type": "object",
   "additionalProperties": false,

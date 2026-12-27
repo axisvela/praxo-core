@@ -23,12 +23,12 @@ class Spec04ExpansionCheckTests(unittest.TestCase):
             ],
         })
         claims = {k: True for k in CLAIM_KEYS}
-        self.write_json("spec/proposals/0.4.0/migration.json", {
+        self.write_json("spec/release-records/0.4.0/migration.json", {
             "releaseClaims": {
                 lang: {"releaseTag": tag, "publicReleaseClaims": claims, "firstPartyPraxoCoreClaims": claims},
             },
         })
-        self.write_json("spec/proposals/0.4.0/runners.json", {
+        self.write_json("spec/release-records/0.4.0/runners.json", {
             "runners": [{
                 "language": lang, "releaseTag": tag, "boundSpecVersion": "0.4.0",
                 "currentVectorDirectory": "vectors", "spec04Claims": claims,
@@ -46,7 +46,7 @@ class Spec04ExpansionCheckTests(unittest.TestCase):
                     },
                 },
             })
-        self.write_json("spec/proposals/0.4.0/contract.json", {
+        self.write_json("spec/release-records/0.4.0/contract.json", {
             "expansions": [{"id": "w1", "languages": [lang], "plannedSourceTags": {lang: tag}}],
             "components": components,
         })
@@ -78,9 +78,9 @@ class Spec04ExpansionCheckTests(unittest.TestCase):
         self.assertEqual(check_expansions(self.root), ["C++"])
 
     def test_rejects_missing_claim_in_component(self):
-        c = self.read_json("spec/proposals/0.4.0/contract.json")
+        c = self.read_json("spec/release-records/0.4.0/contract.json")
         c["components"][1]["claimedBy"] = []
-        self.write_json("spec/proposals/0.4.0/contract.json", c)
+        self.write_json("spec/release-records/0.4.0/contract.json", c)
         with self.assertRaisesRegex(ValueError, "claimedBy"):
             check_expansions(self.root, ["C++"])
 

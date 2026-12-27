@@ -5,8 +5,8 @@
 directories. Activation of a specification does not by itself publish a package or
 upgrade an installed release.
 
-The [0.4.0 specification record](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/0.4.0/README.md)
-and [scope manifest](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/0.4.0/contract.json)
+The [0.4.0 specification record](https://github.com/axisvela/praxo-core/blob/main/spec/release-records/0.4.0/README.md)
+and [scope manifest](https://github.com/axisvela/praxo-core/blob/main/spec/release-records/0.4.0/contract.json)
 activate all three areas below for their declared scopes.
 
 | Area | Activated scope | Verified evidence boundary |
@@ -166,7 +166,7 @@ omission negative controls and restoration) passed on each bound source tree:
   serial task execution.
 
 Exact per-language `nativeTests` and `artifactTests` are recorded in
-`spec/proposals/0.4.0/contract.json` `components[].sourceEvidence` and bound tags
+`spec/release-records/0.4.0/contract.json` `components[].sourceEvidence` and bound tags
 in `spec/implementation-bindings.json` `0.4.0`. Activation did not itself create
 tags or publish packages; subsequent source tags now exist on origin. Distribution
 versions and acceptance remain separately recorded.
@@ -193,7 +193,7 @@ Activation applied the tested `plan_catalog_activation` transition together with
   Go/Python/TypeScript/Java on their new tags. The `0.3.0` group keeps its 31
   frozen tags resolving to `vectors-0.3.0`.
 
-**Error mapping (zero wire changes):** `spec/proposals/0.4.0/errors.json` reuses
+**Error mapping (zero wire changes):** `spec/release-records/0.4.0/errors.json` reuses
 only existing active codes (`activation.errorMappings` is `complete`), adding zero
 wire codes and changing zero `operations` vocabulary entries. Pre-run launch
 admission rejections (`childRuns` budget exhaustion and launch scope widening) map

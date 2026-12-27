@@ -1,15 +1,18 @@
-# Portable Configuration Proposal
+# Portable Configuration Shared Schema And Parser Fixtures
 
-**Status: shared schema and parser fixtures; historical prototype loader remains experimental for `0.3.0` loaders (2026-12-25).**
+**Status: shared schema and parser fixtures for the active `0.4.0` configuration component; legacy `0.3.0` loaders remain experimental (moved from the retired proposals directory on 2026-12-25).**
 
-The [0.4.0 active specification](../contract-0.4.0/README.md) includes portable configuration and
-host-bound MCP declarations, including strict nested numeric validation,
-preflight, immutable binding and teardown requirements. Existing experimental
-fixtures and loaders do not establish that candidate's acceptance.
+The [0.4.0 active specification](../contract-0.4.0/README.md) includes portable
+configuration and host-bound MCP declarations, including strict nested numeric
+validation, preflight, immutable binding and teardown requirements. The active
+`spec/contract-0.4.0/config-manifest.json` derives its 40 version-isolated
+`0.4.0` cases by byte replacement over the source files in this directory.
+Existing experimental `0.3.0` loaders and their historical fixture evidence do
+not by themselves establish full `0.4.0` acceptance.
 
-This directory is an isolated fixture and schema artifact for the
+This directory is the shared schema and parser fixture set for the
 [Portable Configuration Design](../../docs/reference/portable-configuration.md).
-Go, Python, and TypeScript have experimental loaders over this proposal subset.
+Go, Python, and TypeScript have experimental loaders over this shared subset.
 Nim, D, V, OCaml, Zig, C, C++, Objective-C, Swift, and Delphi pilot loaders
 live in
 `language/nim/src/praxo/experimental/portable_shared_config.nim`,
@@ -22,12 +25,11 @@ live in
 `language/objc/src/PraxoPortableShared.m`,
 `language/swift/Sources/PraxoCore/Experimental/PortableSharedLoader.swift`, and
 `language/delphi/src/portable_shared_config.pas` and consume this fixture
-manifest; they are internal and are not package APIs. The directory
-still does not activate a contract, change `SPEC_VERSION`, add an active vector
-group, publish a package, or prove artifact or cross-language acceptance.
+manifest; they are internal and are not package APIs unless a language
+separately exports its `0.4.0` contract entry point.
 
-This directory holds shared `praxo.config/v1` schema and parser fixtures (moved
-out of `spec/proposals/` on 2026-12-25). It is not a `vectors/` directory and its
+This directory was moved from the retired `spec/proposals/` location to
+`spec/portable-config/` on 2026-12-25. It is not a `vectors/` directory and its
 historical `0.3.0` fixture evidence is not promoted. Contract selection is bound
 by `spec/contract-versions.json` and `spec/implementation-bindings.json`; active
 `0.4.0` component manifests are in `../contract-0.4.0/`.
@@ -36,7 +38,7 @@ by `spec/contract-versions.json` and `spec/implementation-bindings.json`; active
 
 | File | Purpose |
 | --- | --- |
-| `v1.schema.json` | Draft JSON Schema 2020-12 for the proposed `praxo.config/v1` shape. |
+| `v1.schema.json` | Draft JSON Schema 2020-12 for the `praxo.config/v1` shape. |
 | `example.catalog-read.json` | A single valid example definition. |
 | `valid/*.json` | Additional valid examples, including `all-registered` scope. |
 | `parse/*.json` | Parse-stage examples: bad JSON, duplicate keys, trailing data, non-object, invalid UTF-8, and non-finite numbers. |
@@ -46,7 +48,7 @@ by `spec/contract-versions.json` and `spec/implementation-bindings.json`; active
 | `fixtures/manifest.schema.json` | Draft schema for the fixture manifest itself. |
 | `strict-numeric/manifest.json` | Opt-in strict-numeric profile for nested non-finite rejection; separate from the active fixture manifest. |
 
-## Assumptions (proposed, adjustable)
+## Assumptions (working defaults, adjustable)
 
 The [configured service design](../../docs/reference/configured-service.md)
 keeps one `agent` per definition. Multiple definitions may be independently
@@ -107,7 +109,7 @@ hand-maintaining expectations per language:
    unsupported, not passed.
 
 The stage vocabulary is `parse`, `schema`, and `semantics`. A stage name is a
-proposal convention, not an active wire contract. The manifest file is itself
+fixture convention, not an active wire contract. The manifest file is itself
 validated against `fixtures/manifest.schema.json`.
 
 ## Strict Numeric Profile (opt-in)
@@ -118,11 +120,12 @@ that overflows to infinity. Only implementations that declare nested non-finite
 rejection (currently Python, TypeScript, and the reference validator) must pass
 these cases with `parse`/`CONFIG_JSON_INVALID`; ordinary finite exponent values
 remain valid. A loader that does not reject such values must not claim this
-profile. This is proposal evidence, not an active contract vector.
+profile. This is shared fixture evidence; active `0.4.0` vectors are applied by
+the version-isolated `config-manifest.json` in `../contract-0.4.0/`.
 
 ## MCP Binding Profile (Partial)
 
-`mcpServers` declarations are host-bound proposals: `id`, `transport:
+`mcpServers` declarations use host-bound binding fields: `id`, `transport:
 host-bound`, optional `required`, `capabilities`, and `binding`. Declarations
 never carry commands, URLs, headers, or secrets. A trusted host resolves the
 binding and supplies matching ID, binding, capabilities, and any host-owned
@@ -147,7 +150,7 @@ production transport interoperability evidence.
 A development-time reference validator lives in
 `scripts/validation/portable_config.py`. It parses and validates only; it does
 not create an Agent, call a model, invoke a tool, start a process, or perform
-network I/O. It is not an SDK runtime and not an active contract.
+network I/O. It is not an SDK runtime or a runner for the active contract.
 
 ```text
 python -m scripts.validation.portable_config example.catalog-read.json
@@ -159,5 +162,6 @@ host-permitted no-policy mode). `fixtures/manifest.json` is the language-neutral
 list of expected outcomes; `scripts/validation/test_portable_config.py` checks
 that the reference validator matches it, that every fixture appears in the
 manifest, that duplicate JSON keys are rejected, and that diagnostics do not echo
-input values. These examples are not conformance vectors and are not selected by
-any active runner.
+input values. These examples are not themselves active conformance vectors; the
+`0.4.0` component fixtures in `../contract-0.4.0/` select the version-isolated
+cases.

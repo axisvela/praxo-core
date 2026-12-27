@@ -4,8 +4,8 @@
 转为 `supported` 并仅指向冻结的 `vectors-0.3.0`、`wire-0.3.0` 与 `execution-0.3.0`
 目录。规范激活本身不等于发布软件包或升级任何已安装发行版。
 
-[0.4.0 规范记录](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/0.4.0/README.md)
-与[范围清单](https://github.com/axisvela/praxo-core/blob/main/spec/proposals/0.4.0/contract.json)
+[0.4.0 规范记录](https://github.com/axisvela/praxo-core/blob/main/spec/release-records/0.4.0/README.md)
+与[范围清单](https://github.com/axisvela/praxo-core/blob/main/spec/release-records/0.4.0/contract.json)
 在各自声明范围内激活以下三组内容。
 
 | 领域 | 激活范围 | 已验证证据边界 |
@@ -110,7 +110,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
   40 条清单、8 个场景、17 条委派轨迹与 11 组真实 Agent 委派，并运行
   `language/cobol/tests/run_spec04_artifact_consumer.py` 原生制品与负控检查）。COBOL 与 Fortran 如实记录原生串行准入与串行任务执行。
 
-每种语言精确的 `nativeTests` 与 `artifactTests` 记录在 `spec/proposals/0.4.0/contract.json` 的
+每种语言精确的 `nativeTests` 与 `artifactTests` 记录在 `spec/release-records/0.4.0/contract.json` 的
 `components[].sourceEvidence`，绑定 tag 记录在 `spec/implementation-bindings.json` 的 `0.4.0` 组。
 契约激活本身不创建 tag 或发布软件包；后续源码 tag 已存在于 origin，分发版本与验收另行记录。
 
@@ -129,7 +129,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
   Core 实现均绑定在 `0.4.0` 组（`SPEC_VERSION` `0.4.0`）；31 个当前 Core 标签均已推送，包括
   Go/Python/TypeScript/Java 的新标签。`0.3.0` 组保留 31 个冻结 tag 并指向 `vectors-0.3.0`。
 
-**错误映射（零 wire 变更）：** `spec/proposals/0.4.0/errors.json` 只复用既有活动错误码
+**错误映射（零 wire 变更）：** `spec/release-records/0.4.0/errors.json` 只复用既有活动错误码
 （`activation.errorMappings` 为 `complete`），不新增 wire 码，不改 `operations` 词表。
 运行前 launch 准入拒绝（`childRuns` 预算耗尽与 launch 越权）映射 `AGENT_INVALID_OPTIONS`
 （`run.validate`）；运行中 `tool.invoke` 越权保持 `AGENT_TOOL_NOT_ALLOWED`，模型/工具限额保持

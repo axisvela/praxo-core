@@ -1,7 +1,7 @@
 # Execution Contract 0.4.0 Component Requirements (Active)
 
-**Status:** active, 2026-12-24 (activated); component fixture directory promoted out
-of `spec/proposals/` on 2026-12-25. `spec/SPEC_VERSION` is `0.4.0`. The previous
+**Status:** active, 2026-12-24 (activated); component fixture directory promoted from
+the former `spec/proposals/` directory on 2026-12-25. `spec/SPEC_VERSION` is `0.4.0`. The previous
 `0.3.0` contract is `supported` and resolves only to frozen `vectors-0.3.0`,
 `wire-0.3.0` and `execution-0.3.0`.
 
@@ -22,8 +22,8 @@ and fixtures for `0.4.0`, referenced by `spec/contract-versions.json` under the
   plus root budget and parent settings).
 
 Machine scope, migration review, activation gates and expansion records remain in
-[`spec/proposals/0.4.0/`](../../spec/proposals/0.4.0/README.md) as governance and
-activation records; those files are not runtime vector directories.
+[`spec/release-records/0.4.0/`](../../spec/release-records/0.4.0/README.md) as historical
+governance and activation records; those files are not runtime vector directories.
 
 ## Applicability And Scope
 
@@ -109,4 +109,4 @@ launch scope widening) map to `AGENT_INVALID_OPTIONS` (`run.validate`); runtime
 limits keep `AGENT_MODEL_CALL_LIMIT` / `AGENT_TOOL_CALL_LIMIT`. `reservation-denied`
 is internal-only (`wireExposure: false`); `CONFIG_*` cleanup codes remain non-wire
 assembly diagnostics. The reviewed error mapping record is
-[`spec/proposals/0.4.0/errors.json`](../../spec/proposals/0.4.0/errors.json).
+[`spec/release-records/0.4.0/errors.json`](../../spec/release-records/0.4.0/errors.json).

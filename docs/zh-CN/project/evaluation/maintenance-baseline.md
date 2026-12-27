@@ -47,7 +47,7 @@ fake server 的隔离真实 transport MCP 测试；Python 私有候选也原生�
 与 `spec/wire-0.2.0` 相对 HEAD 的 `git diff` 为空。
 Python 与 TypeScript `select_vectors` 拒绝 `proposed` 契约，`check_implementation_bindings`
 拒绝向 `proposed` 版本的发行绑定；`check_contract_versions` 现也拒绝 `active` 或 `supported`
-条目把 `vectors`/`wire` 指向 `spec/proposals/`，并附测试。
+条目把 `vectors`/`wire` 指向 `spec/release-records/`，并附测试。
 
 **31 个 `0.3.0` 发行绑定中有 30 个通过本地原生一致性与 API/自测**：
 C（`ctest` 39/39 及 API 快照）、C#（conformance `--check-api`、conformance 与测试程序）、
@@ -86,7 +86,7 @@ Fortran 编译 RE2 桥时 PATH 缺 `cmake`、OCaml 的 `cmd` 引号与 MSVC 环�
 `(language, releaseTag)` 对；后续扩展快照记录 53 与 62 对，早于上文当前 90 对清单）、
 追加式新源码 tag 的 `0.4.0` 发行绑定
 （既有绑定全部不变）、迁移评审以及声明范围内的原生/制品验收
-（`spec/proposals/0.4.0/contract.json` 的 `activation` 门槛均已 `complete`）。契约激活不同于
+（`spec/release-records/0.4.0/contract.json` 的 `activation` 门槛均已 `complete`）。契约激活不同于
 下方的框架/SDK `1.0` 维护准入门槛；后者保持 `pending`，不因契约激活而提升。
 
 ## STAB-01 至 STAB-09

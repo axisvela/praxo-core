@@ -50,7 +50,7 @@ def go_source_tag(root: Path, go_version: str) -> str:
 
 
 def staged_source_tags(root: Path) -> set[str]:
-    path = root / "spec" / "proposals" / "0.4.0" / "contract.json"
+    path = root / "spec" / "release-records" / "0.4.0" / "contract.json"
     if not path.is_file():
         return set()
     contract = json.loads(path.read_text(encoding="utf-8"))

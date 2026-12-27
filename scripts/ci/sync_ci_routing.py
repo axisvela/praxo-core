@@ -101,12 +101,12 @@ def render(path):
             "language/go/tests/portable-config/lifecycle/**",
             "language/go/internal/portableconfig/**", "language/go/pkg/**",
             "language/go/go.mod", "language/go/go.sum", "language/go/adapters/mcp/**",
-            workflow, "!spec/proposals/**", "!spec/contract-0.4.0/**", "spec/portable-config/**",
+            workflow, "!spec/release-records/**", "!spec/contract-0.4.0/**", "spec/portable-config/**",
             *[f"!{prefix}**" for prefix in DOCS_SCRIPT_PREFIXES + CI_SCRIPT_PREFIXES + LAB_SCRIPT_PREFIXES],
             *[f"!{prefix}**" for prefix in LANGUAGE_SCRIPT_PREFIXES],
             *[f"!{name}" for name in sorted(SHARED_CONSUMER_FILES)],
             *[f"!{name}" for name in sorted(DISCOVERY_INPUTS)],
-            "!language/**/*.md", "!scripts/**/*.md", "!spec/proposals/**/*.md",
+            "!language/**/*.md", "!scripts/**/*.md", "!spec/release-records/**/*.md",
             "!spec/portable-config/**/*.md",
         ],
         "ci-applications.yml": [
@@ -127,7 +127,7 @@ def render(path):
         "ci-examples.yml": [
             "language/*/examples/**", "!language/*/examples/consumer/**", workflow,
         ],
-        "ci-labs.yml": [*SHARED, *GO_SHARED, *[f"!{name}" for name in sorted(DISCOVERY_INPUTS)], "!spec/proposals/**",
+        "ci-labs.yml": [*SHARED, *GO_SHARED, *[f"!{name}" for name in sorted(DISCOVERY_INPUTS)], "!spec/release-records/**",
                         *[f"!{prefix}**" for prefix in DOCS_SCRIPT_PREFIXES + CI_SCRIPT_PREFIXES], workflow],
     }.get(path.name)
     if path.name.startswith("ci-tutorial-"):
@@ -163,7 +163,7 @@ def render(path):
         if path.name != "ci.yml":
             patterns += [f"!{prefix}**" for prefix in CI_SCRIPT_PREFIXES + LAB_SCRIPT_PREFIXES]
         patterns += [f"!{name}" for name in sorted(DISCOVERY_INPUTS)]
-        patterns.append("!spec/proposals/**")
+        patterns.append("!spec/release-records/**")
         patterns.append("!spec/contract-0.4.0/**")
         if path.name in {
             "ci-core.yml", "ci-python.yml", "ci-typescript.yml", "ci-java.yml",

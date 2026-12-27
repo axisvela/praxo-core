@@ -13,7 +13,7 @@ on:
       - "language/go/go.sum"
       - "language/go/adapters/mcp/**"
       - ".github/workflows/ci-mcp-candidate.yml"
-      - "!spec/proposals/**"
+      - "!spec/release-records/**"
       - "!spec/contract-0.4.0/**"
       - "spec/portable-config/**"
       - "!scripts/discovery/**"
@@ -46,7 +46,7 @@ on:
       - "!spec/languages.md"
       - "!language/**/*.md"
       - "!scripts/**/*.md"
-      - "!spec/proposals/**/*.md"
+      - "!spec/release-records/**/*.md"
       - "!spec/portable-config/**/*.md"
   pull_request:
     paths:
@@ -59,7 +59,7 @@ on:
       - "language/go/go.sum"
       - "language/go/adapters/mcp/**"
       - ".github/workflows/ci-mcp-candidate.yml"
-      - "!spec/proposals/**"
+      - "!spec/release-records/**"
       - "!spec/contract-0.4.0/**"
       - "spec/portable-config/**"
       - "!scripts/discovery/**"
@@ -92,7 +92,7 @@ on:
       - "!spec/languages.md"
       - "!language/**/*.md"
       - "!scripts/**/*.md"
-      - "!spec/proposals/**/*.md"
+      - "!spec/release-records/**/*.md"
       - "!spec/portable-config/**/*.md"
   workflow_dispatch:
 

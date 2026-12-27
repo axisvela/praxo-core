@@ -24,7 +24,7 @@ def _tree_bytes(directory: Path) -> dict[str, bytes]:
 
 def _check_catalog_versions(catalog: dict, root: Path) -> None:
     spec = (root / "spec").resolve()
-    proposals = (spec / "proposals").resolve()
+    record_dirs = [(spec / name).resolve() for name in ("proposals", "release-records")]
     for version, entry in catalog["versions"].items():
         if entry["status"] == "proposed":
             continue
@@ -32,7 +32,7 @@ def _check_catalog_versions(catalog: dict, root: Path) -> None:
             if key not in entry:
                 continue
             directory = (spec / entry[key]).resolve()
-            if (not directory.is_relative_to(spec) or directory.is_relative_to(proposals)
+            if (not directory.is_relative_to(spec) or any(directory.is_relative_to(record) for record in record_dirs)
                     or not directory.is_dir()):
                 raise ValueError(f"{version} {key} escapes spec or is not a directory")
         vectors_dir = spec / entry["vectors"]

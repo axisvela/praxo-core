@@ -1,11 +1,12 @@
-# Governance Vectors v1 Proposal (Promoted Historical Pointer)
+# Governance Vectors v1 Proposal (Archived Historical Review)
 
 **Status:** superseded by the active `0.4.0` component fixture. The fixture was
 promoted to [../../contract-0.4.0/governance.json](../../contract-0.4.0/governance.json)
 (`status: active`) and the normative active component specification is
-[../../contract-0.4.0/README.md](../../contract-0.4.0/README.md). The historical
-proposal narrative below is retained for provenance only and does not describe
-current fixture status.
+[../../contract-0.4.0/README.md](../../contract-0.4.0/README.md). This review was
+archived from the retired `spec/proposals/governance/README.md` path on
+2026-12-27. The historical proposal narrative below is retained for provenance
+only and does not describe current fixture status.
 
 ## Historical Proposal Narrative
 
@@ -37,19 +38,20 @@ mapping:
    their common approval-integrity evidence instead.
 3. **Trust and delegation negatives stay separate from tool-governance
    vectors.** Memory role and queued-cancel are Go reference evidence already
-   present in source tests. The [0.4.0 candidate](../0.4.0/README.md) now
-   specifies delegation scope narrowing, shared count budgets and immutable
-   depth. Native and packaged acceptance remain pending; specification-model
-   traces are not framework enforcement. DELEG-02 still requires a named
-   consumer before expanding public delegation APIs.
+   present in source tests. The [0.4.0 record](README.md) now records delegation
+   scope narrowing, shared count budgets and immutable depth as active
+   `spec/contract-0.4.0/delegation.json` requirements. The counts above describe
+   the historical proposal stage; current acceptance is tracked by the active
+   component fixtures and release bindings.
 
 ## Vectors
 
-`v1.json` contains the proposed vector fixture. `scope: common` vectors are
-required for every implementation that claims governed tool execution;
-`requiresSeam: on-tool-call` vectors apply only where the declared seam is
-supported. `negativeCases` records the non-tool trust/lifecycle cases and
-their evidence status.
+`spec/contract-0.4.0/governance.json` is the promoted active fixture (this
+proposal originally used `v1.json`). `scope: common` vectors are required for
+every implementation that claims governed tool execution; `requiresSeam:
+on-tool-call` vectors apply only where the declared seam is supported.
+`negativeCases` records the non-tool trust/lifecycle cases and their evidence
+status.
 
 ## Activation Gate
 

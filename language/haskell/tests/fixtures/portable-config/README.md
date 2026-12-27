@@ -1,10 +1,11 @@
-# Portable Configuration Proposal
+# Portable Configuration Shared Schema And Parser Fixtures (Haskell Test Copy)
 
-**Status: experimental prototype; not active contract; 2026-12-12.**
+**Status: test-fixture copy of `spec/portable-config/`; 2026-12-27.**
 
-This directory is an isolated fixture and schema artifact for the
-[Portable Configuration Design](../../../docs/reference/portable-configuration.md).
-Go, Python, and TypeScript have experimental loaders over this proposal subset.
+This directory mirrors the shared fixture and schema artifacts for the
+[Portable Configuration Design](../../../docs/reference/portable-configuration.md)
+so packaged Haskell tests can run without the repository spec tree.
+Go, Python, and TypeScript have experimental loaders over this shared subset.
 Nim, D, V, OCaml, Zig, C, C++, Objective-C, Swift, and Delphi pilot loaders
 live in
 `language/nim/src/praxo/experimental/portable_shared_config.nim`,
@@ -21,9 +22,10 @@ manifest; they are internal and are not package APIs. The directory
 still does not activate a contract, change `SPEC_VERSION`, add an active vector
 group, publish a package, or prove artifact or cross-language acceptance.
 
-It is intentionally under `spec/proposals/` so existing contract checks and
-runners do not select it. Do not add it to `contract-versions.json` or a runner
-inventory without coordinated compatibility review.
+It mirrors the shared fixtures under `spec/portable-config/`; those fixtures are
+not a `vectors/` directory and are not selected directly by runners. Do not add
+them to `contract-versions.json` or a runner inventory without coordinated
+compatibility review.
 
 ## Files
 

@@ -202,7 +202,7 @@ def main() -> int:
         if name == "spec/parity.md" or (name.startswith("spec/parity/") and name.endswith(".md")):
             core = docs = True
             continue
-        if name.startswith("spec/proposals/") or name.startswith(DOCS_SCRIPT_PREFIXES) or name in DISCOVERY_INPUTS or (
+        if name.startswith(("spec/proposals/", "spec/release-records/")) or name.startswith(DOCS_SCRIPT_PREFIXES) or name in DISCOVERY_INPUTS or (
             parts[0] == "language" and (parts[-1] in LANGUAGE_DOC_FILES or (
                 name.endswith(".md") and (parts[-1].startswith(("README", "CHANGELOG")) or "docs" in parts[2:-1])))
         ):

@@ -22,7 +22,7 @@ public static class Spec04Paths
                 directory = directory.Parent;
             }
         }
-        throw new InvalidOperationException("repository root with spec/proposals/0.4.0 not found");
+        throw new InvalidOperationException("repository root with spec/contract-0.4.0 not found");
     }
 
     public static byte[] ToSpec04Bytes(byte[] raw)

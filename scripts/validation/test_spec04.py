@@ -12,7 +12,7 @@ from scripts.validation.spec04_native_python import replay_case
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PROPOSAL = ROOT / "spec/proposals/0.4.0"
+PROPOSAL = ROOT / "spec/release-records/0.4.0"
 ACTIVE = ROOT / "spec/contract-0.4.0"
 
 
@@ -151,10 +151,8 @@ class Spec04Tests(unittest.TestCase):
             })
             for relative in item["fixtures"]:
                 self.assertTrue((ROOT / relative).is_file(), relative)
-                self.assertNotIn("spec/proposals/governance/v1.json", relative)
-                self.assertNotIn("spec/proposals/0.4.0/configuration.json", relative)
-                self.assertNotIn("spec/proposals/0.4.0/delegation.json", relative)
-                self.assertNotIn("spec/proposals/0.4.0/config-manifest.json", relative)
+                self.assertNotIn("spec/release-records/", relative)
+                self.assertNotIn("spec/proposals/", relative)
             for evidence in item.get("sourceEvidence", {}).values():
                 self.assertEqual(evidence["status"], "native-acceptance-complete")
                 for relative in evidence["nativeTests"]:

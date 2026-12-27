@@ -21,7 +21,7 @@ from scripts.checks.check_implementation_bindings import check_runner_inventory
 from scripts.release.bump_language_versions import ReleaseEntry, _update_seed
 
 CLAIM_KEYS = ("governance", "portable-configuration", "governed-delegation")
-RECORD = Path("spec/proposals/0.4.0")
+RECORD = Path("spec/release-records/0.4.0")
 METADATA_PATHS = (
     Path("spec/implementation-bindings.json"),
     RECORD / "migration.json",

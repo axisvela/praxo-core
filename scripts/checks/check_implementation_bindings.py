@@ -6,7 +6,7 @@ from pathlib import Path
 from scripts.checks.check_contract_versions import ROOT, validate
 
 
-RECORD_DIR = Path("spec") / "proposals" / "0.4.0"
+RECORD_DIR = Path("spec") / "release-records" / "0.4.0"
 CLAIM_KEYS = ("governance", "portable-configuration", "governed-delegation")
 
 

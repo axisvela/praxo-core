@@ -175,8 +175,8 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(values["full"], "true")
         self.assertEqual(values["core"], "true")
 
-    def test_spec_proposals_are_docs_only(self):
-        for file in ("spec/proposals/nested/future.md",):
+    def test_spec_release_records_are_docs_only(self):
+        for file in ("spec/release-records/nested/future.md",):
             with self.subTest(file=file):
                 values = classify([file])
                 self.assertEqual(values["docs"], "true")
