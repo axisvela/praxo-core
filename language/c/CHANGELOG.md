@@ -6,7 +6,7 @@
 
 Source version `0.29.1`.
 
-- Enable MSVC C11 atomics on `praxo_core` by passing `/experimental:c11atomics` alongside `/std:c11` for `cl.exe` so `config04` and `delegation04` sources compile under Visual Studio MSVC (fixes xmake Windows MSVC build of `0.29.0`; `c/v0.29.0` tag remains immutable).
+- Enable MSVC UTF-8 source/execution encoding and C11 atomics for MSVC C targets by adding `/utf-8` and `/experimental:c11atomics` alongside `/std:c11` for `cl.exe`, so `config04`/`delegation04` atomics and UTF-8 string-literal tests compile under Visual Studio MSVC (fixes xmake Windows MSVC build of `0.29.0`; `c/v0.29.0` tag remains immutable).
 - Add an MSVC Windows C build and test job to `ci-native.yml` so Visual Studio `cl.exe` builds are covered in CI.
 
 ## 0.29.0 - 2026-12-25

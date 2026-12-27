@@ -3,6 +3,9 @@ project(praxo_core C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    add_compile_options($<$<COMPILE_LANGUAGE:C>:/utf-8> $<$<COMPILE_LANGUAGE:C>:/experimental:c11atomics>)
+endif()
 
 include(CTest)
 include(GNUInstallDirs)
@@ -63,9 +66,6 @@ if(NOT WIN32)
     target_link_libraries(praxo_core PUBLIC m)
 else()
     target_link_libraries(praxo_core PUBLIC bcrypt)
-endif()
-if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
-    target_compile_options(praxo_core PRIVATE /experimental:c11atomics)
 endif()
 install(TARGETS praxo_core
     EXPORT praxo-core-targets
