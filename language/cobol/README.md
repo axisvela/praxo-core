@@ -35,8 +35,8 @@ Neither example establishes production throughput or batch-window compliance.
 All 65 normative vectors across the eleven groups pass at `SPEC_VERSION` 0.4.0,
 together with native agent, execution-contract, JSON, contract-boundary, behavior,
 tooling, and API declaration checks. The `cobol-conformance` remote job checks the
-declared scope. Current staged source tag is `cobol/v0.20.0` (source version
-`0.20.0`, `SPEC_VERSION` `0.4.0`; tag not created and registry version unpublished);
+declared scope. Current source tag is `cobol/v0.20.0` (source version
+`0.20.0`, `SPEC_VERSION` `0.4.0`; tag pushed to origin; registry version unpublished);
 legacy configuration documents on `0.3.0` load only through the isolated legacy
 loader. Version `0.13.0` introduced the
 governed `praxo-run-candidate` entry with revalidation, an explicit-scope

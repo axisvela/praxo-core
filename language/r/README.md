@@ -57,8 +57,9 @@ endpoint.
 
 ## Scope
 
-Current source `0.26.1` stages contract `0.4.0`; the registry is unchanged until
-an explicit release. No tag or registry publication is part of this change.
+Current source `0.26.1` binds contract `0.4.0` (source tag `r/v0.26.1` pushed and
+`release-r` CI passed). r-universe currently serves `0.26.0` while its external
+build catches up with the `0.26.1` push; CRAN is not published.
 
 ### Contract 0.4.0 native entry points
 

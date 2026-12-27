@@ -95,11 +95,11 @@ memory, event, stream, checkpoint, policy, context, middleware, the agent loop,
 and human-in-the-loop interrupt decisions. It includes a public API snapshot and
 a dependency-free test runner.
 
-### Staged 0.4.0 contract
+### 0.4.0 contract
 
-Source version `0.24.0`, staged source tag `cpp/v0.24.0`, adds the public
-`praxo/contract04.hpp` entry points. This source version is not published to
-xmake; the registry remains at `0.23.0` until a separate release.
+Source version `0.24.0`, source tag `cpp/v0.24.0` (pushed), adds the public
+`praxo/contract04.hpp` entry points. xmake upstream currently indexes `0.17.0`;
+the `0.24.0` xmake recipe is in open PR [xmake-io/xmake-repo#11589](https://github.com/xmake-io/xmake-repo/pull/11589).
 
 - `contract04::governed_options(options, names, allow_no_policy)` requires a
   policy unless explicitly opted out and freezes tool names and instances;
@@ -138,7 +138,7 @@ before the user's no-new-executable constraint. Subsequent changes have only
 static validation. Final native reruns and isolated artifact/omission acceptance
 are **blocked_by_user_no_exe**. The first artifact attempt failed its imported
 library origin check; the script correction is not runtime-verified. Linux,
-macOS, MSVC, Meson and xmake builds are unverified for this staged source.
+macOS, MSVC, Meson and xmake builds are unverified locally for this source version.
 
 ## Adapters and integrations
 

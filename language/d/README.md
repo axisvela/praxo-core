@@ -28,7 +28,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   durable execution, exactly-once effects, or an effect ledger.
 - Provider credentials, authentication, retries, and durable state remain
   application-owned.
-- The DUB package is `praxo-core`; current source version is `0.14.0`.
+- The DUB package is `praxo-core`; current source and DUB published version is `0.21.0`.
 - Go remains the reference implementation; full Go feature parity is not
   claimed.
 
@@ -241,7 +241,7 @@ asynchronous manager or durable worker is required.
 
 ## Release
 
-Tag shape: `d/v0.21.0`. The staged source tag targets `SPEC_VERSION` `0.4.0` (tag not created; published registry version unchanged).
+Tag shape: `d/v0.21.0`. Source tag `d/v0.21.0` is pushed and published on DUB as `praxo-core` `0.21.0`, targeting `SPEC_VERSION` `0.4.0`.
 
 
 ## Registry and Coding-Agent Entry

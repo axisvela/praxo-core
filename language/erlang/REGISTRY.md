@@ -15,7 +15,7 @@ the installed package version before relying on a feature.
 | Package | `praxo_core_erlang` |
 | Registry | [Hex](https://hex.pm/packages/praxo_core_erlang) |
 | Version | `0.24.0` |
-| Install | `{praxo_core, "0.23.0", {pkg, praxo_core_erlang}}` |
+| Install | `{praxo_core, "0.24.0", {pkg, praxo_core_erlang}}` |
 | Install (source/release prepared) | `{praxo_core, {path, "language/erlang"}}` |
 | Source tag | `erlang/v0.24.0` |
 | Tier | Core |

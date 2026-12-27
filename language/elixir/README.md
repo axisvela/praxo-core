@@ -24,8 +24,8 @@ to return raw SSE text. Set `on_delta` in `AgentOptions` to use it. Default
 `:httpc` provider responses are limited to 16 MiB, streams and HTTP MCP
 responses to 64 MiB, and Harmovela/OTel responses to 16 MiB.
 
-Source version: `0.25.0` (staged, not yet published). Hex remains `0.24.0`;
-the installation pins below intentionally select that published release.
+Source version: `0.25.0`, published on Hex as `praxo_core` `0.25.0`;
+the installation pins below select that published release.
 `SPEC_VERSION`: `0.4.0`. Tag shape: `elixir/v0.25.0`.
 Hex package: `praxo_core`; HexDocs:
 <https://praxo-core.hexdocs.pm/>.
@@ -35,7 +35,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 ## Install
 
 ```elixir
-{:praxo_core, "~> 0.24.0"}
+{:praxo_core, "~> 0.25.0"}
 ```
 
 ## Get started
@@ -43,7 +43,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 Install the published package:
 
 ```bash
-{:praxo_core, "~> 0.24.0"}
+{:praxo_core, "~> 0.25.0"}
 ```
 
 Then run the smallest deterministic example:

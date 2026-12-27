@@ -4,7 +4,7 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Julia, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** not published to a registry. Current version `0.23.0`, source
+**Status:** source-only; not published to a registry. Current version `0.23.0`, source
 tag `julia/v0.23.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 

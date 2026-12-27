@@ -706,7 +706,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Elixir",
@@ -727,7 +727,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Perl",
@@ -748,7 +748,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "R",
@@ -769,7 +769,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Erlang",
@@ -790,7 +790,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Julia",
@@ -811,7 +811,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "PowerShell",
@@ -832,7 +832,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "MATLAB",
@@ -853,7 +853,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Octave",
@@ -874,7 +874,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "C++",
@@ -895,7 +895,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "D",
@@ -916,7 +916,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Nim",
@@ -937,7 +937,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Objective-C",
@@ -958,7 +958,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Zig",
@@ -979,7 +979,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "OCaml / Caml",
@@ -1000,7 +1000,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Haskell",
@@ -1021,7 +1021,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "V",
@@ -1042,7 +1042,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Delphi",
@@ -1063,7 +1063,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Swift",
@@ -1084,7 +1084,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "Fortran",
@@ -1105,7 +1105,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     },
     {
       "language": "COBOL",
@@ -1126,7 +1126,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "planned-source-tag-not-created"
+      "sourceTagStatus": "pushed-source-tag"
     }
   ],
   "activationBindingPolicy": "new-release-tags-only; existing release tags and their 0.3.0/0.2.0 bindings are never rebound",

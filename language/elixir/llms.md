@@ -9,7 +9,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - package: `praxo_core`
 - registry: [Hex](https://hex.pm/packages/praxo_core)
 - version: `0.25.0`
-- install: `{:praxo_core, "~> 0.24.0"}`
+- install: `{:praxo_core, "~> 0.25.0"}`
 - install_source: `{:praxo_core, path: "language/elixir"}`
 - source_tag: `elixir/v0.25.0`
 - tier: Core

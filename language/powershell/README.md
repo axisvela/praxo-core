@@ -49,16 +49,15 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 - Tier: core
 - License: MIT
 
-The source release is `0.20.0` targeting execution contract `0.4.0`; the
-PowerShell Gallery package version remains published `0.19.0` until the staged
-release is published.
+The source release `0.20.0` targets execution contract `0.4.0` and is published
+on PowerShell Gallery as `praxo-core-ps` `0.20.0`.
 
 ## Get started
 
 Install the published package:
 
 ```powershell
-Install-Module praxo-core-ps -RequiredVersion 0.19.0
+Install-Module praxo-core-ps -RequiredVersion 0.20.0
 ```
 
 Then run the smallest deterministic example:
@@ -95,7 +94,7 @@ Runnable examples live under [`language/powershell/examples`](https://github.com
 ## Install
 
 ```powershell
-Install-Module praxo-core-ps -RequiredVersion 0.19.0
+Install-Module praxo-core-ps -RequiredVersion 0.20.0
 ```
 
 For a source checkout:

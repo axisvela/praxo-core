@@ -8,26 +8,24 @@ middleware helpers, tool selection, and human-in-the-loop interrupt decisions.
 It does not call Go or another Core.
 
 - Implementation type: Core.
-- Core version: `0.24.0`; staged source tag `erlang/v0.24.0`.
+- Core version: `0.24.0`; source tag `erlang/v0.24.0` (published on Hex).
 - `SPEC_VERSION`: `0.4.0`
 - Tag shape: `erlang/v0.24.0`
 - Hex package name: `praxo_core_erlang`; OTP application name: `praxo_core`.
-- The Hex package is `praxo_core_erlang`; Hex remains at published `0.23.0`
-  while this source version is staged.
+- The Hex package is `praxo_core_erlang`; Hex has published `0.24.0`.
 - Toolchain: Erlang/OTP 29 or newer. JSON uses the OTP `json` module.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Erlang, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
 ## Get started
 
-Install the published package (Hex pin stays on the published `0.23.0`):
+Install the published package (Hex `0.24.0`):
 
 ```bash
-{praxo_core, "0.23.0", {pkg, praxo_core_erlang}}
+{praxo_core, "0.24.0", {pkg, praxo_core_erlang}}
 ```
 
-Current source version is `0.24.0` bound to execution contract `0.4.0`; the
-registry package version remains `0.23.0` until the staged release is published.
+Current source and Hex package version is `0.24.0`, bound to execution contract `0.4.0`.
 
 Then run the smallest deterministic example:
 
@@ -61,7 +59,7 @@ Runnable examples live under [`language/erlang/examples`](https://github.com/axi
 ## Install
 
 ```erlang
-{deps, [{praxo_core, "0.23.0", {pkg, praxo_core_erlang}}]}.
+{deps, [{praxo_core, "0.24.0", {pkg, praxo_core_erlang}}]}.
 ```
 
 - Local gate: eleven vector groups, native regression tests, API snapshot, and
