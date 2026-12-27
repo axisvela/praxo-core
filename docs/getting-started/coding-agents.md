@@ -21,6 +21,14 @@ language and run the verification commands.
 | Rust | `praxo-core` | `0.26.0` | `0.26.0` | [Rust starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
 | R | `praxocore` | `0.26.2` | `0.26.2` | [R starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
+For Java, `0.20.0` is the Maven Central recommended version. The `0.27.0`
+source-release JAR is attached to the
+[`java/v0.27.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)
+for Gradle `files(...)` or `flatDir` use until Maven Central catches up; the
+[Java consumer guide](consumer-java.md) documents the coordinates and checksum
+verification. The JVM samples Kotlin, Clojure, Groovy, and Scala consume this
+Java Core and do not publish separate packages.
+
 The machine-readable map is
 [`agent-integration.json`](agent-integration.json). CI checks this table against
 that file. Re-check the registry before installing; a source tag does not prove

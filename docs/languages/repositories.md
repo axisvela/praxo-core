@@ -17,7 +17,7 @@ version remains the authority for what consumers install.
 | Go | [axisvela/praxo-core-go](https://github.com/axisvela/praxo-core-go) | Go module publication mirror of `language/go` and `spec/`; module path `github.com/axisvela/praxo-core-go/v2` |
 | Python | [axisvela/praxo-core-python](https://github.com/axisvela/praxo-core-python) | Discovery mirror of `language/python`; includes `spec/` for conformance |
 | TypeScript | [axisvela/praxo-core-typescript](https://github.com/axisvela/praxo-core-typescript) | Discovery mirror of `language/typescript`; includes `spec/` for conformance |
-| Java | [axisvela/praxo-core-java](https://github.com/axisvela/praxo-core-java) | Discovery mirror of `language/java`; includes `spec/` |
+| Java | [axisvela/praxo-core-java](https://github.com/axisvela/praxo-core-java) | Discovery mirror of `language/java`; includes `spec/` and mirrors sealed JAR release assets when the matching release exists |
 | Rust | [axisvela/praxo-core-rust](https://github.com/axisvela/praxo-core-rust) | Discovery mirror of `language/rust`; includes `spec/` |
 | C# / .NET | [axisvela/praxo-core-csharp](https://github.com/axisvela/praxo-core-csharp) | Discovery mirror of `language/csharp`; includes `spec/` |
 | R | [axisvela/praxo-core-r](https://github.com/axisvela/praxo-core-r) | Discovery mirror of `language/r`; includes `spec/` |
@@ -64,7 +64,9 @@ Implementation repository and documentation:
 Each sample mirror carries a tag-only mirror tag (`v0.9.0` for JavaScript;
 `v0.11.0` for Kotlin, Clojure, Groovy, and Scala) bound to its canonical sample
 source tag and synchronizing monorepo commit. These tags do not publish packages
-or registry releases.
+or registry releases. The Java-hosted sample mirrors document Gradle coordinates
+for the Java Core and the `java/v0.27.0` GitHub Release JAR fallback while Maven
+Central remains at `0.20.0`.
 
 The Go implementation lives under `language/go/` and is published as module
 `github.com/axisvela/praxo-core-go/v2` from `axisvela/praxo-core-go`. The mirror

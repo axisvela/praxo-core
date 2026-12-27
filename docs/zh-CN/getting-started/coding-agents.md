@@ -19,6 +19,12 @@
 | Rust | `praxo-core` | `0.26.0` | `0.26.0` | [Rust Starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
 | R | `praxocore` | `0.26.2` | `0.26.2` | [R Starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
+对于 Java，`0.20.0` 是 Maven Central 当前推荐版本。`0.27.0` 源码发布 JAR 附在
+[`java/v0.27.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)，
+可在 Maven Central 追上前通过 Gradle `files(...)` 或 `flatDir` 使用；
+[Java 消费者指南](consumer-java.md) 记录坐标与校验和验证方式。JVM 示例 Kotlin、Clojure、
+Groovy 与 Scala 消费该 Java Core，不单独发布包。
+
 机器可读映射见 [`agent-integration.json`](agent-integration.json)，CI 会校验本表与该文件
 一致。安装前请重新核对 Registry；源码标签不能证明包仓库可用。Registry 页面是发布快照，
 可能落后于源码文档；参见 [Registry 页面与包介绍](../languages/registry-pages.md)。

@@ -15,6 +15,9 @@ error ordering. The earlier `java/v0.2.3` tag retains `io.axisvela.praxo`. The
 current source binds to `SPEC_VERSION` `0.4.0`
 (`com.axisvela.praxo.Version.SPEC_VERSION`).
 
+The `java/v0.27.0` GitHub Release carries the sealed JAR, sources/Javadoc JARs,
+`pom.xml`, and `SHA256.json` payload while Maven Central remains at `0.20.0`.
+
 Maven Central availability is recorded in registry status; SDK `1.0` acceptance
 is separate. See
 [governance migration](../../docs/project/release/migration-governance.md) and
@@ -64,6 +67,10 @@ Runnable examples live under [`language/java/examples`](https://github.com/axisv
 
 ## Install
 
+### Maven Central (`0.20.0`)
+
+Maven:
+
 ```xml
 <dependency>
   <groupId>com.axisvela</groupId>
@@ -72,14 +79,75 @@ Runnable examples live under [`language/java/examples`](https://github.com/axisv
 </dependency>
 ```
 
+Gradle (Kotlin DSL, `build.gradle.kts`):
+
+```kotlin
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("com.axisvela:praxo-core:0.20.0")
+}
+```
+
+Gradle (Groovy DSL, `build.gradle`):
+
+```groovy
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.axisvela:praxo-core:0.20.0'
+}
+```
+
 This is the Maven Central version verified on 2026-12-24, not the current
-`0.27.0` source release. Build the source separately to evaluate `java/v0.27.0`
-before Maven Central publication.
+`0.27.0` source release.
+
+## GitHub Release JAR (`java/v0.27.0`, before Maven Central)
+
+The `0.27.0` source release is not on Maven Central yet. The
+[`java/v0.27.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)
+contains the sealed release payload:
+[`praxo-core-0.27.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.27.0/praxo-core-0.27.0.jar),
+`praxo-core-0.27.0-sources.jar`, `praxo-core-0.27.0-javadoc.jar`, `pom.xml`, and
+[`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.27.0/SHA256.json).
+The
+[Java mirror release](https://github.com/axisvela/praxo-core-java/releases/tag/v0.27.0)
+carries the same assets when available. Download `praxo-core-0.27.0.jar`, verify
+its SHA-256 against `SHA256.json`, and use it without building the source.
+
+Use the downloaded JAR directly with Gradle:
+
+```kotlin
+dependencies {
+    implementation(files("libs/praxo-core-0.27.0.jar"))
+}
+```
+
+Or add a local flat repository:
+
+```kotlin
+repositories {
+    flatDir { dirs("libs") }
+}
+
+dependencies {
+    implementation("com.axisvela:praxo-core:0.27.0")
+}
+```
+
+The same `flatDir` repository works with the Groovy DSL using
+`implementation 'com.axisvela:praxo-core:0.27.0'`. Gradle resolves
+`com.axisvela:praxo-core:0.27.0` from Maven Central after publication; until then,
+the GitHub Release JAR is the direct artifact.
 
 ## Requirements
 
 - Java 21 or newer
-- Maven 3.9 or newer
+- Maven 3.9 or newer for source builds, or Gradle with a Java 21 toolchain for dependency installation
 
 ## Build and test
 

@@ -16,6 +16,23 @@ CLASSPATH=language/java/build/classes clojure language/clojure/examples/sample.c
 
 CI installs Clojure and runs the same sample.
 
+## Gradle
+
+Add the host Java Core from Maven Central:
+
+```kotlin
+dependencies {
+    implementation("com.axisvela:praxo-core:0.20.0")
+}
+```
+
+For `java/v0.27.0` before Maven Central publication, download
+`praxo-core-0.27.0.jar` from the
+[java/v0.27.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0),
+verify `SHA256.json`, and use
+`implementation(files("libs/praxo-core-0.27.0.jar"))`. No separate Clojure
+package is published.
+
 ## Usage
 
 ```clojure
