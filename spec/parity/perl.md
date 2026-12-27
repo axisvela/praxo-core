@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Staged source `perl/v0.21.0` ships the core loop and execution contract 0.4.0
+Pushed source `perl/v0.21.0` ships the core loop and execution contract 0.4.0
 governance, native portable configuration/MCP, and governed delegation.
 The Core passes all eleven vector groups at `SPEC_VERSION` 0.4.0,
 its native test suite, and its public API snapshot, which
@@ -175,12 +175,12 @@ Deterministic native protocol: `language/perl/tests/execution.pl`, included by
 `_err03_effect_certainty` and `_obs01_metric_labels`. GOV-01 through GOV-05 and
 ERR-01/ERR-02 remain covered by `language/perl/tests/candidate.pl`.
 
-The staged API snapshot is `language/perl/api/0.21.0.txt`; the default
+The current API snapshot is `language/perl/api/0.21.0.txt`; the default
 `api-snapshot.pl --check` verifies it, including the promoted candidate and
 execution symbols. The conformance runner selects the active 0.4.0 vector
 directory through the bound `SPEC_VERSION`.
 
 Remaining gaps stay partial rather than claimed: full exporter privacy for
-arbitrary application sinks, distributed ledgers, live provider verification,
-and publication of the staged source. The Go reference tests remain
+arbitrary application sinks, distributed ledgers, and live provider verification.
+Source tags and CPAN publication remain separate from those gaps. The Go reference tests remain
 reference evidence; the native Perl tests above establish the Perl behavior.

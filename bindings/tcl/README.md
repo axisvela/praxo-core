@@ -1,12 +1,12 @@
 # PRAXO Bridge for TCL
 
-TCL is a Bridge with source tag `tcl/v0.1.0` over the maintained Go runtime. The
+TCL is a Bridge with source tag `tcl/v0.2.0` over the maintained Go runtime. The
 wrapper forwards arguments and stdin to `praxo-bridge`, preserves stdout and
 stderr, and propagates the bridge exit code. It does not implement an agent loop,
 provider adapter, or plugin host. Remote CI remains pending.
 
 The declared Framework target for TCL remains open; this wrapper is an
-intermediate delivery form. It supports `SPEC_VERSION` 0.2.0 through the
+intermediate delivery form. It supports `SPEC_VERSION` 0.4.0 through the
 underlying bridge.
 
 ## Use

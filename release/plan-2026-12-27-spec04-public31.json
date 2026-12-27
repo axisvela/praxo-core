@@ -1,0 +1,45 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-27",
+  "target_spec_version": "0.4.0",
+  "note": "Public capability expansion source tags for Go, Python, TypeScript and Java; mirror tags/releases are created from the canonical release workflow.",
+  "languages": {
+    "Go": {
+      "current": "2.24.0",
+      "target": "2.25.0",
+      "source_tag": "go/v2.25.0",
+      "mirror_repo": "axisvela/praxo-core-go",
+      "mirror_tag": "v2.25.0",
+      "registry_workflow": "release-go.yml",
+      "bump": "minor"
+    },
+    "Python": {
+      "current": "0.26.0",
+      "target": "0.27.0",
+      "source_tag": "python/v0.27.0",
+      "mirror_repo": "axisvela/praxo-core-python",
+      "mirror_tag": "v0.27.0",
+      "registry_workflow": "release-python.yml",
+      "bump": "minor"
+    },
+    "TypeScript": {
+      "current": "0.26.0",
+      "target": "0.27.0",
+      "source_tag": "typescript/v0.27.0",
+      "mirror_repo": "axisvela/praxo-core-typescript",
+      "mirror_tag": "v0.27.0",
+      "registry_workflow": "release-typescript.yml",
+      "bump": "minor"
+    },
+    "Java": {
+      "current": "0.26.0",
+      "target": "0.27.0",
+      "source_tag": "java/v0.27.0",
+      "mirror_repo": "axisvela/praxo-core-java",
+      "mirror_tag": "v0.27.0",
+      "registry_workflow": "release-java.yml",
+      "bump": "minor"
+    }
+  }
+}

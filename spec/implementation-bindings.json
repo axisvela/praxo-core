@@ -57,10 +57,10 @@
     {
       "specVersion": "0.4.0",
       "releases": {
-        "Go": "go/v2.24.0",
-        "Python": "python/v0.26.0",
-        "TypeScript": "typescript/v0.26.0",
-        "Java": "java/v0.26.0",
+        "Go": "go/v2.25.0",
+        "Python": "python/v0.27.0",
+        "TypeScript": "typescript/v0.27.0",
+        "Java": "java/v0.27.0",
         "Rust": "rust/v0.26.0",
         "C#": "csharp/v0.24.0",
         "C": "c/v0.29.1",
@@ -87,8 +87,42 @@
         "Delphi": "delphi/v0.22.0",
         "Swift": "swift/v0.23.0",
         "Fortran": "fortran/v0.23.0",
-        "COBOL": "cobol/v0.20.0"
+        "COBOL": "cobol/v0.20.0",
+        "Visual Basic": "visual-basic/v0.10.0",
+        "Shell": "shell/v0.2.0",
+        "Lisp": "lisp/v0.2.0",
+        "JavaScript": "javascript/v0.9.0",
+        "Kotlin": "kotlin/v0.11.0",
+        "Scala": "scala/v0.11.0",
+        "F#": "fsharp/v0.10.0",
+        "Clojure": "clojure/v0.11.0",
+        "OpenCL": "opencl/v0.11.0",
+        "Groovy": "groovy/v0.11.0",
+        "TCL": "tcl/v0.2.0",
+        "Prolog": "prolog/v0.2.0"
       }
+    }
+  ],
+  "historicalReleaseBindings": [
+    {
+      "language": "Go",
+      "releaseTag": "go/v2.24.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Python",
+      "releaseTag": "python/v0.26.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "TypeScript",
+      "releaseTag": "typescript/v0.26.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Java",
+      "releaseTag": "java/v0.26.0",
+      "specVersion": "0.4.0"
     }
   ]
 }

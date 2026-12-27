@@ -113,18 +113,23 @@ function declarationLines(name, symbol, checker) {
   ];
 }
 
-function snapshot(root, specVersion) {
+function normalizeRoot(text, root) {
+  const absolute = path.resolve(root).replace(/\\/g, "/");
+  return text.split(absolute).join(".");
+}
+
+function snapshot(root, specVersion, entry = "index.ts") {
   const pkg = JSON.parse(
     fs.readFileSync(path.join(root, "package.json"), "utf8")
   );
   const config = ts.readConfigFile(path.join(root, "tsconfig.json"), ts.sys.readFile);
   const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root);
   const program = ts.createProgram(
-    [path.join(root, "src", "index.ts")],
+    [path.join(root, "src", entry)],
     { ...parsed.options, noEmit: true }
   );
   const checker = program.getTypeChecker();
-  const source = program.getSourceFile(path.join(root, "src", "index.ts"));
+  const source = program.getSourceFile(path.join(root, "src", entry));
   const moduleSymbol = checker.getSymbolAtLocation(source);
   if (!moduleSymbol) {
     throw new Error("no module symbol for src/index.ts");
@@ -148,7 +153,7 @@ function snapshot(root, specVersion) {
     lines.push(...declarationLines(exported.getName(), symbol, checker));
     lines.push("");
   }
-  return lines.join("\n");
+  return normalizeRoot(lines.join("\n"), root);
 }
 
 function main() {
@@ -159,8 +164,10 @@ function main() {
     fs.readFileSync(path.join(root, "package.json"), "utf8")
   );
   const check = process.argv.includes("--check");
-  const target = path.join(root, "api", `${pkg.version}.signatures.txt`);
-  const content = snapshot(root, specVersion);
+  const candidate = process.argv.includes("--contract04");
+  const target = path.join(root, "api", candidate ? "contract04.signatures.txt" : `${pkg.version}.signatures.txt`);
+  const content = (candidate ? "# Unreleased contract04 surface; not a published release claim\n" : "")
+    + snapshot(root, specVersion, candidate ? "contract04.ts" : "index.ts");
   if (check) {
     if (!fs.existsSync(target)) {
       console.error(`missing signature snapshot: ${target}`);

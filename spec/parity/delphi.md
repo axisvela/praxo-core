@@ -3,15 +3,14 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Staged source `delphi/v0.22.0` (`0.22.0`) binds `SPEC_VERSION` `0.4.0` for
-governance, portable configuration/MCP and governed delegation (tag not created;
-registry publication unchanged). `delphi/v0.21.0` shipped the `0.3.0` governed
+Pushed source `delphi/v0.22.0` (`0.22.0`) binds `SPEC_VERSION` `0.4.0` for
+governance, portable configuration/MCP and governed delegation; registry
+publication is tracked separately. `delphi/v0.21.0` shipped the `0.3.0` governed
 execution surface; legacy 0.3.0 loaders remain bound to 0.3.0 and reject 0.4.0
 documents. It is verified with Free Pascal 3.2.2 on Windows i386: it passes all
 eleven vector groups, native candidate, execution-contract and contract04 tests,
 and the `api/0.22.0.txt` public API snapshot. The commercial Delphi compiler and
-other targets are not independently verified; the release operator applies the
-source tag and updates the shared matrix. `partial` marks a surface that covers
+other targets are not independently verified. `partial` marks a surface that covers
 the vector behavior and common path but not every optional Go hook or provider
 adapter. Runtime and middleware helpers are provided; the callback-based agent
 loop is synchronous and does not automatically apply every opt-in helper.
@@ -111,7 +110,7 @@ Public native entry points: `PraxoContract04ConfigValidate`, `PraxoContract04Ass
 - **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: Delphi status: `PraxoContract04Assemble`; Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`spec04_configuration_tests.pas`, `spec04_lifecycle_tests.pas`)
 - **`DELEG4-01`..`DELEG4-06`**: Delphi status: `PraxoContract04Assemble`; Evidence: 17 `delegation.json` traces (46 steps) + root/reservation edges and 12 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, cancellation and concurrent admission admitted=4 denied=20 (`spec04_delegation_tests.pas`, `spec04_delegation_agent_tests.pas`)
 
-Packaged-artifact acceptance (`language/delphi/tests/run_spec04_artifact_consumer.py`) stages the canonical OPM package source set, executes all 0.4.0 suites from the isolated package and performs omission negative control on the staged delegation module. Local no-exe harness: `language/delphi/tests/run_spec04_local_noexe.py` (32/64-bit FPC DLL + no executable creation). Staged source tag `delphi/v0.22.0`.
+Packaged-artifact acceptance (`language/delphi/tests/run_spec04_artifact_consumer.py`) stages the canonical OPM package source set, executes all 0.4.0 suites from the isolated package and performs omission negative control on the staged delegation module. Local no-exe harness: `language/delphi/tests/run_spec04_local_noexe.py` (32/64-bit FPC DLL + no executable creation). Pushed source tag `delphi/v0.22.0`.
 
 Remaining gaps stay explicit: scope names are a caller-supplied snapshot rather
 than a framework tool registry, service hooks remain caller-owned dependencies

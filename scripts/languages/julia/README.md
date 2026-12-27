@@ -11,7 +11,7 @@ in-process agent loop.
 - Tier: Core
 - License: MIT
 - Runtime: Julia 1.13 or newer; JSON.jl 0.21
-- Registry: Julia General publication is pending. Install this package from a
+- Registry: Julia General registration was withdrawn; the package is not registered. Install from a
   reviewed tag or commit in `axisvela/PraxoCore.jl`.
 
 PRAXO-CORE (also written praxocore) is an embeddable, MIT-licensed agent
@@ -21,7 +21,7 @@ identity, durable state, and external effects remain application-owned.
 
 ## Installation
 
-Julia General registration is pending. Install the standalone package from a
+Julia General registration was withdrawn. Install the standalone package from a
 reviewed split tag or commit:
 
 ```julia
@@ -149,7 +149,7 @@ Index: [language/julia/Tutorial](https://github.com/axisvela/praxo-core/tree/mai
 
 | Application | Status |
 | --- | --- |
-| [AI scientific computing copilot](https://github.com/axisvela/praxo-core/tree/main/language/julia/application) | Source and deterministic tests; hosted live run recorded; General Registry pending; not portfolio acceptance |
+| [AI scientific computing copilot](https://github.com/axisvela/praxo-core/tree/main/language/julia/application) | Source and deterministic tests; hosted live run recorded; General registration withdrawn, not registered; not portfolio acceptance |
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
 
@@ -251,7 +251,7 @@ exactly-once effects. Policy hooks do not constitute a sandbox.
 - Registry introduction: [REGISTRY.md](REGISTRY.md)
 - Machine-readable entry: [llms.txt](llms.txt) and [llms.md](llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl)
+- Registry: [Julia General (not registered)](https://github.com/axisvela/PraxoCore.jl)
 - Source tag: `julia/v__VERSION__`; split tag: `__VERSION__`
 
 ## Community
@@ -281,7 +281,7 @@ exactly-once effects. Policy hooks do not constitute a sandbox.
 - Go remains the reference implementation. Language contracts and vectors are
   shared, but a package listing does not establish full Go feature parity,
   production readiness, or General Registry acceptance.
-- The Julia General registry listing is pending; verify the split tag/commit
+- The package is not registered on Julia General; verify the split tag/commit
   before installing.
 
 ## License

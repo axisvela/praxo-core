@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## [2.25.0] - 2026-12-27
+
+Source tag `go/v2.25.0`.
+
+- Expose the public `contract04` package for native SPEC `0.4.0`
+  configuration/MCP and governed delegation with public-entry and isolated
+  source-archive checks. Existing `pkg/...` APIs and published `v2.24.0`
+  capabilities remain unchanged; `contract04` claims only its documented scope.
+- Update the twelve Bridge/Sample snapshots to `0.4.0` source tags and extended
+  bridge `SPEC_VERSION` `0.4.0`; old tags remain immutable historical bindings.
+
 ## [2.24.0] - 2026-12-24
 
 Source tag `go/v2.24.0`.

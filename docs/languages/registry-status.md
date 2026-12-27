@@ -2,8 +2,8 @@
 
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
-Current-state reconciliation: 2026-12-25; live API/page checks covered Maven Central, crates.io, NuGet, RubyGems, LuaRocks, Packagist and Octave Packages on 2026-12-25; Go proxy and R r-universe retain their 2026-12-24 evidence, and other rows retain their recorded publication evidence rather than a full live registry-page audit.
-Go `v2.24.0` is the current source release and is also the published module version on Go proxy (verified on 2026-12-24).
+Current-state reconciliation: 2026-12-27. Twenty-seven current Core source tags were checked on origin; four new Go/Python/TypeScript/Java tags and twelve Bridge/Sample tags are staged in source metadata and not created. Registry rows retain their individually recorded publication evidence, including the 2026-12-25 API/page checks and later 2026-12-26/27 updates in [Support](support.md); this is not a full live registry-page or consumer-install audit.
+Go `v2.24.0` is the last published root/module release (verified on 2026-12-24); current source is staged at `2.25.0`.
 Unchanged pending rows retain their earlier evidence.
 
 This page summarizes where each language implementation is published. Source
@@ -21,26 +21,29 @@ Each language source directory also has a registry-facing `REGISTRY.md`,
 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
 entries, not evidence that a registry page has been refreshed.
 
-Go `2.24.0`, Python `0.26.0`, TypeScript `0.26.0`, and Java `0.26.0` are current
-source versions and their source tags (`go/v2.24.0`, `python/v0.26.0`,
-`typescript/v0.26.0`, `java/v0.26.0`) are pushed. Go module proxy `v2.24.0`, PyPI
-`0.26.0` and npm `0.26.0` are published and verified from isolated consumers;
-Java Maven Central remains at `0.20.0` (Maven Central 0.26.0 publication deferred).
-Rust `0.26.0`, C# `0.24.0`, C `0.29.0`, PHP `0.26.0`, Ruby `0.25.0`, and Lua
+Go `2.25.0`, Python `0.27.0`, TypeScript `0.27.0`, and Java `0.27.0` are staged
+current source versions; their planned source tags (`go/v2.25.0`, `python/v0.27.0`,
+`typescript/v0.27.0`, `java/v0.27.0`) are not created yet. Published packages
+remain Go module proxy `v2.24.0`, PyPI `0.26.0` and npm `0.26.0`; Java Maven
+Central remains at `0.20.0` (Maven Central 0.26.0 publication deferred).
+Rust `0.26.0`, C# `0.24.0`, C `0.29.1`, PHP `0.26.0`, Ruby `0.25.0`, and Lua
 `0.22.0-1` are batch-2 source versions bound to contract `0.4.0`; their source tags
 are pushed, and live registry metadata confirms crates.io `0.26.0`, NuGet `0.24.0`,
 RubyGems `0.25.0`, LuaRocks `0.22.0-1` and Packagist `0.26.0` (C xmake remains at
 its recorded `0.16.0`). Haskell's path-policy `IO` migration is part of this release;
 see each implementation's changelog.
 
-Dart `0.21.0`, Elixir `0.25.0`, Perl `0.21.0`, R `0.26.0`, Erlang `0.24.0`, Julia
-`0.23.0`, PowerShell `0.20.0`, MATLAB `0.22.0` and Octave `0.22.0` are newly
-verified source versions bound to contract `0.4.0`; their staged source tags are
-not created or pushed and the registry versions in the tables below remain at the
-recorded published versions (Dart `0.20.0`, Elixir `0.24.0`, Perl `0.20.0`, R
-`0.25.0`, Erlang `0.23.0`, Julia not registered, PowerShell `0.19.0`, MATLAB
-File Exchange `0.10.0`, Octave Packages `0.15.0`). Runtime verification for the
-shared MATLAB/Octave core uses GNU Octave 11.3.0 only, not native MATLAB.
+All 31 released Core Framework Implementations are bound to `0.4.0` in current
+source metadata: 27 source tags are pushed and 4 are staged for the public
+capability expansion. The 12 Bridge/Sample snapshots are staged on new `0.4.0`
+tags while their old `0.2.0` tags remain historical. Recorded published versions include Dart `0.21.0`, Elixir
+`0.25.0`, Perl `0.21.0`, R `0.26.2`, Erlang `0.24.0`, PowerShell `0.20.0`,
+Swift `0.23.0` and Haskell `0.22.1`. Julia remains unregistered on General;
+MATLAB File Exchange stays at `0.10.0` and Octave Packages at `0.15.0`.
+The tables below distinguish source tags from distribution versions.
+Runtime verification for the shared MATLAB/Octave core uses GNU Octave 11.3.0
+only, not native MATLAB. Binding does not establish every optional capability;
+see [release binding coverage](../project/status/contract-status.md#release-binding-coverage).
 
 ## Tutorials, candidate scenarios, and reference applications
 
@@ -58,10 +61,10 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.24.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.24.0 | published v2.24.0; source tag `go/v2.24.0`; portable configuration |
-| Python | PyPI | `0.26.0` | https://pypi.org/project/praxo-core/0.26.0/ | published 2026-12-24; source tag `python/v0.26.0` |
-| TypeScript | npm | `0.26.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.26.0 | published 0.26.0; source tag `typescript/v0.26.0`; portable configuration |
-| Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | published 0.20.0; source tag `java/v0.26.0` pending; portable configuration |
+| Go | Go module proxy / pkg.go.dev | `v2.24.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.24.0 | published v2.24.0; source tag `go/v2.25.0` staged (not created); portable configuration |
+| Python | PyPI | `0.26.0` | https://pypi.org/project/praxo-core/0.26.0/ | published 2026-12-24; source tag `python/v0.27.0` staged (not created) |
+| TypeScript | npm | `0.26.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.26.0 | published 0.26.0; source tag `typescript/v0.27.0` staged (not created); portable configuration |
+| Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | published 0.20.0; source tag `java/v0.27.0` staged (not created); Maven Central 0.26.0 deferred |
 | Rust | crates.io | `0.26.0` | https://crates.io/crates/praxo-core/0.26.0 | published 0.26.0; source tag `rust/v0.26.0`; portable configuration |
 | C# | NuGet | `0.24.0` | https://www.nuget.org/packages/Praxo.Core/0.24.0 | published 0.24.0; source tag `csharp/v0.24.0`; portable configuration; adapter `Praxo.Core.Kelivela` 0.1.0 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.29.1`; vcpkg and Conan pending |
@@ -81,7 +84,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | Perl | CPAN | `0.21.0` | https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.21.0 | published 0.21.0 on CPAN; source tag `perl/v0.21.0`; portable configuration; pushed source tag |
 | Haskell | Hackage | `0.22.1` | https://hackage.haskell.org/package/praxo-core-0.22.1 | published 0.22.1; source tag `haskell/v0.22.1`; portable configuration library; pushed source tag |
 | R | r-universe | `0.26.2` | https://axisvela.r-universe.dev/praxocore | published 0.26.2 on r-universe (source and all platform binaries published); source tag `r/v0.26.2`; CRAN not published; pushed source tag |
-| Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.9.0` tagged; nimpkgs recrawl pending; source tag `nim/v0.21.0`; pushed source tag |
+| Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.11.0` tagged; nimpkgs recrawl pending; source tag `nim/v0.21.0`; pushed source tag |
 
 ### PHP 0.10.1 Defect and 0.10.2 Correction (2026-11-28)
 
@@ -101,7 +104,7 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
 | Julia | Julia General Registry | not registered | https://github.com/axisvela/PraxoCore.jl/releases/tag/0.23.0 | source tag `julia/v0.23.0` (pushed); split tag `0.23.0` on PraxoCore.jl; General registration withdrawn after upstream review; mirror tag is not General availability |
-| V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | published 0.11.0; source tag `v/v0.21.0`; 0.12.0 index pending; pushed source tag |
+| V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | published 0.11.0; source tag `v/v0.21.0`; split tag 0.21.0; VPM 0.21.0 index pending |
 | Delphi / Free Pascal | OPM / GitHub release | `0.15.0` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.22.0 | published 0.15.0 on OPM (VersionAsString 0.15.0.0); 0.22.0 OPM zip/json on GitHub release; source tag `delphi/v0.22.0`; Lazarus IDE/widgetsets unverified; pushed source tag |
 
 ## Source-only or not published to a registry
@@ -110,7 +113,7 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 | --- | --- | --- |
 | Fortran | `fortran/v0.23.0` | fpm registry upstream paused |
 | COBOL | `cobol/v0.20.0` | no mainstream registry |
-| OCaml | `ocaml/v0.23.0` | not published to opam; replacement submission pending; split source aligned to `0.11.1` and validated locally; see [publication status](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
+| OCaml | `ocaml/v0.23.0` | not published to opam; replacement submission pending; recorded split tag `v0.13.0`; see [publication status](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
 | Objective-C | `objc/v0.21.0` | CocoaPods publication deferred; requires macOS/Xcode and a Trunk token |
 | Zig | `zig/v0.22.0` | no central registry |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`, `lisp/v0.1.0`, `prolog/v0.1.1` | bridge packages; registry publication pending |

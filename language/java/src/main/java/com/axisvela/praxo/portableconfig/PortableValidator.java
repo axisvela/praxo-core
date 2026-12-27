@@ -16,6 +16,8 @@ final class PortableValidator {
     private static final Pattern REQUIREMENT = Pattern.compile("^[a-z0-9][a-z0-9.-]*$");
     private static final Pattern EXTENSION_ID =
             Pattern.compile("^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+\\.[v][0-9]+$");
+    private static final Pattern MCP_ID =
+            Pattern.compile("^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*\\.v[0-9]+$");
 
     private PortableValidator() {
     }
@@ -296,7 +298,7 @@ final class PortableValidator {
                     unknown(server, Set.of("id", "transport", "required", "capabilities", "binding"),
                             List.of("mcpServers", indexText), out);
                     String id = string(server.get("id"));
-                    if (id == null || !EXTENSION_ID.matcher(id).matches()) {
+                    if (id == null || !("0.4.0".equals(document.get("contractVersion")) ? MCP_ID : EXTENSION_ID).matcher(id).matches()) {
                         add(out, List.of("mcpServers", indexText, "id"),
                                 "MCP server id must be a versioned stable identifier");
                     }

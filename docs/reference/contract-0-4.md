@@ -11,9 +11,9 @@ activate all three areas below for their declared scopes.
 
 | Area | Activated scope | Verified evidence boundary |
 | --- | --- | --- |
-| Approval and final authorization | GOV4-01 through GOV4-03: final target/arguments, approval snapshot integrity, explicit edit reauthorization and matching history | Active and bound for all 31 Core implementations in the `0.4.0` release group through supported public Agent entry points. Each has 11 common vectors on real Agent paths plus edge coverage (the Go-only `on-tool-call` seam is not claimed by other implementations); newly bound waves were gated on live GitHub CI native suites and isolated packaged-artifact consumers with omission negative controls and restoration. MATLAB shares core code exercised under GNU Octave 11.3.0; native MATLAB is unverified. Only original activation/published tags exist on remotes; staged source tag bindings create no git tags |
-| Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Active for 29 claimed implementations, of which 27 make a public release claim: first-party internal host in Go and Python (first-party claim true, public release claim false), and public native entry points in the other 27 public release claimants. Not claimed by TypeScript/Java (`notClaimedBy`). Claimants have 40-case manifest, 8 scenarios, MCP/lifecycle, native and isolated artifact checks; the legacy `0.3.0` loader accepts only `0.3.0` documents and rejects `0.4.0` documents |
-| Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Active for 29 claimed implementations, of which 27 make a public release claim, with the same Go/Python internal first-party host and TypeScript/Java `notClaimedBy` boundary as configuration. Claimants have 17 native traces, real-Agent policy/budget inheritance, thread concurrency or documented native serial admission/task execution (for example MATLAB/Octave, Fortran and COBOL), native/artifact checks and omission evidence. Declared governed delegation is separate from the generic `SubagentManager` |
+| Approval and final authorization | GOV4-01 through GOV4-03: final target/arguments, approval snapshot integrity, explicit edit reauthorization and matching history | Active and bound for all 31 Core implementations in the `0.4.0` release group through supported public Agent entry points. Each has 11 common vectors on real Agent paths plus edge coverage (the Go-only `on-tool-call` seam is not claimed by other implementations); newly bound waves were gated on native CI suites and isolated packaged-artifact consumers with omission negative controls and restoration. MATLAB shares core code exercised under GNU Octave 11.3.0; native MATLAB is unverified. Twenty-seven current Core tags are pushed and four are staged for the 2026-12-27 expansion; registry acceptance remains separate |
+| Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Active for 31 public release claims across current source bindings: 27 pushed tags retain their recorded claims, and Go, Python, TypeScript and Java claim this component for staged new 0.4.0 tags through public native entry points. Twelve Bridge/Sample snapshots are `notClaimedBy`. Claimants have 40-case manifest, 8 scenarios, MCP/lifecycle, native and isolated artifact checks with omission controls; legacy loaders reject incompatible declared versions |
+| Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Active for all 31 Core implementations claiming governed delegation for current 0.4.0 bindings (27 pushed, Go/Python/TypeScript/Java staged on new tags); the 12 Bridge/Sample snapshots do not claim Core components. Claimants have 17 native traces, real-Agent policy/budget inheritance, thread concurrency or documented native serial admission/task execution (for example MATLAB/Octave, Fortran and COBOL), native/artifact checks and omission evidence. Declared governed delegation is separate from the generic `SubagentManager` |
 
 ## Selected Semantics
 
@@ -167,8 +167,9 @@ omission negative controls and restoration) passed on each bound source tree:
 
 Exact per-language `nativeTests` and `artifactTests` are recorded in
 `spec/proposals/0.4.0/contract.json` `components[].sourceEvidence` and bound tags
-in `spec/implementation-bindings.json` `0.4.0`. All staged tags above are not
-created by this integration and nothing is published to registries.
+in `spec/implementation-bindings.json` `0.4.0`. Activation did not itself create
+tags or publish packages; subsequent source tags now exist on origin. Distribution
+versions and acceptance remain separately recorded.
 
 ## Version Isolation And Error Mapping (Applied)
 
@@ -184,13 +185,13 @@ Activation applied the tested `plan_catalog_activation` transition together with
   pre-activation `0.3.0` bytes (apart from `PROVENANCE.md` and CRLF normalization),
   and `scripts.checks.check_contract_isolation` enforces that `0.3.0` never points
   at mutable active directories.
-- `0.2.0` remains `supported` on `vectors-0.2.0` and `wire-0.2.0`. Only the 12
-  bridge implementations in the `0.2.0` release group remain outside the `0.4.0`
-  release group; they keep `SPEC_VERSION` `0.2.0` and select their own catalog
-  entry and frozen directories. All 31 Core implementations are bound in the
-  `0.4.0` release group (`SPEC_VERSION` `0.4.0`); the `0.3.0` group keeps its 31
-  frozen tags resolving to `vectors-0.3.0`, and staged `0.4.0` source tags are
-  recorded without creating git tags.
+- `0.2.0` remains `supported` on `vectors-0.2.0` and `wire-0.2.0`. The 12 old
+  Bridge/Sample tags remain in the `0.2.0` group as historical snapshots; twelve
+  new 0.4.0 snapshot tags are staged in the current `0.4.0` group with no Core
+  capability claims. All 31 Core implementations are bound in the `0.4.0` group
+  (`SPEC_VERSION` `0.4.0`); 27 current Core tags are pushed and Go/Python/
+  TypeScript/Java use staged tags. The `0.3.0` group keeps its 31 frozen tags
+  resolving to `vectors-0.3.0`.
 
 **Error mapping (zero wire changes):** `spec/proposals/0.4.0/errors.json` reuses
 only existing active codes (`activation.errorMappings` is `complete`), adding zero
@@ -217,20 +218,18 @@ To satisfy `migration.json` `publicSurfaceGate` honestly, capability claims are
 separated into two explicit sets in `runners.json` and `migration.json`:
 
 - **External public release claims (`spec04Claims` / `publicReleaseClaims`)**:
-  the original four `0.4.0` activation tags keep governance-only public release
-  claims (`governance: true`, `portable-configuration: false`,
-  `governed-delegation: false`), because Go/Python config and delegation remain
-  private first-party host modules (`internal/`, underscore-prefixed modules)
-  and TypeScript/Java do not implement them. 27 source release tags claim all
-  three capabilities as public native entry points (the six batch-2 tags, the
-  nine earlier expansion tags, and the 12 latest CI-verified expansion tags);
-  the 12 latest and other staged wave tags are bound in source without creating
-  git tags or publishing to registries.
-- **First-party `praxo-core` claims (`firstPartyPraxoCoreClaims`)**: Go and Python
-  claim governance, portable configuration and governed delegation (composed in
-  `praxohost` / `_candidate_host.py`, internal host rather than public release
-  claim); TypeScript and Java claim governance only; the other 27 bound
-  implementations claim all three through their public native entry points.
+  the 2026-12-27 expansion adds public native configuration/MCP and governed
+  delegation entry points for Go, Python, TypeScript and Java, so all 31 current
+  Core source bindings claim all three capabilities. The four new source tags
+  are staged and not created; earlier published tags retain their recorded
+  narrower claims. Twelve current Bridge/Sample snapshots are staged on 0.4.0
+  with all Core capability claims false. Source tag publication and registry
+  acceptance remain separate claims.
+- **First-party `praxo-core` claims (`firstPartyPraxoCoreClaims`)**: all 31 Core
+  implementations claim governance, portable configuration and governed
+  delegation for their current source bindings; Go and Python retain the
+  first-party host composition paths in addition to the new public facades.
+  Bridge/Sample snapshots claim none of these Core components.
 
 Packaged-artifact acceptance runs in owner CI:
 
@@ -271,64 +270,75 @@ Packaged-artifact acceptance runs in owner CI:
 
 ### Release Tags And Registry Publication (Not Created By Activation)
 
+Twenty-seven current Core source tags were verified on origin on 2026-12-27;
+four replacement Core tags (`go/v2.25.0`, `python/v0.27.0`,
+`typescript/v0.27.0`, `java/v0.27.0`) and twelve Bridge/Sample tags are staged in
+metadata and not created. The table records source bindings only; current
+distribution versions have one maintained
+[Language Release Index](../languages/registry-status.md), not a duplicate
+registry snapshot here.
+
 `implementation-bindings.json` keeps **every pre-existing release group unchanged**
 (verified literally, `existingReleaseBindingsUnchanged: true` and
 `noTagRebinding: true`). Go `go/v2.23.0`, Python `python/v0.25.0`, TypeScript
 `typescript/v0.25.0` and Java `java/v0.25.0` remain in the `0.3.0` group and
 resolve to `vectors-0.3.0`.
 
-The `0.4.0` group contains all 31 Core implementation source tag bindings (the four
-activation tags, the six batch-2 tags, and 21 additional verified source tags):
+The current `0.4.0` group contains all 31 Core implementation source tag bindings
+plus twelve staged Bridge/Sample snapshots. The four activation tags replaced for
+the staged expansion are retained under `historicalReleaseBindings`; Go, Python,
+TypeScript and Java appear below with their planned new tags:
 
-| Language | Source version | Source tag (bound to `0.4.0`) | `SPEC_VERSION` | Recorded published registry version |
-| --- | --- | --- | --- | --- |
-| Go | `v2.24.0` | `go/v2.24.0` | `0.4.0` | Go module proxy `v2.23.0` |
-| Python | `0.26.0` | `python/v0.26.0` | `0.4.0` | PyPI `0.25.0` |
-| TypeScript | `0.26.0` | `typescript/v0.26.0` | `0.4.0` | npm `0.25.0` |
-| Java | `0.26.0` | `java/v0.26.0` | `0.4.0` | Maven Central `0.20.0` |
-| Rust | `0.26.0` | `rust/v0.26.0` | `0.4.0` | crates.io `0.25.0` |
-| C# | `0.24.0` | `csharp/v0.24.0` | `0.4.0` | NuGet `0.23.0` |
-| C | `0.29.1` | `c/v0.29.1` | `0.4.0` | source `0.16.0` |
-| PHP | `0.26.0` | `php/v0.26.0` | `0.4.0` | Packagist `0.24.0` |
-| Ruby | `0.25.0` | `ruby/v0.25.0` | `0.4.0` | RubyGems `0.24.0` |
-| Lua | `0.22.0-1` | `lua/v0.22.0` | `0.4.0` | LuaRocks `0.21.0-1` |
-| C++ | `0.24.1` | `cpp/v0.24.1` | `0.4.0` | xmake `0.12.0` |
-| COBOL | `0.20.0` | `cobol/v0.20.0` | `0.4.0` | not published to a package registry |
-| D | `0.21.0` | `d/v0.21.0` | `0.4.0` | DUB `0.11.0` |
-| Dart | `0.21.0` | `dart/v0.21.0` | `0.4.0` | pub.dev `0.20.0` |
-| Delphi | `0.22.0` | `delphi/v0.22.0` | `0.4.0` | GitHub release (OPM listing unverified) `0.12.2` |
-| Elixir | `0.25.0` | `elixir/v0.25.0` | `0.4.0` | Hex `0.24.0` |
-| Erlang | `0.24.0` | `erlang/v0.24.0` | `0.4.0` | Hex `0.23.0` |
-| Fortran | `0.23.0` | `fortran/v0.23.0` | `0.4.0` | not published to a package registry |
-| Haskell | `0.22.1` | `haskell/v0.22.1` | `0.4.0` | Hackage `0.21.0` |
-| Julia | `0.23.0` | `julia/v0.23.0` | `0.4.0` | not published to a package registry |
-| MATLAB | `0.22.0` | `matlab/v0.22.0` | `0.4.0` | MATLAB File Exchange `0.10.0` |
-| Nim | `0.21.0` | `nim/v0.21.0` | `0.4.0` | not published to a package registry |
-| OCaml / Caml | `0.23.0` | `ocaml/v0.23.0` | `0.4.0` | not published to a package registry |
-| Objective-C | `0.21.0` | `objc/v0.21.0` | `0.4.0` | not published to a package registry |
-| Octave | `0.22.0` | `octave/v0.22.0` | `0.4.0` | Octave Packages `0.15.0` |
-| Perl | `0.21.0` | `perl/v0.21.0` | `0.4.0` | CPAN (MetaCPAN index) `0.20.0` |
-| PowerShell | `0.20.0` | `powershell/v0.20.0` | `0.4.0` | PowerShell Gallery `0.19.0` |
-| R | `0.26.2` | `r/v0.26.2` | `0.4.0` | r-universe `0.25.0` |
-| Swift | `0.23.0` | `swift/v0.23.0` | `0.4.0` | Swift Package Index `0.13.0` |
-| V | `0.21.0` | `v/v0.21.0` | `0.4.0` | VPM `0.11.0` |
-| Zig | `0.22.0` | `zig/v0.22.0` | `0.4.0` | not published to a package registry |
+| Language | Source version | Source tag (bound to `0.4.0`) | `SPEC_VERSION` |
+| --- | --- | --- | --- |
+| Go | `v2.25.0` | `go/v2.25.0` | `0.4.0` |
+| Python | `0.27.0` | `python/v0.27.0` | `0.4.0` |
+| TypeScript | `0.27.0` | `typescript/v0.27.0` | `0.4.0` |
+| Java | `0.27.0` | `java/v0.27.0` | `0.4.0` |
+| Rust | `0.26.0` | `rust/v0.26.0` | `0.4.0` |
+| C# | `0.24.0` | `csharp/v0.24.0` | `0.4.0` |
+| C | `0.29.1` | `c/v0.29.1` | `0.4.0` |
+| PHP | `0.26.0` | `php/v0.26.0` | `0.4.0` |
+| Ruby | `0.25.0` | `ruby/v0.25.0` | `0.4.0` |
+| Lua | `0.22.0-1` | `lua/v0.22.0` | `0.4.0` |
+| C++ | `0.24.1` | `cpp/v0.24.1` | `0.4.0` |
+| COBOL | `0.20.0` | `cobol/v0.20.0` | `0.4.0` |
+| D | `0.21.0` | `d/v0.21.0` | `0.4.0` |
+| Dart | `0.21.0` | `dart/v0.21.0` | `0.4.0` |
+| Delphi | `0.22.0` | `delphi/v0.22.0` | `0.4.0` |
+| Elixir | `0.25.0` | `elixir/v0.25.0` | `0.4.0` |
+| Erlang | `0.24.0` | `erlang/v0.24.0` | `0.4.0` |
+| Fortran | `0.23.0` | `fortran/v0.23.0` | `0.4.0` |
+| Haskell | `0.22.1` | `haskell/v0.22.1` | `0.4.0` |
+| Julia | `0.23.0` | `julia/v0.23.0` | `0.4.0` |
+| MATLAB | `0.22.0` | `matlab/v0.22.0` | `0.4.0` |
+| Nim | `0.21.0` | `nim/v0.21.0` | `0.4.0` |
+| OCaml / Caml | `0.23.0` | `ocaml/v0.23.0` | `0.4.0` |
+| Objective-C | `0.21.0` | `objc/v0.21.0` | `0.4.0` |
+| Octave | `0.22.0` | `octave/v0.22.0` | `0.4.0` |
+| Perl | `0.21.0` | `perl/v0.21.0` | `0.4.0` |
+| PowerShell | `0.20.0` | `powershell/v0.20.0` | `0.4.0` |
+| R | `0.26.2` | `r/v0.26.2` | `0.4.0` |
+| Swift | `0.23.0` | `swift/v0.23.0` | `0.4.0` |
+| V | `0.21.0` | `v/v0.21.0` | `0.4.0` |
+| Zig | `0.22.0` | `zig/v0.22.0` | `0.4.0` |
 
 SDK manifests, `SPEC_VERSION` constants, API snapshots, `spec/languages.md`,
 `registry-metadata.json` and `runners.json` reference these source tags. The
-original activation tags and earlier published tags were created and released
-separately; staged wave source tag bindings are recorded in source only. This
-change creates no git tags for staged bindings and publishes nothing to
-registries. Their `published_version` records remain at the previously published
-versions above (`not published to a package registry` where never published).
+four staged Core tags and twelve snapshot tags are not created yet; 27 current
+Core tags exist on origin. Registry publication, retrieved-payload acceptance
+and optional capability scope remain separate claims.
 The `0.3.0` group (31 tags, including the prior `0.3.0` tags of every Core
-implementation) and the `0.2.0` group (12 bridge tags) remain unchanged.
+implementation) and the `0.2.0` group (12 historical Bridge/Sample tags) remain
+unchanged. The twelve Bridge/Sample delivery snapshots are staged on new 0.4.0
+tags with updated governed allow/deny samples and bridge `SPEC_VERSION` `0.4.0`.
 
 All five `activation` gates in `contract.json` (`versionIsolation`,
 `runnerInventories`, `errorMappings`, `releaseBindings`, `migrationReview`) are
 `complete`. What remains outside contract activation is independent external
-adoption, hosted real-model acceptance, and registry publication / git tag
-creation for the staged source tag bindings recorded above.
+adoption, hosted real-model acceptance and the remaining per-implementation
+registry/artifact acceptance gaps; creation of the 16 staged source tags remains
+pending.
 
 ## Maintenance And Adoption
 

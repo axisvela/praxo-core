@@ -7,7 +7,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 ## Package
 
 - package: `PraxoCore`
-- registry: [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl)
+- registry: [Julia General (not registered)](https://github.com/axisvela/PraxoCore.jl)
 - version: `0.23.0`
 - install: not published
 - install_source: `Pkg.develop(path="language/julia")`

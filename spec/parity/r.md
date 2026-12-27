@@ -102,8 +102,8 @@ Released execution acceptance for requirements without an additional Go symbol:
 
 ## Execution Contract 0.4.0
 
-Source version `0.26.2`, staged source tag `r/v0.26.2`; not published by this
-change. `spec_version()` and `candidate_released_spec_version` report `0.4.0`.
+Source version `0.26.2`, pushed source tag `r/v0.26.2`; r-universe `0.26.2`
+publication is recorded separately. `spec_version()` and `candidate_released_spec_version` report `0.4.0`.
 The historical candidate target remains `0.3.0`; legacy `portable_load` accepts
 only `0.3.0` and rejects `0.4.0`. The generic `subagent_run` remains ungoverned.
 

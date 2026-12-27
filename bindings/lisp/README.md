@@ -1,7 +1,7 @@
 # Lisp Bridge (SBCL)
 
-A Common Lisp bridge with source tag `lisp/v0.1.0` over the maintained
-`praxo-bridge` runtime. It does not implement another agent loop or duplicate
+A Common Lisp bridge with source tag `lisp/v0.2.0` over the maintained
+`praxo-bridge` runtime (`SPEC_VERSION` `0.4.0`). It does not implement another agent loop or duplicate
 model, tool, policy, or plugin behavior. Local validation uses SBCL 2.6.9 on
 Windows, and the Linux CI job covers the bridge.
 

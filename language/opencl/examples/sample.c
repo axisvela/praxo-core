@@ -26,6 +26,9 @@ static int check(cl_int status, const char *operation) {
 }
 
 int main(void) {
+    if (strcmp(PRAXO_SPEC_VERSION, "0.4.0") != 0) {
+        return fail("unexpected PRAXO SPEC_VERSION");
+    }
     PxArena arena;
     px_arena_init(&arena);
     PxValue *call = px_parse(&arena, "{\"name\":\"echo\",\"input\":{\"text\":\"hi\"}}");
@@ -163,7 +166,7 @@ int main(void) {
         }
     }
 
-    printf("OpenCL sample passed: %s\n", name);
+    printf("OpenCL sample passed: %s (SPEC_VERSION %s)\n", name, PRAXO_SPEC_VERSION);
     px_arena_free(&arena);
     return 0;
 }

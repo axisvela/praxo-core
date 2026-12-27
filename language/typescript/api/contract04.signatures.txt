@@ -1,0 +1,230 @@
+# Unreleased contract04 surface; not a published release claim
+# PRAXO-CORE TypeScript API Signatures 0.27.0
+# SPEC_VERSION 0.4.0
+# Format 1: source declarations and public members
+
+## AssemblyReport
+interface AssemblyReport
+revision: string
+extensions: string[]
+skippedExtensions: string[]
+mcpServers: string[]
+skippedMcpServers: string[]
+release(): Promise<Diagnostic[]>
+
+## Bindings
+interface Bindings
+extensionInstaller?: ExtensionInstaller | undefined
+mcpPlanner?: ((id: string, binding: string) => MCPPlan) | undefined
+model(adapter: string, name: string): Model
+modelWithHints?: ((adapter: string, name: string, hints: ModelHints) => Model) | undefined
+tool(name: string, binding: string): Tool
+policy?: ((binding: string) => Hook | undefined) | undefined
+capabilities?: readonly string[] | undefined
+extensions?: Record<string, (config: Record<string, unknown>) => unknown> | undefined
+mcpServers?: Record<string, MCPServerBinding> | undefined
+
+## BudgetUnit
+type BudgetUnit = BudgetUnit
+
+## buildHost
+function buildHost
+buildHost(data: string | Uint8Array, options: HostOptions): Promise<Host>
+
+## ConfigurationError
+class ConfigurationError
+constructor(diagnostics: Diagnostic[], report: AssemblyReport): ConfigurationError
+report: AssemblyReport
+diagnostics: Diagnostic[]
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## DelegationError
+class DelegationError
+constructor(reason: DelegationReason): DelegationError
+reason: DelegationReason
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## DelegationManager
+class DelegationManager
+constructor(node: Node, workers?: number, capacity?: number): DelegationManager
+root: Handle
+launchJSON(parent: Handle, data: string | Uint8Array): Handle
+launch(parent: Handle, prompt: string, tools: readonly string[], additional?: Hook): Handle
+wait(handle: Handle, timeoutMs?: number): Promise<DelegationTask>
+cancel(handle: Handle): void
+close(timeoutMs?: number): Promise<boolean>
+
+## DelegationReason
+type DelegationReason = DelegationReason
+
+## DelegationTask
+interface DelegationTask
+id: string
+parentId: string
+status: "queued" | "running" | "completed" | "failed" | "canceled"
+output: string
+error: string
+
+## Diagnostic
+interface Diagnostic
+stage: Stage
+code: string
+path: PathPart[]
+message: string
+
+## ExtensionInstaller
+interface ExtensionInstaller
+plan(id: string, config: Record<string, unknown>): ExtensionPlan
+verify(plan: ExtensionPlan): void | boolean
+install(plan: ExtensionPlan): unknown | Promise<unknown>
+activate(installed: unknown): void | Promise<void>
+cleanup(installed: unknown): void | Promise<void>
+
+## ExtensionPlan
+interface ExtensionPlan
+id: string
+version?: string | undefined
+digest?: string | undefined
+permissions?: readonly string[] | undefined
+
+## Handle
+interface Handle
+id: string
+
+## Host
+class Host
+constructor(agent: Agent, report: AssemblyReport, delegation: DelegationManager): Host
+agent: Agent
+report: AssemblyReport
+delegation: DelegationManager
+revision: string
+rootHandle: Handle
+launchChild(parent: Handle, data: string | Uint8Array): Handle
+waitChild(handle: Handle, timeoutMs?: number): Promise<string>
+close(timeoutMs?: number): Promise<boolean>
+
+## HostOptions
+interface HostOptions
+limits: Limits
+delegable: readonly string[]
+ceiling?: readonly string[] | undefined
+workers?: number | undefined
+capacity?: number | undefined
+bindings: import("./src/contract04-config").Bindings
+allowNoPolicy?: boolean | undefined
+maxStepsCeiling?: number | undefined
+openTimeoutMs?: number | undefined
+cleanupTimeoutMs?: number | undefined
+signal?: AbortSignal | undefined
+
+## Limits
+interface Limits
+childRuns: number
+modelCalls: number
+toolCalls: number
+maxDepth: number
+
+## load
+function load
+load(data: string | Uint8Array, options: LoadOptions): Promise<LoadResult>
+
+## LoadOptions
+interface LoadOptions
+bindings: Bindings
+allowNoPolicy?: boolean | undefined
+maxStepsCeiling?: number | undefined
+openTimeoutMs?: number | undefined
+cleanupTimeoutMs?: number | undefined
+signal?: AbortSignal | undefined
+
+## LoadResult
+interface LoadResult
+agent: Agent
+report: AssemblyReport
+
+## MCPBindingAbsent
+class MCPBindingAbsent
+constructor(message?: string): MCPBindingAbsent
+constructor(message?: string, options?: ErrorOptions): MCPBindingAbsent
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## MCPPlan
+interface MCPPlan
+binding: MCPServerBinding
+open?: ((signal?: AbortSignal) => MCPTransport | Promise<MCPTransport>) | undefined
+
+## MCPServerBinding
+interface MCPServerBinding
+id: string
+binding: string
+capabilities?: readonly string[] | undefined
+value?: unknown
+
+## MCPTransport
+interface MCPTransport
+close(): void | Promise<void>
+
+## ModelHints
+interface ModelHints
+baseUrl?: string | undefined
+credentialEnv?: string | undefined
+timeoutMs?: number | undefined
+
+## newRoot
+function newRoot
+newRoot(model: Model, tools: readonly Tool[], delegable: readonly string[], ceiling: readonly string[], policy: Hook, limits: Limits): Node
+
+## Node
+class Node
+constructor(key: symbol, state: State): Node
+cancelled: boolean
+usage(): Record<BudgetUnit, number>
+child(scope: readonly string[], additional?: Hook): Node
+authorize(action: Action): Promise<Decision>
+reserve(unit: "modelCalls" | "toolCalls", toolName?: string, args?: Record<string, unknown>, request?: Request, sessionId?: string): Promise<Reservation>
+run(session: Session, prompt: string): Promise<Result>
+cancel(): void
+drain(): Promise<void>
+
+## parseLaunch
+function parseLaunch
+parseLaunch(data: string | Uint8Array): { prompt: string; tools: string[]; }
+
+## parseLimits
+function parseLimits
+parseLimits(data: string | Uint8Array): Readonly<Limits>
+
+## PartialResourceError
+class PartialResourceError
+constructor(resource: unknown): PartialResourceError
+resource: unknown
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## PortableConfigError
+class PortableConfigError
+constructor(diagnostics: Diagnostic[]): PortableConfigError
+diagnostics: Diagnostic[]
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## Reservation
+interface Reservation
+dispatch(): Promise<unknown>
+release(): void
+
+## SPEC_VERSION
+const SPEC_VERSION: "0.4.0"

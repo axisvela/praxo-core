@@ -25,7 +25,11 @@ val model = new Model:
   override def generate(request: Request): Response =
     Response.of(Message.of("assistant", "hello"))
 
-val result = new Agent(AgentOptions.legacy(model)).run(new Session("demo"), "hello")
+val options = new AgentOptions(model)
+options.tools = registry
+options.policy = policy
+options.scope = ToolScope.named("echo")
+val result = new Agent(options).run(new Session("demo"), "hello")
 println(result.output)
 ```
 
@@ -47,4 +51,5 @@ examples instead of creating a separate Scala chain:
 
 ## Release
 
-No separate tag. Scala ships with the Java package `java/v0.2.1`.
+Sample source version `0.11.0`, bound to `SPEC_VERSION` `0.4.0` and
+`java/v0.27.0`. No separate package; Scala ships with the Java Core.

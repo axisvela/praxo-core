@@ -57,10 +57,10 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_released_minor_versions_use_unpinned_install_commands(self):
         expected = {
-            "Go": ("v2.24.0", "v2.24.0"),
-            "Python": ("0.26.0", "0.26.0"),
-            "TypeScript": ("0.26.0", "0.26.0"),
-            "Java": ("0.26.0", "0.20.0"),
+            "Go": ("v2.25.0", "v2.24.0"),
+            "Python": ("0.27.0", "0.26.0"),
+            "TypeScript": ("0.27.0", "0.26.0"),
+            "Java": ("0.27.0", "0.20.0"),
             "Rust": ("0.26.0", "0.26.0"),
             "C#": ("0.24.0", "0.24.0"),
             "Haskell": ("0.22.1", "0.22.1"),
@@ -80,8 +80,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                     self.assertNotIn(entry["published_version"], entry["install"])
                     self.assertNotIn("==", entry["install"])
                 if entry["name"] == "Go":
-                    self.assertEqual(entry["tag"], "go/v2.24.0")
-                    self.assertIn("source tag go/v2.24.0", entry["status"])
+                    self.assertEqual(entry["tag"], "go/v2.25.0")
+                    self.assertIn("source tag go/v2.25.0", entry["status"])
                 if entry["dir"] != ".":
                     text = SYNC.render_registry(entry, ROOT / entry["dir"])
                     self.assertIn(f"| Source tag | `{entry['tag']}` |", text)
@@ -154,15 +154,18 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                     row = next(row for row in SYNC.root_language_rows() if row[0] == entry["name"])
                     self.assertEqual(row[3], f"`{entry['source_version']}`")
 
-    def test_pending_entries_use_checkout_paths(self):
+    def test_unpublished_entries_use_checkout_paths(self):
         for name in ("OCaml", "Julia"):
             entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == name)
             with self.subTest(language=name):
-                self.assertIn("pending", entry["status"])
                 self.assertIn(entry["dir"], entry["source_install"])
                 self.assertFalse(SYNC.published_available(entry))
         ocaml = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "OCaml")
         self.assertIn("replacement submission pending", ocaml["status"])
+        julia = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Julia")
+        self.assertIn("withdrawn", julia["status"])
+        self.assertIn("not registered", julia["registry"])
+        self.assertNotIn("pending", julia["status"])
 
     def test_readme_install_commands_match_current_registry(self):
         for entry in SYNC.LANGUAGES:
@@ -276,7 +279,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                         self.assertEqual(after[field], published[canonical])
                     for key in before.keys() - {"version", "sourceVersion", "install", "registryPage", "package"}:
                         self.assertEqual(after[key], before[key])
-                self.assertEqual(metadata["Go"]["source_version"], "v2.24.0")
+                self.assertEqual(metadata["Go"]["source_version"], "v2.25.0")
                 go = next(entry for entry in synced["languages"] if entry["language"] == "Go")
                 self.assertEqual(go["version"], "2.24.0")
                 self.assertEqual(go["install"], "go get github.com/axisvela/praxo-core-go/v2")
@@ -300,7 +303,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                         r"(\| `[^`]+` \| )`[^`]+`( \| )`[^`]+`( \|)", r"\1VERSION\2VERSION\3", text
                     )
                     self.assertEqual(strip_versions(page.read_text(encoding="utf-8")), strip_versions(source))
-                    page.write_text(page.read_text(encoding="utf-8").replace("`2.24.0`", "`9.9.9`"), encoding="utf-8")
+                    page.write_text(page.read_text(encoding="utf-8").replace("`2.25.0`", "`9.9.9`"), encoding="utf-8")
                     with patch("sys.argv", ["sync_language_registry_docs.py", "--check"]):
                         self.assertEqual(SYNC.main(), 1)
                     with patch("sys.argv", ["sync_language_registry_docs.py"]):

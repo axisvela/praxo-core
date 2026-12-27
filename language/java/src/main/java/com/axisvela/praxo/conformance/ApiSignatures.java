@@ -15,10 +15,13 @@ public final class ApiSignatures {
 
     public static void main(String[] args) throws Exception {
         boolean write = false;
+        boolean candidate = false;
         Path classes = Path.of("target", "classes");
         for (String arg : args) {
             if (arg.equals("--write")) {
                 write = true;
+            } else if (arg.equals("--contract04")) {
+                candidate = true;
             } else if (!arg.equals("--check")) {
                 if (arg.startsWith("--")) {
                     throw new IllegalArgumentException("unknown option: " + arg);
@@ -26,8 +29,9 @@ public final class ApiSignatures {
                 classes = Path.of(arg);
             }
         }
-        Path target = ConformanceUtil.repoRoot().resolve("language/java/api/signatures.txt");
-        String content = snapshot(classes);
+        Path target = ConformanceUtil.repoRoot().resolve("language/java/api")
+                .resolve(candidate ? "contract04.signatures.txt" : "signatures.txt");
+        String content = snapshot(classes, candidate);
         if (write) {
             Files.writeString(target, content, StandardCharsets.UTF_8);
             System.out.println("wrote " + target);
@@ -39,6 +43,10 @@ public final class ApiSignatures {
     }
 
     static String snapshot(Path classes) throws Exception {
+        return snapshot(classes, false);
+    }
+
+    static String snapshot(Path classes, boolean candidate) throws Exception {
         if (!Files.isDirectory(classes)) {
             throw new IllegalArgumentException("compiled classes directory missing: " + classes);
         }
@@ -50,7 +58,8 @@ public final class ApiSignatures {
                 String name = classes.relativize(file).toString().replace('\\', '.')
                         .replace('/', '.').replaceAll("\\.class$", "");
                 if (!name.startsWith("com.axisvela.praxo.")
-                        || name.startsWith("com.axisvela.praxo.conformance.")) {
+                        || name.startsWith("com.axisvela.praxo.conformance.")
+                        || (name.startsWith("com.axisvela.praxo.portableconfig.Contract04") != candidate)) {
                     continue;
                 }
                 Class<?> type = Class.forName(name, false, loader);
@@ -62,7 +71,10 @@ public final class ApiSignatures {
         if (lines.isEmpty()) {
             throw new IllegalArgumentException("no public SDK classes found: " + classes);
         }
-        return "# PRAXO-CORE Java current API signatures\n\n" + String.join("\n", lines) + "\n";
+        String header = candidate
+                ? "# Unreleased contract04 surface; not a published release claim\n"
+                : "";
+        return header + "# PRAXO-CORE Java current API signatures\n\n" + String.join("\n", lines) + "\n";
     }
 
     private static boolean visible(Class<?> type) {

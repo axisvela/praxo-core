@@ -20,10 +20,13 @@ public final class ApiSnapshot {
     public static void main(String[] args) throws Exception {
         Path root = ConformanceUtil.repoRoot();
         boolean check = false;
+        boolean candidate = false;
         Path classes = Path.of("target", "classes");
         for (String arg : args) {
             if (arg.equals("--check")) {
                 check = true;
+            } else if (arg.equals("--contract04")) {
+                candidate = true;
             } else {
                 classes = Path.of(arg);
             }
@@ -32,8 +35,8 @@ public final class ApiSnapshot {
             classes = Path.of("out");
         }
         Path target = root.resolve("language").resolve("java").resolve("api")
-                .resolve(Version.SDK_VERSION + ".txt");
-        String content = snapshot(root, classes);
+                .resolve(candidate ? "contract04.txt" : Version.SDK_VERSION + ".txt");
+        String content = snapshot(root, classes, candidate);
         if (check) {
             if (!Files.exists(target)) {
                 System.err.println("missing snapshot: " + target);
@@ -52,6 +55,10 @@ public final class ApiSnapshot {
     }
 
     static String snapshot(Path root, Path classes) throws Exception {
+        return snapshot(root, classes, false);
+    }
+
+    static String snapshot(Path root, Path classes, boolean candidate) throws Exception {
         List<Path> files;
         try (var stream = Files.walk(classes)) {
             files = stream.filter(path -> path.toString().endsWith(".class"))
@@ -68,6 +75,9 @@ public final class ApiSnapshot {
             if (relative.equals("module-info")
                     || relative.equals("package-info")
                     || relative.startsWith("com.axisvela.praxo.conformance.")) {
+                continue;
+            }
+            if (relative.startsWith("com.axisvela.praxo.portableconfig.Contract04") != candidate) {
                 continue;
             }
             Class<?> type;
@@ -99,6 +109,7 @@ public final class ApiSnapshot {
         }
         String specVersion = Version.SPEC_VERSION;
         List<String> out = new ArrayList<>();
+        if (candidate) out.add("# Unreleased contract04 surface; not a published release claim");
         out.add("# PRAXO-CORE Java API " + Version.SDK_VERSION);
         out.add("# SPEC_VERSION " + specVersion);
         out.add("");

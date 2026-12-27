@@ -3,9 +3,9 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Staged source `objc/v0.21.0` binds execution contract 0.4.0 for governance,
-portable configuration/MCP and governed delegation (tag not created; registry
-publication unchanged). `objc/v0.20.0` shipped the `0.3.0` execution contract
+Pushed source `objc/v0.21.0` binds execution contract 0.4.0 for governance,
+portable configuration/MCP and governed delegation; registry publication is
+tracked separately. `objc/v0.20.0` shipped the `0.3.0` execution contract
 surface; the legacy 0.3.0 shared loader remains bound to 0.3.0 and rejects 0.4.0
 documents. Local validation uses clang 21.1.8 with GNUstep Base 1.31.1 on
 Windows (DLL + ctypes zero-executable harness) and the macOS CI job runs native
@@ -148,7 +148,7 @@ Public native entry points: `PXRContract04Config` (`validateData:hostAllowNoPoli
 - **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: Objective-C status: parity (`PXRContract04Config`); Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=5; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`language/objc/tests/spec04.m`)
 - **`DELEG4-01`..`DELEG4-06`**: Objective-C status: parity (`PXRContract04DelegationManager`); Evidence: 17 `delegation.json` traces (46 steps) + real-Agent shared-budget, inherited policy, scope widening and empty scope tests, and atomic concurrent admission admitted=4 denied=20 (`language/objc/tests/spec04.m`)
 
-Packaged-artifact acceptance (`language/objc/tests/run_spec04_artifact_consumer.py`) stages the canonical pod source set, C dependency and active fixtures, executes all 0.4.0 suites from the isolated package and performs omission negative control on the staged delegation module. Local no-exe harness: `language/objc/tests/run_spec04_local_noexe.py` (DLL + ctypes, zero executable creation). Staged source tag `objc/v0.21.0`.
+Packaged-artifact acceptance (`language/objc/tests/run_spec04_artifact_consumer.py`) stages the canonical pod source set, C dependency and active fixtures, executes all 0.4.0 suites from the isolated package and performs omission negative control on the staged delegation module. Local no-exe harness: `language/objc/tests/run_spec04_local_noexe.py` (DLL + ctypes, zero executable creation). Pushed source tag `objc/v0.21.0`.
 
 Honest gaps: the Objective-C agent loop runs parallel
 tools as a bounded batch observer; governed delegation uses the repo C library

@@ -1,0 +1,36 @@
+# Unreleased contract04 surface; not a published release claim
+# PRAXO-CORE TypeScript API 0.27.0
+# SPEC_VERSION 0.4.0
+
+AssemblyReport
+Bindings
+BudgetUnit
+ConfigurationError
+DelegationError
+DelegationManager
+DelegationReason
+DelegationTask
+Diagnostic
+ExtensionInstaller
+ExtensionPlan
+Handle
+Host
+HostOptions
+Limits
+LoadOptions
+LoadResult
+MCPBindingAbsent
+MCPPlan
+MCPServerBinding
+MCPTransport
+ModelHints
+Node
+PartialResourceError
+PortableConfigError
+Reservation
+SPEC_VERSION
+buildHost
+load
+newRoot
+parseLaunch
+parseLimits

@@ -1,0 +1,199 @@
+# Unreleased contract04 surface; not a published release claim
+# PRAXO-CORE Java current API signatures
+
+com.axisvela.praxo.portableconfig.Contract04 :: extends java.lang.Object
+com.axisvela.praxo.portableconfig.Contract04 :: public final class com.axisvela.praxo.portableconfig.Contract04
+com.axisvela.praxo.portableconfig.Contract04 :: public static com.axisvela.praxo.portableconfig.Contract04$Launch com.axisvela.praxo.portableconfig.Contract04.parseLaunch(byte[])
+com.axisvela.praxo.portableconfig.Contract04 :: public static com.axisvela.praxo.portableconfig.Contract04$Limits com.axisvela.praxo.portableconfig.Contract04.parseLimits(byte[])
+com.axisvela.praxo.portableconfig.Contract04 :: public static com.axisvela.praxo.portableconfig.Contract04$LoadResult com.axisvela.praxo.portableconfig.Contract04.load(byte[],com.axisvela.praxo.portableconfig.Contract04$LoadOptions)
+com.axisvela.praxo.portableconfig.Contract04 :: public static final java.lang.String com.axisvela.praxo.portableconfig.Contract04.SPEC_VERSION = "0.4.0"
+com.axisvela.praxo.portableconfig.Contract04$AssemblyReport :: extends java.lang.Object
+com.axisvela.praxo.portableconfig.Contract04$AssemblyReport :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$AssemblyReport.revision()
+com.axisvela.praxo.portableconfig.Contract04$AssemblyReport :: public java.util.List<com.axisvela.praxo.portableconfig.Contract04$Diagnostic> com.axisvela.praxo.portableconfig.Contract04$AssemblyReport.release()
+com.axisvela.praxo.portableconfig.Contract04$AssemblyReport :: public java.util.List<java.lang.String> com.axisvela.praxo.portableconfig.Contract04$AssemblyReport.extensions()
+com.axisvela.praxo.portableconfig.Contract04$AssemblyReport :: public java.util.List<java.lang.String> com.axisvela.praxo.portableconfig.Contract04$AssemblyReport.mcpServers()
+com.axisvela.praxo.portableconfig.Contract04$AssemblyReport :: public java.util.List<java.lang.String> com.axisvela.praxo.portableconfig.Contract04$AssemblyReport.skippedExtensions()
+com.axisvela.praxo.portableconfig.Contract04$AssemblyReport :: public java.util.List<java.lang.String> com.axisvela.praxo.portableconfig.Contract04$AssemblyReport.skippedMcpServers()
+com.axisvela.praxo.portableconfig.Contract04$AssemblyReport :: public static final class com.axisvela.praxo.portableconfig.Contract04$AssemblyReport
+com.axisvela.praxo.portableconfig.Contract04$Bindings :: public abstract com.axisvela.praxo.model.Model com.axisvela.praxo.portableconfig.Contract04$Bindings.model(java.lang.String,java.lang.String) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$Bindings :: public abstract com.axisvela.praxo.policy.Hook com.axisvela.praxo.portableconfig.Contract04$Bindings.policy(java.lang.String) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$Bindings :: public abstract com.axisvela.praxo.tool.Tool com.axisvela.praxo.portableconfig.Contract04$Bindings.tool(java.lang.String,java.lang.String) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$Bindings :: public abstract static interface com.axisvela.praxo.portableconfig.Contract04$Bindings
+com.axisvela.praxo.portableconfig.Contract04$Bindings :: public default boolean com.axisvela.praxo.portableconfig.Contract04$Bindings.supportsCapability(java.lang.String)
+com.axisvela.praxo.portableconfig.Contract04$Bindings :: public default com.axisvela.praxo.model.Model com.axisvela.praxo.portableconfig.Contract04$Bindings.modelWithHints(java.lang.String,java.lang.String,com.axisvela.praxo.portableconfig.Contract04$ModelHints) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$Bindings :: public default com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller com.axisvela.praxo.portableconfig.Contract04$Bindings.extensionInstaller()
+com.axisvela.praxo.portableconfig.Contract04$Bindings :: public default com.axisvela.praxo.portableconfig.Contract04$MCPPlan com.axisvela.praxo.portableconfig.Contract04$Bindings.planMCPServer(java.lang.String,java.lang.String) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$Bindings :: public default java.util.Map<java.lang.String, com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding> com.axisvela.praxo.portableconfig.Contract04$Bindings.mcpServers()
+com.axisvela.praxo.portableconfig.Contract04$ConfigurationError :: extends java.lang.RuntimeException
+com.axisvela.praxo.portableconfig.Contract04$ConfigurationError :: public com.axisvela.praxo.portableconfig.Contract04$AssemblyReport com.axisvela.praxo.portableconfig.Contract04$ConfigurationError.report()
+com.axisvela.praxo.portableconfig.Contract04$ConfigurationError :: public java.util.List<com.axisvela.praxo.portableconfig.Contract04$Diagnostic> com.axisvela.praxo.portableconfig.Contract04$ConfigurationError.diagnostics()
+com.axisvela.praxo.portableconfig.Contract04$ConfigurationError :: public static final class com.axisvela.praxo.portableconfig.Contract04$ConfigurationError
+com.axisvela.praxo.portableconfig.Contract04$DelegationError :: extends java.lang.RuntimeException
+com.axisvela.praxo.portableconfig.Contract04$DelegationError :: public com.axisvela.praxo.portableconfig.Contract04$DelegationError(java.lang.String)
+com.axisvela.praxo.portableconfig.Contract04$DelegationError :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$DelegationError.reason()
+com.axisvela.praxo.portableconfig.Contract04$DelegationError :: public static final class com.axisvela.praxo.portableconfig.Contract04$DelegationError
+com.axisvela.praxo.portableconfig.Contract04$Diagnostic :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04$Diagnostic :: public com.axisvela.praxo.portableconfig.Contract04$Diagnostic(java.lang.String,java.lang.String,java.util.List<java.lang.String>)
+com.axisvela.praxo.portableconfig.Contract04$Diagnostic :: public final boolean com.axisvela.praxo.portableconfig.Contract04$Diagnostic.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$Diagnostic :: public final int com.axisvela.praxo.portableconfig.Contract04$Diagnostic.hashCode()
+com.axisvela.praxo.portableconfig.Contract04$Diagnostic :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04$Diagnostic.toString()
+com.axisvela.praxo.portableconfig.Contract04$Diagnostic :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$Diagnostic.code()
+com.axisvela.praxo.portableconfig.Contract04$Diagnostic :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$Diagnostic.stage()
+com.axisvela.praxo.portableconfig.Contract04$Diagnostic :: public java.util.List<java.lang.String> com.axisvela.praxo.portableconfig.Contract04$Diagnostic.path()
+com.axisvela.praxo.portableconfig.Contract04$Diagnostic :: public static final record com.axisvela.praxo.portableconfig.Contract04$Diagnostic
+com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller :: public abstract boolean com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller.verify(com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller :: public abstract com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller.plan(java.lang.String,java.util.Map<java.lang.String, java.lang.Object>) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller :: public abstract java.lang.Object com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller.install(com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller :: public abstract static interface com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller
+com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller :: public abstract void com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller.activate(java.lang.Object) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller :: public abstract void com.axisvela.praxo.portableconfig.Contract04$ExtensionInstaller.cleanup(java.lang.Object) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan :: public com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan(java.lang.String,java.lang.String,java.lang.String,java.util.List<java.lang.String>)
+com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan :: public final boolean com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan :: public final int com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan.hashCode()
+com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan.toString()
+com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan.digest()
+com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan.id()
+com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan.version()
+com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan :: public java.util.List<java.lang.String> com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan.permissions()
+com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan :: public static final record com.axisvela.praxo.portableconfig.Contract04$ExtensionPlan
+com.axisvela.praxo.portableconfig.Contract04$Launch :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04$Launch :: public com.axisvela.praxo.portableconfig.Contract04$Launch(java.lang.String,java.util.List<java.lang.String>)
+com.axisvela.praxo.portableconfig.Contract04$Launch :: public final boolean com.axisvela.praxo.portableconfig.Contract04$Launch.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$Launch :: public final int com.axisvela.praxo.portableconfig.Contract04$Launch.hashCode()
+com.axisvela.praxo.portableconfig.Contract04$Launch :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04$Launch.toString()
+com.axisvela.praxo.portableconfig.Contract04$Launch :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$Launch.prompt()
+com.axisvela.praxo.portableconfig.Contract04$Launch :: public java.util.List<java.lang.String> com.axisvela.praxo.portableconfig.Contract04$Launch.tools()
+com.axisvela.praxo.portableconfig.Contract04$Launch :: public static final record com.axisvela.praxo.portableconfig.Contract04$Launch
+com.axisvela.praxo.portableconfig.Contract04$Limits :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04$Limits :: public com.axisvela.praxo.portableconfig.Contract04$Limits(int,int,int,int)
+com.axisvela.praxo.portableconfig.Contract04$Limits :: public final boolean com.axisvela.praxo.portableconfig.Contract04$Limits.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$Limits :: public final int com.axisvela.praxo.portableconfig.Contract04$Limits.hashCode()
+com.axisvela.praxo.portableconfig.Contract04$Limits :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04$Limits.toString()
+com.axisvela.praxo.portableconfig.Contract04$Limits :: public int com.axisvela.praxo.portableconfig.Contract04$Limits.childRuns()
+com.axisvela.praxo.portableconfig.Contract04$Limits :: public int com.axisvela.praxo.portableconfig.Contract04$Limits.maxDepth()
+com.axisvela.praxo.portableconfig.Contract04$Limits :: public int com.axisvela.praxo.portableconfig.Contract04$Limits.modelCalls()
+com.axisvela.praxo.portableconfig.Contract04$Limits :: public int com.axisvela.praxo.portableconfig.Contract04$Limits.toolCalls()
+com.axisvela.praxo.portableconfig.Contract04$Limits :: public static final record com.axisvela.praxo.portableconfig.Contract04$Limits
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public boolean com.axisvela.praxo.portableconfig.Contract04$LoadOptions.allowNoPolicy()
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public com.axisvela.praxo.agent.CancellationToken com.axisvela.praxo.portableconfig.Contract04$LoadOptions.cancellation()
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public com.axisvela.praxo.portableconfig.Contract04$Bindings com.axisvela.praxo.portableconfig.Contract04$LoadOptions.bindings()
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public com.axisvela.praxo.portableconfig.Contract04$LoadOptions(com.axisvela.praxo.portableconfig.Contract04$Bindings,boolean,java.lang.Integer,long,long,com.axisvela.praxo.agent.CancellationToken)
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public final boolean com.axisvela.praxo.portableconfig.Contract04$LoadOptions.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public final int com.axisvela.praxo.portableconfig.Contract04$LoadOptions.hashCode()
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04$LoadOptions.toString()
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public java.lang.Integer com.axisvela.praxo.portableconfig.Contract04$LoadOptions.maxStepsCeiling()
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public long com.axisvela.praxo.portableconfig.Contract04$LoadOptions.cleanupTimeoutMs()
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public long com.axisvela.praxo.portableconfig.Contract04$LoadOptions.openTimeoutMs()
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public static com.axisvela.praxo.portableconfig.Contract04$LoadOptions com.axisvela.praxo.portableconfig.Contract04$LoadOptions.defaults(com.axisvela.praxo.portableconfig.Contract04$Bindings)
+com.axisvela.praxo.portableconfig.Contract04$LoadOptions :: public static final record com.axisvela.praxo.portableconfig.Contract04$LoadOptions
+com.axisvela.praxo.portableconfig.Contract04$LoadResult :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04$LoadResult :: public com.axisvela.praxo.agent.Agent com.axisvela.praxo.portableconfig.Contract04$LoadResult.agent()
+com.axisvela.praxo.portableconfig.Contract04$LoadResult :: public com.axisvela.praxo.portableconfig.Contract04$AssemblyReport com.axisvela.praxo.portableconfig.Contract04$LoadResult.report()
+com.axisvela.praxo.portableconfig.Contract04$LoadResult :: public com.axisvela.praxo.portableconfig.Contract04$LoadResult(com.axisvela.praxo.agent.Agent,com.axisvela.praxo.portableconfig.Contract04$AssemblyReport)
+com.axisvela.praxo.portableconfig.Contract04$LoadResult :: public final boolean com.axisvela.praxo.portableconfig.Contract04$LoadResult.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$LoadResult :: public final int com.axisvela.praxo.portableconfig.Contract04$LoadResult.hashCode()
+com.axisvela.praxo.portableconfig.Contract04$LoadResult :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04$LoadResult.toString()
+com.axisvela.praxo.portableconfig.Contract04$LoadResult :: public static final record com.axisvela.praxo.portableconfig.Contract04$LoadResult
+com.axisvela.praxo.portableconfig.Contract04$MCPBindingAbsent :: extends java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$MCPBindingAbsent :: public com.axisvela.praxo.portableconfig.Contract04$MCPBindingAbsent()
+com.axisvela.praxo.portableconfig.Contract04$MCPBindingAbsent :: public static final class com.axisvela.praxo.portableconfig.Contract04$MCPBindingAbsent
+com.axisvela.praxo.portableconfig.Contract04$MCPOpener :: public abstract com.axisvela.praxo.portableconfig.Contract04$MCPTransport com.axisvela.praxo.portableconfig.Contract04$MCPOpener.open(com.axisvela.praxo.agent.CancellationToken) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$MCPOpener :: public abstract static interface com.axisvela.praxo.portableconfig.Contract04$MCPOpener
+com.axisvela.praxo.portableconfig.Contract04$MCPPlan :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04$MCPPlan :: public com.axisvela.praxo.portableconfig.Contract04$MCPOpener com.axisvela.praxo.portableconfig.Contract04$MCPPlan.open()
+com.axisvela.praxo.portableconfig.Contract04$MCPPlan :: public com.axisvela.praxo.portableconfig.Contract04$MCPPlan(com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding,com.axisvela.praxo.portableconfig.Contract04$MCPOpener)
+com.axisvela.praxo.portableconfig.Contract04$MCPPlan :: public com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding com.axisvela.praxo.portableconfig.Contract04$MCPPlan.binding()
+com.axisvela.praxo.portableconfig.Contract04$MCPPlan :: public final boolean com.axisvela.praxo.portableconfig.Contract04$MCPPlan.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$MCPPlan :: public final int com.axisvela.praxo.portableconfig.Contract04$MCPPlan.hashCode()
+com.axisvela.praxo.portableconfig.Contract04$MCPPlan :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04$MCPPlan.toString()
+com.axisvela.praxo.portableconfig.Contract04$MCPPlan :: public static final record com.axisvela.praxo.portableconfig.Contract04$MCPPlan
+com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding :: public com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding(java.lang.String,java.lang.String,java.util.Set<java.lang.String>,java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding :: public final boolean com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding :: public final int com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding.hashCode()
+com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding.toString()
+com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding :: public java.lang.Object com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding.value()
+com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding.binding()
+com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding.id()
+com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding :: public java.util.Set<java.lang.String> com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding.capabilities()
+com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding :: public static final record com.axisvela.praxo.portableconfig.Contract04$MCPServerBinding
+com.axisvela.praxo.portableconfig.Contract04$MCPTransport :: implements java.lang.AutoCloseable
+com.axisvela.praxo.portableconfig.Contract04$MCPTransport :: public abstract static interface com.axisvela.praxo.portableconfig.Contract04$MCPTransport
+com.axisvela.praxo.portableconfig.Contract04$MCPTransport :: public abstract void com.axisvela.praxo.portableconfig.Contract04$MCPTransport.close() throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$ModelHints :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04$ModelHints :: public com.axisvela.praxo.portableconfig.Contract04$ModelHints(java.lang.String,java.lang.String,java.lang.Long)
+com.axisvela.praxo.portableconfig.Contract04$ModelHints :: public final boolean com.axisvela.praxo.portableconfig.Contract04$ModelHints.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$ModelHints :: public final int com.axisvela.praxo.portableconfig.Contract04$ModelHints.hashCode()
+com.axisvela.praxo.portableconfig.Contract04$ModelHints :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04$ModelHints.toString()
+com.axisvela.praxo.portableconfig.Contract04$ModelHints :: public java.lang.Long com.axisvela.praxo.portableconfig.Contract04$ModelHints.timeoutMs()
+com.axisvela.praxo.portableconfig.Contract04$ModelHints :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$ModelHints.baseUrl()
+com.axisvela.praxo.portableconfig.Contract04$ModelHints :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04$ModelHints.credentialEnv()
+com.axisvela.praxo.portableconfig.Contract04$ModelHints :: public static final record com.axisvela.praxo.portableconfig.Contract04$ModelHints
+com.axisvela.praxo.portableconfig.Contract04$PartialResourceError :: extends java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$PartialResourceError :: public com.axisvela.praxo.portableconfig.Contract04$PartialResourceError(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04$PartialResourceError :: public java.lang.Object com.axisvela.praxo.portableconfig.Contract04$PartialResourceError.resource()
+com.axisvela.praxo.portableconfig.Contract04$PartialResourceError :: public static final class com.axisvela.praxo.portableconfig.Contract04$PartialResourceError
+com.axisvela.praxo.portableconfig.Contract04$Reservation :: public abstract java.lang.Object com.axisvela.praxo.portableconfig.Contract04$Reservation.dispatch() throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04$Reservation :: public abstract static interface com.axisvela.praxo.portableconfig.Contract04$Reservation
+com.axisvela.praxo.portableconfig.Contract04$Reservation :: public abstract void com.axisvela.praxo.portableconfig.Contract04$Reservation.release()
+com.axisvela.praxo.portableconfig.Contract04Host :: extends java.lang.Object
+com.axisvela.praxo.portableconfig.Contract04Host :: public boolean com.axisvela.praxo.portableconfig.Contract04Host.close(long) throws java.lang.InterruptedException
+com.axisvela.praxo.portableconfig.Contract04Host :: public com.axisvela.praxo.agent.Agent com.axisvela.praxo.portableconfig.Contract04Host.agent()
+com.axisvela.praxo.portableconfig.Contract04Host :: public com.axisvela.praxo.portableconfig.Contract04$AssemblyReport com.axisvela.praxo.portableconfig.Contract04Host.report()
+com.axisvela.praxo.portableconfig.Contract04Host :: public com.axisvela.praxo.portableconfig.Contract04Manager com.axisvela.praxo.portableconfig.Contract04Host.delegation()
+com.axisvela.praxo.portableconfig.Contract04Host :: public com.axisvela.praxo.portableconfig.Contract04Manager$Handle com.axisvela.praxo.portableconfig.Contract04Host.launchChild(com.axisvela.praxo.portableconfig.Contract04Manager$Handle,byte[])
+com.axisvela.praxo.portableconfig.Contract04Host :: public com.axisvela.praxo.portableconfig.Contract04Manager$Handle com.axisvela.praxo.portableconfig.Contract04Host.rootHandle()
+com.axisvela.praxo.portableconfig.Contract04Host :: public final class com.axisvela.praxo.portableconfig.Contract04Host
+com.axisvela.praxo.portableconfig.Contract04Host :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04Host.revision()
+com.axisvela.praxo.portableconfig.Contract04Host :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04Host.waitChild(com.axisvela.praxo.portableconfig.Contract04Manager$Handle,long) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04Host :: public static com.axisvela.praxo.portableconfig.Contract04Host com.axisvela.praxo.portableconfig.Contract04Host.build(byte[],com.axisvela.praxo.portableconfig.Contract04Host$Options)
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public com.axisvela.praxo.portableconfig.Contract04$Limits com.axisvela.praxo.portableconfig.Contract04Host$Options.limits()
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public com.axisvela.praxo.portableconfig.Contract04$LoadOptions com.axisvela.praxo.portableconfig.Contract04Host$Options.configuration()
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public com.axisvela.praxo.portableconfig.Contract04Host$Options(com.axisvela.praxo.portableconfig.Contract04$LoadOptions,com.axisvela.praxo.portableconfig.Contract04$Limits,java.util.List<java.lang.String>,java.util.List<java.lang.String>,int,int)
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public final boolean com.axisvela.praxo.portableconfig.Contract04Host$Options.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public final int com.axisvela.praxo.portableconfig.Contract04Host$Options.hashCode()
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04Host$Options.toString()
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public int com.axisvela.praxo.portableconfig.Contract04Host$Options.capacity()
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public int com.axisvela.praxo.portableconfig.Contract04Host$Options.workers()
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public java.util.List<java.lang.String> com.axisvela.praxo.portableconfig.Contract04Host$Options.ceiling()
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public java.util.List<java.lang.String> com.axisvela.praxo.portableconfig.Contract04Host$Options.delegable()
+com.axisvela.praxo.portableconfig.Contract04Host$Options :: public static final record com.axisvela.praxo.portableconfig.Contract04Host$Options
+com.axisvela.praxo.portableconfig.Contract04Manager :: extends java.lang.Object
+com.axisvela.praxo.portableconfig.Contract04Manager :: public boolean com.axisvela.praxo.portableconfig.Contract04Manager.close(long) throws java.lang.InterruptedException
+com.axisvela.praxo.portableconfig.Contract04Manager :: public com.axisvela.praxo.portableconfig.Contract04Manager$Handle com.axisvela.praxo.portableconfig.Contract04Manager.launchJSON(com.axisvela.praxo.portableconfig.Contract04Manager$Handle,byte[])
+com.axisvela.praxo.portableconfig.Contract04Manager :: public com.axisvela.praxo.portableconfig.Contract04Manager$Handle com.axisvela.praxo.portableconfig.Contract04Manager.root()
+com.axisvela.praxo.portableconfig.Contract04Manager :: public com.axisvela.praxo.portableconfig.Contract04Manager$Task com.axisvela.praxo.portableconfig.Contract04Manager.waitFor(com.axisvela.praxo.portableconfig.Contract04Manager$Handle,long) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04Manager :: public com.axisvela.praxo.portableconfig.Contract04Manager(com.axisvela.praxo.portableconfig.Contract04Node,int,int)
+com.axisvela.praxo.portableconfig.Contract04Manager :: public final class com.axisvela.praxo.portableconfig.Contract04Manager
+com.axisvela.praxo.portableconfig.Contract04Manager :: public synchronized com.axisvela.praxo.portableconfig.Contract04Manager$Handle com.axisvela.praxo.portableconfig.Contract04Manager.launch(com.axisvela.praxo.portableconfig.Contract04Manager$Handle,java.lang.String,java.util.List<java.lang.String>,com.axisvela.praxo.policy.Hook)
+com.axisvela.praxo.portableconfig.Contract04Manager :: public synchronized void com.axisvela.praxo.portableconfig.Contract04Manager.cancel(com.axisvela.praxo.portableconfig.Contract04Manager$Handle)
+com.axisvela.praxo.portableconfig.Contract04Manager$Handle :: extends java.lang.Object
+com.axisvela.praxo.portableconfig.Contract04Manager$Handle :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04Manager$Handle.id()
+com.axisvela.praxo.portableconfig.Contract04Manager$Handle :: public static final class com.axisvela.praxo.portableconfig.Contract04Manager$Handle
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: extends java.lang.Record
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: public com.axisvela.praxo.portableconfig.Contract04Manager$Task(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: public final boolean com.axisvela.praxo.portableconfig.Contract04Manager$Task.equals(java.lang.Object)
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: public final int com.axisvela.praxo.portableconfig.Contract04Manager$Task.hashCode()
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: public final java.lang.String com.axisvela.praxo.portableconfig.Contract04Manager$Task.toString()
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04Manager$Task.error()
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04Manager$Task.id()
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04Manager$Task.output()
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04Manager$Task.parentId()
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: public java.lang.String com.axisvela.praxo.portableconfig.Contract04Manager$Task.status()
+com.axisvela.praxo.portableconfig.Contract04Manager$Task :: public static final record com.axisvela.praxo.portableconfig.Contract04Manager$Task
+com.axisvela.praxo.portableconfig.Contract04Node :: extends java.lang.Object
+com.axisvela.praxo.portableconfig.Contract04Node :: implements com.axisvela.praxo.policy.Hook
+com.axisvela.praxo.portableconfig.Contract04Node :: public boolean com.axisvela.praxo.portableconfig.Contract04Node.drain(long) throws java.lang.InterruptedException
+com.axisvela.praxo.portableconfig.Contract04Node :: public boolean com.axisvela.praxo.portableconfig.Contract04Node.isCancelled()
+com.axisvela.praxo.portableconfig.Contract04Node :: public com.axisvela.praxo.agent.Result com.axisvela.praxo.portableconfig.Contract04Node.run(com.axisvela.praxo.agent.Session,java.lang.String) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04Node :: public com.axisvela.praxo.policy.Decision com.axisvela.praxo.portableconfig.Contract04Node.authorize(com.axisvela.praxo.policy.Action) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04Node :: public com.axisvela.praxo.portableconfig.Contract04$Reservation com.axisvela.praxo.portableconfig.Contract04Node.reserve(java.lang.String,java.lang.String) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04Node :: public com.axisvela.praxo.portableconfig.Contract04$Reservation com.axisvela.praxo.portableconfig.Contract04Node.reserve(java.lang.String,java.lang.String,java.util.Map<java.lang.String, java.lang.Object>,com.axisvela.praxo.model.Request,java.lang.String) throws java.lang.Exception
+com.axisvela.praxo.portableconfig.Contract04Node :: public com.axisvela.praxo.portableconfig.Contract04Node com.axisvela.praxo.portableconfig.Contract04Node.child(java.util.List<java.lang.String>,com.axisvela.praxo.policy.Hook)
+com.axisvela.praxo.portableconfig.Contract04Node :: public final class com.axisvela.praxo.portableconfig.Contract04Node
+com.axisvela.praxo.portableconfig.Contract04Node :: public java.util.Map<java.lang.String, java.lang.Integer> com.axisvela.praxo.portableconfig.Contract04Node.usage()
+com.axisvela.praxo.portableconfig.Contract04Node :: public static com.axisvela.praxo.portableconfig.Contract04Node com.axisvela.praxo.portableconfig.Contract04Node.newRoot(com.axisvela.praxo.model.Model,java.util.List<com.axisvela.praxo.tool.Tool>,java.util.List<java.lang.String>,java.util.List<java.lang.String>,com.axisvela.praxo.policy.Hook,com.axisvela.praxo.portableconfig.Contract04$Limits)
+com.axisvela.praxo.portableconfig.Contract04Node :: public void com.axisvela.praxo.portableconfig.Contract04Node.cancel()

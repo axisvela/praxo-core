@@ -27,7 +27,7 @@ const model = {
   },
 };
 
-const agent = new praxo.Agent({ model, maxSteps: 4 });
+const agent = new praxo.Agent({ model, policy, scope: { mode: "named", names: ["echo"] }, tools, maxSteps: 4 });
 const result = await agent.run({ id: "demo", messages: [] }, "hello");
 console.log(result.output);
 ```
@@ -45,5 +45,5 @@ examples instead of creating a separate JavaScript chain:
 
 ## Release
 
-No separate tag. JavaScript ships with the TypeScript package
-`typescript/v0.1.0`.
+Sample source version `0.9.0`, bound to `SPEC_VERSION` `0.4.0` and
+`typescript/v0.27.0`. No separate package; JavaScript ships with the TypeScript Core.

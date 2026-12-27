@@ -9,6 +9,15 @@ This matters for adoption: a coding agent or developer may see PyPI, npm, Maven
 Central, pkg.go.dev, crates.io, NuGet, RubyGems, Packagist, Hex, pub.dev, or
 another registry page before the documentation site.
 
+## Python 0.26.0 Description Follow-up (2026-12-27)
+
+The [PyPI 0.26.0 metadata](https://pypi.org/pypi/praxo-core/0.26.0/json)
+still describes the current source vectors as `0.3.0` and names `0.19.0` in
+its quickstart prose, although that package's release binding is `0.4.0`.
+The canonical README is corrected; this does not replace the already-published
+wheel, sdist or description. Keep this recorded page defect separate from
+installed-package behavior, and recheck the description at the next publication.
+
 ## What Each Registry Renders
 
 | Registry family | Page source | When it changes |

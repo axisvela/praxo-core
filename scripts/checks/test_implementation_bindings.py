@@ -48,7 +48,10 @@ class ImplementationBindingTests(unittest.TestCase):
             original = json.loads(runners_path.read_text(encoding="utf-8"))
 
             broken = json.loads(json.dumps(original))
-            row = next(r for r in broken["runners"] if r["boundSpecVersion"] == "0.4.0")
+            migration = json.loads((root / "spec/proposals/0.4.0/migration.json").read_text(encoding="utf-8"))
+            current_go = migration["releaseClaims"]["Go"]["releaseTag"]
+            row = next(r for r in broken["runners"]
+                       if r["boundSpecVersion"] == "0.4.0" and r["releaseTag"] == current_go)
             row["spec04Claims"] = dict(row["spec04Claims"], governance=False)
             runners_path.write_text(json.dumps(broken), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "spec04Claims|governance"):

@@ -1,9 +1,9 @@
 # Prolog Bridge Parity
 
 - Tier: bridge
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.4.0
 
-Released source tag `prolog/v0.1.1`. The SWI-Prolog wrapper forwards to the
+Staged source tag `prolog/v0.2.0`. The SWI-Prolog wrapper forwards to the
 maintained runtime and passes local forwarding, UTF-8, error, and exit-code
 checks. Remote CI and package-registry publication are not claimed. These rows
 cover the bridge command surface, not an independent agent loop.

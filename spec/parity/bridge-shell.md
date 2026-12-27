@@ -1,7 +1,7 @@
 # Shell Bridge Parity
 
 - Tier: bridge
-- SPEC_VERSION: 0.2.0
+- SPEC_VERSION: 0.4.0
 
 | Go symbol | Shell symbol | Status | Phase |
 | --- | --- | --- | --- |

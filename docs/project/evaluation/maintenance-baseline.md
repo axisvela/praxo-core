@@ -5,6 +5,13 @@ Active contract: `0.4.0` (activated 2026-12-24; see [0.4.0](../../reference/cont
 Runs use the working tree based on `00812fc5d` plus the status, specification and
 test-harness changes; they do not verify an immutable new release tag.
 
+**Binding reconciliation: 2026-12-27.** The current inventory contains 90
+`(language, releaseTag)` pairs: 12 bound to `0.2.0`, 31 to `0.3.0`, 43 current
+entries bound to `0.4.0` (31 Core and 12 Bridge/Sample snapshots) and 4 retained
+historical `0.4.0` Core bindings. Twenty-seven current Core source tags exist on
+origin; four new Core tags and twelve snapshot tags are staged and not created.
+This metadata/tag check does not refresh the historical runtime or STAB results below.
+
 ## Published-Package Upgrades
 
 Each driver creates an isolated consumer, resolves the documented published
@@ -100,9 +107,9 @@ That historical regression alone did not complete `0.4.0` activation isolation.
 Since then, the `0.4.0` activation change froze `0.3.0` on `vectors-0.3.0`,
 `wire-0.3.0` and `execution-0.3.0`, updated `spec/SPEC_VERSION` to `0.4.0`,
 completed error mapping review, `runnerInventories` (the historical pre-activation snapshot
-recorded 47 `(language, releaseTag)` pairs; it later expanded to 53 and, after nine newly
-verified `0.4.0` bindings in this branch, the catalog accounts for 62 pairs: 12 `0.2.0` +
-31 `0.3.0` + 19 `0.4.0`), additive `0.4.0` release bindings for new source tags (leaving all prior
+recorded 47 `(language, releaseTag)` pairs; later expansion snapshots recorded 53
+and 62 pairs, before the current 90-pair inventory above), additive `0.4.0`
+release bindings for new source tags (leaving all prior
 bindings unchanged), migration review and declared-scope native/artifact checks
 (`spec/proposals/0.4.0/contract.json` `activation` gates are all `complete`). This
 specification activation is distinct from the framework/SDK `1.0` maintenance

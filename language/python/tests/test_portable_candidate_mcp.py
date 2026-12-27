@@ -6,7 +6,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from praxo._portable_candidate import CandidateBindings, MCPBindingAbsent, MCPPlan, load_candidate
+from praxo.contract04 import Bindings as CandidateBindings, MCPBindingAbsent, MCPPlan, load as load_candidate
 from praxo.adapters.mcp import MCPClient, MCPServerConfig
 from praxo.adapters.mcp_http import StreamableHTTPConfig, StreamableHTTPTransport
 from praxo.agent import Session

@@ -18,7 +18,7 @@ import (
 
 const (
 	SDKVersion  = "0.1.0"
-	SpecVersion = "0.2.0"
+	SpecVersion = "0.4.0"
 )
 
 type UsageError struct {

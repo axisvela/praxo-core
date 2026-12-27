@@ -9,7 +9,7 @@ the OpenAI-compatible, Anthropic, and Gemini adapters, Harmovela sink, stdio MCP
 client, HITL interrupt decisions, the process plugin host, and the agent loop
 are included. VFS and other plugin hosts are not yet implemented.
 
-Current source tag is `java/v0.26.0`; the `0.21.0` line adds the shared-core
+Current source tag is `java/v0.27.0`; the `0.21.0` line adds the shared-core
 gap completion wave and the `0.21.1` patch preserves sequential tool-preparation
 error ordering. The earlier `java/v0.2.3` tag retains `io.axisvela.praxo`. The
 current source binds to `SPEC_VERSION` `0.4.0`

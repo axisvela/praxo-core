@@ -66,7 +66,7 @@ class BuiltDocumentationTests(unittest.TestCase):
                     for child in target:
                         self.assertTrue(all(isinstance(value, str) for value in child.values()))
         releases = next(item["Releases"] for item in config["nav"] if "Releases" in item)
-        self.assertEqual(len(releases), 3)
+        self.assertEqual(len(releases), 4)
         languages = next(item["Language Implementations"] for item in config["nav"] if "Language Implementations" in item)
         self.assertEqual(languages[0], {"Implementation Directory": "languages/index.md"})
         locales = config["plugins"][1]["i18n"]["languages"]

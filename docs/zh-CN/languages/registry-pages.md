@@ -7,6 +7,13 @@
 这对采用很重要：编程 Agent 或开发者可能先看到 PyPI、npm、Maven Central、pkg.go.dev、
 crates.io、NuGet、RubyGems、Packagist、Hex、pub.dev 等 Registry 页面，而不是文档站。
 
+## Python 0.26.0 介绍后续核对（2026-12-27）
+
+[PyPI 0.26.0 元数据](https://pypi.org/pypi/praxo-core/0.26.0/json)仍把当前源码向量描述为
+`0.3.0`，quickstart 正文还写 `0.19.0`，但该包发布绑定为 `0.4.0`。
+Canonical README 已修正，不代表替换已经发布的 wheel、sdist 或介绍。
+页面缺陷与安装包行为分开记录，在下一次发布后复查介绍。
+
 ## 各 Registry 页面来源
 
 | Registry 类别 | 页面来源 | 何时变化 |

@@ -24,7 +24,11 @@ CI installs Clojure and runs the same sample.
     (generate [_ request]
       (Response/of (Message/of "assistant" "hello")))))
 
-(def result (.run (Agent. (AgentOptions/legacy model)) (Session. "demo") "hello"))
+(def options (doto (AgentOptions. model)
+  (set! .policy policy)
+  (set! .scope (ToolScope/named "echo"))
+  (set! .tools registry)))
+(def result (.run (Agent. options) (Session. "demo") "hello"))
 (println (.output result))
 ```
 
@@ -41,4 +45,5 @@ creating a separate Clojure chain:
 
 ## Release
 
-No separate tag. Clojure ships with the Java package `java/v0.2.1`.
+Sample source version `0.11.0`, bound to `SPEC_VERSION` `0.4.0` and
+`java/v0.27.0`. No separate package; Clojure ships with the Java Core.

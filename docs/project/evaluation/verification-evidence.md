@@ -1,7 +1,7 @@
 # Verification Evidence
 
 **Status:** public evidence summary, current-state reconciliation 2026-12-24. Current core release:
-`2.24.0`. Earlier records retain
+`2.25.0` (staged source; latest published root release `2.24.0`). Earlier records retain
 their original revisions and limits.
 
 This page indexes the verification claims PRAXO-CORE can support today. It is a
@@ -89,7 +89,7 @@ name the version that was actually installed.
 - [praxo-core 0.25.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.25.0)
 - [praxo-core 0.22.0-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.22.0-1)
 - [praxo_core 0.25.0 on Hex](https://hex.pm/packages/praxo_core/0.25.0)
-- [praxo-core 0.21.0 on Hackage](https://hackage.haskell.org/package/praxo-core-0.21.0)
+- [praxo-core 0.22.1 on Hackage](https://hackage.haskell.org/package/praxo-core-0.22.1)
 - [Praxo.Core 0.24.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.24.0)
 - [axisvela/praxo-core 0.26.0 on Packagist](https://packagist.org/packages/axisvela/praxo-core#v0.26.0)
 - [praxo_core_erlang 0.24.0 on Hex](https://hex.pm/packages/praxo_core_erlang/0.24.0)

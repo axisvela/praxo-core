@@ -25,6 +25,7 @@ declared capability scope. Publication order does not imply a shared version.
 | Core version | Release notes |
 | --- | --- |
 | 2.24.0 | **released** [Contract 0.4.0 activation and scoped governance, config, delegation](2.24.0.md) |
+| 2.25.0 | **staged source** [Public configuration/MCP and delegation facades; 0.4.0 delivery snapshots](2.25.0.md) |
 | 2.23.0 | **released** [Governance proposal, Skill trust, and portable config MCP](2.23.0.md) |
 | 2.22.0 | **released** [Bounded event redaction and OTel metrics projection](2.22.0.md) |
 | 2.21.1 | **source tagged** [Release artifact path fix and Go source patch](2.21.1.md) |

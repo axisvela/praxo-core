@@ -28,6 +28,11 @@ on:
       - "!spec/proposals/**"
       - "!spec/contract-0.4.0/**"
       - "spec/contract-0.4.0/governance.json"
+      - "spec/contract-0.4.0/delegation.json"
+      - "spec/contract-0.4.0/configuration.json"
+      - "spec/contract-0.4.0/config-manifest.json"
+      - "spec/portable-config/**"
+      - "!spec/portable-config/**/*.md"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -83,6 +88,11 @@ on:
       - "!spec/proposals/**"
       - "!spec/contract-0.4.0/**"
       - "spec/contract-0.4.0/governance.json"
+      - "spec/contract-0.4.0/delegation.json"
+      - "spec/contract-0.4.0/configuration.json"
+      - "spec/contract-0.4.0/config-manifest.json"
+      - "spec/portable-config/**"
+      - "!spec/portable-config/**/*.md"
       - "!language/**/AGENTS.md"
       - "!language/**/CONTRIBUTING.md"
       - "!language/**/LICENSE.md"
@@ -172,7 +182,10 @@ jobs:
         working-directory: .
         run: python -m unittest scripts.consumers.java.test_java_governance_artifact -v
       - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check
+      - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --contract04 --check
       - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --check
+      - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --contract04 --check
+      - run: java -Xint -cp target/classes:target/test-classes com.axisvela.praxo.contract04tests.Contract04SelfTest
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ApiSignaturesSelfTest
       - run: java -cp target/classes com.axisvela.praxo.conformance.Run
       - run: java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ConformanceInventorySelfTest
@@ -226,6 +239,9 @@ jobs:
           java-version: "21"
           cache: maven
       - run: mvn -q -DskipTests test-compile
+      - run: java -cp "target/classes" com.axisvela.praxo.conformance.ApiSnapshot --contract04 --check
+      - run: java -cp "target/classes" com.axisvela.praxo.conformance.ApiSignatures --contract04 --check
+      - run: java -Xint -cp "target/classes;target/test-classes" com.axisvela.praxo.contract04tests.Contract04SelfTest
       - run: java -cp "target/classes" com.axisvela.praxo.conformance.Run
       - run: java -cp "target/classes;target/test-classes" com.axisvela.praxo.policy.PathCheckerSelfTest
       - run: java --add-modules jdk.httpserver -cp "target/classes;target/test-classes" com.axisvela.praxo.adapters.McpHttpSelfTest

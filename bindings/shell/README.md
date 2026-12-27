@@ -1,7 +1,7 @@
 # Shell Bridge
 
-Thin wrapper over `praxo-bridge` following `spec/bridge.md`. Supported
-`SPEC_VERSION`: `0.3.0`.
+Thin wrapper over `praxo-bridge` following `spec/bridge.md`. Source version:
+`0.2.0`. Supported `SPEC_VERSION`: `0.4.0`.
 
 ```bash
 echo '{"content":"echo.run {\"text\":\"hi\"}"}' | ./bindings/shell/praxo-bridge.sh toolcall parse

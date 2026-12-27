@@ -71,6 +71,14 @@ class ApiSignatureTests(unittest.TestCase):
         self.assertTrue(path.is_file(), path)
         self.assertEqual(path.read_text(encoding="utf-8"), API.snapshot())
 
+    def test_staged_contract04_signature_snapshot_is_current(self) -> None:
+        path = ROOT / "api" / "contract04.signatures.txt"
+        content = "# Unreleased contract04 surface; not a published release claim\n"
+        content += API.snapshot(["praxo.contract04"])
+        self.assertEqual(path.read_text(encoding="utf-8"), content)
+        for module in API.MODULES:
+            self.assertNotEqual(module, "praxo.contract04")
+
 
 if __name__ == "__main__":
     unittest.main()

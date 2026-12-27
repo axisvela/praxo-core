@@ -189,7 +189,7 @@ Go 是参考实现，各语言 Framework Implementation（框架实现）遵循 
 | 4 | Go | [云与 DevOps](language/go/application) | 源码实现；端到端验收待完成 |
 | 5 | C++ / Rust | [工业/嵌入式](language/cpp/application)、[系统/边缘](language/rust/application) | 源码实现；端到端验收待完成 |
 | 6 | COBOL | [批处理异常分析](language/cobol/application) | 源码实现；端到端验收待完成 |
-| 7 | Julia | [科学计算](language/julia/application) | 源码实现；端到端验收待完成 |
+| 7 | Julia | [科学计算](language/julia/application) | 源码实现；General 注册已撤回、未收录；端到端验收待完成 |
 | 8 | Ruby | [Rails 服务台](language/ruby/application/service-desk) | 新增 Active Record 持久化与审阅路径；保留[商务助手](language/ruby/application/commerce-assistant) |
 
 Python 另有一条宿主集成路线：[Django 服务台](language/python/application/django-service-desk)，
@@ -239,6 +239,7 @@ GitHub Release 与 Go 模块代理解析均已完成；其他 Registry 或发布
 向 1.0 推进，Go 保持 v2。
 
 - [2.24.0 发布说明](docs/zh-CN/releases/2.24.0.md)
+- [2.25.0 暂存源码说明](docs/zh-CN/releases/2.25.0.md)
 - [2.17.0 发布说明](docs/zh-CN/releases/2.17.0.md)
 - [版本历史](docs/zh-CN/releases/index.md)
 - [兼容政策](docs/zh-CN/project/status/compatibility-policy.md)

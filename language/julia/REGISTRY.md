@@ -13,7 +13,7 @@ the installed package version before relying on a feature.
 | Field | Value |
 | --- | --- |
 | Package | `PraxoCore` |
-| Registry | [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl) |
+| Registry | [Julia General (not registered)](https://github.com/axisvela/PraxoCore.jl) |
 | Version | `0.23.0` |
 | Install | not published |
 | Install (source/release prepared) | `Pkg.develop(path="language/julia")` |

@@ -100,7 +100,7 @@ Index: [language/julia/Tutorial](https://github.com/axisvela/praxo-core/tree/mai
 
 | Application | Status |
 | --- | --- |
-| [AI scientific computing copilot](https://github.com/axisvela/praxo-core/tree/main/language/julia/application) | Source and deterministic tests; hosted live run recorded; General Registry pending; not portfolio acceptance |
+| [AI scientific computing copilot](https://github.com/axisvela/praxo-core/tree/main/language/julia/application) | Source and deterministic tests; hosted live run recorded; General registration withdrawn, not registered; not portfolio acceptance |
 
 Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/), [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/), and [Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/). Chinese: [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/), [候选场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/), [教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/).
 
@@ -296,11 +296,11 @@ Local toolchain used by the repository maintainers lives at `D:\dev\julia`.
 
 ### Release
 
-Monorepo source tag: `julia/v0.23.0`, targeting contract `0.4.0`. The source
-release is staged; the Julia General Registry publication remains pending and
-no new registry version is claimed here. The standalone publication-source
-repository `axisvela/PraxoCore.jl` registers the package through
-JuliaRegistrator; see [PUBLISHING.md](PUBLISHING.md). The legacy
+Monorepo source tag: `julia/v0.23.0`, targeting contract `0.4.0`; the source tag
+is pushed. The standalone publication-source repository `axisvela/PraxoCore.jl`
+has split tag `0.23.0`, but General registration was withdrawn after upstream
+policy review. The package is not registered on General; see
+[PUBLISHING.md](PUBLISHING.md). The legacy
 `tool/portable_config.jl` loader accepts only `0.3.0` and rejects `0.4.0`
 documents; generic `SubagentManager`/`subagent_run` remains ungoverned. Governance,
 portable configuration/MCP and governed delegation are native in
@@ -320,7 +320,7 @@ runtimes remain unverified.
 - Registry introduction: [REGISTRY.md](https://github.com/axisvela/praxo-core/blob/main/language/julia/REGISTRY.md)
 - Machine-readable entry: [llms.txt](https://github.com/axisvela/praxo-core/blob/main/language/julia/llms.txt) and [llms.md](https://github.com/axisvela/praxo-core/blob/main/language/julia/llms.md)
 - Coding-agent contract: [docs/getting-started/coding-agents.md](https://github.com/axisvela/praxo-core/blob/main/docs/getting-started/coding-agents.md)
-- Registry: [Julia General (pending)](https://github.com/axisvela/PraxoCore.jl)
+- Registry: [Julia General (not registered)](https://github.com/axisvela/PraxoCore.jl)
 - Community: [Language repository (examples and targeted content)](https://github.com/axisvela/PraxoCore.jl) · [X](https://x.com/axisvela) · [Weibo](https://weibo.com/u/1936025761) · [LinkedIn](https://www.linkedin.com/company/axisvela/) · [Facebook](https://www.facebook.com/profile.php?id=61596905732406) · [YouTube](https://www.youtube.com/@axisvela) · [Discord](https://discord.com/channels/1575163993767809064/1575164343148875977) · [GitHub Discussions](https://github.com/axisvela/praxo-core/discussions) · [GitHub Issues](https://github.com/axisvela/praxo-core/issues) · [Documentation](https://axisvela.github.io/praxo-core/) · [Architect](https://axisvela.architect.pub)
 
 ## Community
@@ -350,8 +350,8 @@ runtimes remain unverified.
 - Go remains the reference implementation. Language contracts and vectors are
   shared, but a package listing does not establish full Go feature parity,
   production readiness, or General Registry acceptance.
-- The Julia General registry listing is pending; verify the split tag or commit
-  before installing.
+- The package is not registered on Julia General; verify the split tag or commit
+  when using the documented source-install path.
 
 ## License
 

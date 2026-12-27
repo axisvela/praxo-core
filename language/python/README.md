@@ -14,7 +14,7 @@ orchestration platform:
   adapters.
 - No runtime dependencies; Python 3.11 or newer.
 
-Current source is `0.26.0`, bound to `SPEC_VERSION` `0.4.0` with governed
+Current source is `0.27.0`, bound to `SPEC_VERSION` `0.4.0` with governed
 defaults. Local candidate checks do not establish PyPI publication or `1.0`
 acceptance; see [governance migration](../../docs/project/release/migration-governance.md)
 and [SDK stability evidence](../../docs/project/evaluation/sdk-stability-evidence.md).
@@ -104,7 +104,7 @@ virtual-environment package checks, use the
 [independent Python consumer](../../docs/getting-started/consumer-python.md).
 
 The assembly below uses named `allowed_tools` and a `FuncHook` policy supported
-by the current `0.19.0` source. The deterministic model returns text without
+by the current source. The deterministic model returns text without
 invoking the registered tool; this is not an allow/deny test.
 
 ```python
@@ -286,7 +286,7 @@ itself validate arguments or authorize execution.
 ## Contract and status
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
-reference implementation. Current `0.26.0` source binds to `SPEC_VERSION`
+reference implementation. Current `0.27.0` source binds to `SPEC_VERSION`
 `0.4.0` with governed defaults. Run the version-matched conformance and parity
 checks below for the checkout being evaluated. Local source checks do not establish publication,
 external-production acceptance, or SDK `1.0` acceptance. See
@@ -356,9 +356,10 @@ python -m unittest discover -s tests -v
 Run these checks from the matching source checkout, not as installed-package
 smoke tests. The conformance runner defaults to the SDK's `SPEC_VERSION` and
 selects its vector directory through `../../spec/contract-versions.json`:
-current source uses `0.3.0` vectors in `../../spec/vectors/`; the `0.2.0`
-contract is retained in `../../spec/vectors-0.2.0/`. Do not evaluate
-an older contract pin against `0.3.0` vectors or treat a manually selected older
+current source uses `0.4.0` vectors in `../../spec/vectors/`; supported `0.3.0`
+and `0.2.0` contracts resolve to `../../spec/vectors-0.3.0/` and
+`../../spec/vectors-0.2.0/`. Do not evaluate
+an older contract pin against `0.4.0` vectors or treat a manually selected older
 contract as current-source acceptance. The unit suite covers runtime behavior
 as well as conformance selection; `conformance/run.py` also checks Python parity.
 A released Core implementation must pass every vector for its bound contract

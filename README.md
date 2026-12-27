@@ -184,7 +184,7 @@ and the [unified Tutorial Catalog](docs/getting-started/tutorial-catalog.md).
 | Haskell | [Haskell policy simulation review](language/haskell/application/policy-simulation-review) | Source and local tests; review-only |
 | Java | [Service desk](language/java/application/service-desk), [commerce assistant](language/java/application/commerce-assistant) | Source implementations; acceptance pending |
 | JavaScript | [JavaScript support chatbot](language/javascript/application/support-chatbot) | Source and local tests; review-only |
-| Julia | [Scientific computing](language/julia/application) | Source implementation; General Registry pending |
+| Julia | [Scientific computing](language/julia/application) | Source implementation; General registration withdrawn; not registered |
 | Kotlin | [Android field service review](language/kotlin/application/field-service-review) | Kotlin/JVM domain + Android host sketch; no Android runtime acceptance |
 | Lua | [Lua irrigation plan review](language/lua/application/irrigation-plan-review) | Source and local tests; review-only |
 | MATLAB | [MATLAB signal trends review](language/matlab/application/signal-trends-review) | Source and local Octave tests; MATLAB runtime unverified |
@@ -242,7 +242,8 @@ and [support policy](docs/languages/support.md) for the implementation you chose
 The Go implementation's module and quickstart are maintained with its
 [Go module repository](https://github.com/axisvela/praxo-core-go). Install with
 `go get github.com/axisvela/praxo-core-go/v2` (omit a version to follow the
-current release); see the [2.24.0 release notes](docs/releases/2.24.0.md).
+current release); see the [2.24.0 release notes](docs/releases/2.24.0.md) and
+[staged 2.25.0 source notes](docs/releases/2.25.0.md).
 
 - [Language Release Index](docs/languages/registry-status.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)

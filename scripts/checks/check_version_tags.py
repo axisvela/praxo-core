@@ -49,6 +49,22 @@ def go_source_tag(root: Path, go_version: str) -> str:
     return tag
 
 
+def staged_source_tags(root: Path) -> set[str]:
+    path = root / "spec" / "proposals" / "0.4.0" / "contract.json"
+    if not path.is_file():
+        return set()
+    contract = json.loads(path.read_text(encoding="utf-8"))
+    tags = set()
+    for expansion in contract.get("expansions", []):
+        if not expansion.get("sourceTagsCreated", False):
+            tags.update(expansion.get("plannedSourceTags", {}).values())
+    for field in ("publicCapabilityExpansion", "deliverySnapshotExpansion"):
+        expansion = contract.get(field)
+        if isinstance(expansion, dict) and not expansion.get("sourceTagsCreated", False):
+            tags.update(expansion.get("plannedSourceTags", {}).values())
+    return tags
+
+
 def validate(root: Path, check_tags: bool = True, tags: set[str] | None = None) -> None:
     root_version = _version(root, "VERSION", "VERSION")
     go_version = _version(root, "language/go/VERSION", "Go VERSION")
@@ -86,7 +102,7 @@ def validate(root: Path, check_tags: bool = True, tags: set[str] | None = None) 
     if root_tag not in tags:
         raise ValueError(f"missing root release tag {root_tag!r}")
     expected_go = go_tag
-    if expected_go not in tags:
+    if expected_go not in tags and expected_go not in staged_source_tags(root):
         raise ValueError(f"missing Go source tag {expected_go!r}")
     expected = f"spec/v{active}"
     if expected not in tags:
