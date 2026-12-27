@@ -276,14 +276,17 @@ jobs:
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build-msvc -C Release --output-on-failure
-      - name: Capture config04 crash under cdb from build-msvc cwd (temporary)
+      - name: Diagnose uninitialized locals with MSVC RTCu (temporary)
         if: failure()
         run: |
+          cmake -S . -B build-rtc "-DCMAKE_C_FLAGS_DEBUG=/MDd /Od /Zi /RTCu /D_DEBUG" -DBUILD_TESTING=ON
+          cmake --build build-rtc --config Debug --target praxo-c-config04-tests --parallel
           $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
-          Push-Location build-msvc
-          Write-Output "=== CWD = $(Get-Location) ==="
-          & $cdb -g -c "sxe av; g; .ecxr; kv; q" .\Release\praxo-c-config04-tests.exe
-          Pop-Location
+          Write-Output "=== RTCu direct run (no debugger) ==="
+          & .\build-rtc\Debug\praxo-c-config04-tests.exe
+          Write-Output "RTCu exit=$LASTEXITCODE"
+          Write-Output "=== RTCu under cdb ==="
+          & $cdb -g -c "g; kv; r; q" .\build-rtc\Debug\praxo-c-config04-tests.exe
 
   cpp-conformance:
     needs: changes
