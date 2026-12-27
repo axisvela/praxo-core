@@ -24,7 +24,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from scripts.discovery.mirror_readme import ORGANIZATION, REPO_PREFIX, mirror_readme
+from scripts.discovery.jvm_install import mirror_section as jvm_mirror_section
+from scripts.discovery.mirror_readme import (
+    ORGANIZATION,
+    REPO_PREFIX,
+    mirror_readme as base_mirror_readme,
+)
 from scripts.discovery.sample_mirror import (
     rewrite_sample_links,
     sample_mirror_entry,
@@ -172,6 +177,17 @@ def mirror_entries(root: Path = ROOT) -> list[dict]:
             raise SystemExit(f"missing sample mirror metadata: {key}")
         entries.append(sample_mirror_entry(root, key, discovery_config, manifest))
     return entries
+
+
+def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) -> str:
+    text = base_mirror_readme(entry, has_examples=has_examples, root=root)
+    if entry["key"] != "java":
+        return text
+    section = jvm_mirror_section(entry)
+    marker = "\n## Examples\n"
+    if not section or marker not in text:
+        return text
+    return text.replace(marker, "\n" + section + marker, 1)
 
 
 def mirror_gitignore() -> str:

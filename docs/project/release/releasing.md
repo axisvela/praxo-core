@@ -192,12 +192,17 @@ publisher before the next release. Do not use a long-lived automation token for
 routine publication.
 Java publication uses `.github/workflows/release-java.yml`. A `java/vX.Y.Z` tag
 must match `language/java/pom.xml`; the tag workflow compiles, runs conformance
-and self-tests, and uploads the package artifact without deploying. Maven
-Central publication is a manual dispatch with target `publish`, because the
-account has a limited monthly deployment quota; use it only after the Java
-source tag has stabilized. Configure environment `maven-central` and secrets
-`MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, and
-`MAVEN_GPG_PRIVATE_KEY`. Manual dispatch defaults to `build-only`.
+and self-tests, seals the Maven payload, uploads the package artifact, and
+creates or updates the canonical `java/vX.Y.Z` GitHub Release with the three
+JARs, `pom.xml`, and `SHA256.json`. It also uploads the same sealed assets to
+the matching `vX.Y.Z` release in `axisvela/praxo-core-java` when that release
+exists. Maven Central publication is a manual dispatch with target `publish`,
+because the account has a limited monthly deployment quota; use it only after
+the Java source tag has stabilized. Configure environment `maven-central` and
+secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, and
+`MAVEN_GPG_PRIVATE_KEY`. Manual dispatch defaults to `build-only`; setting
+`release_tag` to `java/vX.Y.Z` rebuilds that tag and refreshes its release
+assets without building from `main`.
 
 Rust publication uses crates.io Trusted Publishing through
 `.github/workflows/release-rust.yml`. A `rust/vX.Y.Z` tag must match the

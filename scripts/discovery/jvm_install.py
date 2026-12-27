@@ -1,0 +1,147 @@
+from __future__ import annotations
+
+JAVA_PACKAGE = "com.axisvela:praxo-core"
+JAVA_RELEASES = "https://github.com/axisvela/praxo-core/releases"
+
+
+def _version(value: str) -> str:
+    value = str(value).strip()
+    return value.removeprefix("v") if not value.startswith("<") else value
+
+
+def gradle_kotlin(version: str) -> str:
+    return f'implementation("{JAVA_PACKAGE}:{_version(version)}")'
+
+
+def gradle_groovy(version: str) -> str:
+    return f"implementation '{JAVA_PACKAGE}:{_version(version)}'"
+
+
+def release_tag(version: str) -> str:
+    return f"java/v{_version(version)}"
+
+
+def release_url(version: str) -> str:
+    return f"{JAVA_RELEASES}/tag/{release_tag(version)}"
+
+
+def release_asset_url(version: str, filename: str) -> str:
+    return f"{JAVA_RELEASES}/download/{release_tag(version)}/{filename}"
+
+
+def jar_name(version: str) -> str:
+    return f"praxo-core-{_version(version)}.jar"
+
+
+def release_assets(version: str) -> list[str]:
+    version = _version(version)
+    return [
+        jar_name(version),
+        f"praxo-core-{version}-sources.jar",
+        f"praxo-core-{version}-javadoc.jar",
+        "pom.xml",
+        "SHA256.json",
+    ]
+
+
+def registry_rows(entry: dict) -> str:
+    if entry.get("name") != "Java":
+        return ""
+    published = _version(entry.get("published_version", ""))
+    source = _version(entry.get("source_version", ""))
+    if not published or not source:
+        return ""
+    return (
+        f"| Gradle (Kotlin DSL) | `{gradle_kotlin('<version>')}` |\n"
+        f"| Gradle (Groovy DSL) | `{gradle_groovy('<version>')}` |\n"
+        f"| Release JAR | [GitHub Release `{release_tag(source)}`]({release_url(source)}) |\n"
+    )
+
+
+def llms_lines(entry: dict) -> str:
+    if entry.get("name") != "Java":
+        return ""
+    published = _version(entry.get("published_version", ""))
+    source = _version(entry.get("source_version", ""))
+    if not published or not source:
+        return ""
+    return (
+        f"- install_gradle: `{gradle_kotlin('<version>')}`\n"
+        f"- source_release_jar: [{release_tag(source)}]({release_url(source)}) "
+        f"(`{jar_name(source)}`)\n"
+    )
+
+
+def mirror_section(entry: dict) -> str:
+    if entry.get("name") != "Java":
+        return ""
+    published = _version(entry.get("published_version", ""))
+    source = _version(entry.get("source_version", ""))
+    if not published or not source:
+        return ""
+    jar = jar_name(source)
+    return "\n".join([
+        "## Gradle and release JAR",
+        "",
+        "Use the Maven Central version with Gradle (Kotlin DSL):",
+        "",
+        "```kotlin",
+        gradle_kotlin(published),
+        "```",
+        "",
+        "Groovy DSL:",
+        "",
+        "```groovy",
+        gradle_groovy(published),
+        "```",
+        "",
+        f"`{release_tag(source)}` is not on Maven Central yet. "
+        f"The [{release_tag(source)} GitHub Release]({release_url(source)}) includes "
+        f"`{jar}`, sources and Javadoc JARs, `pom.xml`, and `SHA256.json`. "
+        f"Download `{jar}` and use:",
+        "",
+        "```kotlin",
+        f'implementation(files("libs/{jar}"))',
+        "```",
+        "",
+        "Or use a flat repository:",
+        "",
+        "```kotlin",
+        "repositories {",
+        '    flatDir { dirs("libs") }',
+        "}",
+        "dependencies {",
+        f'    implementation("{JAVA_PACKAGE}:{source}")',
+        "}",
+        "```",
+        "",
+        "Verify the JAR against `SHA256.json`. Maven Central "
+        f"`{published}` remains the published registry version.",
+    ]) + "\n"
+
+
+def sample_host_gradle(host: dict) -> str:
+    published = _version(host.get("published_version", ""))
+    if host.get("key") != "java" or not published:
+        return ""
+    return gradle_kotlin(published)
+
+
+def sample_host_lines(host: dict) -> list[str]:
+    gradle = sample_host_gradle(host)
+    if not gradle:
+        return []
+    published = _version(host.get("published_version", ""))
+    source = _version(host.get("source_version", ""))
+    lines = [
+        f"- Host Gradle (Kotlin DSL): `{gradle}`",
+        f"- Host Gradle (Groovy DSL): `{gradle_groovy(published)}`",
+    ]
+    if source and source != published:
+        jar = jar_name(source)
+        lines.append(
+            f"- Host source release JAR before Maven Central publication: "
+            f"[`{jar}`]({release_url(source)}) "
+            f"(`implementation(files(\"libs/{jar}\"))`)"
+        )
+    return lines

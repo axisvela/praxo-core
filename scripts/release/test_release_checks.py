@@ -462,6 +462,37 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertIn("          - build-only\n", text)
         self.assertIn("          - publish\n", text)
 
+    def test_java_release_assets_job_publishes_sealed_payload(self):
+        text = (ROOT / ".github/workflows/release-java.yml").read_text(encoding="utf-8")
+        build = text.split("\n  build:\n", 1)[1].split("\n  release-assets:\n", 1)[0]
+        self.assertIn("ref: ${{ inputs.release_tag || github.ref }}", build)
+        self.assertIn("REQUESTED_RELEASE_TAG: ${{ inputs.release_tag }}", build)
+        assets = text.split("\n  release-assets:\n", 1)[1].split("\n  publish:\n", 1)[0]
+        for expected in (
+            "github.event_name == 'push'",
+            "github.event_name == 'workflow_dispatch'",
+            "inputs.target == 'build-only'",
+            "inputs.release_tag != ''",
+            "RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}",
+            "ref: ${{ inputs.release_tag || github.ref }}",
+            "test \"java/v${version}\" = \"${RELEASE_TAG}\"",
+            "scripts.release.artifact_digest verify dist/java",
+            "scripts.release.release_notes",
+            "gh release view \"${RELEASE_TAG}\" --repo \"${repo}\"",
+            "gh release upload \"${RELEASE_TAG}\" dist/java/* --repo \"${repo}\" --clobber",
+            "gh release create \"${RELEASE_TAG}\" dist/java/* --repo \"${repo}\" --verify-tag --latest=false",
+            "--notes-file \"${RUNNER_TEMP}/release-notes.md\"",
+            "PRAXO_MIRROR_TOKEN",
+            "gh release upload \"v${version}\" dist/java/* --repo axisvela/praxo-core-java --clobber",
+            "mirror release v${version} does not exist yet",
+        ):
+            self.assertIn(expected, assets)
+        publish = text.split("\n  publish:\n", 1)[1]
+        self.assertIn("inputs.release_tag == ''", publish)
+        self.assertIn("gh release", assets)
+        self.assertNotIn("mvn deploy", assets)
+        self.assertNotIn("central.sonatype.com", assets)
+
     def test_typescript_release_uses_trusted_or_staged_publish(self):
         text = (ROOT / ".github/workflows/release-typescript.yml").read_text(encoding="utf-8")
         for expected in (

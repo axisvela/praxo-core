@@ -17,6 +17,9 @@ the installed package version before relying on a feature.
 | Version | `0.27.0` |
 | Install | `Maven: com.axisvela:praxo-core` |
 | Install (source/release prepared) | `Maven source build (see README)` |
+| Gradle (Kotlin DSL) | `implementation("com.axisvela:praxo-core:<version>")` |
+| Gradle (Groovy DSL) | `implementation 'com.axisvela:praxo-core:<version>'` |
+| Release JAR | [GitHub Release `java/v0.27.0`](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0) |
 | Source tag | `java/v0.27.0` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.4.0` |

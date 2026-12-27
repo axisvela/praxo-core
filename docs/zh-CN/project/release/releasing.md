@@ -125,6 +125,16 @@ provenance。npm trusted publisher 要求包已存在，因此应在下一次发
 trusted publisher。不要为日常发布使用长期自动化 token。手动触发默认只
 build-only。
 
+Java 发布使用 `.github/workflows/release-java.yml`。`java/vX.Y.Z` 标签必须与
+`language/java/pom.xml` 一致；标签工作流会编译、运行 conformance 与自检、封存 Maven
+载荷、上传 Actions 工件，并创建或更新规范 `java/vX.Y.Z` GitHub Release，附带三个 JAR、
+`pom.xml` 和 `SHA256.json`。当 `axisvela/praxo-core-java` 中存在匹配的 `vX.Y.Z` 发布时，
+也会上传相同的已封存资产。Maven Central 发布需要手动触发 `publish` 目标，因为账户每月
+部署配额有限；请仅在 Java 源码标签稳定后执行。配置 environment `maven-central` 和
+secrets `MAVEN_CENTRAL_USERNAME`、`MAVEN_CENTRAL_PASSWORD`、`MAVEN_GPG_PRIVATE_KEY`。
+手动触发默认 `build-only`；将 `release_tag` 设为 `java/vX.Y.Z` 可重建该标签并刷新其发布
+资产，而不是从 `main` 构建。
+
 Rust 使用 crates.io Trusted Publishing，工作流为
 `.github/workflows/release-rust.yml`。`rust/vX.Y.Z` 标签必须与 `Cargo.toml`
 的包版本一致。构建 job 运行测试、conformance 和 API snapshot，然后执行

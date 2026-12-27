@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+from scripts.discovery.jvm_install import llms_lines as jvm_llms_lines
+from scripts.discovery.jvm_install import registry_rows as jvm_registry_rows
 from scripts.discovery.registry_catalog import content_links, examples_line, readme_routes, scenario_links
 from scripts.discovery.registry_discovery import (
     community_entry, community_section, discovery, product_intro,
@@ -297,7 +299,7 @@ the installed package version before relying on a feature.
 | Version | `{entry['source_version']}` |
 | Install | {install} |
 | Install (source/release prepared) | `{entry['source_install']}` |
-| Source tag | `{entry['tag'] or 'not tagged'}` |
+{jvm_registry_rows(entry)}| Source tag | `{entry['tag'] or 'not tagged'}` |
 | Tier | {entry['tier']} |
 | Contract | `SPEC_VERSION` `{entry['spec_version']}` |
 | Documentation | {entry['docs']} |
@@ -351,7 +353,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - version: `{entry['source_version']}`
 - install: {install}
 - install_source: `{entry['source_install']}`
-- source_tag: `{entry['tag'] or 'not tagged'}`
+{jvm_llms_lines(entry)}- source_tag: `{entry['tag'] or 'not tagged'}`
 - tier: {entry['tier']}
 - contract: `SPEC_VERSION` `{entry['spec_version']}`
 - documentation: {entry['docs']}

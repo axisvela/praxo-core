@@ -45,6 +45,27 @@ class ConsumerDocumentationTests(unittest.TestCase):
                 self.assertIn(marker, guide)
                 self.assertIn("<version>" + version + "</version>", guide)
 
+    def test_java_gradle_and_release_jar_guides(self):
+        for prefix in ("", "zh-CN/"):
+            guide = (ROOT / "docs" / prefix / "getting-started/consumer-java.md").read_text(encoding="utf-8")
+            self.assertIn('implementation("com.axisvela:praxo-core:0.20.0")', guide)
+            self.assertIn("implementation 'com.axisvela:praxo-core:0.20.0'", guide)
+            self.assertIn("praxo-core-0.27.0.jar", guide)
+            self.assertIn("https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0", guide)
+            self.assertIn('implementation(files("libs/praxo-core-0.27.0.jar"))', guide)
+            self.assertIn("SHA256.json", guide)
+        for sample in ("kotlin", "scala", "groovy", "clojure"):
+            with self.subTest(sample=sample):
+                readme = (ROOT / "language" / sample / "README.md").read_text(encoding="utf-8")
+                self.assertIn("## Gradle", readme)
+                self.assertIn("com.axisvela:praxo-core:0.20.0", readme)
+                self.assertIn("praxo-core-0.27.0.jar", readme)
+                self.assertIn("releases/tag/java/v0.27.0", readme)
+                self.assertIn("not a separate", readme.lower())
+                examples = (ROOT / "language" / sample / "examples" / "README.md").read_text(encoding="utf-8")
+                self.assertIn("## Gradle", examples)
+                self.assertIn("praxo-core-0.27.0.jar", examples)
+
     def test_built_java_consumer_source(self):
         for prefix in ("", "zh-CN/"):
             html = (ROOT / "site" / prefix / "getting-started/consumer-java/index.html").read_text(encoding="utf-8")

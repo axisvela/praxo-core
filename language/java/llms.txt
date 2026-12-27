@@ -11,6 +11,8 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - version: `0.27.0`
 - install: `Maven: com.axisvela:praxo-core`
 - install_source: `Maven source build (see README)`
+- install_gradle: `implementation("com.axisvela:praxo-core:<version>")`
+- source_release_jar: [java/v0.27.0](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0) (`praxo-core-0.27.0.jar`)
 - source_tag: `java/v0.27.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.4.0`

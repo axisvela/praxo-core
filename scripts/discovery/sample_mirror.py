@@ -4,6 +4,10 @@ import posixpath
 import re
 from pathlib import Path
 
+from scripts.discovery.jvm_install import (
+    sample_host_gradle as jvm_sample_host_gradle,
+    sample_host_lines as jvm_sample_host_lines,
+)
 from scripts.discovery.mirror_readme import (
     DEFAULT_SPEC_VERSION,
     ORGANIZATION,
@@ -196,6 +200,10 @@ def sample_mirror_readme(entry: dict, root: Path) -> str:
         f"| Host Framework Implementation | [{host['name']} Core]({host['repository_url']}) |",
         f"| Host package | `{host['package']}` |",
         f"| Host install/use | `{host['install']}` |",
+        *(
+            [f"| Host Gradle | `{jvm_sample_host_gradle(host)}` |"]
+            if jvm_sample_host_gradle(host) else []
+        ),
         f"| Host documentation | {host['docs']} |",
         f"| Sample source tag | [`{entry['tag']}`](https://github.com/{ORGANIZATION}/praxo-core/tree/{entry['tag']}) |",
         f"| Current sample version | `{entry['source_version']}` |",
@@ -218,6 +226,7 @@ def sample_mirror_readme(entry: dict, root: Path) -> str:
         f"- Host install/use: `{host['install']}`",
         f"- Host repository: {host['repository_url']}",
         f"- Host documentation: {host['docs']}",
+        *jvm_sample_host_lines(host),
         "",
         f"Sample instructions live in [`{entry['dir']}/README.md`]({entry['dir']}/README.md) "
         f"and [`{entry['dir']}/examples/README.md`]({entry['dir']}/examples/README.md). "

@@ -118,6 +118,45 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         if entry["source_version"] != entry["published_version"]:
             self.assertNotIn(f"<version>{entry['source_version']}</version>", install)
 
+    def test_java_gradle_and_release_jar_docs(self):
+        entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Java")
+        directory = ROOT / entry["dir"]
+        readme = (directory / "README.md").read_text(encoding="utf-8")
+        install = readme.split("## Install\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn('implementation("com.axisvela:praxo-core:0.20.0")', install)
+        self.assertIn("implementation 'com.axisvela:praxo-core:0.20.0'", install)
+        self.assertNotIn("praxo-core-0.27.0.jar", install)
+        self.assertIn("praxo-core-0.27.0.jar", readme)
+        self.assertIn("https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0", readme)
+        self.assertIn('implementation(files("libs/praxo-core-0.27.0.jar"))', readme)
+        self.assertIn('flatDir { dirs("libs") }', readme)
+        registry = (directory / "REGISTRY.md").read_text(encoding="utf-8")
+        self.assertIn(
+            '| Gradle (Kotlin DSL) | `implementation("com.axisvela:praxo-core:<version>")` |',
+            registry,
+        )
+        self.assertIn(
+            "| Gradle (Groovy DSL) | `implementation 'com.axisvela:praxo-core:<version>'` |",
+            registry,
+        )
+        self.assertIn(
+            "| Release JAR | [GitHub Release `java/v0.27.0`](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0) |",
+            registry,
+        )
+        for name in ("llms.txt", "llms.md"):
+            text = (directory / name).read_text(encoding="utf-8")
+            self.assertIn(
+                '- install_gradle: `implementation("com.axisvela:praxo-core:<version>")`',
+                text,
+            )
+            self.assertIn(
+                "- source_release_jar: [java/v0.27.0](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0) (`praxo-core-0.27.0.jar`)",
+                text,
+            )
+        python = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Python")
+        self.assertNotIn("Gradle (Kotlin DSL)", SYNC.render_registry(python, ROOT / python["dir"]))
+        self.assertNotIn("install_gradle", SYNC.render_llms(python, ROOT / python["dir"], False))
+
     def test_publication_requires_positive_evidence(self):
         entry = {"status": "published", "published_version": "0.1.0", "url": "https://example.com/package"}
         self.assertTrue(SYNC.published_available(entry))
