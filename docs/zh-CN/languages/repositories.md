@@ -56,6 +56,10 @@ PRAXO-CORE 是多语言框架。Go 是参考实现；其他语言有独立发布
 | Groovy | [axisvela/praxo-core-groovy](https://github.com/axisvela/praxo-core-groovy) | [Java](https://github.com/axisvela/praxo-core-java) | `language/groovy` 教程与示例；无独立包 |
 | Scala | [axisvela/praxo-core-scala](https://github.com/axisvela/praxo-core-scala) | [Java](https://github.com/axisvela/praxo-core-java) | `language/scala` 教程、示例与参考应用；无独立包 |
 
+每个示例镜像都有一个仅用于标签绑定的镜像 tag（JavaScript 为 `v0.9.0`；Kotlin、Clojure、
+Groovy、Scala 为 `v0.11.0`），绑定到规范示例源码 tag 与同步的 monorepo 提交；这些 tag
+不发布包或 registry 版本。
+
 Go 保持仓库根目录，因为其模块路径为 `github.com/axisvela/praxo-core-go/v2`。
 发现镜像复制根模块与 `language/go/`，包括示例、教程和应用源码。
 `bindings/` 下的 bridge 仍留在 monorepo。

@@ -32,6 +32,7 @@ class ReleaseEntry:
     mirror_tag: str
     registry_workflow: str | None
     bump: str = "minor"
+    sample: bool = False
 
 
 def load_plan(path: str | Path) -> list[ReleaseEntry]:
@@ -51,6 +52,7 @@ def load_plan(path: str | Path) -> list[ReleaseEntry]:
             mirror_tag=str(value.get("mirror_tag", "")),
             registry_workflow=value.get("registry_workflow"),
             bump=str(value.get("bump", "minor")),
+            sample=bool(value.get("sample", False)),
         )
         validate_entry(entry)
         entries.append(entry)
@@ -60,7 +62,7 @@ def load_plan(path: str | Path) -> list[ReleaseEntry]:
 
 
 def validate_entry(entry: ReleaseEntry) -> None:
-    if entry.name not in ALL_MANIFESTS:
+    if not entry.sample and entry.name not in ALL_MANIFESTS:
         raise ValueError(f"unknown implementation: {entry.name}")
     for label, version in (("current", entry.current), ("target", entry.target)):
         if not SEMVER.match(version):
@@ -83,6 +85,13 @@ def validate_entry(entry: ReleaseEntry) -> None:
         raise ValueError("Go: mirror tag must be unprefixed vX.Y.Z")
     if not entry.mirror_repo.startswith("axisvela/"):
         raise ValueError(f"{entry.name}: mirror repo must be under axisvela/")
+    if entry.sample:
+        if not entry.source_tag.endswith(f"/v{entry.target}"):
+            raise ValueError(f"{entry.name}: sample source tag must end with /v{entry.target}")
+        if entry.mirror_tag != f"v{entry.target}":
+            raise ValueError(f"{entry.name}: sample mirror tag must be v{entry.target}")
+        if entry.registry_workflow is not None:
+            raise ValueError(f"{entry.name}: sample mirror is tag-only")
 
 
 def _minor(version: str) -> int:
@@ -101,12 +110,13 @@ def manifest_version(root: Path, name: str) -> str:
 def check_plan(root: Path, entries: list[ReleaseEntry]) -> list[str]:
     errors = []
     for entry in entries:
-        actual = manifest_version(root, entry.name)
-        if actual not in (entry.current, entry.target):
-            errors.append(
-                f"{entry.name}: manifest version {actual!r} is neither plan current "
-                f"{entry.current!r} nor target {entry.target!r}"
-            )
+        if not entry.sample:
+            actual = manifest_version(root, entry.name)
+            if actual not in (entry.current, entry.target):
+                errors.append(
+                    f"{entry.name}: manifest version {actual!r} is neither plan current "
+                    f"{entry.current!r} nor target {entry.target!r}"
+                )
         if entry.source_tag.endswith("/") or "//" in entry.source_tag:
             errors.append(f"{entry.name}: malformed source tag")
     return errors

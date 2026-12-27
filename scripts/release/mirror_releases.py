@@ -275,6 +275,8 @@ def main(argv: list[str] | None = None) -> int:
                         f"invalid {entry.mirror_repo} tag {entry.mirror_tag}: {error}"
                     )
                     bad_entries.add(entry.name)
+            if entry.sample:
+                continue
             release = release_details(entry)
             if release is None:
                 issues.append(
@@ -290,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
             print(item)
         print(
             f"{len(entries) - len(bad_entries)}/{len(entries)} mirror "
-            "tags/releases present and bound"
+            "entries present and bound"
         )
         return 1 if issues else 0
 
@@ -298,7 +300,8 @@ def main(argv: list[str] | None = None) -> int:
         print("dry run; pass --apply to create missing tags and releases")
     for entry in entries:
         ensure_tag(entry, args.apply)
-        ensure_release(entry, args.apply)
+        if not entry.sample:
+            ensure_release(entry, args.apply)
     return 0
 
 
