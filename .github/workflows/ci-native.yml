@@ -276,18 +276,18 @@ jobs:
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build-msvc -C Release --output-on-failure
-      - name: Diagnose config04 MSVC crash with cdb (temporary)
+      - name: Inspect config04 LastTest.log and direct runs (temporary)
         if: failure()
         run: |
-          $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
-          Write-Output "CDB=$cdb"
-          Write-Output "=== RELEASE under cdb ==="
-          & $cdb -g -G -c ".ecxr; kv; q" .\build-msvc\Release\praxo-c-config04-tests.exe
-          Write-Output "=== Building Debug target ==="
-          cmake -S . -B build-dbg -DBUILD_TESTING=ON
-          cmake --build build-dbg --config Debug --target praxo-c-config04-tests --parallel
-          Write-Output "=== DEBUG under cdb ==="
-          & $cdb -g -G -c ".ecxr; kv; q" .\build-dbg\Debug\praxo-c-config04-tests.exe
+          Write-Output "=== LastTest.log ==="
+          Get-Content .\build-msvc\Testing\Temporary\LastTest.log -Raw
+          Push-Location build-msvc
+          for ($k=1; $k -le 3; $k++) {
+            Write-Output "=== direct run $k from build-msvc ==="
+            cmd /c "Release\praxo-c-config04-tests.exe"
+            Write-Output "exit=$LASTEXITCODE"
+          }
+          Pop-Location
 
   cpp-conformance:
     needs: changes
