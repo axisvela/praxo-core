@@ -1,6 +1,6 @@
 # Bridge Contract
 
-**Status:** implemented for Shell and PowerShell; `SPEC_VERSION` `0.2.0`.
+**Status:** implemented for Shell, Lisp, Tcl, Prolog and PowerShell; `SPEC_VERSION` `0.4.0`.
 **Implementation:** Go bridge CLI (`cmd/praxo-bridge`).
 
 Bridge languages must not reimplement the agent loop. They call a maintained
@@ -28,7 +28,7 @@ Input: `{}`
 Output:
 
 ```json
-{"sdkVersion":"0.1.0","specVersion":"0.2.0"}
+{"sdkVersion":"0.1.0","specVersion":"0.4.0"}
 ```
 
 ### `toolcall parse`

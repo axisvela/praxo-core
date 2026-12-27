@@ -1,4 +1,4 @@
-import * as fs from "node:fs";
+import { readBounded } from "./portableconfig-file";
 
 export const PORTABLE_CONFIG_API_VERSION = "praxo.config/v1";
 
@@ -9,6 +9,7 @@ const SEMVER = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const REQUIREMENT = /^[a-z0-9][a-z0-9.-]*$/;
 const EXTENSION_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+\.v[0-9]+$/;
+const MCP_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)*\.v[0-9]+$/;
 
 const STAGE_ORDER: Record<string, number> = {
   parse: 0,
@@ -347,7 +348,8 @@ function schemaDiagnostics(document: Record<string, unknown>): Diagnostic[] {
           return;
         }
         unknown(server, ["id", "transport", "required", "capabilities", "binding"], ["mcpServers", index]);
-        if (typeof server.id !== "string" || !EXTENSION_ID.test(server.id)) {
+        if (typeof server.id !== "string" ||
+            !(document.contractVersion === "0.4.0" ? MCP_ID : EXTENSION_ID).test(server.id)) {
           add(["mcpServers", index, "id"], "MCP server id must be a versioned stable identifier");
         }
         if (server.transport !== "host-bound") {
@@ -483,17 +485,5 @@ export function validateFile(
   path: string,
   options: { allowNoPolicy?: boolean } = {}
 ): Diagnostic[] {
-  const descriptor = fs.openSync(path, "r");
-  try {
-    const input = Buffer.alloc(MAX_INPUT_BYTES + 1);
-    let length = 0;
-    while (length < input.length) {
-      const count = fs.readSync(descriptor, input, length, input.length - length, null);
-      if (count === 0) break;
-      length += count;
-    }
-    return validate(input.subarray(0, length), options);
-  } finally {
-    fs.closeSync(descriptor);
-  }
+  return validate(readBounded(path, MAX_INPUT_BYTES), options);
 }

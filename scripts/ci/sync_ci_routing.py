@@ -171,13 +171,11 @@ def render(path):
             "ci-ruby.yml", "ci-lua.yml",
         }:
             patterns.append("spec/contract-0.4.0/governance.json")
-        if path.name == "ci-core.yml":
+        if path.name in {"ci-core.yml", "ci-python.yml", "ci-typescript.yml", "ci-java.yml"}:
             patterns.append("spec/contract-0.4.0/delegation.json")
             patterns.append("spec/contract-0.4.0/configuration.json")
             patterns.append("spec/contract-0.4.0/config-manifest.json")
-        if path.name == "ci-python.yml":
-            patterns.append("spec/contract-0.4.0/config-manifest.json")
-        if path.name in {"ci-core.yml", "ci-python.yml", "ci-typescript.yml", "ci-optional.yml", "ci-optional2.yml", "ci-native.yml", "ci-delphi.yml"}:
+        if path.name in {"ci-core.yml", "ci-python.yml", "ci-typescript.yml", "ci-java.yml", "ci-optional.yml", "ci-optional2.yml", "ci-native.yml", "ci-delphi.yml"}:
             patterns.append("spec/portable-config/**")
             patterns.append("!spec/portable-config/**/*.md")
         patterns += [f"!language/**/{name}" for name in sorted(LANGUAGE_DOC_FILES)]

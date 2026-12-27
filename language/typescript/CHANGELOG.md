@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.27.0 - 2026-12-27
+
+Source tag `typescript/v0.27.0`.
+
+- Expose the native `dist/contract04` public configuration/MCP and
+  governed-delegation entry points with public-entry and isolated npm artifact
+  checks. Legacy `0.3.0` loader behavior and published `0.26.0` claims remain
+  unchanged; see `docs/contract04.md` for migration and cleanup boundaries.
+
 ## 0.26.0 - 2026-12-24
 
 Source tag `typescript/v0.26.0`.

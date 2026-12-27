@@ -6,6 +6,13 @@ const test = require("node:test");
 
 const { snapshot } = require("../api-signatures");
 
+test("staged contract04 signature snapshot is separate and current", () => {
+  const root = path.resolve(__dirname, "..");
+  const content = "# Unreleased contract04 surface; not a published release claim\n"
+    + snapshot(root, "0.4.0", "contract04.ts");
+  assert.equal(fs.readFileSync(path.join(root, "api/contract04.signatures.txt"), "utf8"), content);
+});
+
 function fixture(source) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "praxo-ts-api-"));
   fs.mkdirSync(path.join(root, "src"), { recursive: true });

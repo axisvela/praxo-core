@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Staged source tag `julia/v0.23.0` ships the core loop and execution contract
+Pushed source tag `julia/v0.23.0` ships the core loop and execution contract
 `SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP
 assembly and governed delegation. The Core passes all eleven active vector
 groups, its core and named execution tests, its public API snapshot, and an

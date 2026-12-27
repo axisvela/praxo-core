@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Source tag `zig/v0.22.0` (planned source tag; not created or published) binds
+Pushed source tag `zig/v0.22.0` (no central-registry publication inferred) binds
 the Zig implementation to execution contract `SPEC_VERSION` 0.4.0. Public native
 0.4.0 modules are exposed through `src/contract04.zig`: `contract04/spec.zig`,
 `strict_json.zig`, `schema.zig`, `portable.zig`, and `delegation.zig`.

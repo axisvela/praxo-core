@@ -46,4 +46,5 @@ OpenCL chain:
 
 ## Release
 
-No separate tag. The sample reuses the C package `c/v0.2.0`.
+Sample source version `0.11.0`, bound to `SPEC_VERSION` `0.4.0` and
+`c/v0.29.1`. No separate package; the sample reuses the C package.

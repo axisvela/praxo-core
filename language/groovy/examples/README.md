@@ -25,7 +25,11 @@ def model = new Model() {
     }
 }
 
-def result = new Agent(AgentOptions.legacy(model)).run(new Session("demo"), "hello")
+def options = new AgentOptions(model)
+options.tools = registry
+options.policy = policyHook
+options.scope = ToolScope.named("echo")
+def result = new Agent(options).run(new Session("demo"), "hello")
 println result.output
 ```
 
@@ -39,8 +43,8 @@ Core `Agent`, which enforces `requirePolicy`, `requireToolScope`, `ToolScope`,
 policy authorization, and tool allow/deny checks. Groovy tool factories such as
 `kelivela/KelivelaTools.groovy` implement the Java `Tool` interface only; they
 cannot add tools to a governed scope or bypass the agent check. The minimal
-sample uses `AgentOptions.legacy(model)` because it registers no tools and
-exists only to demonstrate the JVM call path.
+sample uses governed `AgentOptions` with a policy and named tool scope; it
+checks an allowed effect and a policy-denied zero-effect path.
 
 ## Representative Chain and Governance
 
@@ -52,4 +56,5 @@ creating a separate Groovy chain:
 
 ## Release
 
-No separate tag. Groovy ships with the Java package `java/v0.2.1`.
+Sample source version `0.11.0`, bound to `SPEC_VERSION` `0.4.0` and
+`java/v0.27.0`. No separate package; Groovy ships with the Java Core.

@@ -25,7 +25,11 @@ val model = object : Model {
         Response.of(Message.of("assistant", "hello"))
 }
 
-val result = Agent(AgentOptions.legacy(model)).run(Session("demo"), "hello")
+val options = AgentOptions(model)
+options.tools = registry
+options.policy = policy
+options.scope = ToolScope.named("echo")
+val result = Agent(options).run(Session("demo"), "hello")
 println(result.output)
 ```
 
@@ -42,4 +46,5 @@ creating a separate Kotlin chain:
 
 ## Release
 
-No separate tag. Kotlin ships with the Java package `java/v0.2.1`.
+Sample source version `0.11.0`, bound to `SPEC_VERSION` `0.4.0` and
+`java/v0.27.0`. No separate package; Kotlin ships with the Java Core.

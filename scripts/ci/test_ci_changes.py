@@ -100,18 +100,22 @@ def selected_jobs(files, workflow, event="pull_request"):
 
 
 class CiChangesTests(unittest.TestCase):
-    def test_spec04_native_delegation_vectors_select_only_go_core(self):
+    def test_spec04_native_delegation_vectors_select_declared_core_gates(self):
         files = ["spec/contract-0.4.0/delegation.json"]
         values = classify(files)
         self.assertEqual(values["core"], "true")
         self.assertEqual(values["docs"], "true")
         self.assertEqual(values["full"], "false")
-        self.assertEqual(json.loads(values["languages"]), [])
+        self.assertEqual(json.loads(values["languages"]),
+                         ["clojure", "groovy", "java", "javascript", "kotlin", "python",
+                          "scala", "typescript"])
         for event in ("push", "pull_request"):
             self.assertIn("test", selected_jobs(files, "ci-core.yml", event))
             self.assertIn("race", selected_jobs(files, "ci-core.yml", event))
-            for workflow in ("ci-python.yml", "ci-typescript.yml", "ci-java.yml", "ci-native.yml"):
-                self.assertFalse(workflow_triggered(files, workflow, event))
+            for workflow in ("ci-python.yml", "ci-typescript.yml", "ci-java.yml"):
+                self.assertTrue(workflow_triggered(files, workflow, event))
+                self.assertTrue(selected_jobs(files, workflow, event))
+            self.assertFalse(workflow_triggered(files, "ci-native.yml", event))
 
     def test_shared_upgrade_driver_is_scoped_to_consumers(self):
         files = ["scripts/consumers/upgrade_baseline.py"]
@@ -196,9 +200,9 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(values["full"], "false")
         self.assertEqual(values["core"], "false")
         self.assertEqual(json.loads(values["languages"]),
-                         ["c", "cobol", "cpp", "d", "delphi", "fortran", "go", "javascript",
-                          "nim", "objc", "ocaml", "opencl", "python", "swift", "typescript",
-                          "v", "zig"])
+                         ["c", "clojure", "cobol", "cpp", "d", "delphi", "fortran", "go",
+                          "groovy", "java", "javascript", "kotlin", "nim", "objc", "ocaml",
+                          "opencl", "python", "scala", "swift", "typescript", "v", "zig"])
         self.assertIn("cpp-conformance", selected_jobs(
             ["spec/portable-config/v1.schema.json"], "ci-native.yml", "pull_request"))
         for event in ("push", "pull_request"):
@@ -214,7 +218,7 @@ class CiChangesTests(unittest.TestCase):
                 self.assertIn("objc-conformance", selected_jobs(files, "ci-optional2.yml", event))
                 self.assertIn("swift-conformance", selected_jobs(files, "ci-optional.yml", event))
                 self.assertIn("delphi-conformance", selected_jobs(files, "ci-delphi.yml", event))
-                self.assertEqual(selected_jobs(files, "ci-java.yml", event), set())
+                self.assertIn("java-conformance", selected_jobs(files, "ci-java.yml", event))
 
     def test_spec_execution_contract_runs_full_matrix(self):
         for file in ("spec/execution/requirements.md", "spec/execution/errors.json",
@@ -258,7 +262,7 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(selected_jobs(files, "ci-examples.yml"), set())
 
     def test_julia_package_inputs_select_only_julia_runtime_gate(self):
-        for name in ("build_julia_package.py", "test_julia_package.py", "README.md", "verify_consumer.jl"):
+        for name in ("build_julia_package.py", "test_julia_package.py", "verify_consumer.jl"):
             files = ["scripts/languages/julia/" + name]
             with self.subTest(name=name):
                 self.assertEqual(classify(files)["languages"], '["julia"]')

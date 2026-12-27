@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.27.0 - 2026-12-27
+
+Source tag `python/v0.27.0`.
+
+- Expose `praxo.contract04` public configuration/MCP and governed-delegation
+  entry points over the native implementations. Legacy `0.3.0` loader behavior
+  is unchanged and published `0.26.0` packages retain their earlier claims. See
+  `docs/contract04.md` for migration and cleanup requirements. Candidate API
+  snapshots and public-entry tests are separate from published-package acceptance.
+
 ## 0.26.0 - 2026-12-24
 
 Source tag `python/v0.26.0`.

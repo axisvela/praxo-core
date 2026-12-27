@@ -43,6 +43,10 @@ final class PortableConfig {
             throw new PortableConfigException(diagnostics);
         }
         Map<String, Object> document = PortableJson.parse(data);
+        if (!"0.3.0".equals(document.get("contractVersion"))) {
+            throw failure("CONFIG_CONTRACT_UNSUPPORTED", List.of("contractVersion"),
+                    "execution contract is not supported by the legacy loader");
+        }
         Map<String, Object> agentSpec = PortableValidator.map(document.get("agent"));
         PortableAssemblyReport report = new PortableAssemblyReport();
 

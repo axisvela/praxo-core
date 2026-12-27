@@ -163,7 +163,24 @@ def _tag_parts(tag: str) -> list[str]:
     return [part.strip() for part in re.split(r"\s+and\s+", tag) if part.strip()]
 
 
+def _staged_source_tags(root: Path) -> set[str]:
+    path = root / "spec" / "proposals" / "0.4.0" / "contract.json"
+    if not path.is_file():
+        return set()
+    contract = json.loads(path.read_text(encoding="utf-8"))
+    tags = set()
+    for expansion in contract.get("expansions", []):
+        if not expansion.get("sourceTagsCreated", False):
+            tags.update(expansion.get("plannedSourceTags", {}).values())
+    for field in ("publicCapabilityExpansion", "deliverySnapshotExpansion"):
+        expansion = contract.get(field)
+        if isinstance(expansion, dict) and not expansion.get("sourceTagsCreated", False):
+            tags.update(expansion.get("plannedSourceTags", {}).values())
+    return tags
+
+
 def _check_metadata(root: Path, metadata: dict, tags: set[str] | None, errors: list[str]) -> None:
+    staged = _staged_source_tags(root)
     for name, entry in metadata.items():
         if not isinstance(entry, dict):
             errors.append(f"registry-metadata.json: {name} must be an object")
@@ -191,7 +208,7 @@ def _check_metadata(root: Path, metadata: dict, tags: set[str] | None, errors: l
                     f"registry-metadata.json: {name}.tag version {match.group(1)!r} "
                     f"does not match source_version {source!r}"
                 )
-            if tags is not None and part not in tags:
+            if tags is not None and part not in tags and part not in staged:
                 errors.append(f"registry-metadata.json: {name}.tag does not exist: {part!r}")
         manifest = MANIFESTS.get(name)
         if manifest is not None:

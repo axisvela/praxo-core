@@ -34,7 +34,7 @@ func Build(ctx context.Context, data []byte, binder portableconfig.Binder, hostA
 	if ctx == nil || binder == nil {
 		return nil, errors.New("host context and binder are required")
 	}
-	created, report, diagnostics := portableconfig.AssembleCandidateWithReport(data, binder, hostAllowNoPolicy, maxStepsCeiling)
+	created, report, diagnostics := portableconfig.AssembleCandidateContext(ctx, data, binder, hostAllowNoPolicy, maxStepsCeiling)
 	if len(diagnostics) > 0 || created == nil {
 		return nil, errors.New("0.4.0 portable configuration candidate rejected")
 	}

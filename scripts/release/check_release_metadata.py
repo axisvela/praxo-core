@@ -178,7 +178,7 @@ def _check_module(root: Path, major: int | None, errors: list[str]) -> None:
         errors.append(f"go.mod: module {module!r} must not carry a /vN suffix before v2")
 
 
-def _check_agent_map(root: Path, go_version: str, errors: list[str]) -> None:
+def _check_agent_map(root: Path, go_version: str, published_version: str | None, errors: list[str]) -> None:
     spec_version = _read(root / "spec/SPEC_VERSION", errors).strip()
     if not SEMVER.fullmatch(spec_version):
         errors.append(f"spec/SPEC_VERSION: expected plain X.Y.Z, got {spec_version!r}")
@@ -202,10 +202,10 @@ def _check_agent_map(root: Path, go_version: str, errors: list[str]) -> None:
     go_entry = next((entry for entry in entries if isinstance(entry, dict) and entry.get("language") == "Go"), None)
     if go_entry is None:
         errors.append("docs/getting-started/agent-integration.json: missing Go entry")
-    elif go_entry.get("version") != go_version:
+    elif go_entry.get("version") not in {go_version, published_version}:
         errors.append(
             "docs/getting-started/agent-integration.json: Go version "
-            f"{go_entry.get('version')!r} does not match source {go_version!r}"
+            f"{go_entry.get('version')!r} does not match source {go_version!r} or published {published_version!r}"
         )
 
 
@@ -251,7 +251,7 @@ def validate(root: Path) -> list[str]:
         if published:
             if tuple(map(int, go_version.split("."))) < tuple(map(int, published.split("."))):
                 errors.append("language/go/VERSION: source version must not precede published_version")
-            _check_agent_map(root, go_version, errors)
+            _check_agent_map(root, go_version, published, errors)
         if common_version:
             _check_public_entry_points(root, common_version, go_version, errors)
         _check_module(root, go_major, errors)

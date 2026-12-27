@@ -5,7 +5,7 @@ import hashlib
 import json
 import unittest
 
-from praxo._portable_candidate import CandidateBindings, MCPPlan, load_candidate
+from praxo.contract04 import Bindings as CandidateBindings, MCPPlan, load as load_candidate
 from praxo.agent import Session
 from praxo.portable_config import MCPServerBinding, PortableConfigError, load_with_report
 from tests.candidate_support import PROPOSAL, SPEC04, Model, Policy, Tool, definition, make_bindings

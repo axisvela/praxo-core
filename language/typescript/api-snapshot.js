@@ -10,7 +10,7 @@ const pkg = JSON.parse(
 );
 const specVersion = sdkContractVersion(root);
 
-function snapshot() {
+function snapshot(entry = "index.ts") {
   const config = ts.readConfigFile(
     path.join(root, "tsconfig.json"),
     ts.sys.readFile
@@ -21,11 +21,11 @@ function snapshot() {
     root
   );
   const program = ts.createProgram(
-    [path.join(root, "src", "index.ts")],
+    [path.join(root, "src", entry)],
     { ...parsed.options, noEmit: true }
   );
   const checker = program.getTypeChecker();
-  const source = program.getSourceFile(path.join(root, "src", "index.ts"));
+  const source = program.getSourceFile(path.join(root, "src", entry));
   const symbol = checker.getSymbolAtLocation(source);
   const names = symbol
     ? checker
@@ -44,8 +44,10 @@ function snapshot() {
 }
 
 const check = process.argv.includes("--check");
-const target = path.join(root, "api", `${pkg.version}.txt`);
-const content = snapshot();
+const candidate = process.argv.includes("--contract04");
+const target = path.join(root, "api", candidate ? "contract04.txt" : `${pkg.version}.txt`);
+const content = (candidate ? "# Unreleased contract04 surface; not a published release claim\n" : "")
+  + snapshot(candidate ? "contract04.ts" : "index.ts");
 if (check) {
   if (!fs.existsSync(target)) {
     console.error(`missing snapshot: ${target}`);

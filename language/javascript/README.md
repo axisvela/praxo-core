@@ -1,7 +1,9 @@
 # JavaScript Sample
 
 JavaScript consumes the TypeScript Core build. This is a sample, not an
-independent contract implementation.
+independent contract implementation. Sample source version `0.9.0` is bound to
+`SPEC_VERSION` `0.4.0` and `typescript/v0.27.0`; no separate package is
+published.
 
 - [`examples/`](examples/): runnable sample and README.
 
@@ -15,7 +17,7 @@ passes `policy`, `allowedTools`, `requirePolicy`, and `requireToolScope`
 directly to the TypeScript `Agent` without remapping or relaxing them. Its
 `legacy: true` setting is the TypeScript Core's documented migration escape
 (`docs/project/release/migration-governance.md`), not a JavaScript override; the
-minimal `examples/sample.mjs` uses the same Core escape.
+minimal `examples/sample.mjs` uses explicit governed options with a policy and named tool scope, and verifies allow and deny paths.
 
 ## Reference Applications
 

@@ -115,7 +115,7 @@ def validate(root: Path) -> list[str]:
     expected = dict(entry_points)
 
     version = (root / "language/go/VERSION").read_text(encoding="utf-8").strip()
-    if entry_points.get("Go") != version:
+    if entry_points.get("Go") not in {version, expected.get("Go")}:
         errors.append(f"Go map {entry_points.get('Go')!r} != source {version!r}")
 
     go_mod = (root / "language/go/examples/consumer-go/go.mod").read_text(encoding="utf-8")

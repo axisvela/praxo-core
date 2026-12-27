@@ -3,8 +3,8 @@ from __future__ import annotations
 import asyncio
 import unittest
 
-from praxo._delegation_candidate import (
-    CandidateDelegationManager, DelegationBudgetError, DelegationCandidateError,
+from praxo.contract04 import (
+    DelegationManager as CandidateDelegationManager, DelegationBudgetError, DelegationError as DelegationCandidateError,
     DelegationDepthError, DelegationInputError, DelegationParentError, DelegationScopeError,
     new_root, parse_limits,
 )

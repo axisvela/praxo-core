@@ -1,0 +1,219 @@
+# Unreleased contract04 surface; not a published release claim
+# PRAXO-CORE Python API Signatures 0.27.0
+# SPEC_VERSION 0.4.0
+# Format 1: public classes, fields, methods, functions, and constants
+
+# module praxo.contract04
+## AssemblyReport
+class CandidateReport
+bases: AssemblyReport
+constructor(extensions: 'list[str]' = <factory>, skipped_extensions: 'list[str]' = <factory>, mcp_servers: 'list[str]' = <factory>, skipped_mcp_servers: 'list[str]' = <factory>, revision: 'str' = '', _resources: 'Resources | None' = None) -> None
+field extensions: list[str] = <factory>
+field skipped_extensions: list[str] = <factory>
+field mcp_servers: list[str] = <factory>
+field skipped_mcp_servers: list[str] = <factory>
+field revision: str = ''
+field _resources: Resources | None = None
+method release(timeout: 'float | None' = None) -> 'list[Diagnostic]'
+
+## Bindings
+class CandidateBindings
+constructor(base: 'Bindings', mcp_planner: 'Callable[[str, str], MCPPlan] | None' = None) -> None
+field base: Bindings
+field mcp_planner: Callable[[str, str], MCPPlan] | None = None
+
+## DelegationBudgetError
+class DelegationBudgetError
+bases: DelegationCandidateError
+constructor(message='delegation denied')
+attribute reason: str = 'budget-denied'
+
+## DelegationCancelledError
+class DelegationCancelledError
+bases: DelegationCandidateError
+constructor(message='delegation denied')
+attribute reason: str = 'cancelled'
+
+## DelegationDepthError
+class DelegationDepthError
+bases: DelegationCandidateError
+constructor(message='delegation denied')
+attribute reason: str = 'depth-denied'
+
+## DelegationError
+class DelegationCandidateError
+bases: Exception
+constructor(message='delegation denied')
+attribute reason: str = 'delegation-denied'
+
+## DelegationInputError
+class DelegationInputError
+bases: DelegationCandidateError
+constructor(message='delegation denied')
+attribute reason: str = 'input-denied'
+
+## DelegationManager
+class CandidateDelegationManager
+constructor(root: '_CandidateNode', *, workers=4, capacity=64, runner=None, before_claim=None)
+method launch_json(parent, data: 'str | bytes')
+method launch(parent, prompt: 'str', scope: 'list[str]', additional_policy: 'Hook | None' = None)
+method cancel(handle)
+method wait(handle, timeout: 'float | None' = None) -> 'SubagentTask'
+method close(timeout: 'float | None' = None) -> 'bool'
+
+## DelegationParentError
+class DelegationParentError
+bases: DelegationCandidateError
+constructor(message='delegation denied')
+attribute reason: str = 'parent-denied'
+
+## DelegationPolicyDeniedError
+class DelegationPolicyDeniedError
+bases: DelegationCandidateError
+constructor(message='delegation denied')
+attribute reason: str = 'policy-denied'
+
+## DelegationQueueFullError
+class DelegationQueueFullError
+bases: DelegationCandidateError
+constructor(message='delegation denied')
+attribute reason: str = 'queue-full'
+
+## DelegationReservationError
+class DelegationReservationError
+bases: DelegationCandidateError
+constructor(message='delegation denied')
+attribute reason: str = 'reservation-denied'
+
+## DelegationResetError
+class DelegationResetError
+bases: DelegationCandidateError
+constructor(message='delegation denied')
+attribute reason: str = 'reset-denied'
+
+## DelegationScopeError
+class DelegationScopeError
+bases: DelegationCandidateError
+constructor(message='delegation denied')
+attribute reason: str = 'scope-denied'
+
+## Diagnostic
+class Diagnostic
+constructor(stage: 'str', code: 'str', path: 'tuple[Any, ...]' = (), message: 'str' = '') -> None
+field stage: str
+field code: str
+field path: tuple[Any, ...] = ()
+field message: str = ''
+method as_dict() -> 'dict[str, object]'
+
+## ExtensionInstaller
+class ExtensionInstaller
+constructor()
+method plan(extension_id: 'str', config: 'dict') -> 'ExtensionPlan'
+method install(plan: 'ExtensionPlan') -> 'Any'
+method activate(installed: 'Any') -> 'None'
+method cleanup(installed: 'Any') -> 'None'
+
+## ExtensionPlan
+class ExtensionPlan
+constructor(id: 'str', version: 'str' = '', digest: 'str' = '', permissions: 'tuple[str, ...]' = ()) -> None
+field id: str
+field version: str = ''
+field digest: str = ''
+field permissions: tuple[str, ...] = ()
+
+## Host
+class CandidateHost
+constructor(agent: 'object', report: 'CandidateReport', delegation: 'CandidateDelegationManager', consumer_owner: 'str' = 'praxo-core') -> None
+field agent: object
+field report: CandidateReport
+field delegation: CandidateDelegationManager
+field consumer_owner: str = 'praxo-core'
+property revision -> 'str'
+property root_handle
+method launch_child(parent, data)
+method wait_child(handle, timeout=10.0)
+method close(timeout: 'float' = 5.0) -> 'bool'
+
+## HostBindings
+class Bindings
+constructor(model: 'Callable[[str, str], Model]', tool: 'Callable[[str, str], Tool]', policy: 'Callable[[str], Hook] | None' = None, capabilities: 'frozenset[str]' = frozenset(), extensions: 'Mapping[str, Callable[[dict], Any]]' = <factory>, model_with_hints: 'Callable[[str, str, ModelHints], Model] | None' = None, extension_installer: 'ExtensionInstaller | None' = None, mcp_servers: 'Mapping[str, MCPServerBinding]' = <factory>) -> None
+field model: Callable[[str, str], Model]
+field tool: Callable[[str, str], Tool]
+field policy: Callable[[str], Hook] | None = None
+field capabilities: frozenset[str] = <default>
+field extensions: Mapping[str, Callable[[dict], Any]] = <factory>
+field model_with_hints: Callable[[str, str, ModelHints], Model] | None = None
+field extension_installer: ExtensionInstaller | None = None
+field mcp_servers: Mapping[str, MCPServerBinding] = <factory>
+
+## Limits
+class CandidateLimits
+constructor(child_runs: 'int', model_calls: 'int', tool_calls: 'int', max_depth: 'int') -> None
+field child_runs: int
+field model_calls: int
+field tool_calls: int
+field max_depth: int
+
+## MCPBindingAbsent
+class MCPBindingAbsent
+bases: Exception
+constructor
+
+## MCPPlan
+class MCPPlan
+constructor(binding: 'MCPServerBinding', open: 'Callable | None' = None) -> None
+field binding: MCPServerBinding
+field open: Callable | None = None
+
+## MCPServerBinding
+class MCPServerBinding
+constructor(id: 'str', binding: 'str', capabilities: 'frozenset[str]' = frozenset(), value: 'Any' = None) -> None
+field id: str
+field binding: str
+field capabilities: frozenset[str] = <default>
+field value: Any = None
+
+## ModelHints
+class ModelHints
+constructor(base_url: 'str | None' = None, credential_env: 'str | None' = None, timeout_ms: 'int | None' = None) -> None
+field base_url: str | None = None
+field credential_env: str | None = None
+field timeout_ms: int | None = None
+
+## Node
+class _CandidateNode
+constructor(model, scope, delegable, ceiling, policies, limits, parent=None, depth=0, ledger=None)
+method is_canceled()
+method cancel()
+method usage()
+method child(scope: 'list[str]', additional_policy: 'Hook | None' = None)
+method authorize(action: 'Action') -> 'None'
+method prepare_model(request) -> '_PreparedCall'
+method prepare_tool(name: 'str', arguments: 'dict[str, Any] | None', session_id: 'str' = '') -> '_PreparedCall'
+method run(session: 'Session', prompt: 'str', session_id=None) -> 'Any'
+
+## PartialResourceError
+class PartialResourceError
+bases: Exception
+constructor(resource: 'Any')
+
+## PortableConfigError
+class PortableConfigError
+bases: ValueError
+constructor(diagnostics: 'list[Diagnostic]') -> 'None'
+
+## SPEC_VERSION
+constant SPEC_VERSION: str = '0.4.0'
+
+## build_host
+function build_host(data: 'bytes | str', *, bindings: 'CandidateBindings', limits: 'CandidateLimits', delegable: 'list[str]', ceiling: 'list[str] | None' = None, allow_no_policy: 'bool' = False, max_steps_ceiling: 'int | None' = None, workers: 'int' = 4, capacity: 'int' = 64) -> 'CandidateHost'
+
+## load
+function load(data: 'bytes | str', *, bindings: 'CandidateBindings', allow_no_policy=False, max_steps_ceiling: 'int | None' = None, open_timeout=5.0, cleanup_timeout=1.0) -> 'tuple[Agent, CandidateReport]'
+
+## new_root
+function new_root(model, tools: 'list[Tool]', delegable: 'list[str]', ceiling: 'list[str]', policy: 'Hook', limits: 'CandidateLimits') -> '_CandidateNode'
+
+## parse_limits
+function parse_limits(data: 'str | bytes | dict') -> 'CandidateLimits'

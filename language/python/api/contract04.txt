@@ -1,0 +1,36 @@
+# Unreleased contract04 surface; not a published release claim
+# PRAXO-CORE Python API 0.27.0
+
+## praxo.contract04
+praxo.contract04.AssemblyReport
+praxo.contract04.Bindings
+praxo.contract04.DelegationBudgetError
+praxo.contract04.DelegationCancelledError
+praxo.contract04.DelegationDepthError
+praxo.contract04.DelegationError
+praxo.contract04.DelegationInputError
+praxo.contract04.DelegationManager
+praxo.contract04.DelegationParentError
+praxo.contract04.DelegationPolicyDeniedError
+praxo.contract04.DelegationQueueFullError
+praxo.contract04.DelegationReservationError
+praxo.contract04.DelegationResetError
+praxo.contract04.DelegationScopeError
+praxo.contract04.Diagnostic
+praxo.contract04.ExtensionInstaller
+praxo.contract04.ExtensionPlan
+praxo.contract04.Host
+praxo.contract04.HostBindings
+praxo.contract04.Limits
+praxo.contract04.MCPBindingAbsent
+praxo.contract04.MCPPlan
+praxo.contract04.MCPServerBinding
+praxo.contract04.ModelHints
+praxo.contract04.Node
+praxo.contract04.PartialResourceError
+praxo.contract04.PortableConfigError
+praxo.contract04.SPEC_VERSION
+praxo.contract04.build_host(data: 'bytes | str', *, bindings: 'CandidateBindings', limits: 'CandidateLimits', delegable: 'list[str]', ceiling: 'list[str] | None' = None, allow_no_policy: 'bool' = False, max_steps_ceiling: 'int | None' = None, workers: 'int' = 4, capacity: 'int' = 64) -> 'CandidateHost'
+praxo.contract04.load(data: 'bytes | str', *, bindings: 'CandidateBindings', allow_no_policy=False, max_steps_ceiling: 'int | None' = None, open_timeout=5.0, cleanup_timeout=1.0) -> 'tuple[Agent, CandidateReport]'
+praxo.contract04.new_root(model, tools: 'list[Tool]', delegable: 'list[str]', ceiling: 'list[str]', policy: 'Hook', limits: 'CandidateLimits') -> '_CandidateNode'
+praxo.contract04.parse_limits(data: 'str | bytes | dict') -> 'CandidateLimits'

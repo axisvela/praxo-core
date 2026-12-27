@@ -31,7 +31,7 @@ class TclBridgeTests(unittest.TestCase):
     def test_version(self):
         result = self.invoke(["version"], {})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(result.stdout)["specVersion"], "0.2.0")
+        self.assertEqual(json.loads(result.stdout)["specVersion"], "0.4.0")
 
     def test_toolcall_unicode(self):
         result = self.invoke(["toolcall", "parse"],

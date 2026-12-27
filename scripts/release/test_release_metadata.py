@@ -168,10 +168,12 @@ class ReleaseMetadataTests(unittest.TestCase):
                 self.write(relative, original + "\ngo get github.com/axisvela/praxo-core-go/v2@v2.14.0\n")
                 self.assertEqual(self.errors(), [])
 
-    def test_agent_map_must_use_current_source_version(self):
+    def test_agent_map_must_use_current_source_or_published_version(self):
         self.prepare()
-        self.write("docs/getting-started/agent-integration.json", json.dumps({"specVersion": "0.2.0", "languages": [{"language": "Go", "version": "2.13.0"}]}))
+        self.write("docs/getting-started/agent-integration.json", json.dumps({"specVersion": "0.2.0", "languages": [{"language": "Go", "version": "2.12.0"}]}))
         self.assertTrue(any("Go version" in error for error in self.errors()))
+        self.write("docs/getting-started/agent-integration.json", json.dumps({"specVersion": "0.2.0", "languages": [{"language": "Go", "version": "2.13.0"}]}))
+        self.assertEqual(self.errors(), [])
 
     def test_prepared_version_cannot_be_current_release_marker(self):
         self.prepare()

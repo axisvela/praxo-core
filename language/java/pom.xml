@@ -6,7 +6,7 @@
 
   <groupId>com.axisvela</groupId>
   <artifactId>praxo-core</artifactId>
-  <version>0.26.0</version>
+  <version>0.27.0</version>
   <packaging>jar</packaging>
 
   <name>PRAXO-CORE Java Framework</name>
@@ -32,7 +32,7 @@
     <connection>scm:git:https://github.com/axisvela/praxo-core.git</connection>
     <developerConnection>scm:git:ssh://git@github.com/axisvela/praxo-core.git</developerConnection>
     <url>https://github.com/axisvela/praxo-core</url>
-    <tag>java/v0.26.0</tag>
+    <tag>java/v0.27.0</tag>
   </scm>
 
   <properties>
@@ -46,6 +46,7 @@
         <directory>${project.basedir}</directory>
         <includes>
           <include>README.md</include>
+          <include>docs/contract04.md</include>
           <include>REGISTRY.md</include>
           <include>llms.txt</include>
           <include>llms.md</include>

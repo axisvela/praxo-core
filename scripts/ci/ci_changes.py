@@ -168,6 +168,13 @@ def main() -> int:
 
     for name in files:
         parts = name.split("/")
+        if name in {
+            "scripts/checks/check_contract04_public_candidates.py",
+            "scripts/checks/test_contract04_public_candidates.py",
+        }:
+            core = docs = True
+            languages.update({"python", "typescript", "java"})
+            continue
         if name in SHARED_CONSUMER_FILES:
             languages.update(SHARED_CONSUMER_FILES[name])
             consumers = docs = True
@@ -176,20 +183,24 @@ def main() -> int:
             release_powershell = True
         if name in {"spec/contract-0.4.0/delegation.json", "spec/contract-0.4.0/configuration.json"}:
             core = docs = True
+            languages.update({"python", "typescript", "java"})
             continue
         if name == "spec/contract-0.4.0/config-manifest.json":
             docs = True
-            languages.update({"go", "python"})
+            languages.update({"go", "python", "typescript", "java"})
             continue
         if name.startswith("spec/portable-config/"):
             docs = True
             if name.endswith(".md"):
                 continue
-            languages.update({"c", "cpp", "d", "delphi", "go", "nim", "objc", "ocaml",
+            languages.update({"c", "cpp", "d", "delphi", "go", "java", "nim", "objc", "ocaml",
                               "python", "swift", "typescript", "v", "zig"})
             continue
         if name == "spec/README.md" or proposal_only_contract_change(name):
             docs = True
+            continue
+        if name == "spec/parity.md" or (name.startswith("spec/parity/") and name.endswith(".md")):
+            core = docs = True
             continue
         if name.startswith("spec/proposals/") or name.startswith(DOCS_SCRIPT_PREFIXES) or name in DISCOVERY_INPUTS or (
             parts[0] == "language" and (parts[-1] in LANGUAGE_DOC_FILES or (
@@ -199,6 +210,9 @@ def main() -> int:
             continue
         if name in ADAPTER_CONSUMER_FILES or name.startswith(ADAPTER_CONSUMER_PREFIXES):
             adapters = True
+            continue
+        if name.startswith("scripts/languages/") and name.endswith(".md"):
+            docs = True
             continue
         script_language = next((language for prefix, language in LANGUAGE_SCRIPT_PREFIXES.items()
                                 if name.startswith(prefix)), None)
@@ -222,6 +236,7 @@ def main() -> int:
         go_core = name.startswith((
             "language/go/pkg/", "language/go/internal/", "language/go/cmd/",
             "language/go/api/", "language/go/benchmarks/", "language/go/tests/",
+            "language/go/contract04/",
         )) or name in {"language/go/go.mod", "language/go/go.sum", "language/go/VERSION"}
         go_adapter = name.startswith("language/go/adapters/")
         if len(parts) > 1 and parts[0] == "language" and not (go_core or go_adapter):

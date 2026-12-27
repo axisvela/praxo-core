@@ -32,9 +32,8 @@ APIs; do not create a separate F# core.
 F# defines no independent governance assembly. The sample constructs the C#
 `Agent` and `AgentOptions`, so `RequirePolicy`, `RequireToolScope`,
 `AllowNoPolicy`, and `ToolScope` are enforced by the C# Core; F# cannot drop or
-widen them. `Program.fs` uses `AgentOptions.Legacy` only to keep the minimal
-sample short. Governed applications should use the non-legacy options with an
-explicit `Policy` and `Scope`.
+widen them. `Program.fs` uses governed non-legacy options with explicit `Policy` and
+`Scope`, and checks an allowed tool effect plus a denied zero-effect path.
 
 ## Representative Chain and Governance
 
@@ -46,4 +45,5 @@ a separate F# chain:
 
 ## Release
 
-No separate tag. F# ships with the C# package `csharp/v0.1.0`.
+Sample source version `0.10.0`, bound to `SPEC_VERSION` `0.4.0` and
+`csharp/v0.24.0`. No separate package; F# ships with the C# Core.

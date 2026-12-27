@@ -10,30 +10,30 @@ RECORD_DIR = Path("spec") / "proposals" / "0.4.0"
 CLAIM_KEYS = ("governance", "portable-configuration", "governed-delegation")
 
 
-def release_binding(root: Path, implementation: str, release: str) -> tuple[str, Path]:
-    validate(root)
-    spec = root / "spec"
-    catalog = json.loads((spec / "contract-versions.json").read_text(encoding="utf-8"))
-    bindings = json.loads((spec / "implementation-bindings.json").read_text(encoding="utf-8"))
-    if bindings.get("schema") != 1:
-        raise ValueError("unsupported implementation binding schema")
+def _contract(catalog: dict, version: object, spec: Path, root: Path) -> tuple[str, Path]:
+    if not isinstance(version, str):
+        raise ValueError("missing specification version")
+    contract = catalog["versions"].get(version)
+    if contract is None or contract["status"] == "proposed":
+        raise ValueError("release binding requires an active or supported contract")
+    return version, spec / contract["vectors"]
+
+
+def all_binding_pairs(bindings: dict) -> list[tuple[str, str, str]]:
     groups = bindings.get("releaseGroups")
     if not isinstance(groups, list) or not groups:
         raise ValueError("implementation bindings must not be empty")
+    pairs = []
     seen = set()
-    selected = None
     for group in groups:
         if not isinstance(group, dict):
             raise ValueError("invalid release group")
-        version = group.get("specVersion")
-        if not isinstance(version, str):
-            raise ValueError("missing specification version")
-        contract = catalog["versions"].get(version)
-        if contract is None or contract["status"] == "proposed":
-            raise ValueError("release binding requires an active or supported contract")
         releases = group.get("releases")
         if not isinstance(releases, dict) or not releases:
             raise ValueError("releases must not be empty")
+        version = group.get("specVersion")
+        if not isinstance(version, str):
+            raise ValueError("missing specification version")
         for language, tag in releases.items():
             if not isinstance(language, str) or not language or not isinstance(tag, str) or not tag:
                 raise ValueError("release binding requires implementation and tag")
@@ -41,8 +41,44 @@ def release_binding(root: Path, implementation: str, release: str) -> tuple[str,
             if key in seen:
                 raise ValueError("duplicate release binding")
             seen.add(key)
-            if key == (implementation, release):
-                selected = (version, spec / contract["vectors"])
+            pairs.append((version, language, tag))
+    history = bindings.get("historicalReleaseBindings", [])
+    if not isinstance(history, list):
+        raise ValueError("historical release bindings must be a list")
+    for row in history:
+        if not isinstance(row, dict):
+            raise ValueError("invalid historical release binding")
+        language, tag, version = row.get("language"), row.get("releaseTag"), row.get("specVersion")
+        if not all(isinstance(value, str) and value for value in (language, tag, version)):
+            raise ValueError("historical release binding requires language, tag and spec version")
+        key = (language, tag)
+        if key in seen:
+            raise ValueError("duplicate release binding")
+        if keyword_in_group(bindings, version, language, tag):
+            raise ValueError("historical release binding duplicates a current group binding")
+        seen.add(key)
+        pairs.append((version, language, tag))
+    return pairs
+
+
+def keyword_in_group(bindings: dict, version: str, language: str, tag: str) -> bool:
+    for group in bindings.get("releaseGroups", []):
+        if group.get("specVersion") == version and group.get("releases", {}).get(language) == tag:
+            return True
+    return False
+
+
+def release_binding(root: Path, implementation: str, release: str) -> tuple[str, Path]:
+    validate(root)
+    spec = root / "spec"
+    catalog = json.loads((spec / "contract-versions.json").read_text(encoding="utf-8"))
+    bindings = json.loads((spec / "implementation-bindings.json").read_text(encoding="utf-8"))
+    if bindings.get("schema") != 1:
+        raise ValueError("unsupported implementation binding schema")
+    selected = None
+    for version, language, tag in all_binding_pairs(bindings):
+        if (language, tag) == (implementation, release):
+            selected = _contract(catalog, version, spec, root)
     if selected is None:
         raise ValueError("unknown implementation or release; no global fallback")
     return selected
@@ -70,12 +106,9 @@ def check_runner_inventory(root: Path) -> None:
     migration = json.loads((record / "migration.json").read_text(encoding="utf-8"))
 
     expected: dict[tuple[str, str], str] = {}
-    for group in bindings["releaseGroups"]:
-        for language, tag in group["releases"].items():
-            key = (language, tag)
-            if key in expected:
-                raise ValueError(f"duplicate implementation binding: {key}")
-            expected[key] = group["specVersion"]
+    for version, language, tag in all_binding_pairs(bindings):
+        key = (language, tag)
+        expected[key] = version
 
     rows = runners_doc["runners"]
     actual: dict[tuple[str, str], dict] = {}
@@ -99,12 +132,14 @@ def check_runner_inventory(root: Path) -> None:
     if set(claim_tags) != set(group_04.values()):
         raise ValueError("releaseClaims releaseTag set does not match the 0.4.0 binding group tags")
 
-    staged_tags = {
-        tag
-        for expansion in contract.get("expansions", [])
-        if not expansion.get("sourceTagsCreated", False)
-        for tag in expansion.get("plannedSourceTags", {}).values()
-    }
+    staged_tags = set()
+    for expansion in contract.get("expansions", []):
+        if not expansion.get("sourceTagsCreated", False):
+            staged_tags.update(expansion.get("plannedSourceTags", {}).values())
+    for field in ("publicCapabilityExpansion", "deliverySnapshotExpansion"):
+        expansion = contract.get(field)
+        if isinstance(expansion, dict) and not expansion.get("sourceTagsCreated", False):
+            staged_tags.update(expansion.get("plannedSourceTags", {}).values())
     for key, version in expected.items():
         row = actual[key]
         language = key[0]
@@ -113,17 +148,28 @@ def check_runner_inventory(root: Path) -> None:
         if row["currentVectorDirectory"] != catalog["versions"][version]["vectors"]:
             raise ValueError(f"{key}: currentVectorDirectory mismatch")
         if version == "0.4.0":
-            if row.get("spec04Action") != "bound-0.4.0" or row.get("spec04TargetGroup") != "0.4.0":
-                raise ValueError(f"{key}: 0.4.0 row must use bound-0.4.0 action and target group")
             claims = release_claims[language]
-            if claims["releaseTag"] != key[1]:
-                raise ValueError(f"{key}: releaseClaims releaseTag mismatch")
-            if row.get("spec04Claims") != claims["publicReleaseClaims"]:
-                raise ValueError(f"{key}: spec04Claims != publicReleaseClaims")
-            if row.get("firstPartyPraxoCoreClaims") != claims["firstPartyPraxoCoreClaims"]:
-                raise ValueError(f"{key}: firstPartyPraxoCoreClaims mismatch")
-            if row["spec04Claims"]["governance"] is not True:
-                raise ValueError(f"{key}: 0.4.0 binding requires governance claim")
+            current_row = claims["releaseTag"] == key[1]
+            if current_row:
+                if row.get("spec04Action") != "bound-0.4.0" or row.get("spec04TargetGroup") != "0.4.0":
+                    raise ValueError(f"{key}: 0.4.0 row must use bound-0.4.0 action and target group")
+                if row.get("spec04Claims") != claims["publicReleaseClaims"]:
+                    raise ValueError(f"{key}: spec04Claims != publicReleaseClaims")
+                if row.get("firstPartyPraxoCoreClaims") != claims["firstPartyPraxoCoreClaims"]:
+                    raise ValueError(f"{key}: firstPartyPraxoCoreClaims mismatch")
+                claim_values = claims["publicReleaseClaims"]
+                if row.get("deliveryKind") == "independent-core":
+                    if claim_values.get("governance") is not True:
+                        raise ValueError(f"{key}: 0.4.0 binding requires governance claim")
+                elif any(value is not False for value in claim_values.values()):
+                    raise ValueError(f"{key}: Bridge/Sample snapshot must not claim Core capabilities")
+            else:
+                if row.get("spec04Action") != "retained-historical-binding-0.4.0" or row.get("spec04TargetGroup") != "0.4.0-historical":
+                    raise ValueError(f"{key}: historical 0.4.0 row must be marked historical")
+                historical_claims = row.get("spec04Claims")
+                if not isinstance(historical_claims, dict) or not all(
+                        isinstance(value, bool) for value in historical_claims.values()):
+                    raise ValueError(f"{key}: historical release must retain boolean claims")
             expected_status = (
                 "planned-source-tag-not-created" if key[1] in staged_tags else "pushed-source-tag"
             )

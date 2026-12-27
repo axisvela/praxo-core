@@ -13,9 +13,10 @@ and tool-scope enforcement from the C# Core (`Praxo.Core/Agent.cs`,
 `Praxo.Core/AgentOptions.cs`, and `Praxo.Core/Governance.cs`). The sample cannot
 drop or widen those checks without changing the C# Core.
 
-The `Program.vb` entry point uses `AgentOptions.Legacy`, the C# Core's
-documented legacy option mode. That mode is implemented and enforced in the C#
-Core; it is not a Visual Basic override.
+The `Program.vb` entry point uses governed non-legacy `AgentOptions` with an
+explicit `Policy` and `Scope`, and checks an allowed tool effect plus a
+policy-denied zero-effect path. Sample source version `0.10.0`, bound to
+`SPEC_VERSION` `0.4.0` and `csharp/v0.24.0`; no separate package.
 
 ## Run
 

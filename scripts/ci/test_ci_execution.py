@@ -76,8 +76,9 @@ class CiExecutionTests(unittest.TestCase):
         self.assertIn("test", selected_jobs([manifest], "ci-core.yml", "pull_request"))
         self.assertIn("go-candidate-artifact", selected_jobs([manifest], "ci-core.yml", "pull_request"))
         self.assertIn("python-conformance", selected_jobs([manifest], "ci-python.yml", "pull_request"))
-        for name in ("ci-rust.yml", "ci-java.yml", "ci-typescript.yml"):
-            self.assertEqual(selected_jobs([manifest], name, "pull_request"), set(), name)
+        self.assertIn("typescript-conformance", selected_jobs([manifest], "ci-typescript.yml", "pull_request"))
+        self.assertIn("java-conformance", selected_jobs([manifest], "ci-java.yml", "pull_request"))
+        self.assertEqual(selected_jobs([manifest], "ci-rust.yml", "pull_request"), set())
 
     def test_candidate_artifact_checks_route_to_owner_jobs(self):
         go_file = "scripts/consumers/go/test_go_candidate_artifact.py"

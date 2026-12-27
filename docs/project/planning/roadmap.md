@@ -4,7 +4,7 @@ Current core release: `2.24.0` (published root tag `v2.24.0` and GitHub Release 
 
 ## Current Source and Distribution
 
-**Status reconciliation: 2026-12-25.** The active source contract is
+**Status reconciliation: 2026-12-27.** The active source contract is
 `SPEC_VERSION` `0.4.0`. Go `agent.New` requires an explicit tool scope and rejects
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
@@ -16,21 +16,24 @@ preceding published release and existing tags remain immutable. The
 Go reference implementation has moved to `language/go/` with module path
 `github.com/axisvela/praxo-core-go/v2`; the legacy module path remains frozen at
 `v2.19.1` and new Go module releases are published from the
-`axisvela/praxo-core-go` repository. Nineteen Core Framework Implementations are
-bound to contract `0.4.0` on this branch: the original ten plus nine newly
-verified implementations (Dart, Elixir, Perl, R, Erlang, Julia, PowerShell,
-MATLAB and Octave, with MATLAB exercised under GNU Octave 11.3.0 because native
-MATLAB is not installed). Their staged source tags are not created or pushed;
-C++ has a staged source implementation on a separate branch that remains
-unbound, and the other eleven implementations remain on `0.3.0` pending
-executable-capable acceptance.
+`axisvela/praxo-core-go` repository. All 31 released Core Framework Implementations
+are bound to `0.4.0` in current source metadata; 27 current source tags exist on
+origin (verified 2026-12-27), including C `0.29.1`, C++ `0.24.1` and R `0.26.2`,
+while the new Go `2.25.0`, Python `0.27.0`, TypeScript `0.27.0` and Java `0.27.0`
+tags are staged and not created. MATLAB shares code exercised under GNU Octave
+11.3.0; native MATLAB remains unverified. The 12 released Bridge/Sample entries
+are staged on new `0.4.0` tags while their old `0.2.0` bindings remain historical,
+and six planned entries have no release binding. All 31 Core implementations
+claim public configuration/MCP and governed delegation for their current 0.4.0
+bindings; published tags retain their recorded earlier scope.
+See [release binding coverage](../status/contract-status.md#release-binding-coverage).
 
 Version streams are independent: root `VERSION` and root `vX.Y.Z` tags version
 the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
 monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate and is
 tracked in the [Language Release Index](../../languages/registry-status.md);
-Java source is `0.26.0`, Maven Central publishes `0.20.0` (verified against
+Java current source is staged at `0.27.0`, Maven Central publishes `0.20.0` (verified against
 Central metadata on 2026-12-25), and source and registry versions remain
 separate claims. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
@@ -82,8 +85,9 @@ dependency updates and reliable distribution. It does not mean that every Framew
 is stable, that current release acceptance is complete, or that new useful
 capabilities are prohibited.
 
-The immediate stabilization boundary is the active `SPEC_VERSION` `0.4.0`
-migration, artifact acceptance and upgrade verification for selected Framework Implementations.
+The immediate stabilization boundary is declared-scope maintenance acceptance,
+artifact acceptance and upgrade verification for selected Framework Implementations
+bound to the active `SPEC_VERSION` `0.4.0`.
 The [0.4.0 contract](../../reference/contract-0-4.md) activates approval integrity,
 portable configuration/MCP declarations and governed delegation for declared scopes
 with first-party consumer owner `praxo-core`. Unmigrated releases stay on their bound
@@ -244,7 +248,7 @@ orchestration. A conformance pass or package publication is not adoption.
 | 2. Prototype | Build one coherent local application with tools, streaming, structured output, MCP, workspace access, or telemetry | Thirteen example themes have source entries across thirty-one languages. The catalog is grouped by task, and a first-pass source-depth audit now labels Core references, mechanism checks, and transport-neutral handlers; it does not certify execution. End-to-end prototype tutorials now include the Go Workspace Agent and the Python structured-output application; most other examples remain integration checks | Turn the source-depth audit into recorded runs for one consumer-selected application path; external validation is tracked in [#32](https://github.com/axisvela/praxo-core/issues/32) |
 | 3. Embed | Integrate Core into an existing service with application-owned identity, policy, persistence, events, and shutdown | Vendor-neutral Go/Python/TypeScript/C# HTTP services and authenticated identity/policy services; Go, Python, TypeScript, C#, Ruby, PHP, and Rust support OIDC/JWKS with provider discovery; the Java example passes in Linux CI, while its local Windows JVM is blocked; 30 of 31 declared implementations have source-level RFC 7662 introspection and RFC 7009 revocation, with 29 runtime-verified locally (28 native runtimes plus Octave for the shared MATLAB/Octave module), native MATLAB unverified, and COBOL boundary-only; an optional external Python policy decision service, verified-identity and durable-checkpoint variants, a risk-tiered checklist, and a checkpoint-continuation guide connecting message history, allowlisted stores, and operation state exist | Extend OIDC/external identity to further Framework Implementations, close registry publication gaps for consumer-selected languages, record native MATLAB separately, and validate the checkpoint store for a real consumer |
 | 4. Harden | Make the specific integration safe to upgrade, fail, cancel, and recover | Negative, upgrade, containment, and recovery assets exist. The Go memory-role fix is released in `2.9.0`; retry hazard tests have local deterministic coverage. A source audit found no automatic recall in other Framework Implementation agent paths or in the Bridge `run`/`event stream` paths. The consumer test template now covers two-run memory trust, unknown-effect retry/reconciliation, and language-specific starting points. It has been run against 9 of 10 maintainer-owned fixtures; the local Java run timed out, and these are not external consumers | Apply the template to an external consumer; repository fixtures are not a substitute. Tracked in [#32](https://github.com/axisvela/praxo-core/issues/32) |
-| 5. Extend | Adopt plugins, delegation, long-running operations, workspace providers, or embodied integrations when needed | Application-level delegation examples cover Go, Python, TypeScript, Java, C#, and Rust; Go reference examples cover long-running operations, workspaces, and plugins | Add controlled parent-to-child policy, tool-scope, budget, and depth narrowing before claiming governed delegation |
+| 5. Extend | Adopt plugins, delegation, long-running operations, workspace providers, or embodied integrations when needed | Application-level delegation examples and Go long-running/workspace/plugin examples exist. Contract `0.4.0` governed delegation has 31 public release claims (4 staged source tags; existing published tags retain earlier claims) | Validate the selected implementation's declared governed path and published payload; generic `SubagentManager` or an application-level example does not establish inherited governance |
 
 The stages describe the recommended order for adoption. They are not release
 gates and do not require all languages to advance together.
@@ -252,7 +256,7 @@ gates and do not require all languages to advance together.
 ## Current Priorities
 
 1. **P0: Establish the maintenance baseline.** Prioritize security and correctness
-   fixes; close the active contract migration and candidate-artifact allow/deny,
+   fixes; close declared-scope maintenance acceptance and candidate-artifact allow/deny,
    cancellation, error and lifecycle regressions for selected Framework Implementations. Verify the
    documented distribution path after publication. A tag or registry listing
    alone does not complete acceptance.

@@ -1,8 +1,9 @@
 # SDK Stability Evidence
 
 **Status:** public evidence summary; historical baseline 2026-12-05, Java/Python
-candidate follow-ups 2026-12-08. Source contract `0.3.0` is active. Historical
-`0.2.0` evidence and the new local `0.3.0` candidate checks remain separate.
+candidate follow-ups 2026-12-08. Contract `0.3.0` was active at that historical
+baseline; the current active contract is `0.4.0`. Historical `0.2.0` evidence and
+the dated local `0.3.0` candidate checks remain separate.
 This page does not publish a new SDK version or claim release acceptance.
 Gate definitions are in [SDK Stability Acceptance](../../contributing/sdk-stability.md).
 

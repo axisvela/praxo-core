@@ -3,9 +3,10 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Staged source tag `cobol/v0.20.0` (version `0.20.0`, tag not created and registry
+Pushed source tag `cobol/v0.20.0` (version `0.20.0`, registry
 unpublished) ships the native GnuCOBOL Core bound to contract `SPEC_VERSION` 0.4.0.
-The Core passes all 65 normative vectors in the eleven active `0.4.0` vector its native agent, candidate, behavior, execution-contract, JSON,
+Recorded checks cover all 65 normative vectors in the eleven active `0.4.0` groups,
+plus native agent, candidate, behavior, execution-contract, JSON,
 contract-boundary, SPEC 0.4.0 governance (11 common vectors plus 1 recorded Go-only
 seam skip), portable configuration/MCP (40 manifest cases, 8 scenarios, isolated
 legacy `0.3.0` loader `praxo-contract04-legacy`), governed delegation (17 traces and

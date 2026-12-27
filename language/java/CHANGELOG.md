@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.27.0 - 2026-12-27
+
+Source tag `java/v0.27.0`.
+
+- Add the `Contract04` public facade for native SPEC `0.4.0` configuration/MCP
+  and governed delegation, with public-entry and isolated JAR artifact checks
+  and separate contract04 API snapshots. Legacy `0.3.0` loader behavior and
+  published `0.26.0` packages retain their earlier claims; see
+  `docs/contract04.md`.
+
 ## 0.26.0 - 2026-12-24
 
 Source tag `java/v0.26.0`.

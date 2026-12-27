@@ -10,4 +10,4 @@ F# has no separate governance assembly. `Agent` and `AgentOptions` come from
 `ToolScope` keep the C# Core behavior. F# code cannot drop those requirements or
 widen the tool scope without changing the shared C# Core.
 
-- [`language/go/examples/`](language/go/examples/): runnable sample and README.
+- [`examples/`](examples/): runnable sample and README. The sample uses explicit governed `AgentOptions` with policy and named tool scope, checking allow and deny paths; sample source version `0.10.0`, bound to `SPEC_VERSION` `0.4.0` and `csharp/v0.24.0`; no separate package.

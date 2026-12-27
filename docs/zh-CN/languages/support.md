@@ -81,10 +81,10 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 
 | 语言 | 源码标签 | 注册表版本 | 消费者安装 smoke |
 | --- | --- | --- | --- |
-| Go | `go/v2.24.0` | Go proxy `v2.24.0` | 源码与注册表均为 v2.24.0（2026-12-24 已验证代理 zip 与 pkg.go.dev）；可移植配置 |
-| Python | `python/v0.26.0` | PyPI `praxo-core==0.26.0` 已发布 | 源码与注册表均为 0.26.0（2026-12-24 已从 PyPI 验证 wheel 哈希、隔离 venv smoke 与 conformance） |
-| TypeScript | `typescript/v0.26.0` | npm `@axisvela/praxo-core@0.26.0` 已作为 `latest` 发布 | 源码与注册表均为 0.26.0（2026-12-24 已从 npm 安装验证 11 条治理向量）；可移植配置 |
-| Java | `java/v0.26.0` | Maven Central `com.axisvela:praxo-core:0.20.0` 已发布 | 源码 0.26.0（源码标签已推送、JAR 已验证）；注册表 0.20.0；本地 0.20.0 消费者 starter（9/9）与服务台（8/8）测试于 2026-12-24 通过；可移植配置（Maven Central 0.26.0 发布延后） |
+| Go | `go/v2.25.0` | Go proxy `v2.24.0` | 当前源码 2.25.0 暂存（tag 尚未创建）；已发布 v2.24.0 于 2026-12-24 已验证代理 zip 与 pkg.go.dev；可移植配置 |
+| Python | `python/v0.27.0` | PyPI `praxo-core==0.26.0` 已发布 | 当前源码 0.27.0 暂存（tag 尚未创建）；已发布 0.26.0 于 2026-12-24 从 PyPI 验证 wheel 哈希、隔离 venv smoke 与 conformance |
+| TypeScript | `typescript/v0.27.0` | npm `@axisvela/praxo-core@0.26.0` 已作为 `latest` 发布 | 当前源码 0.27.0 暂存（tag 尚未创建）；已发布 0.26.0 于 2026-12-24 从 npm 安装验证 11 条治理向量；可移植配置 |
+| Java | `java/v0.27.0` | Maven Central `com.axisvela:praxo-core:0.20.0` 已发布 | 当前源码 0.27.0 暂存（tag 尚未创建）；已发布 0.26.0 源码/JAR 证据保留；注册表 0.20.0；本地 0.20.0 消费者 starter（9/9）与服务台（8/8）测试于 2026-12-24 通过；可移植配置（Maven Central 0.26.0 发布延后） |
 | Rust | `rust/v0.26.0` | crates.io `praxo-core==0.26.0` 已发布 | 源码与注册表 0.26.0；注册表列表已于 2026-12-25 核验；可移植配置 |
 | C# | `csharp/v0.24.0` | NuGet `Praxo.Core==0.24.0` 与 `Praxo.Core.Kelivela==0.1.0` 已发布 | 源码与注册表 0.24.0；注册表列表已于 2026-12-25 核验；可移植配置 |
 | Elixir | `elixir/v0.25.0` | Hex `praxo_core==0.25.0` 已发布 | 源码与注册表均为 0.25.0；2026-12-26 已核对 Hex 收录；未重跑消费者 smoke |
@@ -96,13 +96,13 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | D | `d/v0.21.0` | DUB `praxo-core==0.21.0` 已发布 | 源码与 DUB 均为 0.21.0；2026-12-26 已核对 DUB 收录；DMD conformance 与 plugin-process CI 通过 |
 | Swift | `swift/v0.23.0` | SPI 收录 `0.23.0` | 2026-12-26 已核对 SPI 页面 Latest Release 为 `0.23.0`；消费者 smoke 未记录 |
 | Julia | `julia/v0.23.0` | General 未收录（已撤回）；split tag `0.23.0` | PraxoCore.jl 已打 `0.23.0` split release tag；General 注册在政策评审后撤回；不可从 General 安装 |
-| MATLAB | `matlab/v0.22.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`） | 源码 0.22.0 暂存；共享核心与隔离 MATLAB 源码包已于 2026-12-25 在 GNU Octave 11.3.0 下验证；原生 MATLAB 执行未验证；注册表 0.10.0 |
-| Octave | `octave/v0.22.0` | Octave Packages `praxo-core` 已发布 `0.15.0`（2026-12-25 核验）；0.21.0 包 PR #913 待合并 | 源码 0.22.0 暂存；原生 GNU Octave 11.3.0 测试与隔离 `pkg install` 已于 2026-12-25 验证；未记录已发布消费者安装 smoke |
+| MATLAB | `matlab/v0.22.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`） | 源码标签已推送；共享核心与隔离 MATLAB 源码包已于 2026-12-25 在 GNU Octave 11.3.0 下验证；原生 MATLAB 执行未验证；注册表 0.10.0 |
+| Octave | `octave/v0.22.0` | Octave Packages `praxo-core` 已发布 `0.15.0`（2026-12-25 核验）；0.21.0 包 PR #913 待合并 | 源码标签已推送；原生 GNU Octave 11.3.0 测试与隔离 `pkg install` 已于 2026-12-25 验证；未记录已发布消费者安装 smoke |
 | R | `r/v0.26.2` | r-universe `praxocore==0.26.2` 已发布；CRAN 未发布 | 源码与 r-universe 均为 0.26.2（源码包与各平台二进制均已发布，2026-12-27 在线核实）；CRAN 未发布；可移植配置 |
 | Perl | `perl/v0.21.0` | CPAN `Praxo-Core==0.21.0` 已发布 | 源码与注册表均为 0.21.0；2026-12-26 MetaCPAN 已索引 v0.21.0；未重跑消费者 smoke；可移植配置 |
 | PowerShell | `powershell/v0.20.0` | PowerShell Gallery `praxo-core-ps==0.20.0` 已发布 | 源码与注册表均为 0.20.0；2026-12-26 已通过 Gallery API 核对版本；未重跑消费者 smoke |
-| Nim | `nim/v0.20.0` | split 仓库已打 tag；nimpkgs 待重新抓取 | 未记录消费者安装 |
-| OCaml | `ocaml/v0.22.0` | 未发布到 opam；替代提交待审核 | split 源码已对齐到 `0.11.1`；原生 fixture 包测试已在本地验证；等待 registry 接受 |
+| Nim | `nim/v0.21.0` | 已记录 split tag `v0.11.0`；nimpkgs 待重新抓取 | 未记录消费者安装 |
+| OCaml | `ocaml/v0.23.0` | 未发布到 opam；替代提交待审核 | 已记录 split tag `v0.13.0`；等待 registry 接受；历史包检查保留原版本 |
 | Haskell | `haskell/v0.22.1` | Hackage `praxo-core==0.22.1` 已发布 | 源码与 Hackage 均为 0.22.1；2026-12-26 已核对 tar.gz 与包页面；可移植配置 |
 | Delphi / Free Pascal | `delphi/v0.22.0` | OPM 收录 `0.15.0`（VersionAsString `0.15.0.0`）；GitHub 挂 `0.22.0` OPM 资产 | 2026-12-26 已验证 OPM packagelist 与 zip MD5；Lazarus IDE/widgetsets 未验证；可移植配置 |
 
@@ -125,9 +125,9 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Erlang | `0.24.0` | [Hex `0.24.0`](https://hex.pm/packages/praxo_core_erlang) | 记录版本一致 |
 | Fortran | `0.23.0` | 未记录发布 | 不推断可获取性 |
 | Octave | `0.22.0` | [Octave Packages `0.15.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
-| Go | `2.24.0` | [Go module proxy / pkg.go.dev `v2.24.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本一致 |
+| Go | `2.25.0` | [Go module proxy / pkg.go.dev `v2.24.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本不同 |
 | Haskell | `0.22.1` | [Hackage `0.22.1`](https://hackage.haskell.org/package/praxo-core) | 记录版本一致 |
-| Java | `0.26.0` | [Maven Central `0.20.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | 记录版本不同 |
+| Java | `0.27.0` | [Maven Central `0.20.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | 记录版本不同 |
 | Julia | `0.23.0` | 未记录发布 | 不推断可获取性 |
 | Lua | `0.22.0-1` | [LuaRocks `0.22.0-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | 记录版本一致 |
 | MATLAB | `0.22.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | 记录版本不同 |
@@ -137,12 +137,12 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | PHP | `0.26.0` | [Packagist `0.26.0`](https://packagist.org/packages/axisvela/praxo-core) | 记录版本一致 |
 | Perl | `0.21.0` | [CPAN (MetaCPAN index) `0.21.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本一致 |
 | PowerShell | `0.20.0` | [PowerShell Gallery `0.20.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | 记录版本一致 |
-| Python | `0.26.0` | [PyPI `0.26.0`](https://pypi.org/project/praxo-core/) | 记录版本一致 |
+| Python | `0.27.0` | [PyPI `0.26.0`](https://pypi.org/project/praxo-core/) | 记录版本不同 |
 | R | `0.26.2` | [r-universe `0.26.2`](https://axisvela.r-universe.dev/praxocore) | 记录版本一致 |
 | Ruby | `0.25.0` | [RubyGems `0.25.0`](https://rubygems.org/gems/praxo-core) | 记录版本一致 |
 | Rust | `0.26.0` | [crates.io `0.26.0`](https://crates.io/crates/praxo-core) | 记录版本一致 |
 | Swift | `0.23.0` | [Swift Package Index `0.23.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本一致 |
-| TypeScript | `0.26.0` | [npm `0.26.0`](https://www.npmjs.com/package/@axisvela/praxo-core) | 记录版本一致 |
+| TypeScript | `0.27.0` | [npm `0.26.0`](https://www.npmjs.com/package/@axisvela/praxo-core) | 记录版本不同 |
 | V | `0.21.0` | [VPM `0.11.0`](https://vpm.vlang.io/packages/axisvela.praxocore) | 记录版本不同 |
 | Zig | `0.22.0` | 未记录发布 | 不推断可获取性 |
 

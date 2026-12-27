@@ -39,9 +39,9 @@ MODULES = [
 ]
 
 
-def snapshot() -> str:
+def snapshot(modules=None) -> str:
     lines = [f"# PRAXO-CORE Python API {praxo.__version__}", ""]
-    for module_name in MODULES:
+    for module_name in MODULES if modules is None else modules:
         module = importlib.import_module(module_name)
         names = getattr(module, "__all__", None)
         if names is None:
@@ -86,9 +86,12 @@ def _signature(obj: object) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--contract04", action="store_true")
     args = parser.parse_args()
-    path = ROOT / "api" / f"{praxo.__version__}.txt"
-    content = snapshot()
+    path = ROOT / "api" / ("contract04.txt" if args.contract04 else f"{praxo.__version__}.txt")
+    content = snapshot(["praxo.contract04"] if args.contract04 else None)
+    if args.contract04:
+        content = "# Unreleased contract04 surface; not a published release claim\n" + content
     if args.check:
         if not path.exists():
             print(f"missing snapshot: {path}")

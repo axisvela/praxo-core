@@ -50,7 +50,20 @@
         "Fortran",
         "COBOL"
       ],
-      "notClaimedBy": [],
+      "notClaimedBy": [
+        "Visual Basic",
+        "Shell",
+        "Lisp",
+        "JavaScript",
+        "Kotlin",
+        "Scala",
+        "F#",
+        "Clojure",
+        "OpenCL",
+        "Groovy",
+        "TCL",
+        "Prolog"
+      ],
       "claimScope": "supported-public-agent-api",
       "publicReleaseClaimedBy": [
         "Go",
@@ -325,6 +338,46 @@
           "artifactTests": [
             "language/cobol/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "go": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/go/internal/spec/governance_candidate_test.go",
+            "language/go/contract04/host_test.go"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
+          ]
+        },
+        "python": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/python/tests/test_governance_candidate.py",
+            "language/python/tests/test_contract04_public.py"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
+          ]
+        },
+        "TypeScript": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/typescript/tests/governance-candidate.test.js",
+            "language/typescript/tests/contract04-public.test.js"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
+          ]
+        },
+        "Java": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/java/src/test/java/com/axisvela/praxo/agent/AgentGovernanceCandidateSelfTest.java",
+            "language/java/src/test/java/com/axisvela/praxo/contract04tests/PublicConsumer.java"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
+          ]
         }
       }
     },
@@ -356,7 +409,11 @@
             "language/go/internal/portableconfig/candidate_vectors_test.go",
             "language/go/internal/portableconfig/candidate_lifecycle_test.go",
             "language/go/internal/portableconfig/candidate_deadline_test.go",
-            "language/go/tests/portable-config/lifecycle/lifecycle_test.go"
+            "language/go/tests/portable-config/lifecycle/lifecycle_test.go",
+            "language/go/contract04/configuration_test.go"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
           ]
         },
         "python": {
@@ -364,7 +421,11 @@
           "nativeTests": [
             "language/python/tests/test_portable_candidate.py",
             "language/python/tests/test_portable_candidate_lifecycle.py",
-            "language/python/tests/test_portable_candidate_mcp.py"
+            "language/python/tests/test_portable_candidate_mcp.py",
+            "language/python/tests/test_contract04_public.py"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
           ]
         },
         "Rust": {
@@ -641,6 +702,26 @@
           "artifactTests": [
             "language/cobol/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "TypeScript": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/typescript/tests/contract04-config.test.js",
+            "language/typescript/tests/contract04-lifecycle.test.js"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
+          ]
+        },
+        "Java": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/java/src/test/java/com/axisvela/praxo/contract04tests/ConfigurationVectors.java",
+            "language/java/src/test/java/com/axisvela/praxo/contract04tests/MCPTests.java"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -674,11 +755,23 @@
         "Delphi",
         "Swift",
         "Fortran",
-        "COBOL"
-      ],
-      "notClaimedBy": [
+        "COBOL",
         "TypeScript",
         "Java"
+      ],
+      "notClaimedBy": [
+        "Visual Basic",
+        "Shell",
+        "Lisp",
+        "JavaScript",
+        "Kotlin",
+        "Scala",
+        "F#",
+        "Clojure",
+        "OpenCL",
+        "Groovy",
+        "TCL",
+        "Prolog"
       ],
       "claimScope": "first-party-internal-host-and-supported-public-native",
       "publicReleaseClaimedBy": [
@@ -708,7 +801,11 @@
         "Delphi",
         "Swift",
         "Fortran",
-        "COBOL"
+        "COBOL",
+        "Go",
+        "Python",
+        "TypeScript",
+        "Java"
       ]
     },
     {
@@ -733,14 +830,22 @@
             "language/go/internal/governeddelegation/call_test.go",
             "language/go/internal/governeddelegation/input_test.go",
             "language/go/internal/governeddelegation/manager_test.go",
-            "language/go/internal/governeddelegation/native_vectors_test.go"
+            "language/go/internal/governeddelegation/native_vectors_test.go",
+            "language/go/contract04/host_test.go"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
           ]
         },
         "python": {
           "status": "native-acceptance-complete",
           "nativeTests": [
             "language/python/tests/test_delegation_candidate.py",
-            "language/python/tests/test_delegation_candidate_vectors.py"
+            "language/python/tests/test_delegation_candidate_vectors.py",
+            "language/python/tests/test_contract04_public.py"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
           ]
         },
         "Rust": {
@@ -1005,6 +1110,25 @@
           "artifactTests": [
             "language/cobol/tests/run_spec04_artifact_consumer.py"
           ]
+        },
+        "TypeScript": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/typescript/tests/contract04-delegation.test.js"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
+          ]
+        },
+        "Java": {
+          "status": "native-acceptance-complete",
+          "nativeTests": [
+            "language/java/src/test/java/com/axisvela/praxo/contract04tests/DelegationVectors.java",
+            "language/java/src/test/java/com/axisvela/praxo/contract04tests/RuntimeTests.java"
+          ],
+          "artifactTests": [
+            "scripts/checks/check_contract04_public_candidates.py"
+          ]
         }
       },
       "nativeAcceptance": "complete",
@@ -1038,11 +1162,23 @@
         "Delphi",
         "Swift",
         "Fortran",
-        "COBOL"
-      ],
-      "notClaimedBy": [
+        "COBOL",
         "TypeScript",
         "Java"
+      ],
+      "notClaimedBy": [
+        "Visual Basic",
+        "Shell",
+        "Lisp",
+        "JavaScript",
+        "Kotlin",
+        "Scala",
+        "F#",
+        "Clojure",
+        "OpenCL",
+        "Groovy",
+        "TCL",
+        "Prolog"
       ],
       "claimScope": "first-party-internal-host-and-supported-public-native",
       "publicReleaseClaimedBy": [
@@ -1072,7 +1208,11 @@
         "Delphi",
         "Swift",
         "Fortran",
-        "COBOL"
+        "COBOL",
+        "Go",
+        "Python",
+        "TypeScript",
+        "Java"
       ]
     }
   ],
@@ -1333,5 +1473,64 @@
       "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     }
-  ]
+  ],
+  "publicCapabilityExpansion": {
+    "id": "spec04-public-capabilities-2026-12-27",
+    "date": "2026-12-27",
+    "languages": [
+      "Go",
+      "Python",
+      "TypeScript",
+      "Java"
+    ],
+    "plannedSourceTags": {
+      "Go": "go/v2.25.0",
+      "Python": "python/v0.27.0",
+      "TypeScript": "typescript/v0.27.0",
+      "Java": "java/v0.27.0"
+    },
+    "publicReleaseClaimsAllThree": [
+      "Go",
+      "Python",
+      "TypeScript",
+      "Java"
+    ],
+    "sourceTagsCreated": false,
+    "registryPublicationPerformed": false,
+    "artifactCheck": "scripts/checks/check_contract04_public_candidates.py"
+  },
+  "deliverySnapshotExpansion": {
+    "id": "spec04-delivery-snapshots-2026-12-27",
+    "date": "2026-12-27",
+    "languages": [
+      "Visual Basic",
+      "Shell",
+      "Lisp",
+      "JavaScript",
+      "Kotlin",
+      "Scala",
+      "F#",
+      "Clojure",
+      "OpenCL",
+      "Groovy",
+      "TCL",
+      "Prolog"
+    ],
+    "plannedSourceTags": {
+      "Visual Basic": "visual-basic/v0.10.0",
+      "Shell": "shell/v0.2.0",
+      "Lisp": "lisp/v0.2.0",
+      "JavaScript": "javascript/v0.9.0",
+      "Kotlin": "kotlin/v0.11.0",
+      "Scala": "scala/v0.11.0",
+      "F#": "fsharp/v0.10.0",
+      "Clojure": "clojure/v0.11.0",
+      "OpenCL": "opencl/v0.11.0",
+      "Groovy": "groovy/v0.11.0",
+      "TCL": "tcl/v0.2.0",
+      "Prolog": "prolog/v0.2.0"
+    },
+    "sourceTagsCreated": false,
+    "registryPublicationPerformed": false
+  }
 }
