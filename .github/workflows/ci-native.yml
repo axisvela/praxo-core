@@ -283,13 +283,9 @@ jobs:
           cmake -S . -B build-rtc "-DCMAKE_C_FLAGS_DEBUG=/MDd /Od /Zi /RTCu /D_DEBUG" -DBUILD_TESTING=ON
           cmake --build build-rtc --config Debug --target praxo-c-config04-tests --parallel
           $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
-          $exe = (Resolve-Path ".\build-rtc\Debug\praxo-c-config04-tests.exe").Path
-          $out = Join-Path $env:RUNNER_TEMP "rtc-cdb-out.txt"
-          $err = Join-Path $env:RUNNER_TEMP "rtc-cdb-err.txt"
-          $proc = Start-Process -FilePath $cdb -ArgumentList @("-g", "-c", "sxe bpe; g; kv; q", $exe) -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
-          try { Wait-Process -Id $proc.Id -Timeout 120 -ErrorAction Stop } catch { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
-          Get-Content $out -Raw
-          Get-Content $err -Raw
+          Write-Output "=== RTCu cdb run start ==="
+          & $cdb -g -c "sxe bpe; sxe av; g; kv; q" .\build-rtc\Debug\praxo-c-config04-tests.exe
+          Write-Output "=== RTCu cdb run end ==="
 
   cpp-conformance:
     needs: changes
