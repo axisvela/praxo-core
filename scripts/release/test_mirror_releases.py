@@ -161,6 +161,26 @@ class MirrorReleaseTests(unittest.TestCase):
         self.assertIn("body=new notes", create_call)
         self.assertIn("make_latest=false", create_call)
 
+    def test_sample_mirror_is_tag_only(self):
+        sample = ReleaseEntry(
+            name="Kotlin",
+            current="0.10.0",
+            target="0.11.0",
+            source_tag="kotlin/v0.11.0",
+            mirror_repo="axisvela/praxo-core-kotlin",
+            mirror_tag="v0.11.0",
+            registry_workflow=None,
+            sample=True,
+        )
+        with (
+            mock.patch.object(mr, "load_plan", return_value=[sample]),
+            mock.patch.object(mr, "ensure_tag") as ensure_tag,
+            mock.patch.object(mr, "ensure_release") as ensure_release,
+        ):
+            self.assertEqual(mr.main(["--plan", "sample.json", "--apply"]), 0)
+        ensure_tag.assert_called_once_with(sample, True)
+        ensure_release.assert_not_called()
+
     def test_ensure_tag_creates_annotated_binding(self):
         calls = []
 

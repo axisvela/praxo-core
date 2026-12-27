@@ -1,0 +1,59 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-27",
+  "target_spec_version": "0.4.0",
+  "note": "Tag-only mirror bindings for sample/tutorial discovery mirrors. Sample-only languages have no separate package or registry release; these tags only bind mirror branches to canonical sample source tags.",
+  "languages": {
+    "JavaScript": {
+      "current": "0.8.0",
+      "target": "0.9.0",
+      "source_tag": "javascript/v0.9.0",
+      "mirror_repo": "axisvela/praxo-core-javascript",
+      "mirror_tag": "v0.9.0",
+      "registry_workflow": null,
+      "bump": "minor",
+      "sample": true
+    },
+    "Kotlin": {
+      "current": "0.10.0",
+      "target": "0.11.0",
+      "source_tag": "kotlin/v0.11.0",
+      "mirror_repo": "axisvela/praxo-core-kotlin",
+      "mirror_tag": "v0.11.0",
+      "registry_workflow": null,
+      "bump": "minor",
+      "sample": true
+    },
+    "Clojure": {
+      "current": "0.10.0",
+      "target": "0.11.0",
+      "source_tag": "clojure/v0.11.0",
+      "mirror_repo": "axisvela/praxo-core-clojure",
+      "mirror_tag": "v0.11.0",
+      "registry_workflow": null,
+      "bump": "minor",
+      "sample": true
+    },
+    "Groovy": {
+      "current": "0.10.0",
+      "target": "0.11.0",
+      "source_tag": "groovy/v0.11.0",
+      "mirror_repo": "axisvela/praxo-core-groovy",
+      "mirror_tag": "v0.11.0",
+      "registry_workflow": null,
+      "bump": "minor",
+      "sample": true
+    },
+    "Scala": {
+      "current": "0.10.0",
+      "target": "0.11.0",
+      "source_tag": "scala/v0.11.0",
+      "mirror_repo": "axisvela/praxo-core-scala",
+      "mirror_tag": "v0.11.0",
+      "registry_workflow": null,
+      "bump": "minor",
+      "sample": true
+    }
+  }
+}

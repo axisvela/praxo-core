@@ -61,6 +61,11 @@ Implementation repository and documentation:
 | Groovy | [axisvela/praxo-core-groovy](https://github.com/axisvela/praxo-core-groovy) | [Java](https://github.com/axisvela/praxo-core-java) | `language/groovy` tutorials and examples; no separate package |
 | Scala | [axisvela/praxo-core-scala](https://github.com/axisvela/praxo-core-scala) | [Java](https://github.com/axisvela/praxo-core-java) | `language/scala` tutorials, examples, and reference application; no separate package |
 
+Each sample mirror carries a tag-only mirror tag (`v0.9.0` for JavaScript;
+`v0.11.0` for Kotlin, Clojure, Groovy, and Scala) bound to its canonical sample
+source tag and synchronizing monorepo commit. These tags do not publish packages
+or registry releases.
+
 The Go implementation lives under `language/go/` and is published as module
 `github.com/axisvela/praxo-core-go/v2` from `axisvela/praxo-core-go`. The mirror
 layout flattens `language/go/` to the repository root and includes `spec/`,

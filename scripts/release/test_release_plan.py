@@ -42,6 +42,8 @@ class ReleasePlanTests(unittest.TestCase):
         latest = {}
         for plan in sorted((ROOT / "release").glob("plan-*.json")):
             for entry in load_plan(plan):
+                if entry.sample:
+                    continue
                 latest[entry.name] = entry
         entries = list(latest.values())
         self.assertEqual(check_plan(ROOT, entries), [])
@@ -55,6 +57,37 @@ class ReleasePlanTests(unittest.TestCase):
         self.assertEqual(entries["Julia"].mirror_tag, "0.15.0")
         self.assertEqual(entries["Swift"].mirror_tag, "0.15.0")
         self.assertEqual(entries["Python"].mirror_tag, "v0.18.0")
+
+    def test_accepts_tag_only_sample_mirror_plan(self):
+        path = ROOT / "release/plan-2026-12-27-sample-mirrors.json"
+        entries = load_plan(path)
+        self.assertEqual({entry.name for entry in entries}, {"JavaScript", "Kotlin", "Clojure", "Groovy", "Scala"})
+        self.assertTrue(all(entry.sample for entry in entries))
+        self.assertTrue(all(entry.registry_workflow is None for entry in entries))
+        self.assertEqual(check_plan(ROOT, entries), [])
+        self.assertEqual({entry.mirror_tag for entry in entries}, {"v0.9.0", "v0.11.0"})
+
+    def test_rejects_sample_mirror_with_registry_workflow_or_wrong_tags(self):
+        for changes in (
+            {"registry_workflow": "release-java.yml"},
+            {"mirror_tag": "v0.12.0"},
+            {"source_tag": "kotlin/v0.10.0"},
+        ):
+            with self.subTest(changes=changes):
+                values = {
+                    "name": "Kotlin",
+                    "current": "0.10.0",
+                    "target": "0.11.0",
+                    "source_tag": "kotlin/v0.11.0",
+                    "mirror_repo": "axisvela/praxo-core-kotlin",
+                    "mirror_tag": "v0.11.0",
+                    "registry_workflow": None,
+                    "bump": "minor",
+                    "sample": True,
+                }
+                values.update(changes)
+                with self.assertRaises(ValueError):
+                    validate_entry(ReleaseEntry(**values))
 
     def test_accepts_prefixed_go_source_tag_with_unprefixed_mirror_tag(self):
         validate_entry(ReleaseEntry(
