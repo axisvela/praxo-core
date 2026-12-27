@@ -291,7 +291,10 @@ jobs:
           $pdbDir = (Resolve-Path ".\RelWithDebInfo").Path
           Write-Output "pdb files:" (Get-ChildItem $pdbDir -Filter *.pdb | Select-Object -ExpandProperty Name)
           if ($dmp) {
-            & $cdb -lines -y $pdbDir -z $dmp -c ".reload /f; .ecxr; kv 25; q"
+            $cmds = ".reload /f; .ecxr; kv 20; "
+            foreach ($f in 0..8) { $cmds += ".frame $f; dv /t; " }
+            $cmds += "q"
+            & $cdb -lines -y $pdbDir -z $dmp -c $cmds
           }
           Pop-Location
 
