@@ -113,6 +113,11 @@ function declarationLines(name, symbol, checker) {
   ];
 }
 
+function normalizeRoot(text, root) {
+  const absolute = path.resolve(root).replace(/\\/g, "/");
+  return text.split(absolute).join(".");
+}
+
 function snapshot(root, specVersion, entry = "index.ts") {
   const pkg = JSON.parse(
     fs.readFileSync(path.join(root, "package.json"), "utf8")
@@ -148,7 +153,7 @@ function snapshot(root, specVersion, entry = "index.ts") {
     lines.push(...declarationLines(exported.getName(), symbol, checker));
     lines.push("");
   }
-  return lines.join("\n");
+  return normalizeRoot(lines.join("\n"), root);
 }
 
 function main() {

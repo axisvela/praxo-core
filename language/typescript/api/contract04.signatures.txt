@@ -116,7 +116,7 @@ delegable: readonly string[]
 ceiling?: readonly string[] | undefined
 workers?: number | undefined
 capacity?: number | undefined
-bindings: import("D:/profile/code/axis-vela/praxo-core/language/typescript/src/contract04-config").Bindings
+bindings: import("./src/contract04-config").Bindings
 allowNoPolicy?: boolean | undefined
 maxStepsCeiling?: number | undefined
 openTimeoutMs?: number | undefined
