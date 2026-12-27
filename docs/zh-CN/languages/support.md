@@ -98,7 +98,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Julia | `julia/v0.23.0` | General 未收录（已撤回）；split tag `0.23.0` | PraxoCore.jl 已打 `0.23.0` split release tag；General 注册在政策评审后撤回；不可从 General 安装 |
 | MATLAB | `matlab/v0.22.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`） | 源码 0.22.0 暂存；共享核心与隔离 MATLAB 源码包已于 2026-12-25 在 GNU Octave 11.3.0 下验证；原生 MATLAB 执行未验证；注册表 0.10.0 |
 | Octave | `octave/v0.22.0` | Octave Packages `praxo-core` 已发布 `0.15.0`（2026-12-25 核验）；0.21.0 包 PR #913 待合并 | 源码 0.22.0 暂存；原生 GNU Octave 11.3.0 测试与隔离 `pkg install` 已于 2026-12-25 验证；未记录已发布消费者安装 smoke |
-| R | `r/v0.26.1` | r-universe `praxocore==0.26.1` 源码已发布（二进制 check 未过）；CRAN 未发布 | r-universe API `Version` 为 0.26.1 且源码 tarball 已发布（2026-12-26 核实）；二进制 job 因包外无 `spec/` fixture 失败，待 `0.26.2` 修复；源码 tag `r/v0.26.1` |
+| R | `r/v0.26.2` | r-universe `praxocore==0.26.1` 源码已发布（二进制 check 未过）；CRAN 未发布 | r-universe API `Version` 为 0.26.1 且源码 tarball 已发布（2026-12-26 核实）；二进制 job 因包外无 `spec/` fixture 失败，待 `0.26.2` 修复；源码 tag `r/v0.26.2` |
 | Perl | `perl/v0.21.0` | CPAN `Praxo-Core==0.21.0` 已发布 | 源码与注册表均为 0.21.0；2026-12-26 MetaCPAN 已索引 v0.21.0；未重跑消费者 smoke；可移植配置 |
 | PowerShell | `powershell/v0.20.0` | PowerShell Gallery `praxo-core-ps==0.20.0` 已发布 | 源码与注册表均为 0.20.0；2026-12-26 已通过 Gallery API 核对版本；未重跑消费者 smoke |
 | Nim | `nim/v0.20.0` | split 仓库已打 tag；nimpkgs 待重新抓取 | 未记录消费者安装 |
@@ -114,9 +114,9 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 
 | 语言 | 代码/manifest 版本 | 已记录分发版本 | 版本对比 |
 | --- | --- | --- | --- |
-| C | `0.29.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | 记录版本不同 |
+| C | `0.29.1` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | 记录版本不同 |
 | C# | `0.24.0` | [NuGet `0.24.0`](https://www.nuget.org/packages/Praxo.Core) | 记录版本一致 |
-| C++ | `0.24.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | 记录版本不同 |
+| C++ | `0.24.1` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | 记录版本不同 |
 | COBOL | `0.20.0` | 未记录发布 | 不推断可获取性 |
 | D | `0.21.0` | [DUB `0.21.0`](https://code.dlang.org/packages/praxo-core) | 记录版本一致 |
 | Dart | `0.21.0` | [pub.dev `0.21.0`](https://pub.dev/packages/praxo_core) | 记录版本一致 |
@@ -138,7 +138,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Perl | `0.21.0` | [CPAN (MetaCPAN index) `0.21.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本一致 |
 | PowerShell | `0.20.0` | [PowerShell Gallery `0.20.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | 记录版本一致 |
 | Python | `0.26.0` | [PyPI `0.26.0`](https://pypi.org/project/praxo-core/) | 记录版本一致 |
-| R | `0.26.1` | [r-universe `0.26.1`](https://axisvela.r-universe.dev/praxocore) | 记录版本一致 |
+| R | `0.26.2` | [r-universe `0.26.1`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
 | Ruby | `0.25.0` | [RubyGems `0.25.0`](https://rubygems.org/gems/praxo-core) | 记录版本一致 |
 | Rust | `0.26.0` | [crates.io `0.26.0`](https://crates.io/crates/praxo-core) | 记录版本一致 |
 | Swift | `0.23.0` | [Swift Package Index `0.23.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本一致 |

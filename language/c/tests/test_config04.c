@@ -399,6 +399,7 @@ static void test_configuration_scenarios(const char *root) {
         state.binding_name = binding_name;
         PxValue *caps_arr = px_obj_get(item, "hostCapabilities");
         const char *const default_caps[] = {"final-tool-reauthorization"};
+        const char *const only_list[] = {"tools.list"};
         const char *scenario_caps[16];
         size_t scenario_cap_count = 0;
         const char *const *cap_ptrs = default_caps;
@@ -412,8 +413,7 @@ static void test_configuration_scenarios(const char *root) {
             cap_count = scenario_cap_count;
         }
         if (mode != NULL && strcmp(mode, "missing-capability") == 0) {
-            const char *only_list[] = {"tools.list"};
-            state.caps = (const char *const *)only_list;
+            state.caps = only_list;
             state.cap_count = 1;
         } else if (binding_caps != NULL) {
             const char *caps[16];

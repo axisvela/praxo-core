@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.29.1 - 2026-12-27
+
+Source version `0.29.1`.
+
+- Enable MSVC UTF-8 source/execution encoding and C11 atomics for MSVC C targets by adding `/utf-8` and `/experimental:c11atomics` alongside `/std:c11` for `cl.exe`, so `config04`/`delegation04` atomics and UTF-8 string-literal tests compile under Visual Studio MSVC (fixes xmake Windows MSVC build of `0.29.0`; `c/v0.29.0` tag remains immutable).
+- Add an MSVC Windows C build and test job to `ci-native.yml` so Visual Studio `cl.exe` builds are covered in CI.
+- Fix a stack use-after-scope in `tests/test_config04.c` where `only_list` was declared inside an `if` block but stored into `state.caps` for use after the block ended; hoist it to loop-body scope alongside `default_caps` so MSVC Release optimization and stack reuse cannot overwrite the dangling pointer.
+
 ## 0.29.0 - 2026-12-25
 
 Source version `0.29.0`; `SPEC_VERSION` `0.4.0`.

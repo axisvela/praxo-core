@@ -5,11 +5,19 @@ suite_dir <- if (length(file_args)) {
   normalizePath(getwd(), winslash = "/")
 }
 fixture_root <- Sys.getenv("PRAXO_SPEC_ROOT", unset = "")
-if (!nzchar(fixture_root)) {
+if (nzchar(fixture_root)) {
+  if (!file.exists(file.path(fixture_root, "contract-0.4.0", "governance.json"))) {
+    stop("SPEC 0.4.0 fixtures not found at PRAXO_SPEC_ROOT", call. = FALSE)
+  }
+  fixture_root <- normalizePath(fixture_root, winslash = "/")
+} else {
   candidates <- c(file.path(suite_dir, "..", "..", "spec"),
                   file.path(suite_dir, "..", "..", "..", "spec"))
   matches <- candidates[file.exists(file.path(candidates, "contract-0.4.0", "governance.json"))]
-  if (!length(matches)) stop("SPEC 0.4.0 fixtures not found; set PRAXO_SPEC_ROOT", call. = FALSE)
+  if (!length(matches)) {
+    cat("SPEC 0.4.0 test skipped: repository spec fixtures not available in installed package\n")
+    quit(save = "no", status = 0)
+  }
   fixture_root <- normalizePath(matches[[1]], winslash = "/")
 }
 src_dir <- file.path(suite_dir, "..", "R")
@@ -31,7 +39,7 @@ check <- function(condition, label) if (!isTRUE(condition)) stop(label, call. = 
 equal <- function(left, right, label) check(json_equals(left, right), label)
 allow <- function(action) list(allowed = TRUE)
 deny_tool <- function(action) list(allowed = action$kind != "tool.invoke", reason = "denied")
-stopifnot(identical(spec_version(), "0.4.0"), identical(sdk_version(), "0.26.1"))
+stopifnot(identical(spec_version(), "0.4.0"), identical(sdk_version(), "0.26.2"))
 for (file in c("spec04_governance.R", "spec04_config.R", "spec04_delegation.R",
                "spec04_lifecycle.R")) source(file.path(suite_dir, "spec04", file))
 cat("SPEC04: governance 11 common; seam skipped 1 unsupported Go hook;",

@@ -3,6 +3,9 @@ project(praxo_core C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+    add_compile_options($<$<COMPILE_LANGUAGE:C>:/utf-8> $<$<COMPILE_LANGUAGE:C>:/experimental:c11atomics>)
+endif()
 
 include(CTest)
 include(GNUInstallDirs)
@@ -83,7 +86,7 @@ configure_package_config_file(
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/praxo-core)
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config-version.cmake
-    VERSION 0.29.0
+    VERSION 0.29.1
     COMPATIBILITY SameMajorVersion)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config.cmake

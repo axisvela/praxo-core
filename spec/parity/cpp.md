@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Staged source `cpp/v0.24.0` extends the core loop with middleware/lifecycle authorization,
+Staged source `cpp/v0.24.1` extends the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
 run-scoped call limits, and the `0.4.0` component surface described below.
 The Core passes all eleven vector groups, its core tests, its named execution
