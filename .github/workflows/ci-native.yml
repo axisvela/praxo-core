@@ -276,6 +276,15 @@ jobs:
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build-msvc -C Release --output-on-failure
+      - name: Diagnose config04 MSVC failure with ASan (temporary)
+        if: failure()
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          cmake -S . -B build-asan "-DCMAKE_C_FLAGS_DEBUG=/MDd /Od /Zi /fsanitize=address /D_DEBUG" -DBUILD_TESTING=ON
+          cmake --build build-asan --config Debug --target praxo-c-config04-tests --parallel
+          $env:ASAN_OPTIONS = "detect_leaks=0"
+          & ./build-asan/Debug/praxo-c-config04-tests.exe
 
   cpp-conformance:
     needs: changes
