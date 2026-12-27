@@ -1090,7 +1090,7 @@
     "source_install": "R CMD INSTALL language/r",
     "source_version": "0.26.2",
     "spec_version": "0.4.0",
-    "status": "published 0.26.1 on r-universe (source tarball published; binary checks failed spec04 fixture lookup outside repo, 0.26.2 pending); source tag r/v0.26.2; CRAN not published",
+    "status": "published 0.26.1 on r-universe (0.26.2 source tag r/v0.26.2 pushed and release-r CI passed; r-universe external binary rebuild pending); CRAN not published",
     "tag": "r/v0.26.2",
     "tier": "Core",
     "url": "https://axisvela.r-universe.dev/praxocore"
