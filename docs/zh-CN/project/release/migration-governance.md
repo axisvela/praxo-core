@@ -49,7 +49,11 @@
 - `LegacyPromoteUnapproved: true` 是旧 system 提升行为的显式迁移开关；它不改变工具
   范围、Policy 或审批。
 - 批准条目在每次运行时快照；移除 `Agent.SkillTrust` 中的批准会作用于下一次运行。
-  其他 Framework Implementation 在完成映射前保持各自现有 Skill 路径。
+  2026-12-27 的源码盘点未发现其余 30 个已发布 Core 实现存在普通 provider Skill 注入
+  API 或等价的 system 提升路径。Go、Python、TypeScript、Java、Rust 与 C 对
+  `<skill.install>` 的解析只是通用工具调用语法，不会注册工具或提升 Skill 文本。
+  任何实现若新增 provider Skill 入口，都必须采用等价的默认不受信边界；不声明跨语言
+  Skill 信任保证。
 
 ## Python
 

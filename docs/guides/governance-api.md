@@ -28,7 +28,11 @@ host supplies matching `agent.SkillTrust.Approvals`
 (`Name`/`Principal`/`Source`/`agent.SkillDigest`); see the
 [governance migration](../project/release/migration-governance.md#skill-trust-go-source-released-in-2230-scope).
 Approving a Skill changes instruction context only; it never grants tools or
-bypasses Policy or approval.
+bypasses Policy or approval. Other released Core Framework Implementations
+currently expose no ordinary provider Skill injection API; `<skill.install>`
+tool-call parsing in several implementations is generic tool-call syntax only,
+not automatic Skill installation or system promotion. Any implementation that
+adds provider Skills must use an equivalent default-untrusted boundary.
 
 Opting out of policy does not supply a scope. Choosing all registered does not
 disable policy. Neither choice disables approval, cancellation, call limits, or
