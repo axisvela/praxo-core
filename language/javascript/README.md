@@ -5,6 +5,8 @@ independent contract implementation. Sample source version `0.9.0` is bound to
 `SPEC_VERSION` `0.4.0` and `typescript/v0.27.0`; no separate package is
 published.
 
+- Host Core: [TypeScript repository](https://github.com/axisvela/praxo-core-typescript) · [TypeScript documentation](https://axisvela.github.io/praxo-core/languages/typescript/) · package `@axisvela/praxo-core`
+- Sample mirror: [axisvela/praxo-core-javascript](https://github.com/axisvela/praxo-core-javascript) (tutorials, examples, and reference applications)
 - [`examples/`](examples/): runnable sample and README.
 
 ## Governance

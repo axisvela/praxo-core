@@ -15,6 +15,7 @@ from scripts.discovery.registry_discovery import CONFIG, ROOT, discovery, produc
 from scripts.discovery import repository_discovery as repositories
 from scripts.discovery import sync_language_mirrors as mirrors
 from scripts.discovery import sync_language_registry_docs as registry
+from scripts.discovery.sample_mirror import sample_mirror_readme
 
 
 class DiscoveryTests(unittest.TestCase):
@@ -31,9 +32,13 @@ class DiscoveryTests(unittest.TestCase):
     def test_topic_configuration_covers_mirrors_and_splits(self):
         manifest = registry.manifest_data()
         proposal = repositories.proposal(manifest)
-        self.assertEqual(len(proposal), 32)
+        self.assertEqual(len(proposal), 37)
         self.assertEqual(sum(item["kind"] == "discovery-mirror" for item in proposal.values()), 21)
         self.assertEqual(sum(item["kind"] == "publication-source" for item in proposal.values()), 10)
+        self.assertEqual(sum(item["kind"] == "sample-mirror" for item in proposal.values()), 5)
+        for key in ("javascript", "kotlin", "clojure", "groovy", "scala"):
+            self.assertIn(f"axisvela/praxo-core-{key}", proposal)
+            self.assertEqual(proposal[f"axisvela/praxo-core-{key}"]["kind"], "sample-mirror")
         self.assertEqual(set(CONFIG["language_topics"]), set(mirrors.MIRROR_KEYS) | set(CONFIG["split_sources"]))
         self.assertIn("axisvela/PraxoCore.jl", proposal)
         self.assertNotIn("axisvela/praxo-core-matlab-octave-core", proposal)
@@ -120,7 +125,11 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_mirror_introductions_include_alias_and_keep_source_scope(self):
         for entry in mirrors.mirror_entries():
-            text = mirrors.mirror_readme(entry, has_examples=True)
+            text = (
+                sample_mirror_readme(entry, mirrors.ROOT)
+                if entry.get("mirror_kind") == "sample"
+                else mirrors.mirror_readme(entry, has_examples=True)
+            )
             with self.subTest(language=entry["name"]):
                 self.assertIn("praxocore", text.split("\n## ", 1)[0])
                 headings = ("## Quick start", "## Examples", "## Scenario Tutorials", "## Reference Applications", "## Boundaries", "## Community")

@@ -77,8 +77,9 @@ python -m scripts.discovery.repository_discovery
 python -m unittest discover -s scripts -t . -p test_discovery.py -v
 ```
 
-The proposal covers the canonical repository, 21 discovery mirrors, and ten
-publication-source repositories (including the Go module publication mirror). Topics follow GitHub's 20-topic limit and syntax.
+The proposal covers the canonical repository, 21 discovery mirrors, five
+sample/tutorial mirrors, and ten publication-source repositories (including the
+Go module publication mirror). Topics follow GitHub's 20-topic limit and syntax.
 The canonical proposal retains the existing descriptive topics and adds both
 product spellings; language proposals combine shared product terms with their
 own language and ecosystem terms. Review differences against live topics before

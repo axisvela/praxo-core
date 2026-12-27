@@ -56,6 +56,33 @@
   "repository_overrides": {
     "julia": "axisvela/PraxoCore.jl"
   },
+  "sample_mirrors": {
+    "javascript": {
+      "name": "JavaScript",
+      "host_key": "typescript",
+      "host_name": "TypeScript"
+    },
+    "kotlin": {
+      "name": "Kotlin",
+      "host_key": "java",
+      "host_name": "Java"
+    },
+    "clojure": {
+      "name": "Clojure",
+      "host_key": "java",
+      "host_name": "Java"
+    },
+    "groovy": {
+      "name": "Groovy",
+      "host_key": "java",
+      "host_name": "Java"
+    },
+    "scala": {
+      "name": "Scala",
+      "host_key": "java",
+      "host_name": "Java"
+    }
+  },
   "language_topics": {
     "go": [
       "golang"
@@ -74,6 +101,26 @@
       "java",
       "jvm",
       "maven"
+    ],
+    "javascript": [
+      "javascript",
+      "nodejs"
+    ],
+    "kotlin": [
+      "kotlin",
+      "jvm"
+    ],
+    "clojure": [
+      "clojure",
+      "jvm"
+    ],
+    "groovy": [
+      "groovy",
+      "jvm"
+    ],
+    "scala": [
+      "scala",
+      "jvm"
     ],
     "rust": [
       "rust",

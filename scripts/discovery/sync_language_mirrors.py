@@ -25,10 +25,15 @@ import tempfile
 from pathlib import Path
 
 from scripts.discovery.mirror_readme import ORGANIZATION, REPO_PREFIX, mirror_readme
+from scripts.discovery.sample_mirror import (
+    rewrite_sample_links,
+    sample_mirror_entry,
+    sample_mirror_readme,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TOKEN_ENV = "PRAXO_MIRROR_TOKEN"
-MIRROR_KEYS = [
+CORE_MIRROR_KEYS = [
     "go",
     "python",
     "typescript",
@@ -52,6 +57,8 @@ MIRROR_KEYS = [
     "delphi",
     "objc",
 ]
+SAMPLE_MIRROR_KEYS = ["javascript", "kotlin", "clojure", "groovy", "scala"]
+MIRROR_KEYS = CORE_MIRROR_KEYS + SAMPLE_MIRROR_KEYS
 EXTRA_SOURCES = {
     "matlab": ["language/matlab-octave-core"],
     "octave": ["language/matlab-octave-core"],
@@ -153,10 +160,18 @@ def mirror_entries(root: Path = ROOT) -> list[dict]:
             "highlights": GO_HIGHLIGHTS if is_go else None,
             "intro": GO_INTRO if is_go else None,
         }
-    missing = [key for key in MIRROR_KEYS if key not in by_key]
+    missing = [key for key in CORE_MIRROR_KEYS if key not in by_key]
     if missing:
         raise SystemExit("missing mirror metadata: " + ", ".join(missing))
-    return [by_key[key] for key in MIRROR_KEYS]
+    entries = [by_key[key] for key in CORE_MIRROR_KEYS]
+    discovery_config = json.loads(
+        (root / "language" / "discovery.json").read_text(encoding="utf-8")
+    )
+    for key in SAMPLE_MIRROR_KEYS:
+        if key not in discovery_config.get("sample_mirrors", {}):
+            raise SystemExit(f"missing sample mirror metadata: {key}")
+        entries.append(sample_mirror_entry(root, key, discovery_config, manifest))
+    return entries
 
 
 def mirror_gitignore() -> str:
@@ -299,6 +314,7 @@ def build_mirror(entry: dict, destination: Path, root: Path = ROOT, clean: bool 
         shutil.rmtree(destination)
     destination.mkdir(parents=True, exist_ok=True)
     is_go = entry["key"] == "go"
+    is_sample = entry.get("mirror_kind") == "sample"
     for relative in entry["source_dirs"]:
         source = root / relative
         if not source.is_dir():
@@ -321,14 +337,20 @@ def build_mirror(entry: dict, destination: Path, root: Path = ROOT, clean: bool 
         target = destination / target_relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
-    spec_source = root / "spec"
-    if spec_source.is_dir():
-        _copy_source(root, "spec", spec_source, destination / "spec")
+    if is_sample:
+        rewrite_sample_links(destination, entry, root)
+    else:
+        spec_source = root / "spec"
+        if spec_source.is_dir():
+            _copy_source(root, "spec", spec_source, destination / "spec")
     shutil.copy2(root / "LICENSE", destination / "LICENSE")
     has_examples = (root / "language" / entry["key"] / "examples").is_dir()
-    (destination / "README.md").write_text(
-        mirror_readme(entry, has_examples=has_examples, root=root), encoding="utf-8"
+    readme = (
+        sample_mirror_readme(entry, root)
+        if is_sample
+        else mirror_readme(entry, has_examples=has_examples, root=root)
     )
+    (destination / "README.md").write_text(readme, encoding="utf-8")
     (destination / ".gitignore").write_text(mirror_gitignore(), encoding="utf-8")
 
 

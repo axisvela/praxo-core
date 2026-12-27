@@ -26,6 +26,15 @@ def proposal(manifest: dict) -> dict:
         repositories[repository] = {
             "kind": expected["repository_kind"], "topics": expected["topics"]
         }
+    for key in CONFIG.get("sample_mirrors", {}):
+        repository = f"axisvela/praxo-core-{key}"
+        if repository in repositories:
+            raise ValueError(f"duplicate repository: {repository}")
+        seen.add(key)
+        repositories[repository] = {
+            "kind": "sample-mirror",
+            "topics": CONFIG["topics"] + CONFIG["language_topics"][key],
+        }
     if seen != set(CONFIG["language_topics"]):
         raise ValueError("language topic configuration must cover exactly the independent SDKs")
     if not set(CONFIG["split_sources"]) <= seen or not set(CONFIG["repository_overrides"]) <= seen:

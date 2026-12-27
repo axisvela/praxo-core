@@ -108,7 +108,7 @@ Python、TypeScript、Java、Rust、C# 等 Core 实现独立版本化；当前�
 
 - `language/go/examples/` 放置 Go 参考示例和跨语言集成。
 - `language/<language>/examples/` 放置语言专属可运行示例。
-- 语言示例会复制到对应发现镜像仓库。
+- 语言示例会复制到对应的 Core 或示例发现镜像仓库。
 - 使用已发布包的示例不要求检出仓库或替换本地包。
 
 示例不是生产安全 Profile。身份、持久审批、效果对账和隔离仍由应用负责。

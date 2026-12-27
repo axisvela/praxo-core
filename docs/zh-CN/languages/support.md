@@ -26,8 +26,9 @@ Framework 行为。消费者和维护门槛决定何时启动工作，不改变�
 公开 API 和限制。
 Bridge、Sample 描述运行时的接入方式，不证明其语言缺乏 Framework 实现能力；
 共享运行时的语言可以复用宿主 Framework，而不是重复编写 Agent 循环。
-Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core 的示例；除非升级为
-独立版本化的 Core，否则不需要单独仓库或独立包。
+Kotlin、VB.NET、Scala 等仅示例实现保留在本仓库，作为宿主 Core 的示例。JavaScript、
+Kotlin、Clojure、Groovy 与 Scala 另有链接到 TypeScript 或 Java Core 的示例/教程发现镜像，
+用于教程、例子与参考应用；它们不是独立 Core 包，除非升级为独立版本化的 Core。
 
 <span id="behavior-evidence"></span>
 

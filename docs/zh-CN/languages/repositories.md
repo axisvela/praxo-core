@@ -43,6 +43,19 @@ PRAXO-CORE 是多语言框架。Go 是参考实现；其他语言有独立发布
 | Delphi / Free Pascal | [axisvela/praxo-core-delphi](https://github.com/axisvela/praxo-core-delphi) | `language/delphi` 的发现镜像；包含 `spec/` |
 | Objective-C | [axisvela/praxo-core-objc](https://github.com/axisvela/praxo-core-objc) | `language/objc` 的发现镜像；包含 `spec/` |
 
+## 示例与教程镜像
+
+仅示例语言仍然是宿主 Core 之上的示例，不是独立 Core 实现或独立包。它们的专用镜像
+收集教程、示例与参考应用，并链接到宿主 Framework Implementation 仓库与文档：
+
+| 语言 | 仓库 | 宿主 Core | 范围 |
+| --- | --- | --- | --- |
+| JavaScript | [axisvela/praxo-core-javascript](https://github.com/axisvela/praxo-core-javascript) | [TypeScript](https://github.com/axisvela/praxo-core-typescript) | `language/javascript` 教程、示例与参考应用；无独立包 |
+| Kotlin | [axisvela/praxo-core-kotlin](https://github.com/axisvela/praxo-core-kotlin) | [Java](https://github.com/axisvela/praxo-core-java) | `language/kotlin` 教程、示例与参考应用；无独立包 |
+| Clojure | [axisvela/praxo-core-clojure](https://github.com/axisvela/praxo-core-clojure) | [Java](https://github.com/axisvela/praxo-core-java) | `language/clojure` 教程、示例与参考应用；无独立包 |
+| Groovy | [axisvela/praxo-core-groovy](https://github.com/axisvela/praxo-core-groovy) | [Java](https://github.com/axisvela/praxo-core-java) | `language/groovy` 教程与示例；无独立包 |
+| Scala | [axisvela/praxo-core-scala](https://github.com/axisvela/praxo-core-scala) | [Java](https://github.com/axisvela/praxo-core-java) | `language/scala` 教程、示例与参考应用；无独立包 |
+
 Go 保持仓库根目录，因为其模块路径为 `github.com/axisvela/praxo-core-go/v2`。
 发现镜像复制根模块与 `language/go/`，包括示例、教程和应用源码。
 `bindings/` 下的 bridge 仍留在 monorepo。
@@ -50,7 +63,7 @@ Go 保持仓库根目录，因为其模块路径为 `github.com/axisvela/praxo-c
 ## 自动刷新
 
 `.github/workflows/language-mirrors.yml` 在 `main` 上的复制源码或 README 输入变更时
-重建 22 个发现镜像。输入包括 `language/`、`spec/`、`LICENSE`、根目录 Go 源码目录
+重建 27 个镜像：22 个 Core/发布镜像和 5 个示例/教程镜像。输入包括 `language/`、`spec/`、`LICENSE`、根目录 Go 源码目录
 （`pkg/`、`adapters/`、`cmd/`、`internal/`、`api/`、`benchmarks/`、`tests/`）、
 Go 模块与版本文件、复制的根文档、`docs/languages/go/index.md`、镜像生成器和测试。
 涉及这些输入的 pull request 会运行测试与本地 dry-run。它需要 `PRAXO_MIRROR_TOKEN` secret，
@@ -60,12 +73,18 @@ Go 模块与版本文件、复制的根文档、`docs/languages/go/index.md`、�
 九个发布源仓库（Ruby、PHP、Lua、Swift、Julia、V、OCaml、Nim、D）刻意排除，因为它们
 有自己的发布布局与流程；应通过其发布流程更新，不能用镜像布局覆盖。
 
+仅示例实现（Kotlin、Scala、Groovy、Clojure、VB.NET、F#、JavaScript 与 OpenCL）
+留在 monorepo，作为宿主 Core 的示例。JavaScript、Kotlin、Clojure、Groovy 与 Scala
+另有教程、示例与参考应用的示例发现镜像；它们不是独立 Core 实现或包，除非升级为
+独立版本化的 Core，否则不需要独立 Core 仓库。VB.NET、F# 与 OpenCL 仍仅保留在 monorepo。
+
 ## 为什么镜像包含 `spec/`
 
-镜像保留规范的 `language/<language>` 目录与共享 `spec/` 向量，使测试和一致性
-runner 可用；它不替代 monorepo 发布流程。镜像会从规范源码刷新；若镜像滞后，以
-monorepo 与 registry 版本为准。不要从仓库存在推断 registry 可用性、一致性通过或
-生产就绪。
+Core 或发布镜像保留规范的 `language/<language>` 目录与共享 `spec/` 向量，使测试和
+一致性 runner 可用。示例/教程镜像保留 `language/<language>` 示例树、例子、参考应用与
+宿主链接，但有意不包含 `spec/`，也不复制宿主 Core 源码。两者都不替代 monorepo 发布
+流程。镜像会从规范源码刷新；若镜像滞后，以 monorepo 与 registry 版本为准。不要从仓库
+存在推断 registry 可用性、一致性通过或生产就绪。
 
 镜像的 `main` 分支跟踪当前规范源码，不是发布快照。镜像 README 中的源码标签指向
 `axisvela/praxo-core`，不代表镜像中一定存在同名标签。刷新分支不会发布标签或 registry 包。
@@ -74,7 +93,7 @@ monorepo 与 registry 版本为准。不要从仓库存在推断 registry 可用
 ## 新增或更新仓库
 
 1. 规范源码继续位于 monorepo 的 `language/<language>`，Go 则位于根目录。
-2. 镜像该源码，并加入 `spec/`、`LICENSE` 与语言专用 README。
+2. Core/发布镜像包含该源码，并加入 `spec/`、`LICENSE` 与语言专用 README；示例镜像只复制示例树、`LICENSE`、README 与宿主链接，不包含 `spec/` 或宿主 Core 源码。
 3. 复用语言 README 的 registry、安装与范围说明，并链接回规范源码与文档。
 4. 在镜像中运行该语言的 conformance 与测试后再公开。
 5. 仓库启用后，更新本页与对应语言的 `REGISTRY.md` 或 `llms.txt`。
