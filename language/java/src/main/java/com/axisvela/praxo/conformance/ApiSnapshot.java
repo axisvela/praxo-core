@@ -109,7 +109,7 @@ public final class ApiSnapshot {
         }
         String specVersion = Version.SPEC_VERSION;
         List<String> out = new ArrayList<>();
-        if (candidate) out.add("# Unreleased contract04 surface; not a published release claim");
+        if (candidate) out.add("# Public contract04 surface (SPEC 0.4.0)");
         out.add("# PRAXO-CORE Java API " + Version.SDK_VERSION);
         out.add("# SPEC_VERSION " + specVersion);
         out.add("");

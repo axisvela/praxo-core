@@ -103,8 +103,8 @@ or required-class omission controls. Their new source tags (`go/v2.25.0`,
 module `v2.25.0`, PyPI `praxo-core==0.27.0` and npm
 `@axisvela/praxo-core@0.27.0` are published; Java source tag `java/v0.27.0` was
 built by `release-java.yml`, while Maven Central remains at `0.20.0`. Historical
-tags retain their earlier claims. Candidate API snapshots are stored separately
-from the immutable published snapshots.
+tags retain their earlier claims. The public contract04 surface uses separate API snapshots
+from the immutable per-version snapshots.
 
 The twelve Bridge/Sample snapshots carry new 0.4.0 source tags with their
 updated host dependencies and governed allow/deny samples: Shell `0.2.0`,

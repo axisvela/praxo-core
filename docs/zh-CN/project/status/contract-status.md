@@ -91,7 +91,7 @@ stdio/HTTP MCP fixture 调用；隔离 Go 源码归档、Python wheel、npm tarb
 `typescript/v0.27.0`、`java/v0.27.0` 均存在于 origin；Go 模块 `v2.25.0`、PyPI
 `praxo-core==0.27.0` 与 npm `@axisvela/praxo-core@0.27.0` 已发布；Java 源码标签
 `java/v0.27.0` 已由 `release-java.yml` 构建，Maven Central 仍为 `0.20.0`。历史标签保留
-较早声明。候选 API 快照与不可变已发布快照分开保存。
+较早声明。公开 contract04 表面使用独立于不可变逐版本快照的 API 快照。
 
 十二个 Bridge/Sample 快照以更新后的宿依赖和治理允许/拒绝样例携带新的 0.4.0 源码标签：
 Shell `0.2.0`、Lisp `0.2.0`、TCL `0.2.0`、Prolog `0.2.0`、Visual Basic `0.10.0`、

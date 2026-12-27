@@ -9,7 +9,7 @@ const { snapshot } = require("../api-signatures");
 
 test("staged contract04 signature snapshot is separate and current", () => {
   const root = path.resolve(__dirname, "..");
-  const content = "# Unreleased contract04 surface; not a published release claim\n"
+  const content = "# Public contract04 surface (SPEC 0.4.0)\n"
     + snapshot(root, "0.4.0", "contract04.ts");
   assert.ok(matches(
     fs.readFileSync(path.join(root, "api/contract04.signatures.txt"), "utf8"),

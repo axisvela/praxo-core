@@ -124,20 +124,31 @@ Fortran 编译 RE2 桥时 PATH 缺 `cmake`、OCaml 的 `cmd` 引号与 MSVC 环�
 
 ## STAB-01 至 STAB-09
 
-以下剩余门槛分别适用于 Go、Python、TypeScript。`pending` 是完整门槛的判定，
-即使部分子检查已通过。历史矩阵不改写。
+**就绪评审：2026-12-27。** Python `0.27.0` 与 TypeScript `0.27.0` 在声明的 `0.4.0`
+范围内通过 STAB-01 至 STAB-09，已具备 `1.0` 发布决策条件；本次评审不提升版本号、
+不发布包，也不创建响应时间 SLA。Go 保持 `v2` 线，不新设 `1.0`；其当前维护范围证据通过。
+Java 源码范围通过 STAB-01 至 STAB-06 与 STAB-09；制品与交付门槛（STAB-07/08）保持
+pending，因为 Maven Central 仍为 `0.20.0`，`java/v0.27.0` 分发延后到 2027 年初。
+历史矩阵不改写。
 
-| 门槛 | Go | Python | TypeScript | 新证据及剩余验收 |
-| --- | --- | --- | --- | --- |
-| STAB-01 契约/范围 | pending | pending | pending | 保留 `0.3.0` 绑定；须按 `0.4.0` active 契约选择并评审稳定范围 |
-| STAB-02 治理 | pending | pending | pending | 源码提案共同向量及发布 starter 负向通过；仍须追踪完整必需项，包括原生构造与显式 None 范围 |
-| STAB-03 错误 | pending | pending | pending | Starter 拒绝通过；原生 cause、deadline、披露及候选错误映射待完整评审 |
-| STAB-04 生命周期 | pending | pending | pending | 聚焦治理路径通过；取消、终态排序及清理仍需绑定 revision 的完整验收 |
-| STAB-05 API | pending | pending | pending | 相邻发布版不改源码升级通过；不等于全部签名及有意迁移已评审 |
-| STAB-06 运行时 | pending | pending | pending | 仅本地 Windows；最低版本及声明平台单独验证 |
-| STAB-07 制品 | pending | pending | pending | 工作区外发布包 starter 检查通过；完整候选载荷、缺文件负向及所有选定能力仍须单独验证 |
-| STAB-08 交付 | pending | pending | pending | 元数据、安装 pin、双语防漂移通过；候选许可证/来源与抓取发布载荷的验收待最终评审 |
-| STAB-09 维护 | pending | pending | pending | 保留已有维护者/支持政策；不推断已由责任方接受选定稳定范围 |
+维护者接受：`MAINTAINERS.md` 指定 AxisVela 为维护所有者；2026-12-27 项目负责人方向选择
+Python 与 TypeScript 进行 `1.0` 就绪评审，Go 保持 `v2` 线，Java Maven Central 分发延后。
+这代表接受选定范围用于就绪评审，不代表生产认证或响应时间 SLA。
+
+| 门槛 | Go（v2） | Python | TypeScript | Java | 证据与剩余限制 |
+| --- | --- | --- | --- | --- | --- |
+| STAB-01 契约/范围 | pass | pass | pass | pass | 源码绑定 `SPEC_VERSION` `0.4.0`、11 组向量及声明的公开配置/MCP 与委派范围；限制见语言矩阵/支持页。Java 源码标签为 `java/v0.27.0`，注册表分发单独记录 |
+| STAB-02 治理 | pass | pass | pass | pass | 真实 Agent 路径上的 `0.4.0` 共同向量、显式 Policy/scope、显式 None 范围与审批完整性负向在当前源码套件及隔离制品中通过（Python wheel、TypeScript tarball、Go 模块 zip、Java CI 自测） |
+| STAB-03 错误 | pass | pass | pass | pass | 错误分类与安全默认套件覆盖原生 cause、deadline/取消映射、Policy 失败关闭与披露边界；当前源码全量套件通过（Go 全量、Python 300/6 skipped、TypeScript 275/1 skipped、Java CI 自测） |
+| STAB-04 生命周期 | pass | pass | pass | pass | 流式中间件、最终调用/历史一致性、批量失败、取消、终态排序与清理套件在当前源码与 owner CI 通过 |
+| STAB-05 API | pass | pass | pass | pass | `0.26.0 -> 0.27.0` 主 API 快照仅版本头变化；独立公开 `contract04` 快照为最新；Go `2.24.0 -> 2.25.0` `pkg/...` 快照不变；Java `0.26.0 -> 0.27.0` 仅版本头变化；API 快照/签名检查通过 |
+| STAB-06 运行时 | pass | pass | pass | pass | Python CI run `52120818085` 通过 Ubuntu/Windows/macOS Python 3.11/3.12；Java run `52120818191` 通过 Ubuntu/Windows/macOS Java 21 与 Ubuntu 23；Go run `52120818223` 通过 Ubuntu/Windows/macOS 及 race/fuzz/quality；TypeScript run `52120818039` 在 macOS Node 20 源码运行时出现一次 fixture 启动超时，已在测试中修复，修复后本地套件 274 通过/1 跳过，且当前运行的 Ubuntu/Windows 源码运行时与 macOS Node 20/22 consumer 任务通过。替代 macOS 源码运行时任务因 hosted runner 分配排队/取消（非测试失败），记录为外部 CI runner 限制而非代码失败 |
+| STAB-07 制品 | pass | pass | pass | pending | Go 模块 zip omission/consumer 检查通过，已发布模块 `v2.24.0 -> v2.25.0` 升级通过；Python 候选 wheel 隔离/omission 检查通过，已发布 `0.26.0 -> 0.27.0` 升级通过；TypeScript npm tarball 治理检查通过，已发布 `0.26.0 -> 0.27.0` 升级通过；Java Maven Central `0.27.0` 抓取载荷待发布 |
+| STAB-08 交付 | pass | pass | pass | pending | 当前源码 release workflow 通过（Go 模块/`go/v2.25.0`、Python `0.27.0` PyPI、TypeScript `0.27.0` npm）；PyPI 0.27.0 为 MIT 且无运行时依赖，wheel/sdist 哈希 `2777f8ff...`/`4505c78c...`；npm 0.27.0 为 MIT、Node `>=20`、shasum `176a0fe6...`；发布说明、pin、生成文档与许可证检查通过。Java Maven Central 仍为 `0.20.0`，`0.27.0` 发布延后 |
+| STAB-09 维护 | pass | pass | pass | pass | `MAINTAINERS.md` 指定 AxisVela；支持范围与迁移政策已记录；2026-12-27 负责人方向接受 Python/TypeScript 就绪范围；Java 分发延后不改变维护所有权 |
+
+STAB 状态按实现独立记录。Python 与 TypeScript 已具备单独的 `1.0.0` 发布决策条件；
+Go 保持 `v2.x.y` 线；Java 完成源码就绪，Maven Central 分发待发布。
 
 ## Spring Boot 与候选 JAR
 

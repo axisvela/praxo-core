@@ -1,4 +1,4 @@
-# Unreleased contract04 surface; not a published release claim
+# Public contract04 surface (SPEC 0.4.0)
 # PRAXO-CORE Java current API signatures
 
 com.axisvela.praxo.portableconfig.Contract04 :: extends java.lang.Object

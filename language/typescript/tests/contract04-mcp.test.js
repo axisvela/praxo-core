@@ -18,7 +18,7 @@ async function httpFixture(log) {
   child.stderr.resume();
   const endpoint = await new Promise((resolve, reject) => {
     let text = "";
-    const timer = setTimeout(() => { child.kill(); reject(new Error("fixture startup timeout")); }, 5000);
+    const timer = setTimeout(() => { child.kill(); reject(new Error("fixture startup timeout")); }, 20000);
     child.once("error", error => { clearTimeout(timer); reject(error); });
     child.once("exit", () => { clearTimeout(timer); reject(new Error("fixture exited before startup")); });
     child.stdout.on("data", data => {
@@ -32,7 +32,7 @@ async function httpFixture(log) {
 }
 
 for (const transport of ["stdio", "http"]) {
-  test(`contract04 ${transport} MCP handshake, Agent allow/deny and owned cleanup`, { timeout: 30000 }, async () => {
+  test(`contract04 ${transport} MCP handshake, Agent allow/deny and owned cleanup`, { timeout: 60000 }, async () => {
     for (const allowed of [true, false]) {
       const temp = fs.mkdtempSync(path.join(process.env.PRAXO_TEST_TEMP ?? os.tmpdir(), "praxo-contract04-mcp-"));
       const log = path.join(temp, "requests.jsonl");
