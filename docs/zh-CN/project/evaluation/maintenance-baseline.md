@@ -1,14 +1,34 @@
 # 当前维护基线证据
 
-**状态：** 限定范围的维护者证据，2026-12-24；不是 STAB 批准或 `1.0`。
+**状态：** 限定范围的维护者证据，2026-12-27；不是 STAB 批准或 `1.0`。
 活动契约为 `0.4.0`（于 2026-12-24 激活，见 [0.4.0](../../reference/contract-0-4.md)）；`0.3.0` 作为 `supported` 指向冻结快照。
-运行基于 `00812fc5d` 工作区加状态、规范与测试驱动变更，不是新不可变标签的验证。
+历史 2026-12-24 运行基于 `00812fc5d` 工作区加状态、规范与测试驱动变更，不是新不可变标签的验证。
+2026-12-27 新增的当前源码检查使用工作树 `6dcc4bef7`，并先核对所选运行时源码路径与
+当前源码标签（`go/v2.25.0`、`python/v0.27.0`、`typescript/v0.27.0`、`java/v0.27.0`）
+一致；仍是限定 revision 的维护者证据，不是新不可变标签 CI 或 STAB 批准。
 
 **绑定核对：2026-12-27。** 当前清单共 90 个 `(language, releaseTag)` 对：
 12 个绑定 `0.2.0`、31 个绑定 `0.3.0`、43 个当前条目绑定 `0.4.0`
 （31 个 Core 与 12 个 Bridge/Sample 快照），另有 4 个保留的历史 `0.4.0` Core 绑定。
 31 个当前 Core 源码标签与 12 个 Bridge/Sample 快照标签均存在于 origin。
 本次元数据/标签核对不刷新下述历史运行或 STAB 结果。
+
+## 当前源码检查（2026-12-27）
+
+工作树 revision `6dcc4bef7`；`language/go/{pkg,internal,contract04}`、
+`language/python/praxo`、`language/typescript/src` 与 `language/java/src/main`
+相对当前源码标签没有运行时源码差异（唯一差异是 `language/go/contract04/README.md`）。
+本机 Windows 工具链：Go `go1.23.4`、Python `3.14.6`、Node `24.18.0`、
+JDK `25.0.5`（Java 编译目标 21）。
+
+| 实现 | 命令 | 结果 | 限制 |
+| --- | --- | --- | --- |
+| Go | `GOWORK=off go test ./...`；`GOWORK=off go vet ./...`；`GOWORK=off go build ./...` | 全量测试通过；vet/build 通过 | 源码/tag 运行时路径一致；示例/文档可能与 tag 不同；不是不可变标签 CI；本次未重跑 race/fuzz |
+| Python | `python -m unittest discover -s tests -q`；`python conformance/run.py`；`python api-snapshot.py --check`；`python api-signatures.py --check` | 300 项测试 OK，6 项跳过；conformance/API 快照为最新 | 跳过项为既有的可选 KELIVELA 依赖与 Go 专有治理 seam；仅本地 Windows 行为 |
+| TypeScript | `npm test`；`npm run build`；`npm run api:check`；`npm run conformance` | 275 项测试：274 通过、1 跳过；build、API 快照与 conformance 通过 | 既有 Go 专有治理 seam 跳过；仅本地 Windows 行为 |
+| Java | 离线 `mvn -q -o -DskipTests test-compile`（stdin 重定向 NUL） | 编译通过 | 完整 Java 运行时套件与本地 Windows JVM 启动仍按既有说明 pending/blocked；不是 Java 21 运行时或 Maven Central 载荷验收 |
+
+这些检查只刷新回归证据，不关闭下表中的任何 STAB 门槛；STAB-01 至 STAB-09 的判定仍为 `pending`。
 
 ## 发布包升级
 
