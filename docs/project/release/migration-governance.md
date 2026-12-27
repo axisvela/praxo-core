@@ -61,8 +61,13 @@ design.
 - `LegacyPromoteUnapproved: true` is the explicit migration switch for the old
   system-prompt promotion behavior; it does not change tool scope or Policy.
 - Approval entries are snapshotted per run; removing `Agent.SkillTrust`
-  approvals affects the next run. Other Framework Implementations remain on
-  their existing Skill paths until mapped.
+  approvals affects the next run. A 2026-12-27 source inventory found no
+  ordinary provider Skill injection API or equivalent system-promotion path
+  in the other 30 released Core implementations. Tool-call parsing of
+  `<skill.install>` in Go, Python, TypeScript, Java, Rust and C is generic
+  tool-call syntax only; it does not register tools or promote Skill text.
+  Any implementation that adds provider Skills must adopt an equivalent
+  default-untrusted boundary; no cross-language Skill trust claim is made.
 
 ## Python
 

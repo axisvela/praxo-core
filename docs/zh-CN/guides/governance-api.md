@@ -23,7 +23,10 @@ PRAXO-CORE（praxo-core、praxocore）采用共同的治理语义形状：
 Go 源码还会把 provider Skills 默认视为不可信 user 数据，除非宿主提供匹配的
 `agent.SkillTrust.Approvals`（`Name`/`Principal`/`Source`/`agent.SkillDigest`）；
 参见[治理迁移](../project/release/migration-governance.md)。
-批准 Skill 只改变指令上下文，不授予工具、不绕过 Policy 或审批。
+批准 Skill 只改变指令上下文，不授予工具、不绕过 Policy 或审批。其他已发布的
+Core Framework Implementation 当前不提供普通 provider Skill 注入 API；多个实现中的
+`<skill.install>` 工具调用解析只是通用工具调用语法，不自动安装 Skill，也不提升为
+system 指令。任何实现若新增 provider Skill 入口，都必须采用等价的默认不受信边界。
 
 退出 policy 不会补足工具范围；选择全部已注册工具不会关闭 policy。两者都不会
 关闭审批、取消、调用上限等运行时检查。选择器或 legacy allowlist 只能缩小范围，
