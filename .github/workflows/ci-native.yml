@@ -276,17 +276,13 @@ jobs:
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build-msvc -C Release --output-on-failure
-      - name: Inspect config04 LastTest.log and direct runs (temporary)
+      - name: Capture config04 crash under cdb from build-msvc cwd (temporary)
         if: failure()
         run: |
-          Write-Output "=== LastTest.log ==="
-          Get-Content .\build-msvc\Testing\Temporary\LastTest.log -Raw
+          $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
           Push-Location build-msvc
-          for ($k=1; $k -le 3; $k++) {
-            Write-Output "=== direct run $k from build-msvc ==="
-            cmd /c "Release\praxo-c-config04-tests.exe"
-            Write-Output "exit=$LASTEXITCODE"
-          }
+          Write-Output "=== CWD = $(Get-Location) ==="
+          & $cdb -g -c "sxe av; g; .ecxr; kv; q" .\Release\praxo-c-config04-tests.exe
           Pop-Location
 
   cpp-conformance:
