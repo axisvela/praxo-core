@@ -45,7 +45,8 @@ jobs:
         run: python -m scripts.release.verify_release_checks --repo "$GITHUB_REPOSITORY" --sha "$(git rev-parse HEAD)"
       - name: Record dispatch verification mode
         if: github.event_name == 'workflow_dispatch' && inputs.target != 'publish'
-        run: echo "### verify-only dispatch: checks ran, no release was published" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "### verify-only dispatch: checks ran, no release was published" >> "$GITHUB_STEP_SUMMARY"
 
   release:
     needs: verify-checks
