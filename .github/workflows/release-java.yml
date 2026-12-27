@@ -156,9 +156,9 @@ jobs:
           if gh release view "${RELEASE_TAG}" --repo "${repo}" >/dev/null 2>&1; then
             gh release upload "${RELEASE_TAG}" dist/java/* --repo "${repo}" --clobber
           else
-            gh release create "${RELEASE_TAG}" dist/java/* --repo "${repo}" --verify-tag \
+            gh release create "${RELEASE_TAG}" dist/java/* --repo "${repo}" --verify-tag --latest=false \
               --title "PRAXO-CORE Java ${version}" \
-              --notes-file "${RUNNER_TEMP}/release-notes.md" --latest=false
+              --notes-file "${RUNNER_TEMP}/release-notes.md"
           fi
       - name: Publish mirror JAR release assets when available
         env:
