@@ -277,20 +277,28 @@ jobs:
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build-msvc -C Release --output-on-failure
-      - name: Capture real crash stack via cdb first-chance breaks (temporary)
+      - name: Capture WER crash dump for non-debugger AV (temporary)
         if: failure()
         run: |
-          $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
+          $dumpDir = Join-Path $env:RUNNER_TEMP "praxo-crashes"
+          New-Item -ItemType Directory -Force -Path $dumpDir | Out-Null
+          $reg = "HKCU:\Software\Microsoft\Windows\Windows Error Reporting\LocalDumps"
+          New-Item -Path $reg -Force | Out-Null
+          Set-ItemProperty -Path $reg -Name DumpFolder -Value $dumpDir
+          Set-ItemProperty -Path $reg -Name DumpCount -Value 5 -Type DWord
+          Set-ItemProperty -Path $reg -Name DumpType -Value 2 -Type DWord
           Push-Location build-msvc
-          Write-Output "=== RELEASE cdb (sxe av before g) START ==="
-          & $cdb -c "sxe av; g; .ecxr; kv; q" .\Release\praxo-c-config04-tests.exe
-          Write-Output "=== RELEASE cdb END ==="
+          1..2 | ForEach-Object {
+            cmd /c "Release\praxo-c-config04-tests.exe"
+            Write-Output "direct run exit=$LASTEXITCODE"
+          }
           Pop-Location
-          cmake -S . -B build-rtc "-DCMAKE_C_FLAGS_DEBUG=/MDd /Od /Zi /RTCu /D_DEBUG" -DBUILD_TESTING=ON
-          cmake --build build-rtc --config Debug --target praxo-c-config04-tests --parallel
-          Write-Output "=== RTCu cdb (sxe bpe before g) START ==="
-          & $cdb -c "sxe bpe; sxe av; g; kv; q" .\build-rtc\Debug\praxo-c-config04-tests.exe
-          Write-Output "=== RTCu cdb END ==="
+          $dumps = Get-ChildItem $dumpDir -Filter *.dmp
+          Write-Output "dumps found: $($dumps.Count)"
+          $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
+          if ($dumps.Count -gt 0) {
+            & $cdb -z $dumps[0].FullName -c ".ecxr; kv; r; q"
+          }
 
   cpp-conformance:
     needs: changes
