@@ -73,7 +73,7 @@ python -m scripts.discovery.repository_discovery
 python -m unittest discover -s scripts -t . -p test_discovery.py -v
 ```
 
-提案覆盖主仓库、22 个发现镜像和 9 个发布源码拆分仓库，检查 GitHub 的 20-topic 上限与格式。
+提案覆盖主仓库、21 个发现镜像、5 个示例/教程镜像和 10 个发布源码拆分仓库，检查 GitHub 的 20-topic 上限与格式。
 主仓库提案保留现有描述词并补充两种产品拼写；语言仓库组合产品词与各自语言、生态词。
 实际更新前必须单独授权并审核与远端的差异；提案没有接入镜像同步，不发布包、tag、分支或 topics。
 

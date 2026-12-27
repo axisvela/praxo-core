@@ -34,8 +34,10 @@ Bridge and Sample describe how users access a runtime, not proof that their
 languages are incapable of Framework support. Shared-runtime languages can
 reuse the host Framework rather than duplicate its agent loop. Sample-only
 implementations such as Kotlin, VB.NET, and Scala remain in the monorepo as
-examples over their host Core; they do not need an independent repository or
-package unless promoted to a separately versioned Core.
+examples over their host Core. JavaScript, Kotlin, Clojure, Groovy, and Scala
+also have sample/tutorial discovery mirrors for examples and reference
+applications linked to the TypeScript or Java Core; they are not independent
+Core packages unless promoted to a separately versioned Core.
 
 ## Behavior Evidence {#behavior-evidence}
 

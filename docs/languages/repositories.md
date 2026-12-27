@@ -46,6 +46,21 @@ version remains the authority for what consumers install.
 | Delphi / Free Pascal | [axisvela/praxo-core-delphi](https://github.com/axisvela/praxo-core-delphi) | Discovery mirror of `language/delphi`; includes `spec/` |
 | Objective-C | [axisvela/praxo-core-objc](https://github.com/axisvela/praxo-core-objc) | Discovery mirror of `language/objc`; includes `spec/` |
 
+## Sample And Tutorial Mirrors
+
+Sample-only languages remain samples over a host Core rather than independent
+Core implementations or packages. Their dedicated mirrors collect tutorials,
+examples, and reference applications and link to the host Framework
+Implementation repository and documentation:
+
+| Language | Repository | Host Core | Scope |
+| --- | --- | --- | --- |
+| JavaScript | [axisvela/praxo-core-javascript](https://github.com/axisvela/praxo-core-javascript) | [TypeScript](https://github.com/axisvela/praxo-core-typescript) | `language/javascript` tutorials, examples, and reference application; no separate package |
+| Kotlin | [axisvela/praxo-core-kotlin](https://github.com/axisvela/praxo-core-kotlin) | [Java](https://github.com/axisvela/praxo-core-java) | `language/kotlin` tutorials, examples, and reference application; no separate package |
+| Clojure | [axisvela/praxo-core-clojure](https://github.com/axisvela/praxo-core-clojure) | [Java](https://github.com/axisvela/praxo-core-java) | `language/clojure` tutorials, examples, and reference application; no separate package |
+| Groovy | [axisvela/praxo-core-groovy](https://github.com/axisvela/praxo-core-groovy) | [Java](https://github.com/axisvela/praxo-core-java) | `language/groovy` tutorials and examples; no separate package |
+| Scala | [axisvela/praxo-core-scala](https://github.com/axisvela/praxo-core-scala) | [Java](https://github.com/axisvela/praxo-core-java) | `language/scala` tutorials, examples, and reference application; no separate package |
+
 The Go implementation lives under `language/go/` and is published as module
 `github.com/axisvela/praxo-core-go/v2` from `axisvela/praxo-core-go`. The mirror
 layout flattens `language/go/` to the repository root and includes `spec/`,
@@ -54,8 +69,9 @@ in the monorepo.
 
 ## Automated Refresh
 
-`.github/workflows/language-mirrors.yml` rebuilds the 22 mirrors when
-copied sources or README inputs change on `main`. These include `language/`,
+`.github/workflows/language-mirrors.yml` rebuilds the 27 mirrors when
+copied sources or README inputs change on `main`: 22 Core/publication mirrors
+and five sample/tutorial mirrors. These include `language/`,
 `spec/`, `LICENSE`, `language/go` (including `pkg/`, `adapters/`, `cmd/`,
 `internal/`, `api/`, `benchmarks/`, `tests/`, examples, tutorials, and application
 sources), Go module and version files, copied root documents,
@@ -70,19 +86,24 @@ layouts and workflows; Go uses its dedicated flattened publication-mirror layout
 not by overwriting them with the mirror layout.
 
 Sample-only implementations (Kotlin, Scala, Groovy, Clojure, VB.NET, F#,
-JavaScript, and OpenCL) stay in the monorepo. Their examples are valuable
-validation paths over the Java, C#, TypeScript, or C hosts. They do not need an
-independent repository or package unless they are promoted to a separately
-versioned Core with a named consumer and maintainer.
+JavaScript, and OpenCL) stay in the monorepo as examples over their host Core.
+Their examples are valuable validation paths over the Java, C#, TypeScript, or C
+hosts. JavaScript, Kotlin, Clojure, Groovy, and Scala also have sample
+discovery mirrors for tutorials, examples, and reference applications; they are
+not independent Core implementations or packages and do not need an independent
+Core repository unless promoted to a separately versioned Core with a named
+consumer and maintainer. VB.NET, F# and OpenCL remain monorepo-only samples.
 
 ## Why Mirrors Include `spec/`
 
-A mirror keeps the canonical `language/<language>` tree and the shared `spec/`
-vectors so its tests and conformance runner work. It does not replace the
-monorepo release workflow. Mirrors are refreshed from the canonical source; if a
-mirror lags, use the monorepo and the registry version. Do not infer registry
-availability, conformance, or production readiness from the existence of a
-repository.
+A Core or publication mirror keeps the canonical `language/<language>` tree and
+the shared `spec/` vectors so its tests and conformance runner work. A
+sample/tutorial mirror keeps the sample `language/<language>` tree, examples,
+reference applications, and host links, but deliberately omits `spec/` and
+vendored host Core source. Neither replaces the monorepo release workflow.
+Mirrors are refreshed from the canonical source; if a mirror lags, use the
+monorepo and the registry version. Do not infer registry availability,
+conformance, or production readiness from the existence of a repository.
 
 The mirror's `main` branch follows current canonical source; it is not a release
 snapshot. Source tags in mirror READMEs refer to `axisvela/praxo-core`, not
@@ -94,7 +115,7 @@ applications are complete.
 ## Adding or Updating a Repository
 
 1. Keep the canonical source under `language/<language>` in the monorepo, including Go under `language/go`.
-2. Mirror that source plus `spec/`, `LICENSE`, and a language-specific README.
+2. Mirror that source plus `spec/`, `LICENSE`, and a language-specific README for Core/publication mirrors; sample mirrors copy the sample tree, `LICENSE`, README, and host links without `spec/` or host Core source.
 3. Reuse the language README's registry, install, and scope text; link back to
    the canonical source and documentation.
 4. Run the language's conformance and tests in the mirror before publishing it.

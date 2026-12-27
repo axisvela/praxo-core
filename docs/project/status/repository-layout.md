@@ -37,7 +37,9 @@ Root-level `shell/` and `powershell/` are now under `bindings/`. Root-level
 `language/scala/examples/`, `language/groovy/examples/`, and
 `language/clojure/examples/`. The F# and OpenCL samples are at `language/fsharp/examples/` and
 `language/opencl/examples/`. The Visual Basic sample remains with the .NET Core at
-`language/csharp/samples/VbSample/`.
+`language/csharp/samples/VbSample/`. JavaScript, Kotlin, Clojure, Groovy, and
+Scala also have sample discovery mirrors with host Core links; they remain
+sample-only sources over TypeScript or Java.
 
 Update local scripts, CI working directories, source dependency paths, and
 paths in editor or build configuration. For example, from the repository root:

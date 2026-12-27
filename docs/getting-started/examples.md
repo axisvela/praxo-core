@@ -140,7 +140,7 @@ Source presence, recorded runs and independent consumer evidence remain separate
 
 - `language/go/examples/` contains Go reference examples and cross-language integrations.
 - `language/<language>/examples/` contains language-specific runnable examples.
-- Language examples are copied into the corresponding discovery mirror.
+- Language examples are copied into the corresponding Core or sample discovery mirror.
 - Examples that install a published package do not require a repository checkout
   or local package replacement.
 

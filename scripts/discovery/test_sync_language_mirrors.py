@@ -11,7 +11,7 @@ from scripts.discovery.mirror_readme import _published
 
 class MirrorSyncTests(unittest.TestCase):
     def test_mirror_keys_cover_newer_repositories(self):
-        self.assertEqual(len(sync.MIRROR_KEYS), 22)
+        self.assertEqual(len(sync.MIRROR_KEYS), 27)
         self.assertEqual(
             set(sync.MIRROR_KEYS),
             {
@@ -37,6 +37,11 @@ class MirrorSyncTests(unittest.TestCase):
                 "octave",
                 "delphi",
                 "objc",
+                "javascript",
+                "kotlin",
+                "clojure",
+                "groovy",
+                "scala",
             },
         )
 
@@ -50,6 +55,32 @@ class MirrorSyncTests(unittest.TestCase):
         self.assertEqual(entries["csharp"]["name"], "C#")
         self.assertIn("language/matlab-octave-core", entries["octave"]["source_dirs"])
         self.assertIn("language/matlab-octave-core", entries["matlab"]["source_dirs"])
+
+    def test_sample_mirrors_are_hosted_examples_only(self):
+        entries = {entry["key"]: entry for entry in sync.mirror_entries()}
+        hosts = {
+            "javascript": ("TypeScript", "axisvela/praxo-core-typescript", "0.9.0"),
+            "kotlin": ("Java", "axisvela/praxo-core-java", "0.11.0"),
+            "clojure": ("Java", "axisvela/praxo-core-java", "0.11.0"),
+            "groovy": ("Java", "axisvela/praxo-core-java", "0.11.0"),
+            "scala": ("Java", "axisvela/praxo-core-java", "0.11.0"),
+        }
+        for key, (host_name, host_repo, version) in hosts.items():
+            with self.subTest(key=key):
+                entry = entries[key]
+                self.assertEqual(entry["mirror_kind"], "sample")
+                self.assertEqual(entry["host"]["name"], host_name)
+                self.assertEqual(entry["host"]["repository"], host_repo)
+                self.assertEqual(entry["source_version"], version)
+                self.assertEqual(entry["source_dirs"], [f"language/{key}"])
+                self.assertEqual(entry["source_files"], [])
+                self.assertEqual(entry["tag"], f"{key}/v{version}")
+                readme = sync.sample_mirror_readme(entry, sync.ROOT)
+                self.assertIn("PRAXO-CORE for ", readme)
+                self.assertIn(host_repo, readme)
+                self.assertIn("## Examples", readme)
+                self.assertIn("## Reference Applications", readme)
+                self.assertIn("does not publish mirror tags or registry packages", readme)
 
     def test_go_mirror_uses_root_sources(self):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["go"]
@@ -336,6 +367,42 @@ class MirrorSyncTests(unittest.TestCase):
             target = root / "mirror"
             sync.build_mirror(entry, target, root)
             self.assertTrue((target / "language/matlab-octave-core/praxo/core.m").is_file())
+
+    def test_build_sample_mirror_links_host_and_omits_spec(self):
+        entry = {entry["key"]: entry for entry in sync.mirror_entries()}["javascript"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in (
+                "language/javascript/examples/README.md",
+                "language/javascript/examples/sample.mjs",
+                "language/javascript/application/support-chatbot/README.md",
+                "spec/SPEC_VERSION",
+            ):
+                (root / relative).parent.mkdir(parents=True, exist_ok=True)
+            (root / "language/javascript/README.md").write_text("# JavaScript Sample\n\nSample over TypeScript.\n", encoding="utf-8")
+            (root / "language/javascript/examples/README.md").write_text(
+                "# Examples\n\n- [host](../../typescript/examples/representative-chain/README.md)\n",
+                encoding="utf-8",
+            )
+            (root / "language/javascript/examples/sample.mjs").write_text("export {};\n", encoding="utf-8")
+            (root / "language/javascript/application/support-chatbot/README.md").write_text(
+                "# Chatbot\n\nReview-only sample.\n", encoding="utf-8"
+            )
+            (root / "spec/SPEC_VERSION").write_text("0.4.0\n", encoding="utf-8")
+            (root / "LICENSE").write_text("MIT\n", encoding="utf-8")
+            target = root / "mirror"
+            sync.build_mirror(entry, target, root)
+            readme = (target / "README.md").read_text(encoding="utf-8")
+            self.assertIn("axisvela/praxo-core-typescript", readme)
+            self.assertIn("language/javascript/examples/sample.mjs", readme)
+            self.assertIn("support-chatbot", readme)
+            self.assertTrue((target / "language/javascript/examples/sample.mjs").is_file())
+            self.assertFalse((target / "spec").exists())
+            rewritten = (target / "language/javascript/examples/README.md").read_text(encoding="utf-8")
+            self.assertIn(
+                "https://github.com/axisvela/praxo-core-typescript/blob/main/language/typescript/examples/representative-chain/README.md",
+                rewritten,
+            )
 
     def test_parse_only_filters_and_rejects_unknown(self):
         self.assertEqual(sync.parse_only("python,java"), ["python", "java"])
