@@ -281,13 +281,16 @@ jobs:
         if: failure()
         run: |
           $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
+          $base = (Get-Location).Path
+          $sym = "$base\build-msvc\Release;$base\build-msvc;$base\build-msvc\praxo_core.dir\Release"
           Push-Location build-msvc
           cmd /c "Release\praxo-c-config04-tests.exe"
           Write-Output "exit=$LASTEXITCODE"
           $dmp = (Resolve-Path ".\praxo-temp-crash.dmp" -ErrorAction SilentlyContinue).Path
           Write-Output "dump path=$dmp"
           if ($dmp) {
-            & $cdb -z $dmp -c ".ecxr; kv; r; q"
+            $env:_NT_SYMBOL_PATH = $sym
+            & $cdb -lines -y $sym -z $dmp -c ".ecxr; kv 30; ln @rip; q"
           }
           Pop-Location
 
