@@ -101,6 +101,14 @@ separate milestones, not universal prerequisites for maintenance or `1.0`.
 Earlier dated planning updates below are historical context; current priorities
 take precedence over their application-expansion sequence.
 
+**Readiness update: 2026-12-27.** The [STAB-01..09 readiness review](../evaluation/maintenance-baseline.md)
+records Python `0.27.0` and TypeScript `0.27.0` as ready for a separate `1.0`
+release decision for their declared `0.4.0` scope. This review does not bump
+versions, publish packages or create an SLA. Go remains on its `v2.x.y` module
+line. Java source gates are complete while Maven Central `0.27.0` distribution
+remains deferred. Release execution, registry retrieval and independent
+adoption remain separate milestones.
+
 **Planning update: 2026-11-13.** The immediate priority is to shorten the path
 from discovery to a useful project. New users should not need to understand the
 full specification, evidence taxonomy, cross-language matrices, or advanced

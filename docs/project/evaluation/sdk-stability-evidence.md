@@ -7,8 +7,10 @@ the dated local `0.3.0` candidate checks remain separate.
 This page does not publish a new SDK version or claim release acceptance.
 Gate definitions are in [SDK Stability Acceptance](../../contributing/sdk-stability.md).
 
-For the 2026-12-24 adjacent published-package upgrades and their still-pending
-full STAB acceptance, see [Current Maintenance Baseline](maintenance-baseline.md).
+For the 2026-12-27 STAB-01..09 readiness review (Python and TypeScript ready
+for a 1.0 release decision; Go remains on v2; Java source gates complete with
+Maven Central distribution pending) and current upgrade/artifact evidence, see
+[Current Maintenance Baseline](maintenance-baseline.md).
 
 Historical baseline revision: `1ed0f3079c5374034ef9faf7719346b8f769ef7f`. All CI workflows passed
 for that revision. Its evidence below is repository and packaged-artifact evidence,
