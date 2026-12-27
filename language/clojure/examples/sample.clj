@@ -34,7 +34,7 @@
                           arguments))))
     (set! (.tools options) registry)
     (set! (.policy options) (policy allow))
-    (set! (.scope options) (ToolScope/named "echo"))
+    (set! (.scope options) (ToolScope/named (into-array String ["echo"])))
     (set! (.maxSteps options) 4)
     (set! (.requirePolicy options) true)
     (set! (.requireToolScope options) true)
