@@ -256,6 +256,7 @@ jobs:
 
 
   c-msvc-windows:
+    timeout-minutes: 15
     needs: changes
     if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'c')
     runs-on: windows-latest
@@ -276,17 +277,19 @@ jobs:
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build-msvc -C Release --output-on-failure
-      - name: Diagnose uninitialized locals with MSVC RTCu (temporary)
+      - name: Diagnose uninitialized locals with MSVC RTCu under cdb (temporary)
         if: failure()
         run: |
           cmake -S . -B build-rtc "-DCMAKE_C_FLAGS_DEBUG=/MDd /Od /Zi /RTCu /D_DEBUG" -DBUILD_TESTING=ON
           cmake --build build-rtc --config Debug --target praxo-c-config04-tests --parallel
           $cdb = (Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
-          Write-Output "=== RTCu direct run (no debugger) ==="
-          & .\build-rtc\Debug\praxo-c-config04-tests.exe
-          Write-Output "RTCu exit=$LASTEXITCODE"
-          Write-Output "=== RTCu under cdb ==="
-          & $cdb -g -c "g; kv; r; q" .\build-rtc\Debug\praxo-c-config04-tests.exe
+          $exe = (Resolve-Path ".\build-rtc\Debug\praxo-c-config04-tests.exe").Path
+          $out = Join-Path $env:RUNNER_TEMP "rtc-cdb-out.txt"
+          $err = Join-Path $env:RUNNER_TEMP "rtc-cdb-err.txt"
+          $proc = Start-Process -FilePath $cdb -ArgumentList @("-g", "-c", "sxe bpe; g; kv; q", $exe) -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
+          try { Wait-Process -Id $proc.Id -Timeout 120 -ErrorAction Stop } catch { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          Get-Content $out -Raw
+          Get-Content $err -Raw
 
   cpp-conformance:
     needs: changes
