@@ -399,6 +399,7 @@ static void test_configuration_scenarios(const char *root) {
         state.binding_name = binding_name;
         PxValue *caps_arr = px_obj_get(item, "hostCapabilities");
         const char *const default_caps[] = {"final-tool-reauthorization"};
+        const char *const only_list[] = {"tools.list"};
         const char *scenario_caps[16];
         size_t scenario_cap_count = 0;
         const char *const *cap_ptrs = default_caps;
@@ -412,8 +413,7 @@ static void test_configuration_scenarios(const char *root) {
             cap_count = scenario_cap_count;
         }
         if (mode != NULL && strcmp(mode, "missing-capability") == 0) {
-            const char *only_list[] = {"tools.list"};
-            state.caps = (const char *const *)only_list;
+            state.caps = only_list;
             state.cap_count = 1;
         } else if (binding_caps != NULL) {
             const char *caps[16];
@@ -474,30 +474,7 @@ static void test_configuration_scenarios(const char *root) {
     puts("c config04 configuration scenarios 8 cases passed");
 }
 
-#ifdef _WIN32
-#include <windows.h>
-#include <dbghelp.h>
-#pragma comment(lib, "dbghelp.lib")
-static LONG WINAPI praxo_temp_dump_handler(EXCEPTION_POINTERS *info) {
-    HANDLE hf = CreateFileA("praxo-temp-crash.dmp", GENERIC_WRITE, 0, NULL,
-        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (hf != INVALID_HANDLE_VALUE) {
-        MINIDUMP_EXCEPTION_INFORMATION mei;
-        mei.ThreadId = GetCurrentThreadId();
-        mei.ExceptionPointers = info;
-        mei.ClientPointers = FALSE;
-        MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hf,
-            MiniDumpWithFullMemory, info ? &mei : NULL, NULL, NULL);
-        CloseHandle(hf);
-    }
-    return EXCEPTION_EXECUTE_HANDLER;
-}
-#endif
-
 int main(void) {
-#ifdef _WIN32
-    SetUnhandledExceptionFilter(praxo_temp_dump_handler);
-#endif
     char *root = px_repo_root();
     assert(root != NULL);
     test_manifest_40(root);

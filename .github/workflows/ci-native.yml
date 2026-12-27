@@ -277,26 +277,6 @@ jobs:
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
         run: ctest --test-dir build-msvc -C Release --output-on-failure
-      - name: RelWithDebInfo dump and PDB symbolization (temporary)
-        if: failure()
-        run: |
-          $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
-          cmake -S . -B build-rwi -DBUILD_TESTING=ON
-          cmake --build build-rwi --config RelWithDebInfo --target praxo-c-config04-tests --parallel
-          Push-Location build-rwi
-          & .\RelWithDebInfo\praxo-c-config04-tests.exe
-          Write-Output "rwi exit=$LASTEXITCODE"
-          $dmp = (Resolve-Path ".\praxo-temp-crash.dmp" -ErrorAction SilentlyContinue).Path
-          Write-Output "dmp=$dmp"
-          $pdbDir = (Resolve-Path ".\RelWithDebInfo").Path
-          Write-Output "pdb files:" (Get-ChildItem $pdbDir -Filter *.pdb | Select-Object -ExpandProperty Name)
-          if ($dmp) {
-            $cmds = ".reload /f; .ecxr; kv 20; "
-            foreach ($f in 0..8) { $cmds += ".frame $f; dv /t; " }
-            $cmds += "q"
-            & $cdb -lines -y $pdbDir -z $dmp -c $cmds
-          }
-          Pop-Location
 
   cpp-conformance:
     needs: changes
