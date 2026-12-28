@@ -19,6 +19,7 @@ run() ->
     test_agent(),
     test_agent_guards(),
     test_run_ids(),
+    test_correlation(),
     test_agent_tool(),
     test_tool_selection(),
     test_fallback_state(),
@@ -2037,6 +2038,285 @@ test_run_ids() ->
         <<"hi">>
     ),
     check(maps:get(run_id, First) =/= maps:get(run_id, Second), <<"run ids distinct">>).
+
+test_correlation() ->
+    Parent = self(),
+    check(
+        praxo_execution_correlation:current() =:= undefined,
+        <<"erlang correlation starts undefined">>
+    ),
+    Model = fun Loop(Request) ->
+        Parent ! {model_seen, praxo_execution_correlation:current()},
+        case length(maps:get(messages, Request)) of
+            1 ->
+                {ok, praxo_models:response(
+                    praxo_models:message_assistant(<<>>, [
+                        praxo_models:tool_call(<<"c1">>, <<"echo">>, #{<<"text">> => <<"hi">>})
+                    ])
+                ), Loop};
+            _ ->
+                {ok, praxo_models:response(
+                    praxo_models:message_assistant(<<"done">>)
+                ), Loop}
+        end
+    end,
+    Tool = praxo_agent:new_tool(<<"echo">>, <<"Echo">>, fun(Arguments) ->
+        Parent ! {tool_seen, praxo_execution_correlation:current()},
+        Arguments
+    end),
+    Allow = fun(_Action) -> #{allowed => true} end,
+    Options = (praxo_agent:new_agent_options(Model))#{
+        tools => [Tool],
+        policy => fun(Action) ->
+            Parent ! {policy_seen, praxo_execution_correlation:current()},
+            Allow(Action)
+        end,
+        middleware => [#{before_run => fun(_State) ->
+            Parent ! {middleware_seen, praxo_execution_correlation:current()}
+        end}]
+    },
+    {ok, Result, _} = praxo_agent:run_agent(
+        Options, praxo_models:session(<<"parent-session">>), <<"go">>
+    ),
+    check(
+        praxo_execution_correlation:current() =:= undefined,
+        <<"erlang correlation cleared after run">>
+    ),
+    Messages = receive_messages(),
+    ModelSeen = [Value || {model_seen, Value} <- Messages],
+    PolicySeen = [Value || {policy_seen, Value} <- Messages],
+    ToolSeen = [Value || {tool_seen, Value} <- Messages],
+    MiddlewareSeen = [Value || {middleware_seen, Value} <- Messages],
+    ParentCorrelation = hd(ModelSeen),
+    check(
+        maps:get(run_id, ParentCorrelation) == maps:get(run_id, Result),
+        <<"erlang correlation run id">>
+    ),
+    check(
+        maps:get(root_run_id, ParentCorrelation) == maps:get(run_id, Result),
+        <<"erlang correlation root run id">>
+    ),
+    check(
+        maps:get(parent_run_id, ParentCorrelation) == <<>>,
+        <<"erlang correlation root parent">>
+    ),
+    check(
+        maps:get(session_id, ParentCorrelation) == <<"parent-session">>,
+        <<"erlang correlation session id">>
+    ),
+    check(
+        length(ModelSeen) == 2 andalso
+            lists:all(fun(Value) -> Value =:= ParentCorrelation end, ModelSeen),
+        <<"erlang model correlation">>
+    ),
+    check(
+        PolicySeen =/= [] andalso
+            lists:all(fun(Value) -> Value =:= ParentCorrelation end, PolicySeen),
+        <<"erlang policy correlation">>
+    ),
+    check(ToolSeen == [ParentCorrelation], <<"erlang tool correlation">>),
+    check(MiddlewareSeen == [ParentCorrelation], <<"erlang middleware correlation">>),
+
+    ChildModel = fun Loop(_Request) ->
+        Parent ! {child_model, praxo_execution_correlation:current()},
+        {ok, praxo_models:response(
+            praxo_models:message_assistant(<<"child-done">>)
+        ), Loop}
+    end,
+    ChildOptions = (praxo_agent:new_agent_options(ChildModel))#{policy => Allow},
+    NestedModel = fun Loop(_Request) ->
+        Before = praxo_execution_correlation:current(),
+        {ok, ChildResult, _} = praxo_agent:run_agent(
+            ChildOptions, praxo_models:session(<<"child-session">>), <<"child">>
+        ),
+        After = praxo_execution_correlation:current(),
+        Parent ! {nested, Before, After, ChildResult},
+        {ok, praxo_models:response(
+            praxo_models:message_assistant(<<"nested-done">>)
+        ), Loop}
+    end,
+    NestedOptions = (praxo_agent:new_agent_options(NestedModel))#{policy => Allow},
+    {ok, NestedResult, _} = praxo_agent:run_agent(
+        NestedOptions, praxo_models:session(<<"outer-session">>), <<"go">>
+    ),
+    {BeforeChild, AfterChild, ChildResult} = receive
+        {nested, BeforeValue, AfterValue, ChildValue} ->
+            {BeforeValue, AfterValue, ChildValue}
+    after
+        1000 -> erlang:error(<<"erlang nested correlation missing">>)
+    end,
+    ChildCorrelation = receive
+        {child_model, ChildObserved} -> ChildObserved
+    after
+        1000 -> erlang:error(<<"erlang child correlation missing">>)
+    end,
+    check(
+        maps:get(run_id, BeforeChild) == maps:get(run_id, NestedResult),
+        <<"erlang nested parent run id">>
+    ),
+    check(AfterChild =:= BeforeChild, <<"erlang nested restores parent correlation">>),
+    check(
+        maps:get(run_id, ChildCorrelation) == maps:get(run_id, ChildResult),
+        <<"erlang child run id">>
+    ),
+    check(
+        maps:get(run_id, ChildCorrelation) =/= maps:get(run_id, BeforeChild),
+        <<"erlang child distinct run id">>
+    ),
+    check(
+        maps:get(root_run_id, ChildCorrelation) == maps:get(run_id, BeforeChild),
+        <<"erlang child root run id">>
+    ),
+    check(
+        maps:get(parent_run_id, ChildCorrelation) == maps:get(run_id, BeforeChild),
+        <<"erlang child parent run id">>
+    ),
+    check(
+        maps:get(session_id, ChildCorrelation) == <<"child-session">>,
+        <<"erlang child session id">>
+    ),
+    check(
+        praxo_execution_correlation:current() =:= undefined,
+        <<"erlang correlation cleared after nested run">>
+    ),
+
+    ParallelModel = fun Loop(Request) ->
+        case length(maps:get(messages, Request)) of
+            1 ->
+                {ok, praxo_models:response(
+                    praxo_models:message_assistant(<<>>, [
+                        praxo_models:tool_call(<<"c1">>, <<"a">>, #{}),
+                        praxo_models:tool_call(<<"c2">>, <<"b">>, #{})
+                    ])
+                ), Loop};
+            _ ->
+                {ok, praxo_models:response(
+                    praxo_models:message_assistant(<<"parallel-done">>)
+                ), Loop}
+        end
+    end,
+    ParallelTool = fun(Name) ->
+        praxo_agent:new_tool(Name, Name, fun(Arguments) ->
+            Parent ! {parallel_tool, praxo_execution_correlation:current()},
+            Arguments
+        end)
+    end,
+    ParallelOptions = (praxo_agent:new_agent_options(ParallelModel))#{
+        tools => [ParallelTool(<<"a">>), ParallelTool(<<"b">>)],
+        max_parallel_tools => 2
+    },
+    {ok, _, _} = praxo_agent:run_agent(
+        ParallelOptions, praxo_models:session(<<"parallel-session">>), <<"go">>
+    ),
+    ParallelSeen = [
+        receive
+            {parallel_tool, ParallelObserved} -> ParallelObserved
+        after
+            1000 -> erlang:error(<<"erlang parallel tool correlation missing">>)
+        end
+     || _ <- [1, 2]
+    ],
+    [ParallelFirst | _] = ParallelSeen,
+    check(
+        lists:all(
+            fun(ParallelItem) ->
+                ParallelItem =/= undefined andalso
+                    maps:get(session_id, ParallelItem) == <<"parallel-session">> andalso
+                    maps:get(run_id, ParallelItem) == maps:get(run_id, ParallelFirst)
+            end,
+            ParallelSeen
+        ),
+        <<"erlang parallel tool correlation">>
+    ),
+
+    ErrorModel = fun(_Request) -> erlang:error(<<"boom">>) end,
+    _ = try
+        praxo_agent:run_agent(
+            praxo_agent:new_agent_options(ErrorModel),
+            praxo_models:session(<<"error-session">>),
+            <<"go">>
+        )
+    catch
+        _:_ -> ok
+    end,
+    check(
+        praxo_execution_correlation:current() =:= undefined,
+        <<"erlang correlation cleared after error">>
+    ),
+
+    RunConcurrent = fun(Index, SessionId) ->
+        spawn(fun() ->
+            ConcurrentModel = fun Loop(_Request) ->
+                Parent ! {concurrent_seen, Index, self(),
+                    praxo_execution_correlation:current()},
+                receive
+                    {release, Index} -> ok
+                end,
+                {ok, praxo_models:response(
+                    praxo_models:message_assistant(<<"done">>)
+                ), Loop}
+            end,
+            ConcurrentOptions = (praxo_agent:new_agent_options(ConcurrentModel))#{
+                policy => Allow
+            },
+            ConcurrentResult = praxo_agent:run_agent(
+                ConcurrentOptions, praxo_models:session(SessionId), <<"go">>
+            ),
+            Parent ! {concurrent_done, Index, ConcurrentResult}
+        end)
+    end,
+    _ = RunConcurrent(1, <<"session-a">>),
+    _ = RunConcurrent(2, <<"session-b">>),
+    {Pid1, FirstCorrelation} = receive
+        {concurrent_seen, 1, PidValue1, Correlation1} ->
+            {PidValue1, Correlation1}
+    after
+        1000 -> erlang:error(<<"erlang concurrent first correlation missing">>)
+    end,
+    {Pid2, SecondCorrelation} = receive
+        {concurrent_seen, 2, PidValue2, Correlation2} ->
+            {PidValue2, Correlation2}
+    after
+        1000 -> erlang:error(<<"erlang concurrent second correlation missing">>)
+    end,
+    Pid1 ! {release, 1},
+    Pid2 ! {release, 2},
+    FirstResult = receive
+        {concurrent_done, 1, FirstValue} -> FirstValue
+    after
+        2000 -> erlang:error(<<"erlang concurrent first result missing">>)
+    end,
+    SecondResult = receive
+        {concurrent_done, 2, SecondValue} -> SecondValue
+    after
+        2000 -> erlang:error(<<"erlang concurrent second result missing">>)
+    end,
+    {ok, FirstRun, _} = FirstResult,
+    {ok, SecondRun, _} = SecondResult,
+    check(
+        maps:get(run_id, FirstRun) =/= maps:get(run_id, SecondRun),
+        <<"erlang concurrent distinct run ids">>
+    ),
+    check(
+        maps:get(run_id, FirstCorrelation) == maps:get(run_id, FirstRun),
+        <<"erlang concurrent first correlation">>
+    ),
+    check(
+        maps:get(run_id, SecondCorrelation) == maps:get(run_id, SecondRun),
+        <<"erlang concurrent second correlation">>
+    ),
+    check(
+        maps:get(session_id, FirstCorrelation) == <<"session-a">>,
+        <<"erlang concurrent first session">>
+    ),
+    check(
+        maps:get(session_id, SecondCorrelation) == <<"session-b">>,
+        <<"erlang concurrent second session">>
+    ),
+    check(
+        praxo_execution_correlation:current() =:= undefined,
+        <<"erlang concurrent correlation cleared">>
+    ).
 
 test_agent_tool() ->
     Model = praxo_agent:scripted_model([

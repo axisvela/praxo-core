@@ -120,9 +120,51 @@ run_agent(Options0, Session, Prompt) ->
     case validate_options(Options0) of
         ok ->
             RunId = unique_run_id(),
-            run_agent_with_deadline(Options0, Session, Prompt, RunId);
+            with_correlation(RunId, maps:get(id, Session, <<>>), fun() ->
+                run_agent_with_deadline(Options0, Session, Prompt, RunId)
+            end);
         {error, Code} ->
             {error, Code, Options0}
+    end.
+
+with_correlation(RunId, SessionId, Fun) ->
+    Parent = praxo_execution_correlation:current(),
+    {RootRunId, ParentRunId} =
+        case Parent of
+            #{run_id := ParentId, root_run_id := ParentRoot}
+                when is_binary(ParentId), byte_size(ParentId) > 0 ->
+                Root =
+                    case ParentRoot of
+                        Value when is_binary(Value), byte_size(Value) > 0 -> Value;
+                        _ -> ParentId
+                    end,
+                {Root, ParentId};
+            _ ->
+                {RunId, <<>>}
+        end,
+    Correlation = #{
+        run_id => RunId,
+        root_run_id => RootRunId,
+        parent_run_id => ParentRunId,
+        session_id => SessionId
+    },
+    Previous = Parent,
+    put(?PRAXO_CORRELATION_KEY, Correlation),
+    try
+        Fun()
+    after
+        case Previous of
+            undefined -> erase(?PRAXO_CORRELATION_KEY);
+            _ -> put(?PRAXO_CORRELATION_KEY, Previous)
+        end
+    end.
+
+with_worker_correlation(undefined, Fun) ->
+    Fun();
+with_worker_correlation(Correlation, Fun) ->
+    put(?PRAXO_CORRELATION_KEY, Correlation),
+    try Fun()
+    after erase(?PRAXO_CORRELATION_KEY)
     end.
 
 run_agent_with_deadline(Options0, Session, Prompt, RunId) ->

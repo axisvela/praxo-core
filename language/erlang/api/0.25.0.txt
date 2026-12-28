@@ -173,6 +173,9 @@ praxo_execution.secondary_errors/1
 praxo_execution.validate_outcome_record/1
 praxo_execution.with_deadline/2
 
+## praxo_execution_correlation
+praxo_execution_correlation.current/0
+
 ## praxo_gemini
 praxo_gemini.generate/2
 praxo_gemini.generate_stream/3

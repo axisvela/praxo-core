@@ -1,0 +1,1 @@
+-define(PRAXO_CORRELATION_KEY, '$praxo_execution_correlation').

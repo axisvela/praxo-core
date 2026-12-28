@@ -24,6 +24,7 @@ candidate_outcomes(_Options, Prepared, 1) ->
     [candidate_run_one(Item) || Item <- Prepared];
 candidate_outcomes(_Options, Prepared, _Parallel) ->
     Parent = self(),
+    Correlation = praxo_execution_correlation:current(),
     Workers = lists:map(
         fun({Index, Tool, Call}) ->
             Ref = make_ref(),
@@ -35,10 +36,12 @@ candidate_outcomes(_Options, Prepared, _Parallel) ->
                 end,
                 try
                     Result =
-                        try call(Tool, maps:get(arguments, Call))
-                        catch
-                            Class:Reason:Stack -> {praxo_candidate_worker_error, Class, Reason, Stack}
-                        end,
+                        with_worker_correlation(Correlation, fun() ->
+                            try call(Tool, maps:get(arguments, Call))
+                            catch
+                                Class:Reason:Stack -> {praxo_candidate_worker_error, Class, Reason, Stack}
+                            end
+                        end),
                     Parent ! {Ref, Result}
                 after
                     case Scope of
