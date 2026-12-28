@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-28
+
+Source tag `ocaml/v0.24.0`.
+
 ## 0.23.0 - 2026-12-25
 
 Staged source tag `ocaml/v0.23.0` (tag not created; registry publication unchanged).
