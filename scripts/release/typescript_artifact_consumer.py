@@ -16,6 +16,8 @@ REQUIRED_FILES = (
     "package/dist/index.d.ts",
     "package/dist/adapters/kelivela.js",
     "package/dist/adapters/kelivela.d.ts",
+    "package/dist/contract04.js",
+    "package/dist/contract04.d.ts",
     "package/README.md",
     "package/REGISTRY.md",
     "package/llms.txt",

@@ -6,6 +6,7 @@ export * from "./agent";
 export * from "./checkpoint";
 export * from "./classify";
 export * from "./context";
+export * as contract04 from "./contract04";
 export * from "./delegation";
 export * from "./errors";
 export * from "./event";

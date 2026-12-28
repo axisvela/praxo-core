@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const api = require("../dist/contract04");
+const rootApi = require("../dist");
+const pkg = require("../package.json");
 const { PolicyDeniedError } = require("../dist/errors");
 
 function definition() {
@@ -15,6 +17,39 @@ function definition() {
     },
   };
 }
+
+test("package root contract04 namespace matches submodule and runs governed host", async () => {
+  assert.equal(rootApi.SPEC_VERSION, "0.4.0");
+  assert.equal(rootApi.SDK_VERSION, pkg.version);
+  assert.equal(typeof rootApi.contract04, "object");
+  assert.equal(rootApi.contract04.SPEC_VERSION, "0.4.0");
+  assert.equal(rootApi.contract04.load, api.load);
+  assert.equal(rootApi.contract04.buildHost, api.buildHost);
+  assert.equal(rootApi.contract04.newRoot, api.newRoot);
+  assert.equal(rootApi.contract04.parseLimits, api.parseLimits);
+  assert.equal(rootApi.contract04.DelegationManager, api.DelegationManager);
+
+  const host = await rootApi.contract04.buildHost(JSON.stringify(definition()), {
+    bindings: {
+      model: () => ({
+        generate: async (request) =>
+          request.messages.some((message) => message.role === "tool")
+            ? { message: { role: "assistant", content: "done" } }
+            : { message: { role: "assistant", toolCalls: [{ id: "r1", name: "read", arguments: {} }] } },
+      }),
+      tool: () => ({ name: "read", description: "read", invoke: () => "ok" }),
+      policy: () => ({ authorize: () => ({ allowed: true }) }),
+      capabilities: ["final-tool-reauthorization"],
+    },
+    limits: { childRuns: 1, modelCalls: 4, toolCalls: 1, maxDepth: 1 },
+    delegable: ["read"], ceiling: ["read"], workers: 1, capacity: 4,
+  });
+  try {
+    assert.equal((await host.agent.run({ id: "root-ns-main" }, "run")).output, "done");
+  } finally {
+    assert.equal(await host.close(), true);
+  }
+});
 
 test("contract04 public host drives real main and child Agent allow/deny paths", async () => {
   for (const allowed of [true, false]) {

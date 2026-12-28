@@ -216,6 +216,7 @@ callLimitMiddleware
 classifyError
 contentBlockFromWire
 contentBlockToWire
+contract04
 currentDeadline
 deadlineExpired
 deadlineOwned

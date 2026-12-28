@@ -10,6 +10,10 @@ Source tag `typescript/v0.28.0`.
   `@axisvela/kelivela-open` package: clean clones compile `dist/adapters/kelivela`
   without it, injected clients and `clientFactory` run without it, and the default
   `Client` is loaded lazily only on construction.
+- Expose `contract04` as a namespace export from the package root
+  (`import { contract04 } from "@axisvela/praxo-core"`) in addition to the
+  `dist/contract04` submodule, leaving existing root exports and legacy `0.3.0`
+  loaders unchanged.
 
 ## 0.27.0 - 2026-12-27
 
