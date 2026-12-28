@@ -2,7 +2,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use std::sync::{Arc, Mutex};
 
-use praxo_core::agent::{Agent, AgentOptions, CancellationToken, RunResult, Session};
+use praxo_core::agent::{
+    Agent, AgentOptions, CancellationToken, RunResult, Session, ToolScope, ToolScopeMode,
+};
 use praxo_core::checkpoint::Allowlist;
 use praxo_core::context::{estimate_tokens, ContextBudget};
 use praxo_core::event::{Event, Sink};
@@ -1534,4 +1536,293 @@ fn require_tool_scope_rejects_empty_scope() {
     };
     assert_eq!(error.code, "AGENT_INVALID_OPTIONS");
     assert!(error.message.contains("require tool scope"));
+}
+
+type CorrelationLog = Arc<Mutex<Vec<praxo_core::execution::ExecutionCorrelation>>>;
+
+fn record_correlation(log: &CorrelationLog) {
+    let value = praxo_core::execution::current_correlation()
+        .expect("correlation should be installed");
+    log.lock().expect("correlation log").push(value);
+}
+
+struct CorrelationPolicy {
+    seen: CorrelationLog,
+}
+
+impl Hook for CorrelationPolicy {
+    fn authorize(&self, _action: &Action) -> praxo_core::errors::Result<Decision> {
+        record_correlation(&self.seen);
+        Ok(Decision::allow("ok"))
+    }
+}
+
+struct CorrelationMiddleware {
+    seen: CorrelationLog,
+}
+
+impl Middleware for CorrelationMiddleware {
+    fn before_run(&self, _state: &RunState) -> praxo_core::errors::Result<()> {
+        record_correlation(&self.seen);
+        Ok(())
+    }
+
+    fn before_tool(
+        &self,
+        _call: &mut MiddlewareToolCall,
+    ) -> praxo_core::errors::Result<()> {
+        record_correlation(&self.seen);
+        Ok(())
+    }
+
+    fn after_run(
+        &self,
+        _result: Option<&mut RunResult>,
+        _error: Option<&praxo_core::errors::PraxoError>,
+    ) -> praxo_core::errors::Result<()> {
+        record_correlation(&self.seen);
+        Ok(())
+    }
+}
+
+struct CorrelationTool {
+    seen: CorrelationLog,
+}
+
+impl Tool for CorrelationTool {
+    fn name(&self) -> &str {
+        "echo"
+    }
+
+    fn description(&self) -> &str {
+        "Echo"
+    }
+
+    fn invoke(
+        &self,
+        args: &Map<String, Value>,
+    ) -> praxo_core::errors::Result<Value> {
+        record_correlation(&self.seen);
+        Ok(Value::Object(args.clone()))
+    }
+}
+
+struct CorrelationToolModel {
+    seen: CorrelationLog,
+    calls: Mutex<usize>,
+}
+
+impl Model for CorrelationToolModel {
+    fn generate(
+        &self,
+        _request: &Request,
+    ) -> praxo_core::errors::Result<Response> {
+        record_correlation(&self.seen);
+        let mut calls = self.calls.lock().expect("calls");
+        *calls += 1;
+        if *calls == 1 {
+            Ok(Response {
+                message: Message::assistant(
+                    "",
+                    vec![ToolCall {
+                        id: "c1".to_string(),
+                        name: "echo".to_string(),
+                        arguments: Map::from_iter([("text".to_string(), json!("hi"))]),
+                    }],
+                ),
+                usage: Usage::default(),
+                finish_reason: None,
+            })
+        } else {
+            Ok(done_response())
+        }
+    }
+}
+
+struct CorrelationModel {
+    seen: CorrelationLog,
+    after_child: CorrelationLog,
+    child: Option<Arc<Agent>>,
+    fail: bool,
+}
+
+impl Model for CorrelationModel {
+    fn generate(
+        &self,
+        _request: &Request,
+    ) -> praxo_core::errors::Result<Response> {
+        record_correlation(&self.seen);
+        if self.fail {
+            return Err(praxo_core::errors::PraxoError::new(
+                "MODEL_ERROR",
+                "correlation failure",
+            ));
+        }
+        if let Some(child) = &self.child {
+            let _ = child.run(&Session::new("child-session"), "child");
+            record_correlation(&self.after_child);
+        }
+        Ok(done_response())
+    }
+}
+
+#[test]
+fn correlation_visible_across_boundaries() {
+    assert!(praxo_core::execution::current_correlation().is_none());
+    let model_seen: CorrelationLog = Arc::new(Mutex::new(Vec::new()));
+    let policy_seen: CorrelationLog = Arc::new(Mutex::new(Vec::new()));
+    let middleware_seen: CorrelationLog = Arc::new(Mutex::new(Vec::new()));
+    let tool_seen: CorrelationLog = Arc::new(Mutex::new(Vec::new()));
+    let model = Arc::new(CorrelationToolModel {
+        seen: model_seen.clone(),
+        calls: Mutex::new(0),
+    });
+    let mut registry = Registry::new();
+    registry.register(Arc::new(CorrelationTool {
+        seen: tool_seen.clone(),
+    }));
+    let mut options = AgentOptions::legacy(model);
+    options.tools = Some(Arc::new(registry));
+    options.scope = Some(ToolScope {
+        mode: ToolScopeMode::Named,
+        names: vec!["echo".to_string()],
+    });
+    options.policy = Some(Arc::new(CorrelationPolicy {
+        seen: policy_seen.clone(),
+    }));
+    options.middleware.push(Box::new(CorrelationMiddleware {
+        seen: middleware_seen.clone(),
+    }));
+    let result = Agent::new(options)
+        .expect("agent")
+        .run(&Session::new("s1"), "go")
+        .expect("run");
+    assert!(praxo_core::execution::current_correlation().is_none());
+    assert!(!model_seen.lock().expect("model").is_empty());
+    assert!(!policy_seen.lock().expect("policy").is_empty());
+    assert!(!middleware_seen.lock().expect("middleware").is_empty());
+    assert!(!tool_seen.lock().expect("tool").is_empty());
+    let expected = praxo_core::execution::ExecutionCorrelation {
+        run_id: result.run_id.clone(),
+        root_run_id: result.run_id.clone(),
+        parent_run_id: String::new(),
+        session_id: "s1".to_string(),
+    };
+    for log in [&model_seen, &policy_seen, &middleware_seen, &tool_seen] {
+        for seen in log.lock().expect("log").iter() {
+            assert_eq!(seen, &expected);
+        }
+    }
+}
+
+#[test]
+fn correlation_nested_runs_and_error_restoration() {
+    let child_seen: CorrelationLog = Arc::new(Mutex::new(Vec::new()));
+    let child_after: CorrelationLog = Arc::new(Mutex::new(Vec::new()));
+    let child_model = Arc::new(CorrelationModel {
+        seen: child_seen.clone(),
+        after_child: child_after.clone(),
+        child: None,
+        fail: false,
+    });
+    let child = Arc::new(
+        Agent::new(AgentOptions::legacy(child_model)).expect("child agent"),
+    );
+    let parent_seen: CorrelationLog = Arc::new(Mutex::new(Vec::new()));
+    let parent_after: CorrelationLog = Arc::new(Mutex::new(Vec::new()));
+    let parent_model = Arc::new(CorrelationModel {
+        seen: parent_seen.clone(),
+        after_child: parent_after.clone(),
+        child: Some(child),
+        fail: false,
+    });
+    let parent_result = Agent::new(AgentOptions::legacy(parent_model))
+        .expect("parent agent")
+        .run(&Session::new("parent-session"), "go")
+        .expect("parent run");
+    assert!(praxo_core::execution::current_correlation().is_none());
+    let parent_entry = parent_seen.lock().expect("parent seen")[0].clone();
+    assert_eq!(parent_entry.run_id, parent_result.run_id);
+    assert_eq!(parent_entry.root_run_id, parent_result.run_id);
+    assert_eq!(parent_entry.parent_run_id, "");
+    assert_eq!(parent_entry.session_id, "parent-session");
+    assert_eq!(
+        parent_after.lock().expect("parent after")[0],
+        parent_entry
+    );
+    let child_entry = child_seen.lock().expect("child seen")[0].clone();
+    assert_ne!(child_entry.run_id, parent_result.run_id);
+    assert!(!child_entry.run_id.is_empty());
+    assert_eq!(child_entry.root_run_id, parent_result.run_id);
+    assert_eq!(child_entry.parent_run_id, parent_result.run_id);
+    assert_eq!(child_entry.session_id, "child-session");
+
+    let fail_model = Arc::new(CorrelationModel {
+        seen: Arc::new(Mutex::new(Vec::new())),
+        after_child: Arc::new(Mutex::new(Vec::new())),
+        child: None,
+        fail: true,
+    });
+    let error = Agent::new(AgentOptions::legacy(fail_model))
+        .expect("fail agent")
+        .run(&Session::new("s1"), "go")
+        .expect_err("model failure");
+    assert_eq!(error.code, "MODEL_ERROR");
+    assert!(praxo_core::execution::current_correlation().is_none());
+}
+
+struct BlockingCorrelationModel {
+    seen: CorrelationLog,
+    ready: Arc<std::sync::Barrier>,
+}
+
+impl Model for BlockingCorrelationModel {
+    fn generate(
+        &self,
+        _request: &Request,
+    ) -> praxo_core::errors::Result<Response> {
+        record_correlation(&self.seen);
+        self.ready.wait();
+        Ok(done_response())
+    }
+}
+
+#[test]
+fn concurrent_runs_keep_distinct_correlation() {
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    let first_seen: CorrelationLog = Arc::new(Mutex::new(Vec::new()));
+    let second_seen: CorrelationLog = Arc::new(Mutex::new(Vec::new()));
+    let first_model = Arc::new(BlockingCorrelationModel {
+        seen: first_seen.clone(),
+        ready: barrier.clone(),
+    });
+    let second_model = Arc::new(BlockingCorrelationModel {
+        seen: second_seen.clone(),
+        ready: barrier.clone(),
+    });
+    let first = std::thread::spawn(move || {
+        let options = AgentOptions::legacy(first_model);
+        Agent::new(options)
+            .expect("first agent")
+            .run(&Session::new("a"), "go")
+            .expect("first run")
+    });
+    let second = std::thread::spawn(move || {
+        let options = AgentOptions::legacy(second_model);
+        Agent::new(options)
+            .expect("second agent")
+            .run(&Session::new("b"), "go")
+            .expect("second run")
+    });
+    let first_result = first.join().expect("first join");
+    let second_result = second.join().expect("second join");
+    assert_ne!(first_result.run_id, second_result.run_id);
+    let first_entry = first_seen.lock().expect("first")[0].clone();
+    let second_entry = second_seen.lock().expect("second")[0].clone();
+    assert_eq!(first_entry.run_id, first_result.run_id);
+    assert_eq!(first_entry.session_id, "a");
+    assert_eq!(first_entry.root_run_id, first_result.run_id);
+    assert_eq!(second_entry.run_id, second_result.run_id);
+    assert_eq!(second_entry.session_id, "b");
+    assert_eq!(second_entry.root_run_id, second_result.run_id);
 }
