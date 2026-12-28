@@ -1,5 +1,10 @@
 package com.axisvela.praxo.contract04tests;
 
+import com.axisvela.praxo.agent.Agent;
+import com.axisvela.praxo.agent.AgentOptions;
+import com.axisvela.praxo.agent.ExecutionCorrelation;
+import com.axisvela.praxo.agent.Result;
+import com.axisvela.praxo.agent.Session;
 import com.axisvela.praxo.model.Message;
 import com.axisvela.praxo.model.Response;
 import com.axisvela.praxo.policy.Decision;
@@ -14,6 +19,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.axisvela.praxo.contract04tests.Fixtures.*;
 
@@ -22,6 +28,7 @@ final class RuntimeTests {
     static void run() throws Exception {
         concurrentReservation();
         realConcurrentAgents();
+        delegatedCorrelationInheritsParentRun();
         queuedCancelAndDrain();
         queueFull();
         strictInputs();
@@ -78,6 +85,51 @@ final class RuntimeTests {
             check(read.effects.get() == 1 && root.usage().get("toolCalls") == 1, "native Agent shared tool budget");
             check(root.usage().get("childRuns") == 2, "native child admission budget");
         } finally { check(manager.close(5000), "native manager close"); }
+    }
+
+    private static void delegatedCorrelationInheritsParentRun()
+            throws Exception {
+        AtomicReference<ExecutionCorrelation> rootSeen =
+                new AtomicReference<>();
+        AtomicReference<ExecutionCorrelation> childSeen =
+                new AtomicReference<>();
+        Contract04Node node = Contract04Node.newRoot(request -> {
+            childSeen.set(ExecutionCorrelation.current());
+            return Response.of(Message.of(Message.ASSISTANT, "done"));
+        }, List.of(), List.of(), List.of(), action -> Decision.allow(""),
+                new Contract04.Limits(2, 2, 0, 1));
+        Contract04Manager manager = new Contract04Manager(node, 1, 2);
+        try {
+            AtomicBoolean launched = new AtomicBoolean();
+            AgentOptions options = AgentOptions.legacy(request -> {
+                rootSeen.set(ExecutionCorrelation.current());
+                if (launched.compareAndSet(false, true)) {
+                    var handle = manager.launch(
+                            manager.root(), "child", List.of(), null);
+                    var task = manager.waitFor(handle, 5000);
+                    check("completed".equals(task.status()),
+                            "delegated status: " + task.status());
+                }
+                return Response.of(Message.of(Message.ASSISTANT, "done"));
+            });
+            Result result = new Agent(options)
+                    .run(new Session("parent"), "go");
+            check(result.output.equals("done"), "parent output");
+            ExecutionCorrelation root = rootSeen.get();
+            ExecutionCorrelation child = childSeen.get();
+            check(root != null && child != null,
+                    "missing delegation correlation");
+            check(child.rootRunId.equals(root.runId),
+                    "delegated root linkage");
+            check(child.parentRunId.equals(root.runId),
+                    "delegated parent linkage");
+            check(!child.runId.equals(root.runId),
+                    "delegated run reused parent id");
+            check(child.sessionId.equals("child-1"),
+                    "delegated session linkage");
+        } finally {
+            check(manager.close(5000), "delegation correlation close");
+        }
     }
 
     private static void queuedCancelAndDrain() throws Exception {

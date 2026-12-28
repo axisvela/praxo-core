@@ -161,8 +161,16 @@ public final class Agent {
         if (model == null) {
             throw new IllegalArgumentException("agent: model is required");
         }
-        int maxSteps = options.maxSteps > 0 ? options.maxSteps : 8;
         String runId = "run-" + System.nanoTime() + "-" + RUN_SEQUENCE.incrementAndGet();
+        try (ExecutionCorrelation.Scope ignored =
+                ExecutionCorrelation.enter(runId, session.id)) {
+            return runCorrelated(session, prompt, runId);
+        }
+    }
+
+    private Result runCorrelated(Session session, String prompt, String runId)
+            throws Exception {
+        int maxSteps = options.maxSteps > 0 ? options.maxSteps : 8;
         List<Message> messages = new ArrayList<>(session.messages);
         if (!systemPrompt.isEmpty()) {
             messages.add(0, Message.of(Message.SYSTEM, systemPrompt));

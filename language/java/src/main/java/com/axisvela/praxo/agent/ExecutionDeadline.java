@@ -52,10 +52,13 @@ public final class ExecutionDeadline {
 
     static <T> Callable<T> wrap(Callable<T> task) {
         Context captured = CURRENT.get();
+        ExecutionCorrelation correlation =
+                ExecutionCorrelation.current();
         return () -> {
             Context previous = CURRENT.get();
             CURRENT.set(captured);
-            try {
+            try (ExecutionCorrelation.Scope ignored =
+                    ExecutionCorrelation.set(correlation)) {
                 return task.call();
             } finally {
                 CURRENT.set(previous);

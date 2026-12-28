@@ -1,5 +1,6 @@
 package com.axisvela.praxo.portableconfig;
 
+import com.axisvela.praxo.agent.ExecutionCorrelation;
 import com.axisvela.praxo.agent.Session;
 import com.axisvela.praxo.policy.Hook;
 
@@ -65,7 +66,8 @@ public final class Contract04Manager {
         Handle handle = new Handle("child-" + ++sequence);
         Entry entry = new Entry(child, handle, parent.id);
         tasks.put(handle, entry);
-        executor.execute(() -> work(entry, prompt));
+        executor.execute(ExecutionCorrelation.wrap(
+                () -> work(entry, prompt)));
         return handle;
     }
 
