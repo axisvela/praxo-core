@@ -18,8 +18,9 @@ Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式
 是前序发布且既有标签保持不变。Go 参考实现已移动到 `language/go/`，模块路径为
 `github.com/axisvela/praxo-core-go/v2`；旧模块路径冻结在 `v2.19.1`，新的 Go 模块
 发布由 `axisvela/praxo-core-go` 仓库发布。全部 31 个已发布 Core 框架实现均绑定 `0.4.0`
-（当前源码元数据）；31 个当前源码标签均存在于 origin（2026-12-27 核验），包括 Go `2.25.0`、
-Python `0.27.0`、TypeScript `0.27.0`、Java `0.27.0`、C `0.29.1`、C++ `0.24.1` 与 R `0.26.2`。
+（当前源码元数据）；此前 31 个源码标签存在于 origin（2026-12-27 核验），31 个新的 minor 源码
+标签（Go `2.26.0`、Python `0.28.0`、TypeScript `0.28.0`、Java `0.28.0`、C `0.30.0`、
+C++ `0.25.0`、R `0.27.0` 等）已在源码元数据中暂存，尚未创建。
 MATLAB 共享代码在 GNU Octave 11.3.0 下验证，原生 MATLAB 仍未验证。12 个已发布 Bridge/Sample
 条目携带新 `0.4.0` 标签，旧 `0.2.0` 绑定保留为历史，六个 planned 条目尚无发布绑定。
 全部 31 个 Core 实现对当前 0.4.0 绑定声明公开配置/MCP 与受治理委派；历史标签保留各自记录的
@@ -29,8 +30,8 @@ MATLAB 共享代码在 GNU Octave 11.3.0 下验证，原生 MATLAB 仍未验证�
 版本流相互独立：根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；Go
 源码在本单仓库中使用 `go/vX.Y.Z` 标签；Go 模块发布在 `axisvela/praxo-core-go`
 上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理并记录在
-[语言发布索引](../../languages/registry-status.md)；Java 当前源码为 `0.27.0`（源码标签
-`java/v0.27.0` 已推送并由发布工作流构建），Maven Central 已发布 `0.20.0`（2026-12-25 依据
+[语言发布索引](../../languages/registry-status.md)；Java 当前源码暂存为 `0.28.0`（此前 `java/v0.27.0` 源码标签
+由发布工作流构建），Maven Central 已发布 `0.20.0`（2026-12-25 依据
 Maven Central 元数据核对），源码版本与注册表版本仍是独立声明。源码版本、源码标签、
 Release 资产、注册表可获取性和消费者验收是独立声明。
 参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。

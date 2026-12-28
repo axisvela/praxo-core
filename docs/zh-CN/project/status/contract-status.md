@@ -1,6 +1,6 @@
 # 契约与证据状态
 
-**状态：** 公开规划参考，2026-12-27 核对源码默认值与发布绑定；注册表证据保留各自记录日期。当前核心版本 `2.25.0`（源码标签；最新已发布根版本 `2.24.0`）。历史证据保留原 revision 和限制。本页定义路线图使用的状态词，并记录主要契约
+**状态：** 公开规划参考，2026-12-28 核对源码默认值与发布绑定；注册表证据保留各自记录日期。当前核心版本 `2.26.0`（暂存源码；最新已发布根版本 `2.24.0`）。历史证据保留原 revision 和限制。本页定义路线图使用的状态词，并记录主要契约
 领域的当前状态。它不是发布排期，也不扩大任何 API 或 Profile。
 
 `v2.24.0` 根标签、对应 GitHub Release（Latest）、`go/v2.24.0` 源码标签与 Release，以及
@@ -39,9 +39,9 @@ Release 资产、注册表可获取性与消费者验收仍是独立声明；旧
 | 领域 | 状态 | 范围与限制 |
 | --- | --- | --- |
 | Standard Embedding | 源码已实现 `SPEC_VERSION` `0.4.0`；验证仍绑定 revision | Go `agent.New` 要求 Policy，除非显式设置 `AllowNoPolicy`；要求显式 `Scope` 或旧式具名 `AllowedTools`。显式空范围只暴露零工具；`NewLegacy` 在迁移期间保留宽松默认值。旧发布包保留各自契约；不是安全认证 |
-| Governance `0.4.0`（GOV4） | 声明范围内 active；全部 31 个 Core 实现在 `0.4.0` 组绑定 | 全部 31 个 Core 实现在真实公开 Agent 路径上覆盖 11 条 common 治理向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明）；扩展证据包括原生 CI 套件与含缺文件负控的隔离制品检查。MATLAB 与 Octave 共享核心代码并在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。31 个当前 Core 标签均已推送；Go 模块、PyPI 与 npm 已发布 2.25.0/0.27.0 源码线，Java 源码标签 `java/v0.27.0` 已构建而 Maven Central 仍为 `0.20.0`，历史标签保留各自原声明 |
-| Portable configuration / MCP `0.4.0`（CONFIG4） | 声明范围内 active；31 个当前源码 tag 公开 release claim（31 个标签均已推送） | Go、Python、TypeScript 与 Java 提供公开原生配置/MCP 入口（`contract04`、`praxo.contract04`、`dist/contract04`、`portableconfig.Contract04`），并为当前 0.4.0 源码标签声明该组件；Go 模块、PyPI 与 npm 已发布 2.25.0/0.27.0 源码线，Java Maven Central 仍为 `0.20.0`。原生 config-manifest/configuration/MCP fixture 测试与含缺项负控的隔离制品检查覆盖；legacy `0.3.0` loader 拒绝不兼容的版本声明 |
-| Governed delegation `0.4.0`（DELEG4） | 声明范围内 active；31 个当前源码 tag 公开 release claim（31 个标签均已推送） | 全部 31 个 Core 对当前已推送源码标签声明受治理委派。声明的受控委派与通用 `SubagentManager` 分开；显式原生 manager 执行共享预算、深度与策略继承。MATLAB/Octave、Fortran 与 COBOL 如实记录原生串行准入与串行任务执行 |
+| Governance `0.4.0`（GOV4） | 声明范围内 active；全部 31 个 Core 实现在 `0.4.0` 组绑定 | 全部 31 个 Core 实现在真实公开 Agent 路径上覆盖 11 条 common 治理向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明）；扩展证据包括原生 CI 套件与含缺文件负控的隔离制品检查。MATLAB 与 Octave 共享核心代码并在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。此前 31 个 Core 标签存在于 origin，31 个新的 minor 源码标签已在源码元数据中暂存，尚未创建；Go 模块、PyPI 与 npm 已发布 2.25.0/0.27.0 源码线，Java 源码标签 `java/v0.27.0` 已构建而 Maven Central 仍为 `0.20.0`，历史标签保留各自原声明 |
+| Portable configuration / MCP `0.4.0`（CONFIG4） | 声明范围内 active；31 个当前源码 tag 公开 release claim（31 个新 minor 标签已暂存，尚未创建） | Go、Python、TypeScript 与 Java 提供公开原生配置/MCP 入口（`contract04`、`praxo.contract04`、`dist/contract04`、`portableconfig.Contract04`），并为当前 0.4.0 源码标签声明该组件；Go 模块、PyPI 与 npm 已发布 2.25.0/0.27.0 源码线，Java Maven Central 仍为 `0.20.0`。原生 config-manifest/configuration/MCP fixture 测试与含缺项负控的隔离制品检查覆盖；legacy `0.3.0` loader 拒绝不兼容的版本声明 |
+| Governed delegation `0.4.0`（DELEG4） | 声明范围内 active；31 个当前源码 tag 公开 release claim（31 个新 minor 标签已暂存，尚未创建） | 全部 31 个 Core 对当前 0.4.0 绑定声明受治理委派（新的 minor 源码标签已在源码元数据中暂存，尚未创建）。声明的受控委派与通用 `SubagentManager` 分开；显式原生 manager 执行共享预算、深度与策略继承。MATLAB/Octave、Fortran 与 COBOL 如实记录原生串行准入与串行任务执行 |
 | Execution Correctness Suite | 清单提案；已实现 EC-D 局部机制 runner；完整套件未运行 | EC-01 至 EC-14，EC-D/EC-I/EC-O 分轨；runner 覆盖 EC-01/03/04/06/08/10/14 的局部机制（EC-14 仅为恢复顺序）以及独立的 EC-11 本地 containment scope，不是完整套件或 Profile 通过。Core 的期限、副作用确定性与次级错误保留和可选 outcome ledger 属于本地观察边界；持久 outcome/effect ledger、审批恢复、lease/fencing 与 exactly-once 仍由应用负责（见[执行错误](../../reference/execution-errors.md#deadline-outcome-ledger-and-durable-execution-boundary)） |
 | Go 参考 API 与共享 Wire 产物（事件、错误、JSON Schema 子集、插件） | 已实现；按发布 revision 验证 | `spec/` 中的规范文件与向量；不证明真实 provider 或产品部署 |
 | Tool、Model、Checkpoint Wire 描述 | 已实现；`SPEC_VERSION` 0.4.0 的描述性文件 | 共享 Tool/Model 形状与 Checkpoint allowlist envelope 属于 Wire；Go checkpoint 与解析后 tool-call 投影标记为 `"wire": false`，不是冻结的跨语言契约 |
@@ -102,9 +102,9 @@ OpenCL `0.11.0`、Groovy `0.11.0`。Bridge runtime 现声明 `SPEC_VERSION` `0.4
 
 ## 发布绑定覆盖 {#release-binding-coverage}
 
-2026-12-27 清单核对了当前矩阵发布、源码契约声明、绑定、runner 与能力声明，并保留四个历史
-绑定。31 个当前 Core 源码标签与 12 个 Bridge/Sample 标签均存在于 origin。不代表重跑所有
-运行时或已安装的注册表包。
+2026-12-28 清单核对了当前矩阵发布、源码契约声明、绑定、runner 与能力声明，并保留 35 个历史
+绑定。此前 31 个 Core 标签与 12 个 Bridge/Sample 标签存在于 origin；31 个新的 minor Core
+源码标签已在源码元数据中暂存，尚未创建。不代表重跑所有运行时或已安装的注册表包。
 PowerShell 是 C# 共享运行时 Core wrapper，不是独立 Agent loop。
 
 | 范围 | 契约 | 当前条目数 |

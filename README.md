@@ -243,7 +243,7 @@ The Go implementation's module and quickstart are maintained with its
 [Go module repository](https://github.com/axisvela/praxo-core-go). Install with
 `go get github.com/axisvela/praxo-core-go/v2` (omit a version to follow the
 current release); see the [2.24.0 release notes](docs/releases/2.24.0.md) and
-[staged 2.25.0 source notes](docs/releases/2.25.0.md).
+[staged 2.26.0 source notes](docs/releases/2.26.0.md).
 
 - [Language Release Index](docs/languages/registry-status.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)

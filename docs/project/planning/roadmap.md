@@ -17,9 +17,10 @@ Go reference implementation has moved to `language/go/` with module path
 `github.com/axisvela/praxo-core-go/v2`; the legacy module path remains frozen at
 `v2.19.1` and new Go module releases are published from the
 `axisvela/praxo-core-go` repository. All 31 released Core Framework Implementations
-are bound to `0.4.0` in current source metadata; all 31 current source tags exist
-on origin (verified 2026-12-27), including Go `2.25.0`, Python `0.27.0`,
-TypeScript `0.27.0`, Java `0.27.0`, C `0.29.1`, C++ `0.24.1` and R `0.26.2`.
+are bound to `0.4.0` in current source metadata; the prior 31 source tags exist
+on origin (verified 2026-12-27), while the 31 new minor source tags (Go `2.26.0`,
+Python `0.28.0`, TypeScript `0.28.0`, Java `0.28.0`, C `0.30.0`, C++ `0.25.0`, R `0.27.0`,
+etc.) are staged in source metadata and not created.
 MATLAB shares code exercised under GNU Octave 11.3.0; native MATLAB remains
 unverified. The 12 released Bridge/Sample entries carry new `0.4.0` tags while
 their old `0.2.0` bindings remain historical, and six planned entries have no
@@ -33,8 +34,8 @@ the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
 monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate and is
 tracked in the [Language Release Index](../../languages/registry-status.md);
-Java current source is `0.27.0` with pushed source tag `java/v0.27.0` built by
-the release workflow, Maven Central publishes `0.20.0` (verified against
+Java current source is staged at `0.28.0`; the prior `java/v0.27.0` source tag
+was built by the release workflow, Maven Central publishes `0.20.0` (verified against
 Central metadata on 2026-12-25), and source and registry versions remain
 separate claims. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
