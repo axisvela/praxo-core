@@ -116,7 +116,7 @@ def main() -> int:
     env = local.clean_env(v)
     version, files, _ = payload("v")
     version = (PACKAGE / "VERSION").read_text(encoding="utf-8").strip()
-    if version != "0.21.0":
+    if version != "0.22.0":
         raise RuntimeError("unexpected V VERSION")
     if files["VERSION"].decode("utf-8").strip() != version:
         raise RuntimeError("staged VERSION mismatch")
