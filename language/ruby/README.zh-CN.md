@@ -9,8 +9,8 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 项目 | 值 |
 | --- | --- |
 | 包名 | `praxo-core` |
-| 当前源码版本 | `0.25.0` |
-| 源码标签 | `ruby/v0.25.0` |
+| 当前源码版本 | `0.26.0` |
+| 源码标签 | `ruby/v0.26.0` |
 | 契约 | `SPEC_VERSION` `0.4.0` |
 | 注册表 | RubyGems |
 | 发布状态 | 已发布 `0.25.0`；published 0.25.0; source tag ruby/v0.25.0 |
