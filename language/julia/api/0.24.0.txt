@@ -88,6 +88,7 @@ Contract04.validate_file
 Decision
 Document
 Event
+ExecutionCorrelation
 FilterSink
 FuncRetriever
 FuncTool
@@ -174,6 +175,7 @@ before_tool!
 check
 close_plugin!
 compact
+current_correlation
 current_deadline
 deadline_active
 deadline_expired

@@ -11,6 +11,7 @@ import ..Runtime: register!
 using ..Middleware
 import ..Middleware: middleware_name
 import ..Middleware: before_run!, before_model!, after_model!, before_tool!, after_tool!, after_run!
+import ..Execution: _with_execution_correlation, _run_correlation
 
 export AbstractModel, generate, StaticModel
 export AbstractTool, FuncTool, ToolRegistry, tool_spec
@@ -164,6 +165,8 @@ function _run_impl(agent::Agent, session::Session, prompt::String)
     max_steps = agent.options.max_steps > 0 ? agent.options.max_steps : 8
     sequence = Base.Threads.atomic_add!(_RUN_SEQUENCE, 1)
     run_id = "run-$(time_ns())-$(sequence)"
+    correlation = _run_correlation(run_id, session.id)
+    return _with_execution_correlation(correlation) do
     messages = copy(session.messages)
     isempty(agent.system_prompt) || pushfirst!(messages, Message(Roles.SYSTEM, agent.system_prompt))
     push!(messages, Message(Roles.USER, prompt))
@@ -253,6 +256,7 @@ function _run_impl(agent::Agent, session::Session, prompt::String)
                  (isempty(code) ? "EXECUTION_INTERNAL" : code)
         record_terminal_outcome(agent, run_id, session.id, state, reason, primary, nothing)
         throw(primary)
+    end
     end
 end
 
