@@ -83,6 +83,9 @@ class JuliaPackageTests(unittest.TestCase):
 
     def test_readme_installation_quickstart_and_limits(self):
         readme = self.files["README.md"].decode()
+        readme_zh = self.files["README.zh-CN.md"].decode()
+        self.assertIn(self.version, readme_zh)
+        self.assertIn("PRAXO-CORE", readme_zh)
         for text in (self.version, "PRAXO-CORE (also written praxocore)",
                      'Pkg.add(url="https://github.com/axisvela/PraxoCore.jl.git", rev=',
                      'AgentOptions(StaticModel("Hello from Julia"))', "run_agent(",

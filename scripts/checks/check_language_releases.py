@@ -440,20 +440,28 @@ def _check_split_readmes(root: Path, metadata: dict, errors: list[str]) -> None:
         directory = Path(entry.get("dir", ""))
         if directory.name not in split_sources:
             continue
-        readme = root / directory / "README.md"
-        if not readme.is_file():
-            continue
-        text = readme.read_text(encoding="utf-8")
-        for pattern, label, expected in (
-            (r"`SPEC_VERSION`: `([^`]+)`", "SPEC_VERSION", entry.get("spec_version")),
-            (r"Tag shape: `([^`]+)`", "tag shape", entry.get("tag")),
-            (r"source tag `([^`]+)`", "source tag", entry.get("tag")),
-        ):
-            match = re.search(pattern, text)
-            if match and expected and match.group(1) != expected:
-                errors.append(
-                    f"{readme}: {label} {match.group(1)!r} does not match metadata {expected!r} ({name})"
-                )
+        for readme_name in ("README.md", "README.zh-CN.md"):
+            readme = root / directory / readme_name
+            if not readme.is_file():
+                if readme_name == "README.zh-CN.md":
+                    errors.append(f"{readme}: missing Chinese README")
+                continue
+            text = readme.read_text(encoding="utf-8")
+            checks = [
+                (r"`SPEC_VERSION`: `([^`]+)`", "SPEC_VERSION", entry.get("spec_version")),
+                (r"Tag shape: `([^`]+)`", "tag shape", entry.get("tag")),
+                (r"source tag `([^`]+)`", "source tag", entry.get("tag")),
+                (r"当前源码版本 \| `([^`]+)`", "source version", entry.get("source_version")),
+                (r"源码标签 \| `([^`]+)`", "source tag", entry.get("tag")),
+            ]
+            if readme_name == "README.zh-CN.md" and directory.name == "julia":
+                checks.append((r"当前源码版本 \| `([^`]+)`", "source version", entry.get("source_version")))
+            for pattern, label, expected in checks:
+                match = re.search(pattern, text)
+                if match and expected and match.group(1) != expected:
+                    errors.append(
+                        f"{readme}: {label} {match.group(1)!r} does not match metadata {expected!r} ({name})"
+                    )
 
 
 def validate(root: Path, check_tags: bool = True) -> list[str]:

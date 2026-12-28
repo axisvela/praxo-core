@@ -99,6 +99,9 @@ def payload(root=ROOT):
     template = root / "scripts/languages/julia/README.md"
     copy(template, "README.md")
     files["README.md"] = files["README.md"].replace(b"__VERSION__", version.encode())
+    template_zh = root / "scripts/languages/julia/README.zh-CN.md"
+    copy(template_zh, "README.zh-CN.md")
+    files["README.zh-CN.md"] = files["README.zh-CN.md"].replace(b"__VERSION__", version.encode())
     inputs[GENERATOR] = hashlib.sha256(portable((root / GENERATOR).read_bytes())).hexdigest()
     files["PROVENANCE.json"] = (json.dumps({
         "generator": GENERATOR, "version": version, "inputs_lf_sha256": inputs,

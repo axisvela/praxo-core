@@ -18,7 +18,7 @@ EXTRA_SPEC_FILES = (
 
 SOURCE_DIRS = ("lib", "api", "tests")
 FILES = (
-    "README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE", "CHANGELOG.md",
+    "README.md", "README.zh-CN.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE", "CHANGELOG.md",
     "VERSION", "CANDIDATE_VERSION", "PUBLISHING.md", "praxo-core.gemspec",
 )
 

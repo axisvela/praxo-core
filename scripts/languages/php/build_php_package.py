@@ -15,7 +15,7 @@ EXTRA_SPEC_FILES = (
 )
 
 DOCUMENTS = (
-    "README.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE", "CHANGELOG.md",
+    "README.md", "README.zh-CN.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE", "CHANGELOG.md",
 )
 IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
 IGNORED_SUFFIXES = {".pyc", ".pyo"}
