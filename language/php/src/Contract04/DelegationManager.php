@@ -136,6 +136,19 @@ final class DelegationManager
                 $this->finish($queued, DelegationStatus::CANCELLED);
             }
         }
+        $this->compactQueue();
+    }
+
+    private function compactQueue(): void
+    {
+        $kept = new \SplQueue();
+        while (!$this->queue->isEmpty()) {
+            $queued = $this->queue->dequeue();
+            if ($queued->task->status === DelegationStatus::QUEUED) {
+                $kept->enqueue($queued);
+            }
+        }
+        $this->queue = $kept;
     }
 
     public function wait(mixed $handle, ?float $timeout = null): SubagentTask
@@ -168,6 +181,7 @@ final class DelegationManager
                 $this->finish($queued, DelegationStatus::CANCELLED);
             }
         }
+        $this->compactQueue();
     }
 
     private function workersSettled(): bool
