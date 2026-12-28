@@ -2628,6 +2628,99 @@ let test_p03_execution_deadline_outcome () =
     "p03 ledger unknown retry rejected";
   print_endline "test_p03_execution_deadline_outcome passed"
 
+let test_execution_correlation () =
+  check (Praxo_core.current_correlation () = None) "correlation absent before run";
+  let child_seen = ref None in
+  let child_model = {
+    Praxo_core.generate = (fun _ ->
+      child_seen := Praxo_core.current_correlation ();
+      Praxo_core.response_make (Praxo_core.assistant_message "child" [])
+        (Praxo_core.usage_make 0 0));
+    generate_stream = None;
+  } in
+  let child_options = Praxo_core.agent_options child_model in
+  let parent_seen = ref None in
+  let parent_after = ref None in
+  let tool_seen = ref [] in
+  let policy_seen = ref [] in
+  let calls = ref 0 in
+  let parent_model = {
+    Praxo_core.generate = (fun _ ->
+      incr calls;
+      if !calls = 1 then begin
+        parent_seen := Praxo_core.current_correlation ();
+        ignore (Praxo_core.run_agent child_options
+          (Praxo_core.session_make "child-session" []) "child");
+        parent_after := Praxo_core.current_correlation ();
+        Praxo_core.response_make
+          (Praxo_core.assistant_message "" [
+             Praxo_core.tool_invocation_make "c1" "echo" (Praxo_core.Object [])])
+          (Praxo_core.usage_make 0 0)
+      end else
+        Praxo_core.response_make (Praxo_core.assistant_message "done" [])
+          (Praxo_core.usage_make 0 0));
+    generate_stream = None;
+  } in
+  let options = {
+    (Praxo_core.agent_options parent_model) with
+    Praxo_core.agent_action_policy = Some (fun _ ->
+      policy_seen := Praxo_core.current_correlation () :: !policy_seen;
+      { Praxo_core.decision_allowed = true; decision_reason = "" });
+    Praxo_core.agent_tools = [
+      Praxo_core.tool_make "echo" "Echo" (fun arguments ->
+        tool_seen := Praxo_core.current_correlation () :: !tool_seen;
+        arguments);
+    ];
+    Praxo_core.agent_allowed_tools = ["echo"];
+  } in
+  let result = Praxo_core.run_agent options
+    (Praxo_core.session_make "parent-session" []) "go" in
+  check (Praxo_core.current_correlation () = None) "correlation cleared after run";
+  let parent_correlation = {
+    Praxo_core.correlation_run_id = result.Praxo_core.result_run_id;
+    correlation_root_run_id = result.Praxo_core.result_run_id;
+    correlation_parent_run_id = "";
+    correlation_session_id = "parent-session";
+  } in
+  check (!parent_seen = Some parent_correlation) "parent model correlation";
+  check (!parent_after = Some parent_correlation) "parent correlation restored after nested run";
+  check (!policy_seen <> [] &&
+    List.for_all (fun item -> item = Some parent_correlation) !policy_seen)
+    "policy correlation";
+  check (!tool_seen <> [] &&
+    List.for_all (fun item -> item = Some parent_correlation) !tool_seen)
+    "tool correlation";
+  (match !child_seen with
+  | None -> fail "child correlation missing"
+  | Some child ->
+      check (child.correlation_run_id <> "" &&
+        child.correlation_run_id <> parent_correlation.correlation_run_id)
+        "child run id distinct";
+      check (child.correlation_root_run_id =
+        parent_correlation.correlation_run_id)
+        "child root inheritance";
+      check (child.correlation_parent_run_id =
+        parent_correlation.correlation_run_id)
+        "child parent linkage";
+      check (child.correlation_session_id = "child-session") "child session");
+  let error_seen = ref None in
+  let failing_model = {
+    Praxo_core.generate = (fun _ ->
+      error_seen := Praxo_core.current_correlation ();
+      raise (Praxo_core.Core_error ("MODEL_ERROR", "boom")));
+    generate_stream = None;
+  } in
+  (try
+     ignore (Praxo_core.run_agent (Praxo_core.agent_options failing_model)
+       (Praxo_core.session_make "error-session" []) "go");
+     fail "failing model did not raise"
+   with Praxo_core.Core_error (code, _) ->
+     check (code = "MODEL_ERROR") "failing model code");
+  check (!error_seen <> None) "correlation visible during failing callback";
+  check (Praxo_core.current_correlation () = None)
+    "correlation restored after callback error";
+  print_endline "test_execution_correlation passed"
+
 let () =
   let root = if Array.length Sys.argv > 1 then Sys.argv.(1) else "../../spec" in
   let plugin =
@@ -2671,6 +2764,7 @@ let () =
   test_agent_stream_projections ();
   test_agent_stream_failures ();
   test_p03_execution_deadline_outcome ();
+  test_execution_correlation ();
   Praxo_adapter_tests.test_openai_adapter ();
   Praxo_adapter_tests.test_anthropic_adapter ();
   Praxo_adapter_tests.test_gemini_adapter ();

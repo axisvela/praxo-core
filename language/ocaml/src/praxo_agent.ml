@@ -106,7 +106,9 @@ let run_agent_impl options session prompt =
   (match options.agent_call_limit with
    | Some limit -> limit.models_called <- 0; limit.tools_called <- 0
    | None -> ());
-  let run_id = "run-" ^ string_of_int (int_of_float (Sys.time ())) in
+  let run_id = new_run_id () in
+  let correlation = run_correlation run_id session.session_id in
+  with_execution_correlation correlation (fun () ->
   let emit_stream kind step data =
     emit_agent_stream options run_id session.session_id kind step data
   in
@@ -369,7 +371,7 @@ let run_agent_impl options session prompt =
          session.session_id state reason
      with ledger_error ->
        ignore (attach_secondary final_error ledger_error));
-    Printexc.raise_with_backtrace final_error backtrace
+    Printexc.raise_with_backtrace final_error backtrace)
 
 let run_agent options session prompt =
   (match options.agent_deadline with
