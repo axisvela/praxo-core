@@ -42,6 +42,12 @@ or workflow changes force the full matrix. The complete matrix runs nightly and
 on manual dispatch; release workflows run their own gates on language tags.
 Skipped language jobs are intentional for unaffected paths.
 
+`pr-gate` is the branch-protection required check. For changed Go, Python,
+TypeScript, and Java core paths (and contract `spec/` or `pr-gate.yml` changes) it
+runs build, conformance, API snapshot, and public self-tests on its own Ubuntu
+job, including TypeScript checks without any external KELIVELA SDK checkout,
+plus shared release and registry metadata consistency checks.
+
 The root `release.yml` workflow (root `v*` tags) and the Go
 `release-go.yml` workflow (`go/v*` tags) each require successful `ci` and `docs`
 push workflows for the tagged commit's exact SHA on `main`, before a separate

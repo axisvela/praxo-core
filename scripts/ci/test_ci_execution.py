@@ -464,6 +464,51 @@ class CiExecutionTests(unittest.TestCase):
         for language in ("python", "typescript", "java"):
             self.assertIn(f'echo "{language}=true" >> "$GITHUB_OUTPUT"', check_step["run"])
         self.assertIn("fetch-depth", checkout["with"])
+        text = (sync_ci_routing.WORKFLOWS / "pr-gate.yml").read_text(encoding="utf-8")
+        self.assertNotIn("kelivela-open", text)
+        self.assertNotIn("Install KELIVELA", text)
+        for command in (
+            "python conformance/run.py",
+            "python api-snapshot.py --check",
+            "python api-signatures.py --check",
+            "python -m unittest discover -s tests",
+            "go test -timeout=120s ./pkg/... ./internal/... ./contract04/...",
+            "go vet ./pkg/... ./internal/... ./contract04/...",
+            "npm run api:check",
+            "npm run conformance",
+            "node --test tests/all.test.js",
+            "java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check",
+            "java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --contract04 --check",
+            "java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --check",
+            "java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --contract04 --check",
+            "java -cp target/classes com.axisvela.praxo.conformance.Run",
+            "java -Xint -cp target/classes:target/test-classes com.axisvela.praxo.contract04tests.Contract04SelfTest",
+            "python -m scripts.checks.check_current_status",
+            "python -m scripts.checks.check_consumer_pins",
+            "python -m scripts.discovery.sync_language_registry_docs --check",
+            "python -m scripts.discovery.sync_support_status --check",
+        ):
+            self.assertIn(command, commands)
+        self.assertIn("contract04|adapters", check_step["run"])
+        self.assertIn('adapters/$mod', text)
+
+    def test_pr_gate_path_filters_cover_contract_adapters_and_workflow_itself(self):
+        config = yaml.safe_load(
+            (sync_ci_routing.WORKFLOWS / "pr-gate.yml").read_text(encoding="utf-8")
+        )
+        check_step = next(step for step in config["jobs"]["pr-gate"]["steps"] if step.get("id") == "core")
+        patterns = re.findall(r"grep -Eq '([^']+)'", check_step["run"])
+        self.assertEqual(len(patterns), 4)
+        go_pat, py_pat, ts_pat, java_pat = patterns
+        for pattern in patterns:
+            self.assertTrue(re.search(pattern, ".github/workflows/pr-gate.yml"))
+        self.assertTrue(re.search(go_pat, "language/go/contract04/configuration.go"))
+        self.assertTrue(re.search(go_pat, "language/go/adapters/kelivela/session.go"))
+        self.assertFalse(re.search(go_pat, "language/python/praxo/agent.py"))
+        self.assertTrue(re.search(py_pat, "language/python/tests/test_delegation.py"))
+        self.assertTrue(re.search(ts_pat, "language/typescript/src/adapters/kelivela.ts"))
+        self.assertTrue(re.search(ts_pat, "language/typescript/src/index.ts"))
+        self.assertTrue(re.search(java_pat, "language/java/src/main/java/com/axisvela/praxo/Version.java"))
 
     def test_representative_runner_counts(self):
         cases = {"README.md": (1, 3), "language/python/Tutorial/bug-repair/README.md": (4, 7),

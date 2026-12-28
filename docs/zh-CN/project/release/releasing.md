@@ -35,6 +35,11 @@ GitHub Release JAR，同样区别于尚未打标签的工作区源码。
 路径变更会强制运行完整矩阵。完整矩阵在 nightly 和手动触发时运行；语言 tag
 由各 release workflow 自行执行发布门禁。未受影响语言 job 的跳过是预期行为。
 
+`pr-gate` 是分支保护的必需检查。当 Go、Python、TypeScript 或 Java 核心路径
+（以及契约 `spec/` 或 `pr-gate.yml` 本身）发生变更时，它在自己的 Ubuntu job
+中运行构建、conformance、API 快照与公开自检，包括不检出外部 KELIVELA SDK
+的 TypeScript 检查，并始终运行共享发布与注册表元数据一致性检查。
+
 根 `release.yml` 工作流（根 `v*` 标签）与 Go `release-go.yml` 工作流
 （`go/v*` 标签）在授予独立发布任务写权限之前，都要求标签所指提交的完整 SHA
 在 `main` 上具有成功的 `ci` 和 `docs` push 工作流。缺失、未结束、跳过、取消
