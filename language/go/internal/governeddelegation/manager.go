@@ -27,9 +27,11 @@ type queuedTask struct {
 
 type Manager struct {
 	mu          sync.Mutex
+	cond        *sync.Cond
 	root        *Handle
 	tasks       map[string]*queuedTask
-	queue       chan *queuedTask
+	queue       []*queuedTask
+	capacity    int
 	runner      delegation.SubagentRunner
 	sequence    uint64
 	closed      bool
@@ -68,9 +70,10 @@ func newManager(root *Node, workers, capacity int, runner delegation.SubagentRun
 		return nil, err
 	}
 	m := &Manager{
-		tasks: map[string]*queuedTask{}, queue: make(chan *queuedTask, capacity),
+		tasks: map[string]*queuedTask{}, capacity: capacity,
 		runner: runner, beforeClaim: beforeClaim, done: make(chan struct{}),
 	}
+	m.cond = sync.NewCond(&m.mu)
 	m.root = &Handle{manager: m, node: root, id: "root"}
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -125,7 +128,7 @@ func (m *Manager) Launch(parent *Handle, prompt string, scope []string, addition
 	if m.closed {
 		return nil, context.Canceled
 	}
-	if len(m.queue) == cap(m.queue) {
+	if len(m.queue) >= m.capacity {
 		return nil, errors.New("delegation queue full")
 	}
 	node, err := parent.node.Child(scope, additional)
@@ -148,7 +151,8 @@ func (m *Manager) Launch(parent *Handle, prompt string, scope []string, addition
 		},
 	}
 	m.tasks[h.id] = task
-	m.queue <- task
+	m.queue = append(m.queue, task)
+	m.cond.Signal()
 	return h, nil
 }
 
@@ -160,42 +164,47 @@ func (m *Manager) finish(task *queuedTask, status delegation.SubagentStatus) {
 
 func (m *Manager) work() {
 	for {
-		select {
-		case <-m.root.node.ctx.Done():
-			m.shutdown()
-			return
-		case task := <-m.queue:
-			if m.beforeClaim != nil {
-				m.beforeClaim()
-			}
-			m.mu.Lock()
-			if task.task.Status != delegation.SubagentQueued {
-				m.mu.Unlock()
-				continue
-			}
-			if task.handle.node.ctx.Err() != nil {
-				m.finish(task, delegation.SubagentCanceled)
-				m.mu.Unlock()
-				continue
-			}
-			task.task.Status = delegation.SubagentRunning
-			task.task.UpdatedAt = time.Now().UTC()
-			m.mu.Unlock()
-			node := task.handle.node
-			ctx := context.WithValue(node.ctx, nodeKey{}, node)
-			result, err := m.runner.Run(ctx, task.request)
-			m.mu.Lock()
-			if node.ctx.Err() != nil {
-				m.finish(task, delegation.SubagentCanceled)
-			} else if err != nil {
-				task.task.Error = err.Error()
-				m.finish(task, delegation.SubagentFailed)
-			} else {
-				task.task.Output = result.Output
-				m.finish(task, delegation.SubagentCompleted)
-			}
-			m.mu.Unlock()
+		m.mu.Lock()
+		for len(m.queue) == 0 && !m.closed {
+			m.cond.Wait()
 		}
+		if m.closed {
+			m.mu.Unlock()
+			return
+		}
+		task := m.queue[0]
+		m.queue = m.queue[1:]
+		m.mu.Unlock()
+		if m.beforeClaim != nil {
+			m.beforeClaim()
+		}
+		m.mu.Lock()
+		if task.task.Status != delegation.SubagentQueued {
+			m.mu.Unlock()
+			continue
+		}
+		if task.handle.node.ctx.Err() != nil {
+			m.finish(task, delegation.SubagentCanceled)
+			m.mu.Unlock()
+			continue
+		}
+		task.task.Status = delegation.SubagentRunning
+		task.task.UpdatedAt = time.Now().UTC()
+		m.mu.Unlock()
+		node := task.handle.node
+		ctx := context.WithValue(node.ctx, nodeKey{}, node)
+		result, err := m.runner.Run(ctx, task.request)
+		m.mu.Lock()
+		if node.ctx.Err() != nil {
+			m.finish(task, delegation.SubagentCanceled)
+		} else if err != nil {
+			task.task.Error = err.Error()
+			m.finish(task, delegation.SubagentFailed)
+		} else {
+			task.task.Output = result.Output
+			m.finish(task, delegation.SubagentCompleted)
+		}
+		m.mu.Unlock()
 	}
 }
 
@@ -211,6 +220,15 @@ func (m *Manager) Cancel(h *Handle) error {
 }
 
 func (m *Manager) cancelQueued() {
+	kept := m.queue[:0]
+	for _, task := range m.queue {
+		if task.task.Status == delegation.SubagentQueued && task.handle.node.ctx.Err() != nil {
+			m.finish(task, delegation.SubagentCanceled)
+			continue
+		}
+		kept = append(kept, task)
+	}
+	m.queue = kept
 	for _, task := range m.tasks {
 		if task.task.Status == delegation.SubagentQueued && task.handle.node.ctx.Err() != nil {
 			m.finish(task, delegation.SubagentCanceled)
@@ -224,6 +242,7 @@ func (m *Manager) shutdown() {
 	m.closed = true
 	m.root.node.Cancel()
 	m.cancelQueued()
+	m.cond.Broadcast()
 }
 
 func (m *Manager) Close(ctx context.Context) error {

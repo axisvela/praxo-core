@@ -281,6 +281,99 @@ func TestQueueCapacityRejectsBeforeAdmission(t *testing.T) {
 	}
 }
 
+func TestQueuedCancelReleasesQueueCapacity(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	source := modelFunc(func(ctx context.Context, req model.Request) (model.Response, error) {
+		once.Do(func() { close(started) })
+		<-release
+		return complete(ctx, req)
+	})
+	n, _ := root(t, source, policyFunc(allow), Limits{ChildRuns: 4, ModelCalls: 4, MaxDepth: 1})
+	m, err := newManager(n, 1, 1, nativeRunner{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := testContext(t)
+	first, err := m.Launch(m.Root(), "first", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-started:
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	second, err := m.Launch(m.Root(), "second", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Cancel(second); err != nil {
+		t.Fatal(err)
+	}
+	if task, err := m.Wait(ctx, second); err != nil || task.Status != delegation.SubagentCanceled {
+		t.Fatalf("second cancellation: %+v %v", task, err)
+	}
+	third, err := m.Launch(m.Root(), "third", nil, nil)
+	if err != nil {
+		t.Fatalf("queued cancel did not release capacity: %v", err)
+	}
+	close(release)
+	if task, err := m.Wait(ctx, first); err != nil || task.Status != delegation.SubagentCompleted {
+		t.Fatalf("first completion: %+v %v", task, err)
+	}
+	if task, err := m.Wait(ctx, third); err != nil || task.Status != delegation.SubagentCompleted {
+		t.Fatalf("third completion: %+v %v", task, err)
+	}
+	if n.Usage() != [3]int{3, 2, 0} {
+		t.Fatalf("usage = %v", n.Usage())
+	}
+	if err := m.Close(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRunningCancelWaitsForRunnerExit(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	runner := runnerFunc(func(ctx context.Context, req delegation.SubagentRequest) (delegation.SubagentResult, error) {
+		close(started)
+		<-release
+		return delegation.SubagentResult{Output: "late"}, nil
+	})
+	n, _ := root(t, modelFunc(complete), policyFunc(allow), Limits{ChildRuns: 2, ModelCalls: 2, MaxDepth: 1})
+	m, err := newManager(n, 1, 2, runner, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := testContext(t)
+	h, err := m.Launch(m.Root(), "hold", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-started:
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	if err := m.Cancel(h); err != nil {
+		t.Fatal(err)
+	}
+	short, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	_, err = m.Wait(short, h)
+	cancel()
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("wait did not report incomplete: %v", err)
+	}
+	close(release)
+	task, err := m.Wait(ctx, h)
+	if err != nil || task.Status != delegation.SubagentCanceled || task.Output != "" {
+		t.Fatalf("canceled task: %+v %v", task, err)
+	}
+	if err := m.Close(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestManagerInvalidHandlesAndConstruction(t *testing.T) {
 	n, _ := root(t, modelFunc(complete), policyFunc(allow), Limits{})
 	for _, root := range []*Node{nil, {}} {
