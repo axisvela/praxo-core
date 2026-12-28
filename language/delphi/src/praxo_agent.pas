@@ -371,6 +371,7 @@ var
   Outcome: TPraxoInterruptOutcome;
   Attached, OutcomeRecorded, DeadlineEntered: Boolean;
   DeadlineScope: TPraxoExecutionDeadlineScope;
+  CorrelationScope: TPraxoExecutionCorrelationScope;
   FinalError: Exception;
   DeadlineError: EPraxoAgent;
   ErrorState, ErrorReason: UTF8String;
@@ -395,7 +396,7 @@ begin
     MaxSteps := Options.MaxSteps;
   SessionId := Options.SessionId;
   if SessionId = '' then SessionId := 's1';
-  RunId := 'run-1';
+  RunId := PraxoExecutionNewRunId;
   OutcomeRecorded := False;
   DeadlineEntered := False;
   if Options.HasDeadline then
@@ -403,6 +404,7 @@ begin
     DeadlineScope := PraxoExecutionDeadlineEnter(Options.DeadlineMs);
     DeadlineEntered := True;
   end;
+  CorrelationScope := PraxoExecutionCorrelationEnter(RunId, SessionId);
   Messages := TJSONArray.Create;
   Attached := False;
   try
@@ -665,6 +667,7 @@ begin
       end;
     end;
   finally
+    PraxoExecutionCorrelationLeave(CorrelationScope);
     if DeadlineEntered then
       PraxoExecutionDeadlineLeave(DeadlineScope);
     if not Attached then Messages.Free;

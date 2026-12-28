@@ -30,6 +30,7 @@ type
     DelayMs: Integer;
     ObservedRemaining: Int64;
     ObservedOwned: Boolean;
+    ModelCorrelation, ToolCorrelation, EventCorrelation: TPraxoExecutionCorrelation;
     constructor Create;
     destructor Destroy; override;
     function Generate(Messages: TJSONArray): TJSONObject; override;
@@ -137,6 +138,7 @@ end;
 
 function TExecHost.Generate(Messages: TJSONArray): TJSONObject;
 begin
+  ModelCorrelation := PraxoExecutionCorrelationCurrent;
   Order := Order + 'G';
   if PraxoExecutionDeadlineActive then
   begin
@@ -159,6 +161,7 @@ end;
 function TExecHost.GenerateStream(Messages: TJSONArray;
   OnDelta: TPraxoAgentDeltaHook): TJSONObject;
 begin
+  ModelCorrelation := PraxoExecutionCorrelationCurrent;
   Order := Order + 'S';
   if PraxoExecutionDeadlineActive then
   begin
@@ -182,6 +185,7 @@ end;
 
 function TExecHost.Invoke(const Name: UTF8String; Arguments: TJSONObject): TJSONData;
 begin
+  ToolCorrelation := PraxoExecutionCorrelationCurrent;
   Inc(InvokeCalls);
   if Name = FailInvokeName then
     raise Exception.Create('tool failed');
@@ -195,6 +199,7 @@ end;
 
 procedure TExecHost.EmitEvent(const EventType: UTF8String; Data: TJSONObject);
 begin
+  EventCorrelation := PraxoExecutionCorrelationCurrent;
   Events.Add(EventType);
   if (EventType = 'run.completed') and (CancelState <> nil) then
     CancelState.Cancelled := True;

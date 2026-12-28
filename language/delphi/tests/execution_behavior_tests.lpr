@@ -1,8 +1,112 @@
 program execution_behavior_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_agent, praxo_candidate,
+uses SysUtils, fpjson, praxo, praxo_agent, praxo_execution, praxo_candidate,
   praxo_candidate_types, praxo_candidate_errors, execution_test_support;
+
+type
+  TCorrelationMiddleware = class
+  public
+    BeforeSeen, ToolSeen, AfterSeen: TPraxoExecutionCorrelation;
+    procedure BeforeRun(const RunId, SessionId: UTF8String);
+    procedure BeforeTool(Call: TPraxoEffectiveCall);
+    function AfterRun(const RunId: UTF8String; Failed: Boolean;
+      const FailureCode: UTF8String): UTF8String;
+  end;
+
+var
+  CandidatePolicySeen: TPraxoExecutionCorrelation;
+
+function CandidateRecordPolicy(const Kind: UTF8String): Boolean;
+begin
+  CandidatePolicySeen := PraxoExecutionCorrelationCurrent;
+  Result := True;
+end;
+
+function CandidateCorrelationEquals(const Left,
+  Right: TPraxoExecutionCorrelation): Boolean;
+begin
+  Result := (Left.RunId = Right.RunId) and
+    (Left.RootRunId = Right.RootRunId) and
+    (Left.ParentRunId = Right.ParentRunId) and
+    (Left.SessionId = Right.SessionId);
+end;
+
+procedure TCorrelationMiddleware.BeforeRun(const RunId, SessionId: UTF8String);
+begin
+  BeforeSeen := PraxoExecutionCorrelationCurrent;
+end;
+
+procedure TCorrelationMiddleware.BeforeTool(Call: TPraxoEffectiveCall);
+begin
+  ToolSeen := PraxoExecutionCorrelationCurrent;
+end;
+
+function TCorrelationMiddleware.AfterRun(const RunId: UTF8String;
+  Failed: Boolean; const FailureCode: UTF8String): UTF8String;
+begin
+  AfterSeen := PraxoExecutionCorrelationCurrent;
+  Result := '';
+end;
+
+procedure TestCorrelationMiddleware;
+var
+  Host: TExecHost;
+  Options: TPraxoCandidateOptions;
+  Info: TPraxoCandidateClass;
+  R: TPraxoAgentResult;
+  Middleware: TCorrelationMiddleware;
+  Seen: TPraxoExecutionCorrelation;
+begin
+  Host := NewHost('[{"content":"","toolCalls":[{"id":"c1","name":"echo","arguments":{}}]},{"content":"final"}]');
+  Middleware := TCorrelationMiddleware.Create;
+  try
+    BaseOptions(Options, ['echo']);
+    Options.AllowWithoutPolicy := False;
+    Options.Policy := @CandidateRecordPolicy;
+    Options.SessionId := 'candidate-correlation';
+    SetLength(Options.Middleware, 1);
+    Options.Middleware[0].BeforeRun := @Middleware.BeforeRun;
+    Options.Middleware[0].AfterRun := @Middleware.AfterRun;
+    Options.Middleware[0].BeforeTool := @Middleware.BeforeTool;
+    Check(RunOptions(Host, Options, Info, R), 'correlation candidate run');
+    Check((Info.Code = '') and (R.Output = 'final'),
+      'correlation candidate result ' + Info.Code + ' ' + R.Output);
+    FreeResult(R);
+    Check(PraxoExecutionCorrelationCurrent.RunId = '',
+      'candidate correlation absent after run');
+    Seen := Host.ModelCorrelation;
+    Check((Seen.RunId <> '') and (Seen.RootRunId = Seen.RunId) and
+      (Seen.ParentRunId = '') and (Seen.SessionId = 'candidate-correlation'),
+      'candidate correlation model fields');
+    Check(CandidateCorrelationEquals(CandidatePolicySeen, Seen),
+      'candidate correlation policy visibility');
+    Check(CandidateCorrelationEquals(Middleware.BeforeSeen, Seen) and
+      CandidateCorrelationEquals(Middleware.ToolSeen, Seen) and
+      CandidateCorrelationEquals(Middleware.AfterSeen, Seen),
+      'candidate correlation middleware visibility');
+    Check(CandidateCorrelationEquals(Host.ToolCorrelation, Seen),
+      'candidate correlation tool visibility');
+    Check(CandidateCorrelationEquals(Host.EventCorrelation, Seen),
+      'candidate correlation event visibility');
+  finally
+    Middleware.Free;
+    Host.Free;
+  end;
+
+  Host := NewHost('[]');
+  try
+    BaseOptions(Options, []);
+    Check(not RunOptions(Host, Options, Info, R),
+      'correlation candidate failure expected');
+    FreeResult(R);
+    Check(PraxoExecutionCorrelationCurrent.RunId = '',
+      'candidate correlation restored after error');
+  finally
+    Host.Free;
+  end;
+  Writeln('candidate correlation middleware passed');
+end;
 
 procedure TestExec01;
 var
@@ -357,5 +461,6 @@ begin
   TestExec04Committed;
   TestExec05;
   TestExec06;
+  TestCorrelationMiddleware;
   Writeln('Delphi execution behavior tests passed');
 end.

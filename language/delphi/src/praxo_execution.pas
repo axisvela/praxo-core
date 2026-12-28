@@ -25,6 +25,18 @@ type
     PreviousDeadlineAt: QWord;
   end;
 
+  TPraxoExecutionCorrelation = record
+    RunId: UTF8String;
+    RootRunId: UTF8String;
+    ParentRunId: UTF8String;
+    SessionId: UTF8String;
+  end;
+
+  TPraxoExecutionCorrelationScope = record
+    Previous: TPraxoExecutionCorrelation;
+    PreviousActive: Boolean;
+  end;
+
   TPraxoOutcomeRecord = record
     RunId: UTF8String;
     SessionId: UTF8String;
@@ -80,6 +92,13 @@ function PraxoExecutionDeadlineExpired: Boolean;
 function PraxoExecutionDeadlineOwned: Boolean;
 function PraxoExecutionDeadlineRemainingMs: Int64;
 
+function PraxoExecutionNewRunId: UTF8String;
+function PraxoExecutionCorrelationEnter(const RunId, SessionId: UTF8String):
+  TPraxoExecutionCorrelationScope;
+procedure PraxoExecutionCorrelationLeave(
+  const Scope: TPraxoExecutionCorrelationScope);
+function PraxoExecutionCorrelationCurrent: TPraxoExecutionCorrelation;
+
 function PraxoExecutionOutcomeRecordInit(const RunId, SessionId, State, Reason,
   EffectCertainty: UTF8String; RetryAuthorized: Boolean): TPraxoOutcomeRecord;
 function PraxoExecutionValidateOutcome(const Item: TPraxoOutcomeRecord;
@@ -91,10 +110,19 @@ function PraxoExecutionSecondaryError(Primary: Exception;
 
 implementation
 
+uses
+  SyncObjs;
+
+var
+  PraxoRunIdLock: TCriticalSection;
+  PraxoRunIdSequence: QWord;
+
 threadvar
   PraxoDeadlineActiveFlag: Boolean;
   PraxoDeadlineOwnedFlag: Boolean;
   PraxoDeadlineAt: QWord;
+  PraxoCorrelationActiveFlag: Boolean;
+  PraxoCorrelation: TPraxoExecutionCorrelation;
 
 function ValidState(const State: UTF8String): Boolean;
 begin
@@ -306,6 +334,59 @@ begin
   Result := Int64(PraxoDeadlineAt - NowTick);
 end;
 
+function PraxoExecutionNewRunId: UTF8String;
+begin
+  PraxoRunIdLock.Enter;
+  try
+    Inc(PraxoRunIdSequence);
+    Result := 'run-' + IntToStr(GetTickCount64) + '-' +
+      IntToStr(PraxoRunIdSequence);
+  finally
+    PraxoRunIdLock.Leave;
+  end;
+end;
+
+function PraxoExecutionCorrelationEnter(const RunId, SessionId: UTF8String):
+  TPraxoExecutionCorrelationScope;
+var
+  RootRunId: UTF8String;
+begin
+  Result.PreviousActive := PraxoCorrelationActiveFlag;
+  Result.Previous := PraxoCorrelation;
+  if Result.PreviousActive and (Result.Previous.RootRunId <> '') then
+    RootRunId := Result.Previous.RootRunId
+  else
+    RootRunId := RunId;
+  if Result.PreviousActive then
+    PraxoCorrelation.ParentRunId := Result.Previous.RunId
+  else
+    PraxoCorrelation.ParentRunId := '';
+  PraxoCorrelation.RunId := RunId;
+  PraxoCorrelation.RootRunId := RootRunId;
+  PraxoCorrelation.SessionId := SessionId;
+  PraxoCorrelationActiveFlag := True;
+end;
+
+procedure PraxoExecutionCorrelationLeave(
+  const Scope: TPraxoExecutionCorrelationScope);
+begin
+  PraxoCorrelationActiveFlag := Scope.PreviousActive;
+  PraxoCorrelation := Scope.Previous;
+end;
+
+function PraxoExecutionCorrelationCurrent: TPraxoExecutionCorrelation;
+begin
+  if PraxoCorrelationActiveFlag then
+    Result := PraxoCorrelation
+  else
+  begin
+    Result.RunId := '';
+    Result.RootRunId := '';
+    Result.ParentRunId := '';
+    Result.SessionId := '';
+  end;
+end;
+
 function PraxoExecutionOutcomeRecordInit(const RunId, SessionId, State, Reason,
   EffectCertainty: UTF8String; RetryAuthorized: Boolean): TPraxoOutcomeRecord;
 begin
@@ -375,4 +456,8 @@ begin
     Result := nil;
 end;
 
+initialization
+  PraxoRunIdLock := TCriticalSection.Create;
+finalization
+  PraxoRunIdLock.Free;
 end.
