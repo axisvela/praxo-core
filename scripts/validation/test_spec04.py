@@ -179,6 +179,12 @@ class Spec04Tests(unittest.TestCase):
                     "governance": True, "portable-configuration": True, "governed-delegation": True,
                 })
         self.assertEqual(len(expansion_ids), len(set(expansion_ids)))
+        bump = self.contract["minorSourceBump"]
+        self.assertFalse(bump["sourceTagsCreated"])
+        self.assertNotIn(bump["id"], expansion_ids)
+        self.assertEqual(set(bump["plannedSourceTags"]), set(bump["languages"]))
+        for language, tag in bump["plannedSourceTags"].items():
+            self.assertEqual(group04.get(language), tag)
 
     def test_bilingual_docs_keep_candidate_and_evidence_boundaries(self):
         for prefix in ("", "zh-CN/"):
