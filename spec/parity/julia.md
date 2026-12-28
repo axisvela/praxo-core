@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Pushed source tag `julia/v0.23.0` ships the core loop and execution contract
+Pushed source tag `julia/v0.24.0` ships the core loop and execution contract
 `SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP
 assembly and governed delegation. The Core passes all eleven active vector
 groups, its core and named execution tests, its public API snapshot, and an
@@ -249,7 +249,7 @@ historical section records the `0.3.0` compatibility surface.
 Release binding note: the shared `spec/implementation-bindings.json`,
 `spec/languages.md`, `language/registry-metadata.json` and
 `scripts/languages/julia/` remain release-operator surfaces outside this
-per-implementation change. They must bind Julia to `julia/v0.23.0` under
+per-implementation change. They must bind Julia to `julia/v0.24.0` under
 contract `0.4.0`; the Julia conformance, parity, API snapshot and runtime here
 target `0.4.0`. No tag, push or publication is performed here.
 

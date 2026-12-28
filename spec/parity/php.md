@@ -51,7 +51,7 @@ Released execution acceptance (not additional Go symbols):
 
 ## Execution Contract 0.4.0
 
-`php/v0.26.0` binds to `SPEC_VERSION` 0.4.0. `Praxo\Core\Contract04\Governance`
+`php/v0.27.0` binds to `SPEC_VERSION` 0.4.0. `Praxo\Core\Contract04\Governance`
 provides the public native 0.4.0 governance path with all 11 common `v1.json`
 vectors on the real Agent path. Public native 0.4.0 portable configuration and
 host-bound MCP validation, preflight and lifecycle live in `ConfigLoader`,

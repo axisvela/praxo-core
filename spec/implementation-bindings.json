@@ -57,37 +57,37 @@
     {
       "specVersion": "0.4.0",
       "releases": {
-        "Go": "go/v2.25.0",
-        "Python": "python/v0.27.0",
-        "TypeScript": "typescript/v0.27.0",
-        "Java": "java/v0.27.0",
-        "Rust": "rust/v0.26.0",
-        "C#": "csharp/v0.24.0",
-        "C": "c/v0.29.1",
-        "PHP": "php/v0.26.0",
-        "Ruby": "ruby/v0.25.0",
-        "Lua": "lua/v0.22.0",
-        "Dart": "dart/v0.21.0",
-        "Elixir": "elixir/v0.25.0",
-        "Perl": "perl/v0.21.0",
-        "R": "r/v0.26.2",
-        "Erlang": "erlang/v0.24.0",
-        "Julia": "julia/v0.23.0",
-        "PowerShell": "powershell/v0.20.0",
-        "MATLAB": "matlab/v0.22.0",
-        "Octave": "octave/v0.22.0",
-        "C++": "cpp/v0.24.1",
-        "D": "d/v0.21.0",
-        "Nim": "nim/v0.21.0",
-        "Objective-C": "objc/v0.21.0",
-        "Zig": "zig/v0.22.0",
-        "OCaml / Caml": "ocaml/v0.23.0",
-        "Haskell": "haskell/v0.22.1",
-        "V": "v/v0.21.0",
-        "Delphi": "delphi/v0.22.0",
-        "Swift": "swift/v0.23.0",
-        "Fortran": "fortran/v0.23.0",
-        "COBOL": "cobol/v0.20.0",
+        "Go": "go/v2.26.0",
+        "Python": "python/v0.28.0",
+        "TypeScript": "typescript/v0.28.0",
+        "Java": "java/v0.28.0",
+        "Rust": "rust/v0.27.0",
+        "C#": "csharp/v0.25.0",
+        "C": "c/v0.30.0",
+        "PHP": "php/v0.27.0",
+        "Ruby": "ruby/v0.26.0",
+        "Lua": "lua/v0.23.0",
+        "Dart": "dart/v0.22.0",
+        "Elixir": "elixir/v0.26.0",
+        "Perl": "perl/v0.22.0",
+        "R": "r/v0.27.0",
+        "Erlang": "erlang/v0.25.0",
+        "Julia": "julia/v0.24.0",
+        "PowerShell": "powershell/v0.21.0",
+        "MATLAB": "matlab/v0.23.0",
+        "Octave": "octave/v0.23.0",
+        "C++": "cpp/v0.25.0",
+        "D": "d/v0.22.0",
+        "Nim": "nim/v0.22.0",
+        "Objective-C": "objc/v0.22.0",
+        "Zig": "zig/v0.23.0",
+        "OCaml / Caml": "ocaml/v0.24.0",
+        "Haskell": "haskell/v0.23.0",
+        "V": "v/v0.22.0",
+        "Delphi": "delphi/v0.23.0",
+        "Swift": "swift/v0.24.0",
+        "Fortran": "fortran/v0.24.0",
+        "COBOL": "cobol/v0.21.0",
         "Visual Basic": "visual-basic/v0.10.0",
         "Shell": "shell/v0.2.0",
         "Lisp": "lisp/v0.2.0",
@@ -122,6 +122,161 @@
     {
       "language": "Java",
       "releaseTag": "java/v0.26.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Go",
+      "releaseTag": "go/v2.25.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Python",
+      "releaseTag": "python/v0.27.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "TypeScript",
+      "releaseTag": "typescript/v0.27.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Java",
+      "releaseTag": "java/v0.27.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Rust",
+      "releaseTag": "rust/v0.26.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "C#",
+      "releaseTag": "csharp/v0.24.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "C",
+      "releaseTag": "c/v0.29.1",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "C++",
+      "releaseTag": "cpp/v0.24.1",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "PHP",
+      "releaseTag": "php/v0.26.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Ruby",
+      "releaseTag": "ruby/v0.25.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Lua",
+      "releaseTag": "lua/v0.22.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Dart",
+      "releaseTag": "dart/v0.21.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Zig",
+      "releaseTag": "zig/v0.22.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "D",
+      "releaseTag": "d/v0.21.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Perl",
+      "releaseTag": "perl/v0.21.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Elixir",
+      "releaseTag": "elixir/v0.25.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Erlang",
+      "releaseTag": "erlang/v0.24.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Julia",
+      "releaseTag": "julia/v0.23.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "R",
+      "releaseTag": "r/v0.26.2",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "MATLAB",
+      "releaseTag": "matlab/v0.22.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Octave",
+      "releaseTag": "octave/v0.22.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Nim",
+      "releaseTag": "nim/v0.21.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "OCaml / Caml",
+      "releaseTag": "ocaml/v0.23.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Objective-C",
+      "releaseTag": "objc/v0.21.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Swift",
+      "releaseTag": "swift/v0.23.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Delphi",
+      "releaseTag": "delphi/v0.22.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "V",
+      "releaseTag": "v/v0.21.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Haskell",
+      "releaseTag": "haskell/v0.22.1",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Fortran",
+      "releaseTag": "fortran/v0.23.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "COBOL",
+      "releaseTag": "cobol/v0.20.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "PowerShell",
+      "releaseTag": "powershell/v0.20.0",
       "specVersion": "0.4.0"
     }
   ]

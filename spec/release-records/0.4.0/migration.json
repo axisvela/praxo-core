@@ -105,7 +105,7 @@
   "activatedSpecVersion": "0.4.0",
   "releaseClaims": {
     "Go": {
-      "releaseTag": "go/v2.25.0",
+      "releaseTag": "go/v2.26.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -118,7 +118,7 @@
       }
     },
     "Python": {
-      "releaseTag": "python/v0.27.0",
+      "releaseTag": "python/v0.28.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -131,7 +131,7 @@
       }
     },
     "TypeScript": {
-      "releaseTag": "typescript/v0.27.0",
+      "releaseTag": "typescript/v0.28.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -144,7 +144,7 @@
       }
     },
     "Java": {
-      "releaseTag": "java/v0.27.0",
+      "releaseTag": "java/v0.28.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -157,7 +157,7 @@
       }
     },
     "Rust": {
-      "releaseTag": "rust/v0.26.0",
+      "releaseTag": "rust/v0.27.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -170,7 +170,7 @@
       }
     },
     "C#": {
-      "releaseTag": "csharp/v0.24.0",
+      "releaseTag": "csharp/v0.25.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -183,7 +183,7 @@
       }
     },
     "C": {
-      "releaseTag": "c/v0.29.1",
+      "releaseTag": "c/v0.30.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -196,7 +196,7 @@
       }
     },
     "PHP": {
-      "releaseTag": "php/v0.26.0",
+      "releaseTag": "php/v0.27.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -209,7 +209,7 @@
       }
     },
     "Ruby": {
-      "releaseTag": "ruby/v0.25.0",
+      "releaseTag": "ruby/v0.26.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -222,7 +222,7 @@
       }
     },
     "Lua": {
-      "releaseTag": "lua/v0.22.0",
+      "releaseTag": "lua/v0.23.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -235,7 +235,7 @@
       }
     },
     "Dart": {
-      "releaseTag": "dart/v0.21.0",
+      "releaseTag": "dart/v0.22.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -248,7 +248,7 @@
       }
     },
     "Elixir": {
-      "releaseTag": "elixir/v0.25.0",
+      "releaseTag": "elixir/v0.26.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -261,7 +261,7 @@
       }
     },
     "Perl": {
-      "releaseTag": "perl/v0.21.0",
+      "releaseTag": "perl/v0.22.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -274,7 +274,7 @@
       }
     },
     "R": {
-      "releaseTag": "r/v0.26.2",
+      "releaseTag": "r/v0.27.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -287,7 +287,7 @@
       }
     },
     "Erlang": {
-      "releaseTag": "erlang/v0.24.0",
+      "releaseTag": "erlang/v0.25.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -300,7 +300,7 @@
       }
     },
     "Julia": {
-      "releaseTag": "julia/v0.23.0",
+      "releaseTag": "julia/v0.24.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -313,7 +313,7 @@
       }
     },
     "PowerShell": {
-      "releaseTag": "powershell/v0.20.0",
+      "releaseTag": "powershell/v0.21.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -326,7 +326,7 @@
       }
     },
     "MATLAB": {
-      "releaseTag": "matlab/v0.22.0",
+      "releaseTag": "matlab/v0.23.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -339,7 +339,7 @@
       }
     },
     "Octave": {
-      "releaseTag": "octave/v0.22.0",
+      "releaseTag": "octave/v0.23.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -352,7 +352,7 @@
       }
     },
     "C++": {
-      "releaseTag": "cpp/v0.24.1",
+      "releaseTag": "cpp/v0.25.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -365,7 +365,7 @@
       }
     },
     "D": {
-      "releaseTag": "d/v0.21.0",
+      "releaseTag": "d/v0.22.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -378,7 +378,7 @@
       }
     },
     "Nim": {
-      "releaseTag": "nim/v0.21.0",
+      "releaseTag": "nim/v0.22.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -391,7 +391,7 @@
       }
     },
     "Objective-C": {
-      "releaseTag": "objc/v0.21.0",
+      "releaseTag": "objc/v0.22.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -404,7 +404,7 @@
       }
     },
     "Zig": {
-      "releaseTag": "zig/v0.22.0",
+      "releaseTag": "zig/v0.23.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -417,7 +417,7 @@
       }
     },
     "OCaml / Caml": {
-      "releaseTag": "ocaml/v0.23.0",
+      "releaseTag": "ocaml/v0.24.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -430,7 +430,7 @@
       }
     },
     "Haskell": {
-      "releaseTag": "haskell/v0.22.1",
+      "releaseTag": "haskell/v0.23.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -443,7 +443,7 @@
       }
     },
     "V": {
-      "releaseTag": "v/v0.21.0",
+      "releaseTag": "v/v0.22.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -456,7 +456,7 @@
       }
     },
     "Delphi": {
-      "releaseTag": "delphi/v0.22.0",
+      "releaseTag": "delphi/v0.23.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -469,7 +469,7 @@
       }
     },
     "Swift": {
-      "releaseTag": "swift/v0.23.0",
+      "releaseTag": "swift/v0.24.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -482,7 +482,7 @@
       }
     },
     "Fortran": {
-      "releaseTag": "fortran/v0.23.0",
+      "releaseTag": "fortran/v0.24.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -495,7 +495,7 @@
       }
     },
     "COBOL": {
-      "releaseTag": "cobol/v0.20.0",
+      "releaseTag": "cobol/v0.21.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,

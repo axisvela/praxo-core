@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-`matlab/v0.22.0` ships the core loop plus the governed execution path bound to
+`matlab/v0.23.0` ships the core loop plus the governed execution path bound to
 active `SPEC_VERSION` 0.4.0. The pushed source release adds the three public
 `0.4.0` component surfaces in the shared MATLAB/Octave Core: approval-integrity
 governance on the public Agent path, strict portable configuration/MCP
@@ -17,7 +17,7 @@ surface that covers the vector behavior and common path but not every optional
 Go hook or provider adapter. Runtime verification uses GNU Octave 11.3.0;
 native MATLAB itself is not independently verified. The published source
 release remains `matlab/v0.11.0` and File Exchange remains `0.10.0` until the
-`matlab/v0.22.0` tag is created.
+`matlab/v0.23.0` tag is created.
 
 | Go symbol | MATLAB/Octave symbol | Status | Phase |
 | --- | --- | --- | --- |
