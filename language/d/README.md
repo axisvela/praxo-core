@@ -38,7 +38,7 @@ reference implementation.
 ## Package
 
 - `SPEC_VERSION`: `0.4.0`
-- Core version: `0.21.0`
+- Core version: `0.22.0`
 - Tier: core
 - License: MIT
 - Dependencies: D standard library only
@@ -241,7 +241,7 @@ asynchronous manager or durable worker is required.
 
 ## Release
 
-Tag shape: `d/v0.21.0`. Source tag `d/v0.21.0` is pushed and published on DUB as `praxo-core` `0.21.0`, targeting `SPEC_VERSION` `0.4.0`.
+Tag shape: `d/v0.22.0`. Source tag `d/v0.22.0` is pushed and published on DUB as `praxo-core` `0.21.0`, targeting `SPEC_VERSION` `0.4.0`.
 
 
 ## Registry and Coding-Agent Entry
