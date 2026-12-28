@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.30.0 - 2026-12-28
+
+Source version `0.30.0`.
+
 ## 0.29.1 - 2026-12-27
 
 Source version `0.29.1`.

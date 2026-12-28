@@ -213,7 +213,7 @@ def write_consumer(consumer_dir: Path, prefix: Path, no_exe: bool) -> None:
         )
     cmake = f"""cmake_minimum_required(VERSION 3.20)
 project(praxo_spec04_consumer CXX)
-find_package(praxo-cpp 0.24.1 EXACT CONFIG REQUIRED
+find_package(praxo-cpp 0.25.0 EXACT CONFIG REQUIRED
     PATHS "{(prefix / 'lib' / 'cmake' / 'praxo-cpp').as_posix()}" NO_DEFAULT_PATH)
 file(GENERATE OUTPUT "${{CMAKE_BINARY_DIR}}/origin.txt" CONTENT "$<TARGET_FILE:praxo::praxo_cpp>\\n$<TARGET_PROPERTY:praxo::praxo_cpp,INTERFACE_INCLUDE_DIRECTORIES>\\n")
 {target_kind}

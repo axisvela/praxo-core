@@ -9,11 +9,11 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 项目 | 值 |
 | --- | --- |
 | 包名 | `praxo-core` |
-| 当前源码版本 | `0.25.0` |
-| 源码标签 | `ruby/v0.25.0` |
+| 当前源码版本 | `0.26.0` |
+| 源码标签 | `ruby/v0.26.0` |
 | 契约 | `SPEC_VERSION` `0.4.0` |
 | 注册表 | RubyGems |
-| 发布状态 | 已发布 `0.25.0`；published 0.25.0; source tag ruby/v0.25.0 |
+| 发布状态 | 已发布 `0.25.0`；published 0.25.0; source tag ruby/v0.26.0 |
 | 许可证 | MIT |
 | 文档 | [中文](https://axisvela.github.io/praxo-core/zh-CN/languages/ruby/) / [English](https://axisvela.github.io/praxo-core/languages/ruby/) |
 
@@ -21,7 +21,7 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 
 注册表安装：`gem install praxo-core`
 
-源码或分发构建：`From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.25.0.gem`
+源码或分发构建：`From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.26.0.gem`
 
 完整安装、测试和示例命令见[中文语言文档](https://axisvela.github.io/praxo-core/zh-CN/languages/ruby/)以及同目录 `README.md`。
 

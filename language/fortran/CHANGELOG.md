@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-28
+
+Source tag `fortran/v0.24.0`.
+
 ## 0.23.0 - 2026-12-26
 
 Staged source tag `fortran/v0.23.0` (planned source tag, not created; nothing published to registries).

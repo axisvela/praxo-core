@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-28
+
+Source tag `delphi/v0.23.0`.
+
 ## 0.22.0 - 2026-12-25
 
 Staged source tag `delphi/v0.22.0` (tag not created; registry publication unchanged).

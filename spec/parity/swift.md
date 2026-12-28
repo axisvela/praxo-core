@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-`swift/v0.23.0` ships the core loop and releases execution contract 0.4.0. The
+`swift/v0.24.0` ships the core loop and releases execution contract 0.4.0. The
 Core passes all eleven vector groups at `SPEC_VERSION` 0.4.0, its core and
 execution-contract tests, the active SPEC 0.4.0 governance, configuration/MCP
 lifecycle and governed-delegation suites, and its released public API snapshot

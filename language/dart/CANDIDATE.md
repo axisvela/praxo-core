@@ -1,6 +1,6 @@
 # Dart Governed Execution
 
-Current source `0.21.0` stages contract `0.4.0` at `dart/v0.21.0`.
+Current source `0.22.0` targets contract `0.4.0` at staged tag `dart/v0.22.0`.
 `candidateVersion`, `targetSpecVersion` and `releasedSpecVersion` retain the
 historical `0.3.0` path binding; the public `SPEC_VERSION` is now `0.4.0`.
 See [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md)

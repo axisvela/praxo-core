@@ -3,7 +3,7 @@
 This is the released C implementation of execution contract 0.3.0 for
 praxo-core (praxocore). `PRAXO_EXECUTION_SPEC_VERSION` stays 0.3.0 for this
 governed execution surface while active `PRAXO_SPEC_VERSION` is 0.4.0 in C
-source version 0.29.1. The governed surface is declared in
+source version 0.30.0. The governed surface is declared in
 `include/praxo_execution.h` and is part of the default `api/0.18.0.txt`
 snapshot.
 

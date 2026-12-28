@@ -46,4 +46,4 @@ examples instead of creating a separate JavaScript chain:
 ## Release
 
 Sample source version `0.9.0`, bound to `SPEC_VERSION` `0.4.0` and
-`typescript/v0.27.0`. No separate package; JavaScript ships with the TypeScript Core.
+`typescript/v0.28.0`. No separate package; JavaScript ships with the TypeScript Core.

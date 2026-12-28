@@ -382,5 +382,5 @@ nav:
   - Releases:
       - Release Overview: releases/index.md
       - Latest Release: releases/2.24.0.md
-      - Staged Source 2.25.0: releases/2.25.0.md
+      - Staged Source 2.26.0: releases/2.26.0.md
       - Release Process: project/release/releasing.md

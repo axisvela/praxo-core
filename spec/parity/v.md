@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Pushed source `v/v0.21.0` binds execution contract `0.4.0` for governance,
+Pushed source `v/v0.22.0` binds execution contract `0.4.0` for governance,
 portable configuration/MCP and governed delegation; VPM publication is recorded
 separately. `v/v0.20.0` shipped the native core loop plus the
 released governed execution path bound to `SPEC_VERSION` 0.3.0; legacy 0.3.0
@@ -164,7 +164,7 @@ Public native entry points: `praxo.contract04_config` (`contract04_bindings`, `c
 - Portable configuration/MCP `CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`: 40 `config-manifest.json` cases, 8 `configuration.json` scenarios, strict numeric/non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pin, legacy 0.3.0 isolation, lifecycle/strictness=5.
 - Governed delegation `DELEG4-01`..`DELEG4-06`: 17 `delegation.json` traces (46 steps), root/reservation edges=6, 11 real-Agent tests with shared budgets, inherited policy, scope/depth immutability, cancellation and concurrent admission admitted=4 denied=20.
 
-Local no-exe workflow: `language/v/tests/run_spec04_local_noexe.py` compiles a shared library and runs it through Python ctypes with zero executable creation. Packaged-artifact acceptance: `language/v/tests/run_spec04_artifact_consumer.py` stages the canonical split package and performs omission negative control on the staged delegation module. Pushed source tag `v/v0.21.0`.
+Local no-exe workflow: `language/v/tests/run_spec04_local_noexe.py` compiles a shared library and runs it through Python ctypes with zero executable creation. Packaged-artifact acceptance: `language/v/tests/run_spec04_artifact_consumer.py` stages the canonical split package and performs omission negative control on the staged delegation module. Pushed source tag `v/v0.22.0`.
 
 Packaged consumer: `language/v/packaged-consumer.py` stages the `praxo` and
 `candidate` modules in an isolated temporary directory outside the checkout and

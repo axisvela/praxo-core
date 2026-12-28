@@ -1,16 +1,16 @@
 # PRAXO-CORE Erlang Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Erlang Core with source tag `erlang/v0.24.0`. It passes all eleven shared
+native Erlang Core with source tag `erlang/v0.25.0`. It passes all eleven shared
 vector groups on Erlang/OTP 29 and includes the native agent loop, memory store,
 checkpoint allowlist, lexical path policy, context compaction, event sinks,
 middleware helpers, tool selection, and human-in-the-loop interrupt decisions.
 It does not call Go or another Core.
 
 - Implementation type: Core.
-- Core version: `0.24.0`; source tag `erlang/v0.24.0` (published on Hex).
+- Core version: `0.25.0`; source tag `erlang/v0.25.0` (published on Hex).
 - `SPEC_VERSION`: `0.4.0`
-- Tag shape: `erlang/v0.24.0`
+- Tag shape: `erlang/v0.25.0`
 - Hex package name: `praxo_core_erlang`; OTP application name: `praxo_core`.
 - The Hex package is `praxo_core_erlang`; Hex has published `0.24.0`.
 - Toolchain: Erlang/OTP 29 or newer. JSON uses the OTP `json` module.
@@ -25,7 +25,7 @@ Install the published package (Hex `0.24.0`):
 {praxo_core, "0.24.0", {pkg, praxo_core_erlang}}
 ```
 
-Current source and Hex package version is `0.24.0`, bound to execution contract `0.4.0`.
+Current source version is `0.25.0`; Hex publishes `0.24.0`; both bind execution contract `0.4.0`.
 
 Then run the smallest deterministic example:
 
@@ -145,7 +145,7 @@ uses streaming mode, delivers SSE lines incrementally within the 64 MiB stream
 limit, and reassembles the final response. Set `on_delta` in the agent options
 to use the streaming path.
 
-Public declarations are inventoried in [`api/0.24.0.txt`](api/0.24.0.txt).
+Public declarations are inventoried in [`api/0.25.0.txt`](api/0.25.0.txt).
 This is a source declaration check, not a binary ABI promise. Regenerate it with
 `python api-snapshot.py`.
 

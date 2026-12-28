@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-cpp`
 - registry: [xmake](https://packages.xmake.io/packages/praxo-core-cpp)
-- version: `0.24.1`
+- version: `0.25.0`
 - install: `xrepo install praxo-core-cpp`
 - install_source: `CMake source build (see README)`
-- source_tag: `cpp/v0.24.1`
+- source_tag: `cpp/v0.25.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.4.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/cpp/

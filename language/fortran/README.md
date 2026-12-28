@@ -9,7 +9,7 @@ Use it when an existing Fortran application needs a governed model/tool loop
 without adding a Python or Go sidecar. It is not an HTTP user agent, crawler,
 hosted agent service, or model provider.
 
-Current source version is `0.23.0` with pushed source tag `fortran/v0.23.0` (source
+Current source version is `0.24.0` with pushed source tag `fortran/v0.24.0` (source
 tag pushed to origin; this implementation is source-only and no registry package
 is published for it). The primary declared `SPEC_VERSION` constant (`PRAXO_SPEC_VERSION` in
 `praxo_types`) is `0.4.0`, and `PRAXO_SDK_VERSION` is `0.23.0`. Version `0.6.0`

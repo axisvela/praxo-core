@@ -2,9 +2,9 @@
 
 PRAXO-CORE (praxo-core, praxocore) provides native SPEC `0.4.0`
 configuration/MCP and governed delegation in the submodule
-`@axisvela/praxo-core/dist/contract04` of source version `0.27.0`
-(source tag `typescript/v0.27.0`; npm `0.27.0` is published; earlier `0.26.0`
-retains its earlier claim).
+`@axisvela/praxo-core/dist/contract04` of source version `0.28.0`
+(source tag `typescript/v0.28.0` is staged in source metadata and not created;
+npm `0.27.0` is published; earlier `0.26.0` retains its earlier claim).
 The package root API and the legacy `0.3.0` portable loader retain their
 existing behavior.
 

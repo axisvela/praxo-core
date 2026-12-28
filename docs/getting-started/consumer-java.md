@@ -45,17 +45,17 @@ the Framework version and that `Version` loaded from the published
 
 ## Before Maven Central Publication
 
-`java/v0.27.0` is not on Maven Central yet. Its
-[GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)
+`java/v0.28.0` is not on Maven Central yet. Its
+[GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0)
 publishes the sealed
-[`praxo-core-0.27.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.27.0/praxo-core-0.27.0.jar),
+[`praxo-core-0.28.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.28.0/praxo-core-0.28.0.jar),
 sources and Javadoc JARs, `pom.xml`, and
-[`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.27.0/SHA256.json).
+[`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.28.0/SHA256.json).
 Verify the JAR SHA-256 against `SHA256.json`, then add it directly to Gradle:
 
 ```kotlin
 dependencies {
-    implementation(files("libs/praxo-core-0.27.0.jar"))
+    implementation(files("libs/praxo-core-0.28.0.jar"))
 }
 ```
 
@@ -67,12 +67,12 @@ repositories {
 }
 
 dependencies {
-    implementation("com.axisvela:praxo-core:0.27.0")
+    implementation("com.axisvela:praxo-core:0.28.0")
 }
 ```
 
-The Java mirror release `v0.27.0` carries the same assets when available. This
-`0.27.0` JAR is the official source-release artifact, not a substitute source
+The Java mirror release `v0.28.0` carries the same assets when available. This
+`0.28.0` JAR is the official source-release artifact, not a substitute source
 build, and it does not change the Maven Central `0.20.0` starter verification
 above.
 

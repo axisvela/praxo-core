@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-`octave/v0.22.0` releases the shared MATLAB/Octave Core bound to active
+`octave/v0.23.0` releases the shared MATLAB/Octave Core bound to active
 `SPEC_VERSION` 0.4.0. It adds public approval-integrity governance on the
 Agent path, strict portable configuration/MCP preflight and lifecycle, and
 governed delegation with shared root budgets, frozen scope, inherited policy,

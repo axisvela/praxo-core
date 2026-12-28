@@ -3,7 +3,7 @@ module S = Praxo_spec04_support
 let run_all () =
   Printf.printf "SPEC04 OCaml module=%s specRoot=%s\n%!"
     __FILE__ (S.spec_root ());
-  S.check (Praxo_core.sdk_version = "0.23.0") "OCaml SDK version 0.23.0";
+  S.check (Praxo_core.sdk_version = "0.24.0") "OCaml SDK version 0.23.0";
   S.check (Praxo_core.spec_version = "0.4.0") "OCaml SPEC_VERSION 0.4.0";
   Praxo_spec04_governance.governance_suite ();
   Praxo_spec04_configuration.configuration_suite ();

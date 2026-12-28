@@ -1,4 +1,4 @@
-export const SDK_VERSION = "0.27.0";
+export const SDK_VERSION = "0.28.0";
 export const SPEC_VERSION = "0.4.0";
 
 export * from "./adapters";

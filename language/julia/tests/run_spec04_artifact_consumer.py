@@ -32,7 +32,7 @@ artifact_check(startswith(lowercase(origin), lowercase(resolved_root * separator
 artifact_check(PraxoCore.SPEC_VERSION == "0.4.0", "runtime SPEC_VERSION")
 artifact_check(PraxoCore.spec_version() == "0.4.0", "runtime spec_version")
 version = string(Base.pkgversion(PraxoCore))
-artifact_check(version == "0.23.0", "runtime package version: " * version)
+artifact_check(version == "0.24.0", "runtime package version: " * version)
 for relative in (
     "src/Contract04.jl",
     "src/contract04/Config.jl",
@@ -111,7 +111,7 @@ def stage_package(installed: Path) -> None:
 
 def main() -> int:
     expected_version = (PACKAGE / "VERSION").read_text(encoding="utf-8").strip()
-    if expected_version != "0.23.0":
+    if expected_version != "0.24.0":
         raise RuntimeError(f"unexpected source version {expected_version}")
     base = TEMPDIR if TEMPDIR.is_dir() else None
     with tempfile.TemporaryDirectory(
@@ -156,7 +156,7 @@ def main() -> int:
         executables = [path for path in root.rglob("*.exe")]
         if executables:
             raise RuntimeError(f"unexpected generated executable: {executables}")
-        print("SPEC04 Julia artifact consumer passed: version=0.23.0 "
+        print("SPEC04 Julia artifact consumer passed: version=0.24.0 "
               "spec=0.4.0 origin=1 governance=11 manifest=40 scenarios=8 "
               "traces=17 realAgent=8 concurrency=1 lifecycle=6 MCP=10 "
               "omission=1 generatedExe=0")

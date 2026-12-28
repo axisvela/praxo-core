@@ -44,7 +44,7 @@ reference implementation.
 ## Package
 
 - `SPEC_VERSION`: `0.4.0`
-- Core version: `0.21.0`
+- Core version: `0.22.0`
 - Tier: core
 - License: MIT
 - Dependencies: Perl core modules only (`JSON::PP`, `File::Spec`, `Cwd`)
@@ -112,7 +112,7 @@ python language/perl/tests/run_spec04_artifact_consumer.py
 
 ## Native execution contract 0.4.0
 
-Source `0.21.0` is tagged `perl/v0.21.0` and published on CPAN as
+Source `0.22.0` is staged at `perl/v0.22.0`; CPAN publishes
 `Praxo-Core` `0.21.0`. Use `Praxo::Candidate::Options` and
 `Praxo::Candidate::Runner->new($options)->run($session, $prompt)` for governed
 Agent runs; `Praxo::Agent` remains the permissive compatibility entry.
@@ -298,7 +298,7 @@ delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `perl/v0.21.0`. The source targets `SPEC_VERSION` `0.4.0` and is published on CPAN. CPAN
+Tag shape: `perl/v0.22.0`. The source targets `SPEC_VERSION` `0.4.0` and is published on CPAN. CPAN
 publication uses `.github/workflows/release-perl.yml`; see
 [PUBLISHING.md](PUBLISHING.md).
 

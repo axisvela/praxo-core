@@ -199,7 +199,7 @@ def main() -> int:
                 env["OCAMLLIB"] = candidate
                 break
     version = (PACKAGE / "VERSION").read_text(encoding="utf-8").strip()
-    if version != "0.23.0":
+    if version != "0.24.0":
         raise RuntimeError("unexpected OCaml VERSION")
     temp_parent = os.environ.get("PRAXO_TEST_TEMP")
     with tempfile.TemporaryDirectory(prefix="praxo-ocaml-spec04-artifact-", dir=temp_parent) as tmp:

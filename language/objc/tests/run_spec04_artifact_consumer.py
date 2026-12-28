@@ -251,7 +251,7 @@ def main() -> int:
     clang = find_tool("clang", fallbacks=[str(MSYS / "bin" / "clang.exe")])
     ar = find_tool("ar", fallbacks=[str(MSYS / "bin" / "ar.exe")])
     version = (PACKAGE / "VERSION").read_text(encoding="utf-8").strip()
-    if version != "0.21.0":
+    if version != "0.22.0":
         raise RuntimeError("unexpected Objective-C VERSION")
     env = clean_env()
     temp_parent = os.environ.get("PRAXO_TEST_TEMP")
@@ -281,7 +281,7 @@ def main() -> int:
         for rel in required:
             if not (installed / rel).is_file():
                 raise RuntimeError(f"canonical staged package missing {rel}")
-        if "0.21.0" not in (installed / "PraxoCore.podspec").read_text(encoding="utf-8"):
+        if "0.22.0" not in (installed / "PraxoCore.podspec").read_text(encoding="utf-8"):
             raise RuntimeError("staged podspec version mismatch")
         archive = build_c_archive(clang, ar, installed, temp, env)
         run_case(clang, installed, archive, temp, env, mode, "baseline", True)

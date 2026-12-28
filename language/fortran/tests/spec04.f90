@@ -1469,7 +1469,7 @@ contains
     g_failures = 0
     g_checks = 0
     call check(PRAXO_SPEC_VERSION == '0.4.0', 'runtime PRAXO_SPEC_VERSION is 0.4.0')
-    call check(PRAXO_SDK_VERSION == '0.23.0', 'runtime PRAXO_SDK_VERSION is 0.23.0')
+    call check(PRAXO_SDK_VERSION == '0.24.0', 'runtime PRAXO_SDK_VERSION is 0.23.0')
     write(*,'(a)') 'SPEC04 Fortran module=tests/spec04.f90 specRoot='//trim(spec_root())
     call governance_suite()
     call configuration_suite()

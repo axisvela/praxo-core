@@ -10,12 +10,13 @@ current source tags (`go/v2.25.0`, `python/v0.27.0`, `typescript/v0.27.0`,
 `java/v0.27.0`); they remain revision-scoped maintainer evidence, not a new
 immutable-tag CI run or STAB approval.
 
-**Binding reconciliation: 2026-12-27.** The current inventory contains 90
+**Binding reconciliation: 2026-12-28.** The current inventory contains 121
 `(language, releaseTag)` pairs: 12 bound to `0.2.0`, 31 to `0.3.0`, 43 current
-entries bound to `0.4.0` (31 Core and 12 Bridge/Sample snapshots) and 4 retained
-historical `0.4.0` Core bindings. All 31 current Core source tags and twelve
-Bridge/Sample snapshot tags exist on origin. This metadata/tag check does not
-refresh the historical runtime or STAB results below.
+entries bound to `0.4.0` (31 Core and 12 Bridge/Sample snapshots) and 35 retained
+historical `0.4.0` Core bindings. The twelve Bridge/Sample snapshot tags and the
+prior 31 Core tags exist on origin; the 31 new minor Core source tags are staged
+in source metadata and not created. This metadata/tag check does not refresh the
+historical runtime or STAB results below.
 
 ## Current-Source Checks (2026-12-27)
 
@@ -146,7 +147,7 @@ Since then, the `0.4.0` activation change froze `0.3.0` on `vectors-0.3.0`,
 `wire-0.3.0` and `execution-0.3.0`, updated `spec/SPEC_VERSION` to `0.4.0`,
 completed error mapping review, `runnerInventories` (the historical pre-activation snapshot
 recorded 47 `(language, releaseTag)` pairs; later expansion snapshots recorded 53
-and 62 pairs, before the current 90-pair inventory above), additive `0.4.0`
+and 62 pairs, before the current 121-pair inventory above), additive `0.4.0`
 release bindings for new source tags (leaving all prior
 bindings unchanged), migration review and declared-scope native/artifact checks
 (`spec/release-records/0.4.0/contract.json` `activation` gates are all `complete`). This

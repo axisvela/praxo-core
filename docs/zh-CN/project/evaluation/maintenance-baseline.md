@@ -7,10 +7,11 @@
 当前源码标签（`go/v2.25.0`、`python/v0.27.0`、`typescript/v0.27.0`、`java/v0.27.0`）
 一致；仍是限定 revision 的维护者证据，不是新不可变标签 CI 或 STAB 批准。
 
-**绑定核对：2026-12-27。** 当前清单共 90 个 `(language, releaseTag)` 对：
+**绑定核对：2026-12-28。** 当前清单共 121 个 `(language, releaseTag)` 对：
 12 个绑定 `0.2.0`、31 个绑定 `0.3.0`、43 个当前条目绑定 `0.4.0`
-（31 个 Core 与 12 个 Bridge/Sample 快照），另有 4 个保留的历史 `0.4.0` Core 绑定。
-31 个当前 Core 源码标签与 12 个 Bridge/Sample 快照标签均存在于 origin。
+（31 个 Core 与 12 个 Bridge/Sample 快照），另有 35 个保留的历史 `0.4.0` Core 绑定。
+12 个 Bridge/Sample 快照标签与此前 31 个 Core 标签存在于 origin；31 个新的 minor Core
+源码标签已在源码元数据中暂存，尚未创建。
 本次元数据/标签核对不刷新下述历史运行或 STAB 结果。
 
 ## 当前源码检查（2026-12-27）
@@ -116,7 +117,7 @@ Fortran 编译 RE2 桥时 PATH 缺 `cmake`、OCaml 的 `cmd` 引号与 MSVC 环�
 上述历史回归本身并不等于完成 `0.4.0` 激活隔离。此后在 `0.4.0` 激活变更中，
 已将 `0.3.0` 冻结到 `vectors-0.3.0`、`wire-0.3.0`、`execution-0.3.0`，将 `spec/SPEC_VERSION`
 更新为 `0.4.0`，并完成错误映射审阅、`runnerInventories`（历史 pre-activation 快照记录 47 个
-`(language, releaseTag)` 对；后续扩展快照记录 53 与 62 对，早于上文当前 90 对清单）、
+`(language, releaseTag)` 对；后续扩展快照记录 53 与 62 对，早于上文当前 121 对清单）、
 追加式新源码 tag 的 `0.4.0` 发行绑定
 （既有绑定全部不变）、迁移评审以及声明范围内的原生/制品验收
 （`spec/release-records/0.4.0/contract.json` 的 `activation` 门槛均已 `complete`）。契约激活不同于

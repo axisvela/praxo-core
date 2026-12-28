@@ -195,7 +195,7 @@ def main() -> int:
     nim = find_nim()
     version, files, _ = payload("nim")
     version = (PACKAGE / "VERSION").read_text(encoding="utf-8").strip()
-    if version != "0.21.0":
+    if version != "0.22.0":
         raise RuntimeError("unexpected Nim VERSION")
     required_files = [
         "src/praxo/contract04/delegation.nim",
@@ -215,9 +215,9 @@ def main() -> int:
     for rel in required_files:
         if rel not in files:
             raise RuntimeError(f"canonical staged package missing {rel}")
-    if files["VERSION"].decode("utf-8").strip() != "0.21.0":
+    if files["VERSION"].decode("utf-8").strip() != "0.22.0":
         raise RuntimeError("staged package VERSION mismatch")
-    if b'version = "0.21.0"' not in files["praxo_core.nimble"]:
+    if b'version = "0.22.0"' not in files["praxo_core.nimble"]:
         raise RuntimeError("staged package nimble version mismatch")
     env = clean_env()
     temp_parent = os.environ.get("PRAXO_TEST_TEMP")

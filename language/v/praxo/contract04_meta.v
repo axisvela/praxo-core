@@ -5,7 +5,7 @@ import encoding.hex
 import x.json2
 
 pub const contract04_spec_version = '0.4.0'
-pub const contract04_sdk_version = '0.21.0'
+pub const contract04_sdk_version = '0.22.0'
 pub const contract04_legacy_spec_version = '0.3.0'
 pub const contract04_api_version = 'praxo.config/v1'
 pub const contract04_max_input_bytes = 1_048_576

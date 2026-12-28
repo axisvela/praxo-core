@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-28
+
+Source tag `v/v0.22.0`.
+
 ## 0.21.0 - 2026-12-25
 
 Staged source tag `v/v0.21.0` (tag not created; registry publication unchanged).

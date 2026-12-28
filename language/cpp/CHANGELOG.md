@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.25.0 - 2026-12-28
+
+Source tag `cpp/v0.25.0`.
+
 ## 0.24.1 - 2026-12-27
 
 Source tag `cpp/v0.24.1`.

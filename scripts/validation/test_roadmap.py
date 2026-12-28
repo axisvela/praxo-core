@@ -318,7 +318,7 @@ class CurrentStatusTests(unittest.TestCase):
                     "| Configuration/MCP public release claims | `0.4.0` | 31 |",
                     "| Configuration/MCP public release claims | `0.4.0` | 27 |")
         self.mutate(root, "docs/zh-CN/project/evaluation/maintenance-baseline.md",
-                    "当前清单共 90 个", "当前清单共 74 个")
+                    "当前清单共 121 个", "当前清单共 74 个")
         errors = check_current_status.validate(root)
         self.assertTrue(any("stale binding coverage row" in e for e in errors))
         self.assertTrue(any("binding pair count differs" in e for e in errors))
@@ -326,7 +326,7 @@ class CurrentStatusTests(unittest.TestCase):
     def test_rejects_stale_support_tag_in_both_languages(self):
         for prefix in ("", "zh-CN/"):
             root = self.copied_root()
-            self.mutate(root, f"docs/{prefix}languages/support.md", "`nim/v0.21.0`", "`nim/v0.20.0`")
+            self.mutate(root, f"docs/{prefix}languages/support.md", "`nim/v0.22.0`", "`nim/v0.20.0`")
             self.assertTrue(any("Nim source tag differs" in e for e in check_current_status.validate(root)))
 
     def test_rejects_missing_staged_tag_note_and_old_python_vectors(self):
@@ -335,10 +335,16 @@ class CurrentStatusTests(unittest.TestCase):
         runners = json.loads(runners_path.read_text(encoding="utf-8"))
         row = next(
             item for item in runners["runners"]
-            if item["language"] == "Go" and item["releaseTag"] == "go/v2.25.0"
+            if item["language"] == "Go" and item["releaseTag"] == "go/v2.26.0"
         )
         row["sourceTagStatus"] = "planned-source-tag-not-created"
         runners_path.write_text(json.dumps(runners, indent=2) + "\n", encoding="utf-8")
+        for prefix, old, new in (
+            ("", "are staged in source metadata and not created", "are current"),
+            ("zh-CN/", "尚未创建", "已创建"),
+        ):
+            path = root / f"docs/{prefix}languages/registry-status.md"
+            path.write_text(path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
         self.mutate(root, "language/python/README.md",
                     "current source uses `0.4.0` vectors", "current source uses `0.3.0` vectors")
         errors = check_current_status.validate(root)
@@ -348,7 +354,7 @@ class CurrentStatusTests(unittest.TestCase):
     def test_rejects_parity_contract_and_tag_prose_drift(self):
         root = self.copied_root()
         self.mutate(root, "spec/parity/d.md", "- SPEC_VERSION: 0.4.0", "- SPEC_VERSION: 0.3.0")
-        self.mutate(root, "spec/parity/d.md", "Pushed source `d/v0.21.0`", "Staged source `d/v0.21.0`")
+        self.mutate(root, "spec/parity/d.md", "Pushed source `d/v0.22.0`", "Staged source `d/v0.22.0`")
         errors = check_current_status.validate(root)
         self.assertTrue(any("parity contract differs" in e for e in errors))
         self.assertTrue(any("stale unpushed current source tag" in e for e in errors))
@@ -374,7 +380,7 @@ class CurrentStatusTests(unittest.TestCase):
     def test_rejects_stale_contract_reference_source_table(self):
         root = self.copied_root()
         self.mutate(root, "docs/reference/contract-0-4.md",
-                    "| R | `0.26.2` | `r/v0.26.2`", "| R | `0.25.0` | `r/v0.26.2`")
+                    "| R | `0.27.0` | `r/v0.27.0`", "| R | `0.25.0` | `r/v0.27.0`")
         self.assertTrue(any("stale source binding row for R" in e for e in check_current_status.validate(root)))
 
     def test_status_cli_reports_inventory_and_fails_on_drift(self):

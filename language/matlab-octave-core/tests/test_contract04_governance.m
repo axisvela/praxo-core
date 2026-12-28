@@ -2,7 +2,7 @@ function test_contract04_governance()
 root = contract04_test_root();
 fixture_path = fullfile(root, 'contract-0.4.0', 'governance.json');
 assert(strcmp(praxo.spec_version(), '0.4.0'));
-assert(strcmp(praxo.sdk_version(), '0.22.0'));
+assert(strcmp(praxo.sdk_version(), '0.23.0'));
 fixture = praxo.parse_json(fileread(fixture_path));
 assert(strcmp(get_string(fixture, 'status'), 'active'));
 assert(strcmp(get_string(fixture, 'targetSpecVersion'), '0.4.0'));

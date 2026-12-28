@@ -2,7 +2,7 @@
 
 - Tier: core
 - SPEC_VERSION: 0.4.0
-- Source version: 0.20.0 (`powershell/v0.20.0`)
+- Source version: 0.20.0 (`powershell/v0.21.0`)
 
 The PowerShell Core is a shared-runtime wrapper over the C# Core. The agent
 loop, policy, middleware, checkpoints, and event contracts execute in the C#
@@ -45,7 +45,7 @@ Released execution acceptance (not additional Go symbols):
 
 ## Execution Contract 0.4.0
 
-Source version `0.20.0` (`powershell/v0.20.0`) targets `SPEC_VERSION` `0.4.0`
+Source version `0.20.0` (`powershell/v0.21.0`) targets `SPEC_VERSION` `0.4.0`
 through the in-process C# Core `0.24.0` runtime (`Praxo.Core.Config04` and
 `Praxo.Core.Delegation`). It passes all 11 common `governance` vectors on the
 public PowerShell Agent path, skipping only the Go-only `on-tool-call` seam, and
@@ -102,7 +102,7 @@ reject, nested non-finite configuration numbers reject, delegation limits and
 depth are explicit trusted-parent inputs, and MCP IDs follow the schema pattern
 (`catalog.v1` is valid) rather than the extension ID grammar. The PowerShell
 Gallery registry version remains the published `0.19.0` until the staged
-`powershell/v0.20.0` source release is published.
+`powershell/v0.21.0` source release is published.
 
 ## Execution Contract 0.3.0
 

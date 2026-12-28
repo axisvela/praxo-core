@@ -1,7 +1,7 @@
 project(
   'praxo-cpp',
   'cpp',
-  version: '0.24.1',
+  version: '0.25.0',
   license: 'MIT',
   meson_version: '>=1.2.0',
 )

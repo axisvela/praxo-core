@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-`ruby/v0.25.0` ships the core loop with middleware/lifecycle authorization,
+`ruby/v0.26.0` ships the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
 run-scoped call limits, the released 0.4.0 governance path, and public native
 0.4.0 portable configuration and governed delegation entry points under
@@ -69,7 +69,7 @@ own thread safety.
 
 ## Execution Contract 0.4.0
 
-`ruby/v0.25.0` binds to `SPEC_VERSION` 0.4.0. `Praxo::Contract04` provides the
+`ruby/v0.26.0` binds to `SPEC_VERSION` 0.4.0. `Praxo::Contract04` provides the
 public native 0.4.0 governance path (all 11 common `v1.json` vectors on the real
 Agent path), portable configuration and host-bound MCP validation/preflight/
 lifecycle (`ConfigLoader`, `ConfigAssembler`, `ConfigPreflight`), and governed

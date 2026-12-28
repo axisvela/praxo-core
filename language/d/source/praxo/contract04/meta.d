@@ -5,7 +5,7 @@ import std.digest.sha : sha256Of;
 import std.string : toLower;
 
 immutable string CONTRACT04_SPEC_VERSION = "0.4.0";
-immutable string CONTRACT04_SDK_VERSION = "0.21.0";
+immutable string CONTRACT04_SDK_VERSION = "0.22.0";
 immutable string CONTRACT04_LEGACY_SPEC_VERSION = "0.3.0";
 immutable string CONTRACT04_API_VERSION = "praxo.config/v1";
 

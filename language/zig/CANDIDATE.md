@@ -1,7 +1,7 @@
 # Zig Execution Contract 0.4.0
 
-Zig package `0.22.0` releases execution contract `SPEC_VERSION` 0.4.0. The
-current public API snapshot is `api/0.22.0.txt`. The legacy opt-in `0.3.0`
+Zig package `0.23.0` releases execution contract `SPEC_VERSION` 0.4.0. The
+current public API snapshot is `api/0.23.0.txt`. The legacy opt-in `0.3.0`
 candidate target (`candidate.TARGET_SPEC_VERSION = "0.3.0"`, legacy candidate
 snapshot `api/0.12.0.txt`) remains version-isolated: its loader accepts only
 `0.3.0` documents and rejects `0.4.0` documents. `praxo.zig`, `agent.Agent`,

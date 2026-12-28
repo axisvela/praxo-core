@@ -8,10 +8,10 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `PraxoCore`
 - registry: [Julia General (not registered)](https://github.com/axisvela/PraxoCore.jl)
-- version: `0.23.0`
+- version: `0.24.0`
 - install: not published
 - install_source: `Pkg.develop(path="language/julia")`
-- source_tag: `julia/v0.23.0`
+- source_tag: `julia/v0.24.0`
 - tier: Core
 - contract: `SPEC_VERSION` `0.4.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/julia/

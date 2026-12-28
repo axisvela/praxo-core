@@ -5,8 +5,8 @@ contract is [`spec/`](../../spec/README.md); Go remains the reference
 implementation.
 
 - `SPEC_VERSION`: `0.4.0`
-- Core version: `0.22.0`
-- Planned source tag: `zig/v0.22.0`
+- Core version: `0.23.0`
+- Planned source tag: `zig/v0.23.0`
 - Tier: core
 - License: MIT
 - Dependencies: Zig standard library only
@@ -15,7 +15,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Execution Contract 0.4.0
 
-`praxo-core-zig` `0.22.0` implements the active `0.4.0` governance, portable
+`praxo-core-zig` `0.23.0` implements the active `0.4.0` governance, portable
 configuration/MCP lifecycle, and governed delegation capabilities.
 
 - Governance (`src/contract04/portable.zig` integration plus

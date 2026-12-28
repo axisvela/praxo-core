@@ -239,7 +239,7 @@ GitHub Release 与 Go 模块代理解析均已完成；其他 Registry 或发布
 向 1.0 推进，Go 保持 v2。
 
 - [2.24.0 发布说明](docs/zh-CN/releases/2.24.0.md)
-- [2.25.0 暂存源码说明](docs/zh-CN/releases/2.25.0.md)
+- [2.26.0 暂存源码说明](docs/zh-CN/releases/2.26.0.md)
 - [2.17.0 发布说明](docs/zh-CN/releases/2.17.0.md)
 - [版本历史](docs/zh-CN/releases/index.md)
 - [兼容政策](docs/zh-CN/project/status/compatibility-policy.md)

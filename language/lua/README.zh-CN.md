@@ -9,11 +9,11 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 项目 | 值 |
 | --- | --- |
 | 包名 | `praxo-core` |
-| 当前源码版本 | `0.22.0-1` |
-| 源码标签 | `lua/v0.22.0` |
+| 当前源码版本 | `0.23.0-1` |
+| 源码标签 | `lua/v0.23.0` |
 | 契约 | `SPEC_VERSION` `0.4.0` |
 | 注册表 | LuaRocks |
-| 发布状态 | 已发布 `0.22.0-1`；published 0.22.0-1; source tag lua/v0.22.0 |
+| 发布状态 | 已发布 `0.22.0-1`；published 0.22.0-1; source tag lua/v0.23.0 |
 | 许可证 | MIT |
 | 文档 | [中文](https://axisvela.github.io/praxo-core/zh-CN/languages/lua/) / [English](https://axisvela.github.io/praxo-core/languages/lua/) |
 
@@ -21,7 +21,7 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 
 注册表安装：`luarocks install praxo-core`
 
-源码或分发构建：`luarocks make language/lua/praxo-core-0.22.0-1.rockspec`
+源码或分发构建：`luarocks make language/lua/praxo-core-0.23.0-1.rockspec`
 
 完整安装、测试和示例命令见[中文语言文档](https://axisvela.github.io/praxo-core/zh-CN/languages/lua/)以及同目录 `README.md`。
 

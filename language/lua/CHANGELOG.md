@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-28
+
+Source tag `lua/v0.23.0`.
+
 ## 0.22.0 - 2026-12-25
 
 Source tag `lua/v0.22.0`.

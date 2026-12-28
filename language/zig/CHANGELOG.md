@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-28
+
+Source tag `zig/v0.23.0`.
+
 ## 0.22.0 - 2026-12-26
 
 Source tag `zig/v0.22.0` (planned source tag; not created or published).
