@@ -2321,6 +2321,155 @@ proc testExecutionDeadlineOutcome() =
   assert rejected
 
 
+type
+  CorrelationThreadArg = object
+    sessionId: string
+    runId: string
+    seenRunId: string
+    seenRootRunId: string
+    seenParentRunId: string
+    seenSessionId: string
+    captured: bool
+    ok: bool
+
+proc correlationWorker(arg: ptr CorrelationThreadArg) {.thread.} =
+  let state = arg
+  let model = callbackModel(proc(request: Request): Response =
+    let current = currentCorrelation()
+    if current.isSome:
+      let value = current.get()
+      state.captured = true
+      state.seenRunId = value.runId
+      state.seenRootRunId = value.rootRunId
+      state.seenParentRunId = value.parentRunId
+      state.seenSessionId = value.sessionId
+    return newResponse(newMessageAssistant("done")))
+  try:
+    var result: RunResult
+    {.cast(gcsafe).}:
+      result = runAgent(newAgentOptions(model), newSession(state.sessionId), "go")
+    state.runId = result.runId
+    state.ok = true
+  except CatchableError:
+    state.ok = false
+
+proc testExecutionCorrelation() =
+  assert(currentCorrelation().isNone, "correlation absent before run")
+  var modelSeen: seq[ExecutionCorrelation] = @[]
+  var policySeen: seq[ExecutionCorrelation] = @[]
+  var middlewareSeen: seq[ExecutionCorrelation] = @[]
+  var toolSeen: seq[ExecutionCorrelation] = @[]
+  var modelCalls = 0
+  let model = callbackModel(proc(request: Request): Response =
+    modelSeen.add(currentCorrelation().get())
+    inc modelCalls
+    if modelCalls == 1:
+      return newResponse(newMessageAssistant("", @[
+        newToolCall("c1", "echo", %*{"text": "hi"})]))
+    return newResponse(newMessageAssistant("done")))
+  let tool = newTool("echo", "Echo", proc(arguments: JsonNode): JsonNode =
+    toolSeen.add(currentCorrelation().get())
+    return arguments)
+  var options = newAgentOptions(model)
+  options.tools = @[tool]
+  options.allowedTools = @["echo"]
+  options.policy = proc(action: Action): Decision =
+    policySeen.add(currentCorrelation().get())
+    return newDecision(true)
+  options.middleware = @[
+    proc(runId: string, sessionId: string, call: var ToolCall) =
+      middlewareSeen.add(currentCorrelation().get())
+  ]
+  let result = runAgent(options, newSession("s1"), "go")
+  assert(currentCorrelation().isNone, "correlation absent after run")
+  assert(modelSeen.len >= 1 and policySeen.len >= 1 and
+    middlewareSeen.len == 1 and toolSeen.len == 1,
+    "correlation observed across boundaries")
+  for seen in modelSeen & policySeen & middlewareSeen & toolSeen:
+    assert(seen.runId == result.runId and seen.rootRunId == result.runId and
+      seen.parentRunId == "" and seen.sessionId == "s1",
+      "correlation snapshot matches run")
+
+  var childSeen: seq[ExecutionCorrelation] = @[]
+  let childModel = callbackModel(proc(request: Request): Response =
+    childSeen.add(currentCorrelation().get())
+    return newResponse(newMessageAssistant("child")))
+  var childOptions = newAgentOptions(childModel)
+  var parentSeen: seq[ExecutionCorrelation] = @[]
+  var parentAfter: seq[ExecutionCorrelation] = @[]
+  let parentModel = callbackModel(proc(request: Request): Response =
+    parentSeen.add(currentCorrelation().get())
+    discard runAgent(childOptions, newSession("child-session"), "child")
+    parentAfter.add(currentCorrelation().get())
+    return newResponse(newMessageAssistant("done")))
+  var parentOptions = newAgentOptions(parentModel)
+  let parentResult = runAgent(parentOptions, newSession("parent-session"), "go")
+  assert(currentCorrelation().isNone, "correlation absent after nested run")
+  assert(parentSeen.len == 1 and parentAfter.len == 1 and childSeen.len == 1,
+    "nested correlation observed")
+  assert(parentSeen[0].runId == parentResult.runId and
+    parentSeen[0].rootRunId == parentResult.runId and
+    parentSeen[0].parentRunId == "" and
+    parentSeen[0].sessionId == "parent-session",
+    "parent correlation identity")
+  assert(parentAfter[0] == parentSeen[0],
+    "parent correlation restored after nested run")
+  assert(childSeen[0].runId != parentResult.runId and
+    childSeen[0].runId.len > 0 and
+    childSeen[0].rootRunId == parentResult.runId and
+    childSeen[0].parentRunId == parentResult.runId and
+    childSeen[0].sessionId == "child-session",
+    "child correlation linkage")
+
+  let failing = callbackModel(proc(request: Request): Response =
+    raise newException(ValueError, "correlation failure"))
+  var failed = false
+  try:
+    discard runAgent(newAgentOptions(failing), newSession("fail-session"), "go")
+  except ValueError:
+    failed = true
+  assert(failed and currentCorrelation().isNone,
+    "correlation restored after model error")
+
+  var denyChildOptions = newAgentOptions(childModel)
+  denyChildOptions.policy = proc(action: Action): Decision =
+    return newDecision(false, "denied")
+  var denyParentAfter: seq[ExecutionCorrelation] = @[]
+  let denyParentModel = callbackModel(proc(request: Request): Response =
+    try:
+      discard runAgent(denyChildOptions, newSession("deny-child"), "child")
+    except CatchableError:
+      discard
+    denyParentAfter.add(currentCorrelation().get())
+    return newResponse(newMessageAssistant("done")))
+  let denyParentResult = runAgent(newAgentOptions(denyParentModel),
+    newSession("deny-parent"), "go")
+  assert(denyParentAfter.len == 1 and
+    denyParentAfter[0].runId == denyParentResult.runId and
+    denyParentAfter[0].parentRunId == "" and
+    currentCorrelation().isNone,
+    "correlation restored after nested error")
+
+  var firstThreadArg = CorrelationThreadArg(sessionId: "a")
+  var secondThreadArg = CorrelationThreadArg(sessionId: "b")
+  var threads: array[2, Thread[ptr CorrelationThreadArg]]
+  createThread(threads[0], correlationWorker, addr firstThreadArg)
+  createThread(threads[1], correlationWorker, addr secondThreadArg)
+  joinThreads(threads)
+  assert(firstThreadArg.ok and secondThreadArg.ok)
+  assert(firstThreadArg.captured and secondThreadArg.captured)
+  assert(firstThreadArg.runId != secondThreadArg.runId)
+  assert(firstThreadArg.seenRunId == firstThreadArg.runId and
+    firstThreadArg.seenRootRunId == firstThreadArg.runId and
+    firstThreadArg.seenParentRunId == "" and
+    firstThreadArg.seenSessionId == "a")
+  assert(secondThreadArg.seenRunId == secondThreadArg.runId and
+    secondThreadArg.seenRootRunId == secondThreadArg.runId and
+    secondThreadArg.seenParentRunId == "" and
+    secondThreadArg.seenSessionId == "b")
+  assert(currentCorrelation().isNone)
+
+testExecutionCorrelation()
 testCandidateGovernance()
 testCandidateRetainedGovernance()
 testCandidateToolBinding()

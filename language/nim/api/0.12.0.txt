@@ -34,6 +34,7 @@ Document
 EFFECT_CERTAINTIES
 EXECUTION_STATES
 Event
+ExecutionCorrelation
 ExecutionOutcome
 ExtensionInstaller04
 ExtensionPlan04
@@ -137,6 +138,7 @@ closeDelegation04
 compactContext
 consumed04
 consumedJson04
+currentCorrelation
 currentDeadlineMs
 deadlineActive
 deadlineExpired

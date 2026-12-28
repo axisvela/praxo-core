@@ -14,6 +14,12 @@ proc echoInvoke(arguments: JsonNode): JsonNode =
   return arguments
 
 type
+  ExecutionCorrelation* = object
+    runId*: string
+    rootRunId*: string
+    parentRunId*: string
+    sessionId*: string
+
   Policy* = proc(action: Action): Decision {.closure.}
 
   ToolMiddleware* = proc(runId: string, sessionId: string, call: var ToolCall) {.closure.}
@@ -253,6 +259,27 @@ proc applyInterrupt(options: AgentOptions, call: var ToolCall, runId: string,
   return (false, "")
 
 var runSequence = 0
+var currentCorrelationState {.threadvar.}: Option[ExecutionCorrelation]
+
+proc currentCorrelation*(): Option[ExecutionCorrelation] =
+  return currentCorrelationState
+
+proc enterCorrelation(runId: string, sessionId: string): Option[ExecutionCorrelation] =
+  result = currentCorrelationState
+  let parent = currentCorrelationState
+  var rootRunId = runId
+  var parentRunId = ""
+  if parent.isSome:
+    let value = parent.get()
+    if value.runId.len > 0:
+      rootRunId = if value.rootRunId.len > 0: value.rootRunId else: value.runId
+      parentRunId = value.runId
+  currentCorrelationState = some(ExecutionCorrelation(
+    runId: runId, rootRunId: rootRunId, parentRunId: parentRunId,
+    sessionId: sessionId))
+
+proc leaveCorrelation(previous: Option[ExecutionCorrelation]) =
+  currentCorrelationState = previous
 
 proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResult =
   if options.requirePolicy and options.policy.isNil:
@@ -264,6 +291,8 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
   let now = getTime()
   inc runSequence
   let runId = "run-" & $now.toUnix() & "-" & $now.nanosecond & "-" & $runSequence
+  let previousCorrelation = enterCorrelation(runId, session.id)
+  defer: leaveCorrelation(previousCorrelation)
   var messages: seq[Message] = @[]
   messages.add(session.messages)
   if options.systemPrompt.len > 0:
