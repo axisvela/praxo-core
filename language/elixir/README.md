@@ -88,7 +88,7 @@ schema = Praxo.Json.parse!(~s({"type":"string","pattern":"^a+$"}))
 assert Praxo.JsonSchema.validate(schema, "aaa") == []
 ```
 
-Public declarations are inventoried in [`api/0.25.0.txt`](api/0.25.0.txt).
+Public declarations are inventoried in [`api/0.26.0.txt`](api/0.26.0.txt).
 
 ### Execution contract 0.4.0
 
