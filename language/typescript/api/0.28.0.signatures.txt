@@ -194,6 +194,10 @@ interface ControllableRunner
 update(taskId: string, prompt: string): Promise<void>
 run(request: SubagentRequest): Promise<SubagentResult>
 
+## currentCorrelation
+function currentCorrelation
+currentCorrelation(): ExecutionCorrelation | undefined
+
 ## currentDeadline
 function currentDeadline
 currentDeadline(): number | null
@@ -298,6 +302,13 @@ eventToWire(event: Event): Record<string, unknown>
 
 ## EXECUTION_STATE_VALUES
 const EXECUTION_STATE_VALUES: readonly ["succeeded", "failed", "cancelled"]
+
+## ExecutionCorrelation
+interface ExecutionCorrelation
+runId: string
+rootRunId: string
+parentRunId: string
+sessionId: string
 
 ## ExecutionDeadlineContext
 interface ExecutionDeadlineContext

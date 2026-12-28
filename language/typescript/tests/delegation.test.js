@@ -63,13 +63,19 @@ test("queued cancellation before dispatch never calls the runner", async () => {
   assert.equal(manager.check(task.id).status, "canceled");
 });
 
-test("cancel marks a running task canceled", async () => {
-  const manager = new SubagentManager({ run: () => new Promise(() => {}) });
+test("cancel requests do not settle a running task before its runner exits", async () => {
+  let release;
+  const manager = new SubagentManager({ run: () => new Promise(resolve => {
+    release = () => resolve({ output: "late" });
+  }) });
   const task = await manager.launch(request());
   await new Promise((resolve) => setImmediate(resolve));
   await manager.cancel(task.id);
+  assert.equal(manager.check(task.id).status, "running");
+  release();
   const final = await manager.wait(task.id, 2000);
   assert.equal(final.status, "canceled");
+  assert.equal(final.output, "");
 });
 
 test("update forwards to a controllable runner", async () => {

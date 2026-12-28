@@ -29,7 +29,6 @@ import {
   OutcomeLedger,
   OutcomeRecord,
   deadlineExpired,
-  withDeadlineContext,
 } from "./execution";
 import { Event, Sink } from "./event";
 import {
@@ -77,6 +76,10 @@ import {
 } from "./model";
 import { cleanupRunScoped } from "./internal/runscope";
 import { copyOptions } from "./internal/agentoptions";
+import { validateDecision } from "./internal/policydecision";
+import { runWithCorrelation } from "./internal/correlation";
+import { RunExecutionContext } from "./internal/runexecution";
+import { currentCorrelation } from "./correlation";
 import { Action, Decision, Hook } from "./policy";
 import {
   STREAM_CHECKPOINT,
@@ -258,7 +261,7 @@ export class Agent {
   private readonly governedTools: Set<string> | null;
   private readonly governedRegistry: Registry | null;
   private readonly executionOptions: AgentOptions;
-  private activeSignal?: AbortSignal;
+  private readonly runExecution = new RunExecutionContext();
 
   constructor(readonly options: AgentOptions) {
     options = copyOptions(options);
@@ -330,51 +333,29 @@ export class Agent {
   }
 
   async run(session: Session, prompt: string): Promise<Result> {
-    const deadlineMs = this.executionOptions.deadlineMs;
-    if (deadlineMs === undefined) {
-      return this.runCore(session, prompt);
-    }
-    if (deadlineMs <= 0) {
-      throw new DeadlineExceededError();
-    }
-    const controller = new AbortController();
-    const parent = this.executionOptions.signal;
-    const onParentAbort = () => controller.abort(parent?.reason);
-    if (parent) {
-      if (parent.aborted) controller.abort(parent.reason);
-      else parent.addEventListener("abort", onParentAbort, { once: true });
-    }
-    const timer = setTimeout(
-      () => controller.abort(new DeadlineExceededError()),
-      Math.max(0, deadlineMs)
+    const runId = nextRunId();
+    const parent = currentCorrelation();
+    const correlation = {
+      runId,
+      rootRunId: parent?.rootRunId || runId,
+      parentRunId: parent?.runId ?? "",
+      sessionId: session.id,
+    };
+    return runWithCorrelation(correlation, () =>
+      this.runExecution.run(
+        this.executionOptions.signal,
+        this.executionOptions.deadlineMs,
+        () => this.runCore(session, prompt, runId)
+      )
     );
-    const previous = this.activeSignal;
-    this.activeSignal = controller.signal;
-    try {
-      return await withDeadlineContext(deadlineMs, () => this.runCore(session, prompt));
-    } catch (error) {
-      if (
-        (deadlineExpired() || this.deadlineAborted()) &&
-        error instanceof Error &&
-        error.name === "AbortError"
-      ) {
-        throw new DeadlineExceededError();
-      }
-      throw error;
-    } finally {
-      clearTimeout(timer);
-      parent?.removeEventListener("abort", onParentAbort);
-      this.activeSignal = previous;
-    }
   }
 
-  private async runCore(session: Session, prompt: string): Promise<Result> {
+  private async runCore(session: Session, prompt: string, runId: string): Promise<Result> {
     const model = this.executionOptions.model;
     if (!model) throw new Error("agent: model is required");
     this.throwIfAborted();
     const maxSteps =
       (this.executionOptions.maxSteps ?? 8) > 0 ? this.executionOptions.maxSteps ?? 8 : 8;
-    const runId = nextRunId();
     const messages: Message[] = [...(session.messages ?? [])];
     if (this.systemPrompt) {
       messages.unshift({
@@ -416,6 +397,7 @@ export class Agent {
           kind: "model.generate",
           sessionId: session.id,
         });
+        this.throwIfAborted();
         const compacted = await this.compact(messages);
         if (compacted !== messages) {
           messages.length = 0;
@@ -427,7 +409,7 @@ export class Agent {
           tools: this.toolSpecs(),
           toolChoice: this.executionOptions.toolChoice,
           responseFormat: this.executionOptions.responseFormat,
-          signal: this.activeSignal ?? this.executionOptions.signal,
+          signal: this.runExecution.signal,
         };
         const modelCall: ModelCall = {
           runId,
@@ -435,6 +417,7 @@ export class Agent {
           request,
         };
         await this.beforeModel(modelCall);
+        this.throwIfAborted();
         let response: Response;
         if (modelCall.skip) {
           if (!modelCall.response) {
@@ -522,7 +505,7 @@ export class Agent {
     } catch (error) {
       let finalError: unknown = error;
       if (
-        (deadlineExpired() || this.deadlineAborted()) &&
+        (deadlineExpired() || this.runExecution.deadlineAborted) &&
         error instanceof Error &&
         (error.name === "AbortError" ||
           (error instanceof PraxoError && error.code === "AGENT_ABORTED"))
@@ -1132,35 +1115,26 @@ export class Agent {
   }
 
   private isAborted(): boolean {
-    return Boolean((this.activeSignal ?? this.executionOptions.signal)?.aborted);
-  }
-
-  private deadlineAborted(): boolean {
-    const signal = (this.activeSignal ?? this.executionOptions.signal) as
-      | (AbortSignal & { reason?: unknown })
-      | undefined;
-    return Boolean(
-      signal?.aborted && signal.reason instanceof DeadlineExceededError
-    );
+    return Boolean(this.runExecution.signal?.aborted);
   }
 
   private throwIfAborted(): void {
     if (this.isAborted()) {
-      if (deadlineExpired() || this.deadlineAborted()) {
+      if (deadlineExpired() || this.runExecution.deadlineAborted) {
         throw new DeadlineExceededError();
       }
       throw new AbortError();
     }
-    if (deadlineExpired() || this.deadlineAborted()) {
+    if (deadlineExpired() || this.runExecution.deadlineAborted) {
       throw new DeadlineExceededError();
     }
   }
 
   private async authorize(action: Action): Promise<void> {
     if (!this.executionOptions.policy) return;
-    const decision = await maybeAwait(
+    const decision = validateDecision(await maybeAwait(
       this.executionOptions.policy.authorize(action)
-    );
+    ));
     if (!decision.allowed) {
       throw new PolicyDeniedError(
         `agent: ${action.kind} denied: ${decision.reason ?? ""}`

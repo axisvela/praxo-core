@@ -1,4 +1,5 @@
 import { PraxoError } from "./errors";
+import { TaskLifecycle } from "./internal/tasklifecycle";
 
 export type SubagentMode = "isolated" | "fork";
 export type SubagentStatus =
@@ -53,20 +54,9 @@ export class SubagentUpdateUnsupported extends PraxoError {
 
 interface TaskState {
   task: SubagentTask;
-  resolve: () => void;
+  lifecycle: TaskLifecycle;
 }
 
-function terminal(status: SubagentStatus): boolean {
-  return status === "completed" || status === "failed" || status === "canceled";
-}
-
-/**
- * Legacy local subagent launcher. launch() returns a queued snapshot and defers
- * runner dispatch to a later macrotask, so canceling immediately after launch
- * never enters runner.run. Canceling an already running task marks it canceled
- * without waiting for the runner to exit. For governed budgets, tool scopes,
- * and policy inheritance, use contract04 DelegationManager instead.
- */
 export class SubagentManager {
   private readonly state = new Map<string, TaskState>();
   private sequence = 0;
@@ -82,10 +72,6 @@ export class SubagentManager {
     }
     const id = `subagent-${++this.sequence}`;
     const now = new Date().toISOString();
-    let resolve: () => void = () => undefined;
-    const done = new Promise<void>((settle) => {
-      resolve = settle;
-    });
     const task: SubagentTask = {
       id,
       parentSessionId: request.parentSessionId,
@@ -97,8 +83,11 @@ export class SubagentManager {
       createdAt: now,
       updatedAt: now,
     };
-    this.state.set(id, { task, resolve });
-    void this.execute(id, request, done);
+    const lifecycle = new TaskLifecycle((status, output, error) => {
+      Object.assign(task, { status, output, error, updatedAt: new Date().toISOString() });
+    });
+    this.state.set(id, { task, lifecycle });
+    void this.execute(id, request);
     return { ...task };
   }
 
@@ -112,18 +101,11 @@ export class SubagentManager {
     if (!state) {
       throw new Error(`agent: unknown subagent task "${taskId}"`);
     }
-    if (!terminal(state.task.status)) {
-      const done = new Promise<void>((resolve) => {
-        const current = state.resolve;
-        state.resolve = () => {
-          current();
-          resolve();
-        };
-      });
+    if (!state.lifecycle.terminal) {
       if (timeoutMs === undefined) {
-        await done;
+        await state.lifecycle.done;
       } else {
-        await withTimeout(done, timeoutMs);
+        await withTimeout(state.lifecycle.done, timeoutMs);
       }
     }
     return { ...state.task };
@@ -137,7 +119,7 @@ export class SubagentManager {
     if (!state) {
       throw new Error(`agent: unknown subagent task "${taskId}"`);
     }
-    if (state.task.status !== "running") {
+    if (state.lifecycle.status !== "running" || state.lifecycle.cancelRequested) {
       throw new Error(`agent: subagent task "${taskId}" is not running`);
     }
     await this.runner.update(taskId, prompt);
@@ -148,51 +130,21 @@ export class SubagentManager {
     if (!state) {
       throw new Error(`agent: unknown subagent task "${taskId}"`);
     }
-    if (terminal(state.task.status)) return;
-    this.set(taskId, "canceled");
+    state.lifecycle.requestCancel();
   }
 
   private async execute(
     taskId: string,
-    request: SubagentRequest,
-    done: Promise<void>
+    request: SubagentRequest
   ): Promise<void> {
     await new Promise<void>((resolve) => setImmediate(resolve));
     const initial = this.state.get(taskId);
-    if (!initial || terminal(initial.task.status)) {
-      await done;
-      return;
-    }
-    this.set(taskId, "running");
+    if (!initial || !initial.lifecycle.start()) return;
     try {
       const result = await this.runner.run(request);
-      const state = this.state.get(taskId);
-      if (state && !terminal(state.task.status)) {
-        this.set(taskId, "completed", result.output);
-      }
+      initial.lifecycle.complete(result.output);
     } catch (error) {
-      const state = this.state.get(taskId);
-      if (state && !terminal(state.task.status)) {
-        this.set(taskId, "failed", "", String(error));
-      }
-    }
-    await done;
-  }
-
-  private set(
-    taskId: string,
-    status: SubagentStatus,
-    output = "",
-    error = ""
-  ): void {
-    const state = this.state.get(taskId);
-    if (!state) return;
-    state.task.status = status;
-    state.task.output = output;
-    state.task.error = error;
-    state.task.updatedAt = new Date().toISOString();
-    if (terminal(status)) {
-      state.resolve();
+      initial.lifecycle.fail(String(error));
     }
   }
 }

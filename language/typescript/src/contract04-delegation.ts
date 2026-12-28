@@ -4,6 +4,7 @@ import { Model, Request, Response } from "./model";
 import { Action, Decision, Hook } from "./policy";
 import { Registry, SpecProvider, Tool } from "./tool";
 import { MAX_PORTABLE_INT, parseDocument } from "./portableconfig-validation";
+import { validateDecision } from "./internal/policydecision";
 
 export interface Limits {
   childRuns: number;
@@ -158,7 +159,7 @@ export class Node implements Hook {
     }
     for (const policy of this.#state.policies) {
       const copy = structuredClone(snapshot);
-      const decision = await policy.authorize(copy);
+      const decision = validateDecision(await policy.authorize(copy));
       this.live();
       if (decision?.allowed !== true || !isDeepStrictEqual(copy, snapshot)) {
         return { allowed: false, reason: "delegation policy denied" };
