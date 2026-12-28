@@ -108,6 +108,7 @@ public sealed class Agent
         var maxSteps = _options.MaxSteps > 0 ? _options.MaxSteps : 8;
         var runId = $"run-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-"
             + $"{Environment.ProcessId}-{Interlocked.Increment(ref _runSequence)}";
+        using var correlationScope = ExecutionCorrelation.Enter(runId, session.Id);
         var messages = session.Messages.Select(Clone).ToList();
         if (!string.IsNullOrEmpty(_systemPrompt))
         {

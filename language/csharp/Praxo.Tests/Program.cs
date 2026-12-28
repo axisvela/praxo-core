@@ -40,6 +40,7 @@ internal static class Program
         TestStartupCleanup();
         TestStartupEventCleanup();
         TestRunIdsUnique();
+        TestExecutionCorrelation();
         TestAfterRunContinues();
         TestCleanupFailClosed();
         TestOpenAiStreamCompletion();
@@ -1143,6 +1144,155 @@ internal static class Program
         Check(ids.Count == 2000, "unique run ids: " + ids.Count);
     }
 
+    private static void TestExecutionCorrelation()
+    {
+        static bool Matches(ExecutionCorrelation? item, ExecutionCorrelation expected)
+            => item != null
+                && item.RunId == expected.RunId
+                && item.RootRunId == expected.RootRunId
+                && item.ParentRunId == expected.ParentRunId
+                && item.SessionId == expected.SessionId;
+
+        Check(ExecutionCorrelation.Current == null, "execution correlation starts absent");
+        var policySeen = new List<ExecutionCorrelation?>();
+        var middlewareSeen = new List<ExecutionCorrelation?>();
+        var modelSeen = new List<ExecutionCorrelation?>();
+        var toolSeen = new List<ExecutionCorrelation?>();
+        var step = 0;
+        var registry = new ToolRegistry();
+        registry.Register(new FuncTool("echo", "Echo", args =>
+        {
+            toolSeen.Add(ExecutionCorrelation.Current);
+            return args.DeepClone();
+        }));
+        var options = new AgentOptions.Legacy(new DelegateModel(request =>
+        {
+            modelSeen.Add(ExecutionCorrelation.Current);
+            if (step++ == 0)
+            {
+                return new Response
+                {
+                    Message = Message.Assistant("", new[]
+                    {
+                        new ToolCall { Id = "c1", Name = "echo", Arguments = new JsonObject { ["text"] = "hi" } },
+                    }),
+                };
+            }
+            return new Response { Message = Message.Assistant("done") };
+        }))
+        {
+            Tools = registry,
+            Policy = new RecordingPolicy
+            {
+                Handler = action =>
+                {
+                    policySeen.Add(ExecutionCorrelation.Current);
+                    return Decision.Allow("ok");
+                },
+            },
+        };
+        options.Middleware.Add(new LifecycleMiddleware
+        {
+            Before = () => middlewareSeen.Add(ExecutionCorrelation.Current),
+        });
+        var result = new Agent(options).Run(new Session("parent-session"), "go");
+        Check(ExecutionCorrelation.Current == null, "execution correlation restored after run");
+        var correlation = modelSeen[0];
+        Check(correlation != null && correlation.RunId == result.RunId, "correlation run id");
+        Check(correlation!.RootRunId == result.RunId && correlation.ParentRunId == "",
+            "root correlation linkage");
+        Check(correlation.SessionId == "parent-session", "root correlation session");
+        Check(modelSeen.All(item => Matches(item, correlation)), "model sees correlation");
+        Check(policySeen.Count > 0 && policySeen.All(item => Matches(item, correlation)),
+            "policy sees correlation");
+        Check(middlewareSeen.Count > 0 && middlewareSeen.All(item => Matches(item, correlation)),
+            "middleware sees correlation");
+        Check(toolSeen.Count == 1 && toolSeen.All(item => Matches(item, correlation)),
+            "tool sees correlation");
+
+        var childSeen = new List<ExecutionCorrelation?>();
+        var childResult = default(RunResult);
+        var parentSeen = new List<ExecutionCorrelation?>();
+        var parentAfterChild = new List<ExecutionCorrelation?>();
+        var childModel = new DelegateModel(request =>
+        {
+            childSeen.Add(ExecutionCorrelation.Current);
+            return new Response { Message = Message.Assistant("child") };
+        });
+        var childAgent = new Agent(new AgentOptions.Legacy(childModel));
+        var childStep = 0;
+        var parentModel = new DelegateModel(request =>
+        {
+            parentSeen.Add(ExecutionCorrelation.Current);
+            if (childStep++ == 0)
+            {
+                childResult = childAgent.Run(new Session("child-session"), "child");
+                parentAfterChild.Add(ExecutionCorrelation.Current);
+            }
+            return new Response { Message = Message.Assistant("parent") };
+        });
+        var parentResult = new Agent(new AgentOptions.Legacy(parentModel))
+            .Run(new Session("parent-session"), "parent");
+        Check(ExecutionCorrelation.Current == null, "nested correlation restored");
+        var parentCorrelation = parentSeen[0];
+        var childCorrelation = childSeen[0];
+        Check(parentCorrelation != null && parentCorrelation.RunId == parentResult.RunId,
+            "nested parent correlation");
+        Check(childCorrelation != null && childResult != null
+            && childCorrelation.RunId == childResult.RunId
+            && childCorrelation.RootRunId == parentResult.RunId
+            && childCorrelation.ParentRunId == parentResult.RunId
+            && childCorrelation.SessionId == "child-session",
+            "nested child correlation linkage");
+        Check(parentAfterChild.Count == 1 && Matches(parentAfterChild[0], parentCorrelation!),
+            "nested parent correlation restored");
+
+        var failingAgent = new Agent(new AgentOptions.Legacy(new DelegateModel(
+            request => throw new PraxoException("RUN_FAILED", "boom"))));
+        var failed = false;
+        try
+        {
+            failingAgent.Run(new Session("failure"), "go");
+        }
+        catch (PraxoException ex) when (ex.Code == "RUN_FAILED")
+        {
+            failed = true;
+        }
+        Check(failed && ExecutionCorrelation.Current == null,
+            "correlation restored after error");
+
+        var started = new CountdownEvent(2);
+        var release = new ManualResetEventSlim(false);
+        var concurrentSeen = new System.Collections.Concurrent.ConcurrentDictionary<int, ExecutionCorrelation?>();
+        Task<RunResult>[] tasks = Enumerable.Range(0, 2).Select(index =>
+        {
+            var agent = new Agent(new AgentOptions.Legacy(new DelegateModel(request =>
+            {
+                concurrentSeen[index] = ExecutionCorrelation.Current;
+                started.Signal();
+                release.Wait(5000);
+                return new Response { Message = Message.Assistant("done") };
+            })));
+            var sessionId = index == 0 ? "a" : "b";
+            return Task.Factory.StartNew(
+                () => agent.Run(new Session(sessionId), "go"),
+                CancellationToken.None,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default);
+        }).ToArray();
+        Check(started.Wait(5000), "concurrent correlations entered");
+        release.Set();
+        Task.WaitAll(tasks);
+        var firstCorrelation = concurrentSeen[0];
+        var secondCorrelation = concurrentSeen[1];
+        Check(firstCorrelation != null && secondCorrelation != null
+            && firstCorrelation.RunId != secondCorrelation.RunId
+            && firstCorrelation.SessionId == "a"
+            && secondCorrelation.SessionId == "b"
+            && ExecutionCorrelation.Current == null,
+            "concurrent correlations isolated");
+    }
+
     private static void TestAfterRunContinues()
     {
         var calls = new List<string>();
@@ -1491,6 +1641,18 @@ internal static class Program
         }
 
         public void Emit(Event @event) => _emit(@event);
+    }
+
+    private sealed class DelegateModel : IModel
+    {
+        private readonly Func<Request, Response> _generate;
+
+        public DelegateModel(Func<Request, Response> generate)
+        {
+            _generate = generate;
+        }
+
+        public Response Generate(Request request) => _generate(request);
     }
 
     private sealed class StaticTestModel : IModel
