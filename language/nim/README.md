@@ -1,7 +1,7 @@
 # PRAXO-CORE Nim Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Nim Core with source tag `nim/v0.21.0`. It binds `SPEC_VERSION` `0.4.0`
+native Nim Core with source tag `nim/v0.22.0`. It binds `SPEC_VERSION` `0.4.0`
 with public native governance, portable configuration/MCP and governed
 delegation entry points, passes all eleven shared vector groups with `Nim 2.2.12`
 and includes the native agent loop, context compaction,
