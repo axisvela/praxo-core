@@ -104,7 +104,7 @@ Runnable examples live under [`language/ruby/examples`](https://github.com/axisv
 - License: MIT
 - Dependencies: Ruby standard library only
 - Ruby source repository: https://github.com/axisvela/praxo-core-ruby
-- Current source version: `0.25.0`; RubyGems package: `praxo-core`.
+- Current source version: `0.26.0`; RubyGems package: `praxo-core`.
   Publication of the source tag is not implied.
 - `0.9.2` refreshes the RubyGems README and gem description; `0.9.1` fixed
   Ruby 3.4 Bundler loading by removing the undeclared `base64` dependency
