@@ -274,8 +274,14 @@ impl DelegationManager {
             }
         }
         handle.inner.node.inner.ledger.release_canceled();
+        {
+            let mut state = lock(&self.shared.state);
+            state.queue.retain(|record| !record.node.is_canceled());
+        }
         for record in &records {
-            if record.node.is_canceled() {
+            if record.node.is_canceled()
+                && lock(&record.state).status == SubagentStatus::Queued
+            {
                 record.finish(SubagentStatus::Canceled, "", "");
             }
         }
@@ -338,7 +344,9 @@ impl DelegationManager {
             .cloned()
             .collect();
         for record in records {
-            record.finish(SubagentStatus::Canceled, "", "");
+            if lock(&record.state).status == SubagentStatus::Queued {
+                record.finish(SubagentStatus::Canceled, "", "");
+            }
         }
         let _guard = lock(&self.shared.state);
         self.shared.cv.notify_all();

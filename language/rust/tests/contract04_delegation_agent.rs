@@ -289,6 +289,116 @@ fn policy_inheritance_and_argument_isolation() {
 }
 
 #[test]
+fn governed_queue_cancel_releases_capacity_and_waits_for_inflight_exit() {
+    let started = Arc::new((Mutex::new(false), Condvar::new()));
+    let release = Arc::new((Mutex::new(false), Condvar::new()));
+    let started_model = started.clone();
+    let release_model = release.clone();
+    let model = HostModel::new(move |_, index| {
+        if index == 1 {
+            *started_model.0.lock().unwrap() = true;
+            started_model.1.notify_all();
+            let mut open = release_model.0.lock().unwrap();
+            while !*open {
+                open = release_model.1.wait(open).unwrap();
+            }
+        }
+        text("done")
+    });
+    let node = root(model, Vec::new(), 4, 4, 0, 1, None);
+    let manager = DelegationManager::new(
+        node.clone(),
+        DelegationManagerOptions { workers: 1, capacity: 1, ..Default::default() },
+    )
+    .unwrap();
+    let first = manager.launch(&manager.root(), "first", &[], None).unwrap();
+    {
+        let mut flag = started.0.lock().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !*flag {
+            let now = Instant::now();
+            assert!(now < deadline, "first task did not start");
+            let (next, _) = started.1.wait_timeout(flag, deadline - now).unwrap();
+            flag = next;
+        }
+    }
+    let second = manager.launch(&manager.root(), "second", &[], None).unwrap();
+    manager.cancel(&second).unwrap();
+    assert_eq!(
+        manager.wait(&second, Some(Duration::from_secs(2))).unwrap().status,
+        SubagentStatus::Canceled
+    );
+    let third = manager.launch(&manager.root(), "third", &[], None).unwrap();
+    *release.0.lock().unwrap() = true;
+    release.1.notify_all();
+    assert_eq!(
+        manager.wait(&first, Some(Duration::from_secs(3))).unwrap().status,
+        SubagentStatus::Completed
+    );
+    assert_eq!(
+        manager.wait(&third, Some(Duration::from_secs(3))).unwrap().status,
+        SubagentStatus::Completed
+    );
+    assert_eq!(node.usage(), [3, 2, 0]);
+    close(&manager);
+
+    struct BlockingRunner {
+        started: Arc<(Mutex<bool>, Condvar)>,
+        release: Arc<(Mutex<bool>, Condvar)>,
+    }
+    impl SubagentRunner for BlockingRunner {
+        fn run(&self, _request: &SubagentRequest) -> PraxoResult<SubagentResult> {
+            *self.started.0.lock().unwrap() = true;
+            self.started.1.notify_all();
+            let mut open = self.release.0.lock().unwrap();
+            while !*open {
+                open = self.release.1.wait(open).unwrap();
+            }
+            Ok(SubagentResult::output("late"))
+        }
+    }
+    let runner_started = Arc::new((Mutex::new(false), Condvar::new()));
+    let runner_release = Arc::new((Mutex::new(false), Condvar::new()));
+    let runner = Arc::new(BlockingRunner {
+        started: runner_started.clone(),
+        release: runner_release.clone(),
+    });
+    let runner_root = root(HostModel::new(|_, _| text("done")), Vec::new(), 2, 2, 0, 1, None);
+    let runner_manager = DelegationManager::new(
+        runner_root,
+        DelegationManagerOptions {
+            workers: 1,
+            capacity: 2,
+            runner: Some(runner),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let inflight = runner_manager.launch(&runner_manager.root(), "hold", &[], None).unwrap();
+    {
+        let mut flag = runner_started.0.lock().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !*flag {
+            let now = Instant::now();
+            assert!(now < deadline, "runner did not start");
+            let (next, _) = runner_started.1.wait_timeout(flag, deadline - now).unwrap();
+            flag = next;
+        }
+    }
+    runner_manager.cancel(&inflight).unwrap();
+    assert!(
+        runner_manager.wait(&inflight, Some(Duration::from_millis(100))).is_err(),
+        "running task completed before runner exit"
+    );
+    *runner_release.0.lock().unwrap() = true;
+    runner_release.1.notify_all();
+    let finished = runner_manager.wait(&inflight, Some(Duration::from_secs(2))).unwrap();
+    assert_eq!(finished.status, SubagentStatus::Canceled);
+    assert!(finished.output.is_empty(), "late output published");
+    close(&runner_manager);
+}
+
+#[test]
 fn frozen_and_empty_scope_queued_and_inflight_cancellation() {
     let tool_calls = Arc::new(AtomicUsize::new(0));
     let node = root(
