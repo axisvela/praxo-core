@@ -187,6 +187,11 @@ Event.init
 Event.runID var
 Event.sessionID var
 Event.type var
+ExecutionCorrelation.current var
+ExecutionCorrelation.parentRunID let
+ExecutionCorrelation.rootRunID let
+ExecutionCorrelation.runID let
+ExecutionCorrelation.sessionID let
 ExecutionError.init
 ExecutionError.primary let
 ExecutionErrorClassifier.classify func
@@ -717,6 +722,7 @@ struct Contract04ReservationResult
 struct Decision
 struct Document
 struct EffectEvidence
+struct ExecutionCorrelation
 struct ExecutionError
 struct ExecutionFailure
 struct ExecutionOutcome
