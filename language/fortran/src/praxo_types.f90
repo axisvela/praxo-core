@@ -17,7 +17,7 @@ module praxo_types
   public :: PRAXO_SPEC_VERSION, PRAXO_SDK_VERSION
 
   character(*), parameter :: PRAXO_SPEC_VERSION = '0.4.0'
-  character(*), parameter :: PRAXO_SDK_VERSION = '0.23.0'
+  character(*), parameter :: PRAXO_SDK_VERSION = '0.24.0'
 
   type :: string_item
     character(:), allocatable :: value
