@@ -2,4 +2,4 @@
 const String SPEC_VERSION = '0.4.0';
 
 /// Current Dart source package version.
-const String praxoCoreVersion = '0.21.0';
+const String praxoCoreVersion = '0.22.0';
