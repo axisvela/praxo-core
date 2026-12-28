@@ -55,7 +55,7 @@ description = {
     https://axisvela.github.io/praxo-core/project/roadmap/#reference-application-portfolio
 
     Install:
-      luarocks install praxo-core 0.22.0-1
+      luarocks install praxo-core 0.23.0-1
 
     Documentation:
       https://axisvela.github.io/praxo-core/languages/lua/
