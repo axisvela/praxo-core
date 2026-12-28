@@ -456,5 +456,34 @@ module Contract04DelegationTests
     rt = m2.wait(running, 2.0)
     Contract04Support.check(rt.status == C04::SubagentStatus::CANCELED && rt.output == '', 'late completion leaked output')
     Contract04Support.check(root2.usage == [2, 1, 0], "uncooperative usage #{root2.usage.inspect}")
+
+    started3 = Queue.new
+    release3 = Queue.new
+    calls3 = 0
+    model3 = Contract04Support::HostModel.new do |_req|
+      calls3 += 1
+      if calls3 == 1
+        started3 << true
+        release3.pop
+      end
+      Contract04Support.text_response('done')
+    end
+    root3 = C04::DelegationNode.new_root(model3, [], [], [], allow_policy,
+                                         limits(child: 4, model: 4, depth: 1))
+    m3 = C04::DelegationManager.new(root3, workers: 1, capacity: 1)
+    first3 = m3.launch(m3.root, 'first', [])
+    Contract04Support.queue_take(started3, 2.0)
+    second3 = m3.launch(m3.root, 'second', [])
+    m3.cancel(second3)
+    Contract04Support.check(m3.wait(second3, 2.0).status == C04::SubagentStatus::CANCELED,
+                            'queued cancel status before capacity reuse')
+    third3 = m3.launch(m3.root, 'third', [])
+    release3 << true
+    Contract04Support.check(m3.wait(first3, 3.0).status == C04::SubagentStatus::COMPLETED,
+                            'capacity first completion')
+    Contract04Support.check(m3.wait(third3, 3.0).status == C04::SubagentStatus::COMPLETED,
+                            'capacity third completion')
+    Contract04Support.check(root3.usage == [3, 2, 0], "queued cancel capacity usage #{root3.usage.inspect}")
+    Contract04Support.check(m3.close(3.0), 'queued cancel capacity close')
   end
 end
