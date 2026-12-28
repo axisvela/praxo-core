@@ -29,7 +29,7 @@ pub const COMPACT_MARKER_PREFIX: &str = "[context compacted:";
 pub const DEFAULT_SUMMARY_PROMPT: &str = "Summarize the conversation so far. Preserve decisions, open tasks, \ tool results, constraints, and user preferences. Be concise.";
 
 ## constant praxo_core::context::MAX_AGENTS_MD_BYTES
-pub const MAX_AGENTS_MD_BYTES: usize = _; // 65_536usize
+pub const MAX_AGENTS_MD_BYTES: usize = _ /* 65_536usize */;
 
 ## constant praxo_core::context::SUMMARY_MARKER_PREFIX
 pub const SUMMARY_MARKER_PREFIX: &str = "[context summary:";
@@ -44,7 +44,7 @@ pub const API_VERSION: &str = "praxo.config/v1";
 pub const CONTRACT_VERSION: &str = "0.4.0";
 
 ## constant praxo_core::contract04::config::MAX_INPUT_BYTES
-pub const MAX_INPUT_BYTES: usize = _; // 1_048_576usize
+pub const MAX_INPUT_BYTES: usize = _ /* 1_048_576usize */;
 
 ## constant praxo_core::contract04::delegation::input::MAX_PORTABLE_INT
 pub const MAX_PORTABLE_INT: u64 = 2147483647;
