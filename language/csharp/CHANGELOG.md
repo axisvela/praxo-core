@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.25.0 - 2026-12-28
+
+Source tag `csharp/v0.25.0`.
+
 ## 0.24.0 - 2026-12-25
 
 Source tag `csharp/v0.24.0`.
