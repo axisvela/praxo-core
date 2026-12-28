@@ -41,6 +41,14 @@ __global (
 	contract_redirect_hits int
 	contract_target_hits int
 	contract_stall_hits int
+	corr_model_seen []praxo.ExecutionCorrelation
+	corr_policy_seen []praxo.ExecutionCorrelation
+	corr_middleware_seen []praxo.ExecutionCorrelation
+	corr_model_middleware_seen []praxo.ExecutionCorrelation
+	corr_tool_seen []praxo.ExecutionCorrelation
+	corr_parent_after []praxo.ExecutionCorrelation
+	corr_child_seen []praxo.ExecutionCorrelation
+	corr_child_error string
 )
 
 fn candidate_capture_event(event praxo.Event) ! {
@@ -494,6 +502,173 @@ fn plain_privacy_model(req praxo.Request) !praxo.Response {
 
 fn repair_output(_text string) string {
 	return '{"name":"repaired"}'
+}
+
+fn corr_policy(action praxo.Action) praxo.Decision {
+	seen := praxo.current_correlation() or { panic('missing correlation') }
+	corr_policy_seen << seen
+	if corr_child_error == 'deny' {
+		return praxo.decision(false, 'denied')
+	}
+	return praxo.decision(true, '')
+}
+
+fn corr_tool_middleware(call praxo.ToolCall) praxo.ToolCallOverride {
+	seen := praxo.current_correlation() or { panic('missing correlation') }
+	corr_middleware_seen << seen
+	return praxo.ToolCallOverride{call: call}
+}
+
+fn corr_model_middleware(next praxo.ModelHandler) praxo.ModelHandler {
+	return fn [next] (kind string, request praxo.Request) !praxo.Response {
+		seen := praxo.current_correlation() or { panic('missing correlation') }
+		corr_model_middleware_seen << seen
+		return next(kind, request)
+	}
+}
+
+fn corr_child_model(_request praxo.Request) !praxo.Response {
+	seen := praxo.current_correlation() or { panic('missing correlation') }
+	corr_child_seen << seen
+	return praxo.response(praxo.message_assistant('child', []praxo.ToolCall{}),
+		praxo.usage(0, 0))
+}
+
+fn corr_fail_model(_request praxo.Request) !praxo.Response {
+	_ := praxo.current_correlation() or { panic('missing correlation') }
+	return praxo.praxo_error('MODEL_ERROR', 'correlation failure')
+}
+
+fn test_execution_correlation() {
+	assert praxo.current_correlation() == none
+	corr_model_seen = []praxo.ExecutionCorrelation{}
+	corr_policy_seen = []praxo.ExecutionCorrelation{}
+	corr_middleware_seen = []praxo.ExecutionCorrelation{}
+	corr_model_middleware_seen = []praxo.ExecutionCorrelation{}
+	corr_tool_seen = []praxo.ExecutionCorrelation{}
+	corr_parent_after = []praxo.ExecutionCorrelation{}
+	corr_child_seen = []praxo.ExecutionCorrelation{}
+	corr_child_error = ''
+	model := praxo.callback_model(fn (request praxo.Request) !praxo.Response {
+		seen := praxo.current_correlation() or { panic('missing correlation') }
+		corr_model_seen << seen
+		if request.messages.len == 1 {
+			return praxo.response(praxo.message_assistant('', [
+				praxo.tool_call('c1', 'echo', {'text': json2.Any('hi')}),
+			]), praxo.usage(0, 0))
+		}
+		return praxo.response(praxo.message_assistant('done', []praxo.ToolCall{}),
+			praxo.usage(0, 0))
+	})
+	mut tool := praxo.func_tool('echo', 'Echo')
+	tool.invoke = fn (_arguments map[string]json2.Any) json2.Any {
+		seen := praxo.current_correlation() or { panic('missing correlation') }
+		corr_tool_seen << seen
+		return json2.Any('ok')
+	}
+	mut options := praxo.agent_options(model)
+	options.tools = [tool]
+	options.allowed_tools = ['echo']
+	options.max_steps = 4
+	options.policy_action = corr_policy
+	options.tool_middleware = [corr_tool_middleware]
+	options.model_middleware = [corr_model_middleware]
+	result := praxo.run_agent(options, praxo.session('s1', []praxo.Message{}), 'go') or {
+		panic(err)
+	}
+	assert praxo.current_correlation() == none
+	assert corr_model_seen.len >= 1 && corr_policy_seen.len >= 1
+	assert corr_middleware_seen.len == 1 && corr_model_middleware_seen.len >= 1
+	assert corr_tool_seen.len == 1
+	for seen in corr_model_seen {
+		assert seen.run_id == result.run_id && seen.root_run_id == result.run_id
+		assert seen.parent_run_id == '' && seen.session_id == 's1'
+	}
+	for seen in corr_policy_seen {
+		assert seen.run_id == result.run_id && seen.root_run_id == result.run_id
+		assert seen.parent_run_id == '' && seen.session_id == 's1'
+	}
+	for seen in corr_middleware_seen {
+		assert seen.run_id == result.run_id && seen.root_run_id == result.run_id
+		assert seen.parent_run_id == '' && seen.session_id == 's1'
+	}
+	for seen in corr_model_middleware_seen {
+		assert seen.run_id == result.run_id && seen.root_run_id == result.run_id
+		assert seen.parent_run_id == '' && seen.session_id == 's1'
+	}
+	for seen in corr_tool_seen {
+		assert seen.run_id == result.run_id && seen.root_run_id == result.run_id
+		assert seen.parent_run_id == '' && seen.session_id == 's1'
+	}
+
+	corr_child_error = 'ok'
+	mut child_options := praxo.agent_options(
+		praxo.callback_model(corr_child_model))
+	child_options.policy_action = corr_policy
+	parent_model := praxo.callback_model(fn [child_options] (_request praxo.Request) !praxo.Response {
+		seen := praxo.current_correlation() or { panic('missing correlation') }
+		corr_model_seen << seen
+		_ := praxo.run_agent(child_options,
+			praxo.session('child-session', []praxo.Message{}), 'child') or {
+			panic(err)
+		}
+		after := praxo.current_correlation() or { panic('missing correlation') }
+		corr_parent_after << after
+		return praxo.response(praxo.message_assistant('done', []praxo.ToolCall{}),
+			praxo.usage(0, 0))
+	})
+	corr_model_seen = []praxo.ExecutionCorrelation{}
+	corr_policy_seen = []praxo.ExecutionCorrelation{}
+	parent_result := praxo.run_agent(praxo.agent_options(parent_model),
+		praxo.session('parent-session', []praxo.Message{}), 'go') or { panic(err) }
+	assert praxo.current_correlation() == none
+	assert corr_model_seen.len == 1 && corr_parent_after.len == 1
+	assert corr_model_seen[0].run_id == parent_result.run_id
+	assert corr_model_seen[0].root_run_id == parent_result.run_id
+	assert corr_model_seen[0].parent_run_id == ''
+	assert corr_model_seen[0].session_id == 'parent-session'
+	assert corr_parent_after[0] == corr_model_seen[0]
+	assert corr_child_seen.len == 1
+	assert corr_child_seen[0].run_id != parent_result.run_id
+	assert corr_child_seen[0].run_id != ''
+	assert corr_child_seen[0].root_run_id == parent_result.run_id
+	assert corr_child_seen[0].parent_run_id == parent_result.run_id
+	assert corr_child_seen[0].session_id == 'child-session'
+
+	mut failed := false
+	praxo.run_agent(praxo.agent_options(praxo.callback_model(corr_fail_model)),
+		praxo.session('fail', []praxo.Message{}), 'go') or {
+		failed = praxo.error_code(err) == 'MODEL_ERROR'
+		praxo.RunResult{}
+	}
+	assert failed
+	assert praxo.current_correlation() == none
+
+	corr_child_error = 'deny'
+	corr_child_seen = []praxo.ExecutionCorrelation{}
+	corr_parent_after = []praxo.ExecutionCorrelation{}
+	mut deny_child_options := praxo.agent_options(
+		praxo.callback_model(corr_child_model))
+	deny_child_options.policy_action = corr_policy
+	deny_parent_model := praxo.callback_model(fn [deny_child_options] (_request praxo.Request) !praxo.Response {
+		_ := praxo.current_correlation() or { panic('missing correlation') }
+		praxo.run_agent(deny_child_options,
+			praxo.session('deny-child', []praxo.Message{}), 'child') or {
+			corr_child_error = praxo.error_code(err)
+			praxo.RunResult{}
+		}
+		after := praxo.current_correlation() or { panic('missing correlation') }
+		corr_parent_after << after
+		return praxo.response(praxo.message_assistant('done', []praxo.ToolCall{}),
+			praxo.usage(0, 0))
+	})
+	deny_parent_result := praxo.run_agent(praxo.agent_options(deny_parent_model),
+		praxo.session('deny-parent', []praxo.Message{}), 'go') or { panic(err) }
+	assert corr_child_error == 'AGENT_POLICY_DENIED'
+	assert corr_parent_after.len == 1
+	assert corr_parent_after[0].run_id == deny_parent_result.run_id
+	assert corr_parent_after[0].parent_run_id == ''
+	assert praxo.current_correlation() == none
 }
 
 fn test_agent_middleware() {
@@ -3520,6 +3695,7 @@ fn main() {
 	test_agent_tool()
 	test_agent_tool_selection()
 	test_callback_model()
+	test_execution_correlation()
 	test_agent_middleware()
 	test_agent_call_limits()
 	test_agent_safe_defaults()

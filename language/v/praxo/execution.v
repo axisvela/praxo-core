@@ -3,12 +3,67 @@ module praxo
 
 import time
 
+pub struct ExecutionCorrelation {
+pub:
+	run_id        string
+	root_run_id   string
+	parent_run_id string
+	session_id    string
+}
+
 __global (
 	deadline_active      bool
 	deadline_at_ns       i64
 	deadline_owned_flag  bool
 	secondary_links      []SecondaryLink
+	correlation_current  ExecutionCorrelation
+	correlation_active   bool
 )
+
+struct CorrelationScope {
+mut:
+	previous        ExecutionCorrelation
+	previous_active bool
+	entered         bool
+}
+
+fn enter_correlation(run_id string, session_id string) CorrelationScope {
+	previous := correlation_current
+	previous_active := correlation_active
+	parent_run_id := if previous_active { previous.run_id } else { '' }
+	mut root_run_id := run_id
+	if parent_run_id != '' {
+		root_run_id = if previous.root_run_id != '' { previous.root_run_id } else { parent_run_id }
+	}
+	correlation_current = ExecutionCorrelation{
+		run_id: run_id
+		root_run_id: root_run_id
+		parent_run_id: parent_run_id
+		session_id: session_id
+	}
+	correlation_active = true
+	return CorrelationScope{
+		previous: previous
+		previous_active: previous_active
+		entered: true
+	}
+}
+
+fn (mut scope CorrelationScope) close() {
+	if !scope.entered {
+		return
+	}
+	correlation_current = scope.previous
+	correlation_active = scope.previous_active
+	scope.entered = false
+}
+
+pub fn current_correlation() ?ExecutionCorrelation {
+	if !correlation_active {
+		return none
+	}
+	return correlation_current
+}
 
 struct SecondaryLink {
 	primary   string
