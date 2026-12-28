@@ -1,4 +1,5 @@
 #import "PraxoCore.h"
+#import "PraxoCorrelationInternal.h"
 
 static NSArray *PXRArray(id value) {
     return [value isKindOfClass:[NSArray class]] ? value : @[];
@@ -615,6 +616,8 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
         return nil;
     }
     NSString *runId = [@"run-" stringByAppendingString:[[NSUUID UUID] UUIDString]];
+    PXRExecutionCorrelationEnter(runId, sessionId);
+    @try {
     PXREventSink sink = options[@"events"];
     NSMutableArray *messages = [NSMutableArray arrayWithArray:PXRArray(session[@"messages"])];
     NSString *systemPrompt = PXRString(options[@"systemPrompt"]);
@@ -960,4 +963,7 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
         }
     }
     return PXRAgentFail(options, sessionId, runId, @"AGENT_MAX_STEPS", @"maximum steps exceeded", error);
+    } @finally {
+        PXRExecutionCorrelationLeave();
+    }
 }

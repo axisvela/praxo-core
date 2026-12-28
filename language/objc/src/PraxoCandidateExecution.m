@@ -1,4 +1,5 @@
 #import "PraxoCandidateInternal.h"
+#import "PraxoCorrelationInternal.h"
 
 static NSArray *PXRArray(id value) {
     return [value isKindOfClass:[NSArray class]] ? value : @[];
@@ -80,6 +81,7 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
     @try {
     NSString *sessionId = [PXRString(session[@"id"]) copy];
     NSString *runId = [@"run-" stringByAppendingString:[[NSUUID UUID] UUIDString]];
+    PXRExecutionCorrelationEnter(runId, sessionId);
     NSError *initialDeadlineError = PXRDeadlineError();
     if (initialDeadlineError != nil) {
         return [self fail:config
@@ -476,6 +478,7 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                           @"run.execute")
                 target:error];
     } @finally {
+        PXRExecutionCorrelationLeave();
         if (enteredDeadline) {
             PXRExecutionDeadlineLeave();
         }
