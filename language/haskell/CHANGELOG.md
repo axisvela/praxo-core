@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.23.0 - 2026-12-28
+
+Source tag `haskell/v0.23.0`.
+
 ## 0.22.1 - 2026-12-26
 
 Source tag `haskell/v0.22.1`.
