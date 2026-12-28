@@ -216,6 +216,8 @@ defmodule Praxo.Spec04.DelegationAgent do
 
     {"admitted", grandchild} = Delegation.launch(d, child, %{"tools" => []})
     Delegation.cancel(d, child)
+    check(Delegation.status(d, child) == {:running, nil},
+      "running cancel completed before runner exit")
     check(Delegation.status(d, grandchild) == {:cancelled, nil}, "cancel propagates")
     send(pid, :finish04)
     check(Delegation.await(d, child) == {:cancelled, nil}, "cancel/completion one terminal")

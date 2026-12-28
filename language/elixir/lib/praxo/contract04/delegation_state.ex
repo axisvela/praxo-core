@@ -133,10 +133,12 @@ defmodule Praxo.Contract04.DelegationState do
       nodes =
         Map.new(s.nodes, fn {id, n} ->
           if descendant?(s.nodes, id, node) do
+            status = if n.status == :queued, do: :cancelled, else: n.status
+
             {id,
              if(n.status in [:completed, :failed],
                do: n,
-               else: %{n | cancelled: true, status: :cancelled, result: nil}
+               else: %{n | cancelled: true, status: status, result: nil}
              )}
           else
             {id, n}
