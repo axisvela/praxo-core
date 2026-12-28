@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.26.0 - 2026-12-28
+
+Source tag `elixir/v0.26.0`.
+
 ## 0.25.0 - 2026-12-25
 
 Source tag `elixir/v0.25.0`.
