@@ -1602,7 +1602,73 @@ Test-Exec05PrimaryErrorPrecedence
 Test-Exec06CompletionDeliveryFailure
 Test-Err03EffectCertaintyBlocked
 Test-Obs01BoundedMetricLabels
+Add-Type -TypeDefinition @'
+#nullable enable
+using System.Text.Json.Nodes;
+using Praxo.Core;
+
+public sealed class PraxoCorrelationModel : IModel
+{
+    private int _step;
+
+    public ExecutionCorrelation? Seen { get; private set; }
+
+    public Response Generate(Request request)
+    {
+        Seen = ExecutionCorrelation.Current;
+        _step++;
+        if (_step == 1)
+        {
+            return new Response
+            {
+                Message = Message.Assistant("", new[]
+                {
+                    new ToolCall { Id = "c1", Name = "echo", Arguments = new JsonObject() },
+                }),
+            };
+        }
+        return new Response { Message = Message.Assistant("done") };
+    }
+}
+'@ -ReferencedAssemblies @($assembly, [System.Text.Json.Nodes.JsonNode].Assembly.Location) -CompilerOptions "/nowarn:1701"
+
+function Test-ExecutionCorrelation {
+    Assert-True ($null -eq (Get-PraxoExecutionCorrelation)) 'execution correlation absent outside run'
+    $model = [PraxoCorrelationModel]::new()
+    $registry = New-PraxoToolRegistry
+    $script:PraxoCorrelationToolSeen = $null
+    $tool = New-PraxoFuncTool -Name 'echo' -Description 'echo' -Invoke {
+        param($arguments)
+        $script:PraxoCorrelationToolSeen = Get-PraxoExecutionCorrelation
+        return $arguments
+    }
+    Register-PraxoTool -Registry $registry -Tool $tool | Out-Null
+    $options = New-PraxoAgentOptions -Model $model
+    $options.Tools = $registry
+    $result = Invoke-PraxoAgent -Agent (New-PraxoAgent -Options $options) `
+        -Session (New-PraxoSession -Id 'ps-correlation') -Prompt 'go'
+    Assert-True ($result.Output -eq 'done' -and $result.Steps -eq 2) 'execution correlation tool loop'
+    Assert-True ($null -eq (Get-PraxoExecutionCorrelation)) 'execution correlation restored after run'
+    Assert-True ($null -ne $model.Seen) 'execution correlation visible to model'
+    Assert-True ($model.Seen.RunId -eq $result.RunId -and $model.Seen.RootRunId -eq $result.RunId -and
+        $model.Seen.ParentRunId -eq '' -and $model.Seen.SessionId -eq 'ps-correlation') 'execution correlation model fields'
+    $toolCorrelation = $script:PraxoCorrelationToolSeen
+    Assert-True ($null -ne $toolCorrelation -and $toolCorrelation.RunId -eq $result.RunId -and
+        $toolCorrelation.RootRunId -eq $result.RunId -and $toolCorrelation.ParentRunId -eq '' -and
+        $toolCorrelation.SessionId -eq 'ps-correlation') 'execution correlation tool fields'
+    $failed = $false
+    try {
+        $failOptions = New-PraxoAgentOptions -Model ([PraxoFailingModel]::new('RUN_FAILED', 'boom'))
+        Invoke-PraxoAgent -Agent (New-PraxoAgent -Options $failOptions) `
+            -Session (New-PraxoSession -Id 'ps-failure') -Prompt 'go' | Out-Null
+    } catch {
+        $failed = $true
+    }
+    Assert-True ($failed -and $null -eq (Get-PraxoExecutionCorrelation)) 'execution correlation restored after error'
+}
+
 Test-ExecutionRuntimeDeadlineOutcome
+Test-ExecutionCorrelation
 Write-Output 'PowerShell execution contract 0.3.0 acceptance tests passed'
 
 & (Join-Path $PSScriptRoot 'delegation.ps1')

@@ -20,6 +20,7 @@ Get-PraxoDelegationNode
 Get-PraxoDelegationTask
 Get-PraxoDelegationUsage
 Get-PraxoErrorClass
+Get-PraxoExecutionCorrelation
 Get-PraxoExecutionDeadline
 Get-PraxoKelivelaEntries
 Get-PraxoKelivelaSessionId

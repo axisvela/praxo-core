@@ -88,6 +88,7 @@ Source and license (MIT):
         'New-PraxoMemoryOutcomeLedger',
         'New-PraxoOutcomeRecord',
         'Get-PraxoExecutionDeadline',
+        'Get-PraxoExecutionCorrelation',
         'Get-PraxoSecondaryErrors',
         'New-PraxoStaticModel',
         'New-PraxoSession',
