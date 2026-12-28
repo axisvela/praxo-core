@@ -26,7 +26,7 @@ Fortran、Haskell、OCaml、Swift、Dart、Perl、D、Delphi/Free Pascal、Objec
 Nim、V、Zig、Julia、MATLAB/Octave、Erlang 和 COBOL 提供同步 seam；PowerShell
 包装 C# manager。其他实现尚无 in-tree delegation manager。
 
-### TypeScript/Python/Java 取消迁移
+### TypeScript/Python/Java/Rust/C# 取消迁移
 
 TypeScript 和 Python 源码实现中，旧 manager 和 `contract04` manager
 共用私有本地生命周期内核。`cancel` 只请求取消，不是退出确认。
@@ -44,6 +44,12 @@ Java `SubagentManager` 对其旧 manager 采用相同请求语义：排队取消
 拒绝。`CompletableFuture` 取消不会中断 runner 线程，调用方必须为 `wait` 设置超时，
 runner 必须观察取消信号。此本地生命周期修正不改变 Java 受治理 manager 行为，
 也不构成跨语言治理声明。
+
+Rust `SubagentManager` 与 C# `SubagentManager` 采用相同请求语义：排队取消在开始前
+发生时跳过 runner；运行中任务取消后仍保持 `running`，直到 runner 返回后才变为
+`canceled`，并丢弃晚到输出或错误；终态快照保持；取消请求后更新被拒绝。其旧 runner
+接口没有取消信号，manager 不能强制停止 runner；调用方必须为等待设置超时。这些是
+本地生命周期修正，不改变受治理委派或跨语言治理声明。
 
 受治理 manager 取消排队项会释放槽位，但不退还累计 `childRuns`；
 其有界 `close` 在已进入的工作仍活跃时报告未完成。以上仅为本地生命周期证据，

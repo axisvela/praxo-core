@@ -31,7 +31,7 @@ provides `src/delegation.ts` `SubagentManager`; Java provides
 C++, Fortran, Haskell, OCaml, Swift, Dart, Perl, D, Delphi/Free Pascal, Objective-C, Nim, V, Zig, Julia, MATLAB/Octave, Erlang, and COBOL provide synchronous seams; PowerShell wraps the C# manager. Other
 implementations do not have an in-tree delegation manager yet.
 
-### TypeScript/Python/Java cancellation migration
+### TypeScript/Python/Java/Rust/C# cancellation migration
 
 The TypeScript and Python source implementations now share a private local
 lifecycle kernel between the legacy manager and the `contract04` manager.
@@ -55,6 +55,15 @@ cancellation does not interrupt the runner thread, so callers must bound
 `wait` and runners must observe the cancellation supplier. No governed Java
 manager behavior or cross-language governance claim changes with this local
 lifecycle correction.
+
+Rust `SubagentManager` and C# `SubagentManager` apply the same request semantics:
+queued cancellation skips the runner when it occurs before start; a running
+task remains `running` after cancel until the runner returns, then becomes
+`canceled` with late output or errors discarded; terminal snapshots are
+preserved; updates reject after a cancel request. Their legacy runner seams do
+not receive a cancellation signal, so the manager cannot force-stop a runner;
+callers must bound wait timeouts. These are local lifecycle corrections and do
+not change governed delegation or cross-language governance claims.
 
 The governed manager releases canceled queued slots without refunding cumulative
 `childRuns`. Its bounded `close` reports incomplete while entered work is still
