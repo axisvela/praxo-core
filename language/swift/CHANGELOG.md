@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-28
+
+Source tag `swift/v0.24.0`.
+
 ## 0.23.0 - 2026-12-26
 
 Planned source tag `swift/v0.23.0` (not created or published by this change).
