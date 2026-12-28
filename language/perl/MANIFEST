@@ -71,6 +71,7 @@ tests/run_spec04.py
 tests/run_spec04_mcp.py
 tests/run_spec04_artifact_consumer.py
 api/0.21.0.txt
+api/0.22.0.txt
 README.md
 CHANGELOG.md
 lib/Praxo/Json.pm
