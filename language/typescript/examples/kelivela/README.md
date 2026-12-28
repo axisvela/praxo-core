@@ -5,9 +5,10 @@ to open a sandbox session, write and read a UTF-8 file, execute a command, expos
 the five `fs.*` tools, and close the sandbox.
 
 The example supplies an in-process fake client, so it runs without an endpoint,
-credentials, or network access. Replace it with
-`new Client(endpoint, token)` from `@axisvela/kelivela-open` for a real
-deployment.
+credentials, network access, or an installed `@axisvela/kelivela-open` package.
+Replace it with `new Client(endpoint, token)` from `@axisvela/kelivela-open` (or
+pass `clientFactory` in `Config`) for a real deployment; the default client
+loads that optional SDK lazily and never changes the build.
 
 ## Run the deterministic check
 

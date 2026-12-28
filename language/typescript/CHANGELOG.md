@@ -6,6 +6,11 @@
 
 Source tag `typescript/v0.28.0`.
 
+- Decouple `adapters/kelivela` build and module load from the optional
+  `@axisvela/kelivela-open` package: clean clones compile `dist/adapters/kelivela`
+  without it, injected clients and `clientFactory` run without it, and the default
+  `Client` is loaded lazily only on construction.
+
 ## 0.27.0 - 2026-12-27
 
 Source tag `typescript/v0.27.0`.

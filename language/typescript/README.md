@@ -107,7 +107,7 @@ tenant isolation, durable approvals, effect reconciliation and audit storage.
 | MCP client | Native stdio and Streamable HTTP 2025-03-26 |
 | Harmovela event sink | Native HTTP envelope sink |
 | OpenTelemetry | Native transport seam; caller supplies OTLP/HTTP transport |
-| KELIVELA | Optional sandbox adapter; requires `@axisvela/kelivela-open` |
+| KELIVELA | Optional sandbox adapter at `dist/adapters/kelivela`; compiles and runs injected clients without `@axisvela/kelivela-open`, which is loaded lazily only for the default client |
 
 Adapter details and limits are in the [TypeScript documentation](https://axisvela.github.io/praxo-core/languages/typescript/)
 and the [examples](https://github.com/axisvela/praxo-core/tree/main/language/typescript/examples).
