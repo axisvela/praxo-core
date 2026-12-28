@@ -7,4 +7,6 @@ defmodule Praxo do
   def spec_version, do: @spec_version
 
   def version, do: @version
+
+  def current_correlation, do: Praxo.ExecutionCorrelation.current()
 end

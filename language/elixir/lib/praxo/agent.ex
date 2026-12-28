@@ -174,24 +174,71 @@ defmodule Praxo.Agent do
 
   defp run_agent_validated(%AgentOptions{} = options, session, prompt) do
     run_id = "run-#{System.system_time(:nanosecond)}-#{System.unique_integer([:positive, :monotonic])}"
-    deadline = Praxo.Execution.resolve_deadline(options)
 
-    cond do
-      deadline != nil and (not is_number(deadline) or deadline <= 0) ->
-        result = {:error, "AGENT_DEADLINE_EXCEEDED", options}
-        record_legacy_outcome(options, run_id, session.id, result)
+    with_run_correlation(run_id, session.id, fn ->
+      deadline = Praxo.Execution.resolve_deadline(options)
 
-      deadline == nil ->
-        result = run_agent_execution(options, session, prompt, run_id)
-        record_legacy_outcome(options, run_id, session.id, result)
+      cond do
+        deadline != nil and (not is_number(deadline) or deadline <= 0) ->
+          result = {:error, "AGENT_DEADLINE_EXCEEDED", options}
+          record_legacy_outcome(options, run_id, session.id, result)
 
-      true ->
-        Praxo.Execution.with_deadline(deadline, fn ->
+        deadline == nil ->
           result = run_agent_execution(options, session, prompt, run_id)
           record_legacy_outcome(options, run_id, session.id, result)
-        end)
+
+        true ->
+          Praxo.Execution.with_deadline(deadline, fn ->
+            result = run_agent_execution(options, session, prompt, run_id)
+            record_legacy_outcome(options, run_id, session.id, result)
+          end)
+      end
+    end)
+  end
+
+  defp with_run_correlation(run_id, session_id, fun) do
+    parent = Process.get(:praxo_execution_correlation)
+
+    {root_run_id, parent_run_id} =
+      case parent do
+        %{run_id: parent_id, root_run_id: parent_root}
+        when is_binary(parent_id) and parent_id != "" ->
+          root =
+            if is_binary(parent_root) and parent_root != "" do
+              parent_root
+            else
+              parent_id
+            end
+
+          {root, parent_id}
+
+        _ ->
+          {run_id, ""}
+      end
+
+    correlation = %Praxo.ExecutionCorrelation{
+      run_id: run_id,
+      root_run_id: root_run_id,
+      parent_run_id: parent_run_id,
+      session_id: session_id
+    }
+
+    with_correlation_value(correlation, fun)
+  end
+
+  defp with_correlation_value(correlation, fun) do
+    previous = Process.get(:praxo_execution_correlation)
+    Process.put(:praxo_execution_correlation, correlation)
+
+    try do
+      fun.()
+    after
+      restore_correlation(previous)
     end
   end
+
+  defp restore_correlation(nil), do: Process.delete(:praxo_execution_correlation)
+  defp restore_correlation(previous), do: Process.put(:praxo_execution_correlation, previous)
 
   defp run_agent_execution(%AgentOptions{} = options, session, prompt, run_id) do
     messages = session.messages ++ [Models.message("user", prompt)]
@@ -569,13 +616,16 @@ defmodule Praxo.Agent do
 
   defp execute_batch(options, prepared, messages, _parallel) do
     context = Praxo.Execution.deadline_context()
+    correlation = Process.get(:praxo_execution_correlation)
 
     tasks =
       Enum.map(prepared, fn {index, tool, tool_call} ->
         {index, tool_call,
          Task.async(fn ->
            Praxo.Execution.with_deadline_context(context, fn ->
-             call(tool, tool_call.arguments)
+             with_correlation_value(correlation, fn ->
+               call(tool, tool_call.arguments)
+             end)
            end)
          end)}
       end)

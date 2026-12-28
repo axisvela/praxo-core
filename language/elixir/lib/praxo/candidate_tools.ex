@@ -313,12 +313,15 @@ defmodule Praxo.Candidate.Tools do
 
   defp execute_batch(options, prepared, _parallel) do
     context = Praxo.Execution.deadline_context()
+    correlation = Process.get(:praxo_execution_correlation)
 
     tasks =
       Enum.map(prepared, fn {index, tool, tool_call} ->
         Task.async(fn ->
           Praxo.Execution.with_deadline_context(context, fn ->
-            execute_task(index, tool, tool_call, options.pii)
+            with_correlation_value(correlation, fn ->
+              execute_task(index, tool, tool_call, options.pii)
+            end)
           end)
         end)
       end)
@@ -330,6 +333,20 @@ defmodule Praxo.Candidate.Tools do
       :deadline ->
         Enum.each(tasks, &Task.shutdown(&1, :brutal_kill))
         {:error, Execution.deadline_error(), options}
+    end
+  end
+
+  defp with_correlation_value(correlation, fun) do
+    previous = Process.get(:praxo_execution_correlation)
+    Process.put(:praxo_execution_correlation, correlation)
+
+    try do
+      fun.()
+    after
+      case previous do
+        nil -> Process.delete(:praxo_execution_correlation)
+        _ -> Process.put(:praxo_execution_correlation, previous)
+      end
     end
   end
 

@@ -8,22 +8,64 @@ defmodule Praxo.Candidate.Execution do
     run_id =
       "run-#{System.system_time(:nanosecond)}-#{System.unique_integer([:positive, :monotonic])}"
 
-    deadline = Praxo.Execution.resolve_deadline(options)
+    with_run_correlation(run_id, session.id, fn ->
+      deadline = Praxo.Execution.resolve_deadline(options)
 
-    cond do
-      deadline != nil and (not is_number(deadline) or deadline <= 0) ->
-        error = deadline_error()
-        record_outcome(options, run_id, session.id, {:error, error, options})
+      cond do
+        deadline != nil and (not is_number(deadline) or deadline <= 0) ->
+          error = deadline_error()
+          record_outcome(options, run_id, session.id, {:error, error, options})
 
-      deadline == nil ->
-        result = execute_run(options, run_id, session, prompt)
-        record_outcome(options, run_id, session.id, result)
-
-      true ->
-        Praxo.Execution.with_deadline(deadline, fn ->
+        deadline == nil ->
           result = execute_run(options, run_id, session, prompt)
           record_outcome(options, run_id, session.id, result)
-        end)
+
+        true ->
+          Praxo.Execution.with_deadline(deadline, fn ->
+            result = execute_run(options, run_id, session, prompt)
+            record_outcome(options, run_id, session.id, result)
+          end)
+      end
+    end)
+  end
+
+  defp with_run_correlation(run_id, session_id, fun) do
+    parent = Process.get(:praxo_execution_correlation)
+
+    {root_run_id, parent_run_id} =
+      case parent do
+        %{run_id: parent_id, root_run_id: parent_root}
+        when is_binary(parent_id) and parent_id != "" ->
+          root =
+            if is_binary(parent_root) and parent_root != "" do
+              parent_root
+            else
+              parent_id
+            end
+
+          {root, parent_id}
+
+        _ ->
+          {run_id, ""}
+      end
+
+    correlation = %Praxo.ExecutionCorrelation{
+      run_id: run_id,
+      root_run_id: root_run_id,
+      parent_run_id: parent_run_id,
+      session_id: session_id
+    }
+
+    previous = Process.get(:praxo_execution_correlation)
+    Process.put(:praxo_execution_correlation, correlation)
+
+    try do
+      fun.()
+    after
+      case previous do
+        nil -> Process.delete(:praxo_execution_correlation)
+        _ -> Process.put(:praxo_execution_correlation, previous)
+      end
     end
   end
 
