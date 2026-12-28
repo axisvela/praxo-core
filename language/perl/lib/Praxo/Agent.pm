@@ -467,8 +467,10 @@ sub _authorize {
     my ($options, $action) = @_;
     return unless $options->{policy};
     my $decision = $options->{policy}->($action);
+    Praxo::Errors::praxo_error('POLICY_ERROR', 'policy: invalid authorization decision')
+        unless Praxo::Models::valid_decision($decision);
     Praxo::Errors::praxo_error('POLICY_ERROR', 'policy denied the action')
-        unless ref($decision) eq 'HASH' && $decision->{allowed};
+        unless $decision->{allowed};
 }
 
 sub _emit {

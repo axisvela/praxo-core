@@ -235,7 +235,7 @@ sub _policy_reason {
         my $decision = eval {
             $policy->(Praxo::Json::parse(Praxo::Json::stringify($action)));
         };
-        return 'policy-error' if $@ || ref($decision) ne 'HASH';
+        return 'policy-error' if $@ || !Praxo::Models::valid_decision($decision);
         return 'policy-denied' unless $decision->{allowed};
     }
     return '';
