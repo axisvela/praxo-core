@@ -143,4 +143,56 @@ do
   assert(not runtime.path_allowed(drive, "C:/outside", "read"))
 end
 
+local function malformed_decisions()
+  local cases = {
+    { "nil", function() return nil end },
+    { "raw boolean", function() return true end },
+    { "string false", function() return { allowed = "false" } end },
+    { "string true", function() return { allowed = "true" } end },
+    { "number one", function() return { allowed = 1 } end },
+    { "missing allowed", function() return { reason = "bad" } end },
+    { "table allowed", function() return { allowed = {} } end },
+    { "array decision", function() return {} end },
+    { "non-string reason", function() return { allowed = true, reason = {} } end },
+    { "model decision coercion", function() return models.decision({ allowed = "false" }) end },
+  }
+  for _, case in ipairs(cases) do
+    local effects, generated = 0, 0
+    local options = agent.agent_options({
+      generate = function()
+        generated = generated + 1
+        return models.response({ message = models.message_assistant("done") })
+      end,
+    })
+    options.tools = agent.tool_registry()
+    agent.register_tool(options.tools, agent.func_tool("safe", "", function()
+      effects = effects + 1
+      return "ok"
+    end))
+    options.allowed_tools = { "safe" }
+    options.policy = case[2]
+    local ok, err = pcall(agent.run_agent, options, models.session({ id = "malformed" }), "go")
+    assert(not ok and errors.code(err) == "POLICY_ERROR",
+      case[1] .. " must be rejected as POLICY_ERROR: " .. tostring(err))
+    assert(effects == 0 and generated == 0, case[1] .. " must have zero effects")
+  end
+  local denied_options = agent.agent_options({
+    generate = function()
+      error("model must not run after policy denial")
+    end,
+  })
+  denied_options.tools = agent.tool_registry()
+  agent.register_tool(denied_options.tools, agent.func_tool("safe", "", function()
+    error("tool must not run after policy denial")
+  end))
+  denied_options.allowed_tools = { "safe" }
+  denied_options.policy = function(_action) return models.decision({ allowed = false }) end
+  local denied_ok, denied_err = pcall(
+    agent.run_agent, denied_options, models.session({ id = "denied" }), "go"
+  )
+  assert(not denied_ok and errors.code(denied_err) == "AGENT_POLICY_DENIED",
+    "valid false decision must remain AGENT_POLICY_DENIED")
+end
+malformed_decisions()
+
 print("lua authorization regressions passed")

@@ -100,7 +100,12 @@ end
 local function authorize(options, action)
   if not options.policy then return end
   local decision = options.policy(action)
-  if not (decision and decision.allowed) then
+  if type(decision) ~= "table"
+    or type(decision.allowed) ~= "boolean"
+    or (decision.reason ~= nil and type(decision.reason) ~= "string") then
+    errors.raise("POLICY_ERROR", "policy: invalid authorization decision")
+  end
+  if not decision.allowed then
     errors.raise("AGENT_POLICY_DENIED", "policy denied the action")
   end
 end
