@@ -9,13 +9,13 @@ the OpenAI-compatible, Anthropic, and Gemini adapters, Harmovela sink, stdio MCP
 client, HITL interrupt decisions, the process plugin host, and the agent loop
 are included. VFS and other plugin hosts are not yet implemented.
 
-Current source tag is `java/v0.27.0`; the `0.21.0` line adds the shared-core
+Current source tag is `java/v0.28.0`; the `0.21.0` line adds the shared-core
 gap completion wave and the `0.21.1` patch preserves sequential tool-preparation
 error ordering. The earlier `java/v0.2.3` tag retains `io.axisvela.praxo`. The
 current source binds to `SPEC_VERSION` `0.4.0`
 (`com.axisvela.praxo.Version.SPEC_VERSION`).
 
-The `java/v0.27.0` GitHub Release carries the sealed JAR, sources/Javadoc JARs,
+The `java/v0.28.0` GitHub Release carries the sealed JAR, sources/Javadoc JARs,
 `pom.xml`, and `SHA256.json` payload while Maven Central remains at `0.20.0`.
 
 Maven Central availability is recorded in registry status; SDK `1.0` acceptance
@@ -106,10 +106,10 @@ dependencies {
 This is the Maven Central version verified on 2026-12-24, not the current
 `0.27.0` source release.
 
-## GitHub Release JAR (`java/v0.27.0`, before Maven Central)
+## GitHub Release JAR (`java/v0.28.0`, before Maven Central)
 
 The `0.27.0` source release is not on Maven Central yet. The
-[`java/v0.27.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)
+[`java/v0.28.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)
 contains the sealed release payload:
 [`praxo-core-0.27.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.27.0/praxo-core-0.27.0.jar),
 `praxo-core-0.27.0-sources.jar`, `praxo-core-0.27.0-javadoc.jar`, `pom.xml`, and
