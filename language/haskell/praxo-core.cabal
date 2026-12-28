@@ -14,7 +14,7 @@ license-file: LICENSE
 author: AxisVela
 build-type: Simple
 extra-source-files: README.md, REGISTRY.md, llms.txt, llms.md, SETUP.md, CANDIDATE.md,
-                    CHANGELOG.md, VERSION, api/0.1.0.txt, api/0.2.0.txt, api/0.13.0.txt, api/0.21.0.txt, api/0.22.1.txt,
+                    CHANGELOG.md, VERSION, api/0.1.0.txt, api/0.2.0.txt, api/0.13.0.txt, api/0.21.0.txt, api/0.22.1.txt, api/0.23.0.txt,
                     run-tests.py, api-snapshot.py, consumer-test.py,
                     consumer/Main.hs, consumer/praxo-consumer.cabal,
                     tests/fixtures/process_plugin.py,
