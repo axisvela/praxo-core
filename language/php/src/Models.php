@@ -250,10 +250,16 @@ final class Action
 
 final class Decision
 {
-    public function __construct(
-        public bool $allowed,
-        public string $reason = '',
-    ) {
+    public readonly bool $allowed;
+    public readonly string $reason;
+
+    public function __construct(mixed $allowed, string $reason = '')
+    {
+        if (!is_bool($allowed)) {
+            throw PraxoException::policy('policy: invalid authorization decision');
+        }
+        $this->allowed = $allowed;
+        $this->reason = $reason;
     }
 
     public static function allow(string $reason): self

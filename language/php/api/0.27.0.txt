@@ -378,7 +378,7 @@ stdClass decodeObject(string $json)
 StrictJsonException(string $errorCode, string $message)
 string $errorCode
 ### Praxo\Core\Decision
-Decision(bool $allowed, string $reason)
+Decision(mixed $allowed, string $reason)
 Praxo\Core\Decision allow(string $reason)
 Praxo\Core\Decision deny(string $reason)
 bool $allowed

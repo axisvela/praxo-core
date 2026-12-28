@@ -818,6 +818,36 @@ try {
     );
 }
 
+$malformedEffects = 0;
+$malformedRegistry = new ToolRegistry();
+$malformedRegistry->register(new FuncTool('echo', 'Echo', static function (array $arguments) use (&$malformedEffects): array {
+    $malformedEffects++;
+    return $arguments;
+}));
+$malformedPolicy = new RecordingPolicy();
+$malformedPolicy->handler = static fn(Action $action): Decision => new Decision('false');
+$malformedOptions = new AgentOptions(new ToolModel());
+$malformedOptions->tools = $malformedRegistry;
+$malformedOptions->allowedTools = ['echo'];
+$malformedOptions->policy = $malformedPolicy;
+try {
+    (new Agent($malformedOptions))->run(new Session('malformed'), 'go');
+    check(false, 'malformed decision accepted');
+} catch (PraxoException $error) {
+    check(
+        $error->praxoCode === 'POLICY_ERROR' && $malformedEffects === 0,
+        'malformed decision fails closed without effects',
+    );
+}
+$malformedReason = new Decision(true, 'ok');
+$decisionMutationRejected = false;
+try {
+    $malformedReason->allowed = 'false';
+} catch (\Error) {
+    $decisionMutationRejected = true;
+}
+check($decisionMutationRejected, 'Decision allowed property remains boolean typed');
+
 $calls = [];
 $sink = new RecordingSink();
 $first = new LifecycleMiddleware();
