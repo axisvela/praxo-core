@@ -2015,6 +2015,9 @@ PortableConfigTests.run(->(condition, message) { check(condition, message) })
 require_relative 'execution_runtime_test'
 ExecutionRuntimeTests.run
 
+require_relative 'correlation_test'
+CorrelationTests.run
+
 require_relative 'contract04_suite'
 Contract04Suite.run
 

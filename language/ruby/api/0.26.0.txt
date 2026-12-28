@@ -38,6 +38,7 @@ class DelegationTimeoutError
 class Error
 class EventSink
 class Execution
+class ExecutionCorrelation
 class ExtensionPlan
 class FilterSink
 class FuncRetriever
@@ -142,6 +143,7 @@ def consume_lazy
 def content_block
 def copy
 def copy_with
+def current
 def current_deadline
 def deadline_expired?
 def deadline_owned?
@@ -213,6 +215,7 @@ def load_outcome
 def lookup_mcp_instance
 def map_deadline_error
 def mapping
+def mark
 def marshal
 def maybe_start_close
 def mcp_server
@@ -331,7 +334,6 @@ def semantic_diagnostics
 def send_cancel
 def sequence
 def session
-def set
 def single
 def single_translation
 def skip_ws
@@ -390,7 +392,9 @@ def visit_object
 def visit_string
 def wait
 def wait_open
+def with_correlation
 def with_deadline_context
+def with_run_correlation
 def within?
 def work_loop
 def wrap_policy
