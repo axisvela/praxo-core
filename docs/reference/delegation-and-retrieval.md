@@ -31,7 +31,7 @@ provides `src/delegation.ts` `SubagentManager`; Java provides
 C++, Fortran, Haskell, OCaml, Swift, Dart, Perl, D, Delphi/Free Pascal, Objective-C, Nim, V, Zig, Julia, MATLAB/Octave, Erlang, and COBOL provide synchronous seams; PowerShell wraps the C# manager. Other
 implementations do not have an in-tree delegation manager yet.
 
-### TypeScript/Python/Java/Rust/C# cancellation migration
+### TypeScript/Python/Java/Rust/C#/Ruby/Elixir cancellation migration
 
 The TypeScript and Python source implementations now share a private local
 lifecycle kernel between the legacy manager and the `contract04` manager.
@@ -64,6 +64,20 @@ preserved; updates reject after a cancel request. Their legacy runner seams do
 not receive a cancellation signal, so the manager cannot force-stop a runner;
 callers must bound wait timeouts. These are local lifecycle corrections and do
 not change governed delegation or cross-language governance claims.
+
+Ruby `Delegation::SubagentManager` applies the same request semantics: queued
+cancellation skips the runner, running cancellation keeps `running` until the
+runner returns, late output or errors become `canceled` without publication,
+terminal snapshots are preserved, and updates reject after a cancel request.
+Its legacy runner also has no cancel-signal seam and cannot be force-stopped.
+
+Elixir `Praxo.SubagentManager` stops the runner process with `:kill` and only
+records `canceled` after observing the process exit, or on completion raced
+with a cancel request while suppressing late output or errors. If the exit
+cannot be observed within the local 30-second observation window, the task
+remains non-terminal rather than claiming cancellation confirmation. Terminal
+snapshots are preserved. These are local lifecycle corrections and do not
+change governed delegation or cross-language governance claims.
 
 The governed manager releases canceled queued slots without refunding cumulative
 `childRuns`. Its bounded `close` reports incomplete while entered work is still
