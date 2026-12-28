@@ -27,11 +27,11 @@ dependencies {
 }
 ```
 
-For `java/v0.27.0` before Maven Central publication, download
-`praxo-core-0.27.0.jar` from the
-[java/v0.27.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0),
+For `java/v0.28.0` before Maven Central publication, download
+`praxo-core-0.28.0.jar` from the
+[java/v0.28.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0),
 verify `SHA256.json`, and use
-`implementation(files("libs/praxo-core-0.27.0.jar"))`. No separate Kotlin package
+`implementation(files("libs/praxo-core-0.28.0.jar"))`. No separate Kotlin package
 is published.
 
 ## Usage
@@ -64,4 +64,4 @@ creating a separate Kotlin chain:
 ## Release
 
 Sample source version `0.11.0`, bound to `SPEC_VERSION` `0.4.0` and
-`java/v0.27.0`. No separate package; Kotlin ships with the Java Core.
+`java/v0.28.0`. No separate package; Kotlin ships with the Java Core.

@@ -46,4 +46,4 @@ a separate F# chain:
 ## Release
 
 Sample source version `0.10.0`, bound to `SPEC_VERSION` `0.4.0` and
-`csharp/v0.24.0`. No separate package; F# ships with the C# Core.
+`csharp/v0.25.0`. No separate package; F# ships with the C# Core.

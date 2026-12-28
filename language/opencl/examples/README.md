@@ -47,4 +47,4 @@ OpenCL chain:
 ## Release
 
 Sample source version `0.11.0`, bound to `SPEC_VERSION` `0.4.0` and
-`c/v0.29.1`. No separate package; the sample reuses the C package.
+`c/v0.30.0`. No separate package; the sample reuses the C package.

@@ -2,7 +2,7 @@
 
 JavaScript consumes the TypeScript Core build. This is a sample, not an
 independent contract implementation. Sample source version `0.9.0` is bound to
-`SPEC_VERSION` `0.4.0` and `typescript/v0.27.0`; no separate package is
+`SPEC_VERSION` `0.4.0` and `typescript/v0.28.0`; no separate package is
 published.
 
 - Host Core: [TypeScript repository](https://github.com/axisvela/praxo-core-typescript) · [TypeScript documentation](https://axisvela.github.io/praxo-core/languages/typescript/) · package `@axisvela/praxo-core`

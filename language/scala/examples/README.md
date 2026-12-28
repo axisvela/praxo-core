@@ -25,11 +25,11 @@ dependencies {
 }
 ```
 
-For `java/v0.27.0` before Maven Central publication, download
-`praxo-core-0.27.0.jar` from the
-[java/v0.27.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0),
+For `java/v0.28.0` before Maven Central publication, download
+`praxo-core-0.28.0.jar` from the
+[java/v0.28.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0),
 verify `SHA256.json`, and use
-`implementation(files("libs/praxo-core-0.27.0.jar"))`. No separate Scala package
+`implementation(files("libs/praxo-core-0.28.0.jar"))`. No separate Scala package
 is published.
 
 ## Usage
@@ -69,4 +69,4 @@ examples instead of creating a separate Scala chain:
 ## Release
 
 Sample source version `0.11.0`, bound to `SPEC_VERSION` `0.4.0` and
-`java/v0.27.0`. No separate package; Scala ships with the Java Core.
+`java/v0.28.0`. No separate package; Scala ships with the Java Core.
