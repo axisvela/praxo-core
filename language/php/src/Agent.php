@@ -83,10 +83,9 @@ final class Agent
         return $this->runInternal($session, $prompt, $onDelta);
     }
 
-    private function executeRun(Session $session, string $prompt, mixed $onDelta): RunResult
+    private function executeRun(Session $session, string $prompt, mixed $onDelta, string $runId): RunResult
     {
         $maxSteps = $this->options->maxSteps > 0 ? $this->options->maxSteps : 8;
-        $runId = 'run-' . getmypid() . '-' . hrtime(true) . '-' . (++self::$runSequence);
         try {
             $this->throwIfCancelled();
         } catch (\Throwable $error) {

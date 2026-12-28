@@ -412,6 +412,12 @@ string $type
 ExecutionControls(?array $toolScope, bool $allowWithoutPolicy, bool $allowAllRegisteredTools)
 bool $allowAllRegisteredTools
 bool $allowWithoutPolicy
+### Praxo\Core\ExecutionCorrelation
+?Praxo\Core\ExecutionCorrelation current()
+string $parentRunId
+string $rootRunId
+string $runId
+string $sessionId
 ### Praxo\Core\ExecutionDeadline
 ?float current()
 ?float remaining()

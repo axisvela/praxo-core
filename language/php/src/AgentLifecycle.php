@@ -8,40 +8,57 @@ trait AgentLifecycle
 {
     private function runInternal(Session $session, string $prompt, mixed $onDelta): RunResult
     {
-        $deadline = $this->options->deadline;
-        ExecutionDeadline::validate($deadline);
-        if ($this->candidate === null) {
+        $runId = 'run-' . getmypid() . '-' . hrtime(true) . '-' . (++self::$runSequence);
+        $restore = self::enterCorrelation($runId, $session->id);
+        try {
+            $deadline = $this->options->deadline;
+            ExecutionDeadline::validate($deadline);
+            if ($this->candidate === null) {
+                return ExecutionDeadline::run(
+                    $deadline,
+                    fn (): RunResult => $this->executeRun($session, $prompt, $onDelta, $runId),
+                );
+            }
+            $options = clone $this->options;
+            if ($options->policy === null && (!$this->candidate->allowWithoutPolicy || $options->requirePolicy)) {
+                throw ExecutionFailure::at('run.validate.policy');
+            }
+            if ($this->governedTools === null
+                || ($options->requireToolScope && $this->candidate->toolScope === null)) {
+                throw ExecutionFailure::at('run.validate.scope');
+            }
+            $options->tools = $options->tools !== null ? clone $options->tools : null;
+            $options->context = $options->context !== null ? clone $options->context : null;
+            $options->responseFormat = $options->responseFormat !== null
+                ? self::copyConfiguration($options->responseFormat) : null;
+            if ($options->structuredOutput !== null) {
+                $options->structuredOutput = clone $options->structuredOutput;
+                $options->structuredOutput->schema = self::copyConfiguration($options->structuredOutput->schema);
+            }
+            $options->requirePolicy = false;
+            $options->requireToolScope = false;
+            $run = new self($options);
+            $run->candidate = $this->candidate;
+            $run->governedTools = $this->governedTools;
+            $run->governedToolBinding = $this->governedToolBinding;
             return ExecutionDeadline::run(
                 $deadline,
-                fn (): RunResult => $this->executeRun($session, $prompt, $onDelta),
+                fn (): RunResult => $run->executeRun($session, $prompt, $onDelta, $runId),
             );
+        } finally {
+            $restore();
         }
-        $options = clone $this->options;
-        if ($options->policy === null && (!$this->candidate->allowWithoutPolicy || $options->requirePolicy)) {
-            throw ExecutionFailure::at('run.validate.policy');
-        }
-        if ($this->governedTools === null
-            || ($options->requireToolScope && $this->candidate->toolScope === null)) {
-            throw ExecutionFailure::at('run.validate.scope');
-        }
-        $options->tools = $options->tools !== null ? clone $options->tools : null;
-        $options->context = $options->context !== null ? clone $options->context : null;
-        $options->responseFormat = $options->responseFormat !== null
-            ? self::copyConfiguration($options->responseFormat) : null;
-        if ($options->structuredOutput !== null) {
-            $options->structuredOutput = clone $options->structuredOutput;
-            $options->structuredOutput->schema = self::copyConfiguration($options->structuredOutput->schema);
-        }
-        $options->requirePolicy = false;
-        $options->requireToolScope = false;
-        $run = new self($options);
-        $run->candidate = $this->candidate;
-        $run->governedTools = $this->governedTools;
-        $run->governedToolBinding = $this->governedToolBinding;
-        return ExecutionDeadline::run(
-            $deadline,
-            fn (): RunResult => $run->executeRun($session, $prompt, $onDelta),
+    }
+
+    private static function enterCorrelation(string $runId, string $sessionId): callable
+    {
+        $enter = \Closure::bind(
+            static fn (string $runId, string $sessionId): callable
+                => ExecutionCorrelation::enter($runId, $sessionId),
+            null,
+            ExecutionCorrelation::class,
         );
+        return $enter($runId, $sessionId);
     }
 
     private static function copyConfiguration(mixed $value, int $depth = 0): mixed

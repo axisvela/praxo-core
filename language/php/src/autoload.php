@@ -20,6 +20,7 @@ require_once __DIR__ . '/AgentTypes.php';
 require_once __DIR__ . '/ExecutionControls.php';
 require_once __DIR__ . '/ExecutionFailure.php';
 require_once __DIR__ . '/ExecutionRuntime.php';
+require_once __DIR__ . '/ExecutionCorrelation.php';
 require_once __DIR__ . '/AgentLifecycle.php';
 require_once __DIR__ . '/Agent.php';
 require_once __DIR__ . '/Retriever.php';
