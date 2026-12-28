@@ -9,6 +9,11 @@ def _version(value: str) -> str:
     return value.removeprefix("v") if not value.startswith("<") else value
 
 
+def jar_version(entry: dict) -> str:
+    """Latest built GitHub Release JAR version (distinct from unreleased source_version)."""
+    return _version(entry.get("release_jar_version") or entry.get("source_version", ""))
+
+
 def gradle_kotlin(version: str) -> str:
     return f'implementation("{JAVA_PACKAGE}:{_version(version)}")'
 
@@ -48,13 +53,13 @@ def registry_rows(entry: dict) -> str:
     if entry.get("name") != "Java":
         return ""
     published = _version(entry.get("published_version", ""))
-    source = _version(entry.get("source_version", ""))
-    if not published or not source:
+    built = jar_version(entry)
+    if not published or not built:
         return ""
     return (
         f"| Gradle (Kotlin DSL) | `{gradle_kotlin('<version>')}` |\n"
         f"| Gradle (Groovy DSL) | `{gradle_groovy('<version>')}` |\n"
-        f"| Release JAR | [GitHub Release `{release_tag(source)}`]({release_url(source)}) |\n"
+        f"| Release JAR | [GitHub Release `{release_tag(built)}`]({release_url(built)}) |\n"
     )
 
 
@@ -62,13 +67,13 @@ def llms_lines(entry: dict) -> str:
     if entry.get("name") != "Java":
         return ""
     published = _version(entry.get("published_version", ""))
-    source = _version(entry.get("source_version", ""))
-    if not published or not source:
+    built = jar_version(entry)
+    if not published or not built:
         return ""
     return (
         f"- install_gradle: `{gradle_kotlin('<version>')}`\n"
-        f"- source_release_jar: [{release_tag(source)}]({release_url(source)}) "
-        f"(`{jar_name(source)}`)\n"
+        f"- source_release_jar: [{release_tag(built)}]({release_url(built)}) "
+        f"(`{jar_name(built)}`)\n"
     )
 
 
@@ -76,10 +81,10 @@ def mirror_section(entry: dict) -> str:
     if entry.get("name") != "Java":
         return ""
     published = _version(entry.get("published_version", ""))
-    source = _version(entry.get("source_version", ""))
-    if not published or not source:
+    built = jar_version(entry)
+    if not published or not built:
         return ""
-    jar = jar_name(source)
+    jar = jar_name(built)
     return "\n".join([
         "## Gradle and release JAR",
         "",
@@ -95,8 +100,8 @@ def mirror_section(entry: dict) -> str:
         gradle_groovy(published),
         "```",
         "",
-        f"`{release_tag(source)}` is not on Maven Central yet. "
-        f"The [{release_tag(source)} GitHub Release]({release_url(source)}) includes "
+        f"`{release_tag(built)}` is not on Maven Central yet. "
+        f"The [{release_tag(built)} GitHub Release]({release_url(built)}) includes "
         f"`{jar}`, sources and Javadoc JARs, `pom.xml`, and `SHA256.json`. "
         f"Download `{jar}` and use:",
         "",
@@ -111,7 +116,7 @@ def mirror_section(entry: dict) -> str:
         '    flatDir { dirs("libs") }',
         "}",
         "dependencies {",
-        f'    implementation("{JAVA_PACKAGE}:{source}")',
+        f'    implementation("{JAVA_PACKAGE}:{built}")',
         "}",
         "```",
         "",
@@ -132,7 +137,7 @@ def sample_host_lines(host: dict) -> list[str]:
     if not gradle:
         return []
     published = _version(host.get("published_version", ""))
-    source = _version(host.get("source_version", ""))
+    source = jar_version(host)
     lines = [
         f"- Host Gradle (Kotlin DSL): `{gradle}`",
         f"- Host Gradle (Groovy DSL): `{gradle_groovy(published)}`",
@@ -140,7 +145,7 @@ def sample_host_lines(host: dict) -> list[str]:
     if source and source != published:
         jar = jar_name(source)
         lines.append(
-            f"- Host source release JAR before Maven Central publication: "
+            f"- Host built source release JAR before Maven Central publication: "
             f"[`{jar}`]({release_url(source)}) "
             f"(`implementation(files(\"libs/{jar}\"))`)"
         )

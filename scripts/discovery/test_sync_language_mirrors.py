@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from scripts.discovery import sync_language_mirrors as sync
-from scripts.discovery.mirror_readme import _published
+from scripts.discovery.mirror_readme import _published, is_staged_source_tag, is_staged_source_tag
 
 
 class MirrorSyncTests(unittest.TestCase):
@@ -88,8 +88,10 @@ class MirrorSyncTests(unittest.TestCase):
         self.assertIn("## Gradle and release JAR", java)
         self.assertIn('implementation("com.axisvela:praxo-core:0.20.0")', java)
         self.assertIn("implementation 'com.axisvela:praxo-core:0.20.0'", java)
-        self.assertIn("praxo-core-0.28.0.jar", java)
-        self.assertIn("https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0", java)
+        host = entries["java"]
+        jar_ver = host.get("release_jar_version") or host["source_version"]
+        self.assertIn(f"praxo-core-{jar_ver}.jar", java)
+        self.assertIn(f"https://github.com/axisvela/praxo-core/releases/tag/java/v{jar_ver}", java)
         self.assertIn('flatDir { dirs("libs") }', java)
         for key in ("kotlin", "clojure", "groovy", "scala"):
             with self.subTest(key=key):
@@ -98,14 +100,14 @@ class MirrorSyncTests(unittest.TestCase):
                     '| Host Gradle | `implementation("com.axisvela:praxo-core:0.20.0")` |',
                     readme,
                 )
-                self.assertIn("praxo-core-0.28.0.jar", readme)
+                self.assertIn(f"praxo-core-{jar_ver}.jar", readme)
                 self.assertIn(
-                    "https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0",
+                    f"https://github.com/axisvela/praxo-core/releases/tag/java/v{jar_ver}",
                     readme,
                 )
         javascript = sync.sample_mirror_readme(entries["javascript"], sync.ROOT)
         self.assertNotIn("Host Gradle", javascript)
-        self.assertNotIn("praxo-core-0.28.0.jar", javascript)
+        self.assertNotIn(".jar", javascript)
 
     def test_go_mirror_uses_root_sources(self):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["go"]
@@ -187,11 +189,38 @@ class MirrorSyncTests(unittest.TestCase):
         self.assertNotIn("Complete AI-native reference applications", readme)
         if entry["tag"]:
             self.assertIn("Canonical source tag", readme)
-            self.assertIn(f"https://github.com/axisvela/praxo-core/tree/{entry['tag']}", readme)
+            if is_staged_source_tag(entry["tag"], sync.ROOT):
+                self.assertIn(f"`{entry['tag']}` (staged, not created)", readme)
+                self.assertNotIn(f"/tree/{entry['tag']}", readme)
+            else:
+                self.assertIn(f"https://github.com/axisvela/praxo-core/tree/{entry['tag']}", readme)
         else:
             self.assertNotIn("Canonical source tag", readme)
         self.assertIn("Go module publication mirror", readme)
         self.assertIn("synchronized from `language/go`", readme)
+
+    def test_staged_source_tags_render_plain_text_not_tree_links(self):
+        from scripts.discovery import mirror_readme as mr
+        from scripts.discovery import mirror_readme_zh as mrzh
+
+        staged_checked = 0
+        for entry in sync.mirror_entries():
+            if entry.get("tag") and entry.get("mirror_kind") != "sample":
+                text = mr.mirror_readme(entry, root=sync.ROOT)
+                text_zh = mrzh.mirror_readme_zh(entry, root=sync.ROOT)
+                if is_staged_source_tag(entry["tag"], sync.ROOT):
+                    staged_checked += 1
+                    self.assertIn(f"`{entry['tag']}` (staged, not created)", text)
+                    self.assertNotIn(f"/tree/{entry['tag']}", text)
+                    self.assertIn("（暂存，尚未创建）", text_zh)
+                    self.assertNotIn(f"/tree/{entry['tag']}", text_zh)
+                else:
+                    self.assertIn(f"https://github.com/axisvela/praxo-core/tree/{entry['tag']}", text)
+                    self.assertIn(f"https://github.com/axisvela/praxo-core/tree/{entry['tag']}", text_zh)
+        self.assertGreater(staged_checked, 0)
+        self.assertFalse(is_staged_source_tag("custom/v9.9.9", sync.ROOT))
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(is_staged_source_tag("go/v2.26.0", Path(tmp)))
 
     def test_readme_resolves_intro_and_catalog_links_at_original_sources(self):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["dart"]

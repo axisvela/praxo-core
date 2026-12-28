@@ -119,17 +119,31 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             self.assertNotIn(f"<version>{entry['source_version']}</version>", install)
 
     def test_java_gradle_and_release_jar_docs(self):
+        from scripts.discovery import jvm_install
+
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Java")
         directory = ROOT / entry["dir"]
+        jar_ver = jvm_install.jar_version(entry)
+        self.assertEqual(jvm_install.jar_version({"source_version": "9.9.9"}), "9.9.9")
+        self.assertEqual(
+            jvm_install.jar_version({"source_version": "9.9.9", "release_jar_version": "v1.2.3"}),
+            "1.2.3",
+        )
+        self.assertEqual(SYNC.manifest_data()["Java"]["release_jar_version"], entry["release_jar_version"])
+        jar_name = f"praxo-core-{jar_ver}.jar"
+        release_url = f"https://github.com/axisvela/praxo-core/releases/tag/java/v{jar_ver}"
         readme = (directory / "README.md").read_text(encoding="utf-8")
         install = readme.split("## Install\n", 1)[1].split("\n## ", 1)[0]
-        self.assertIn('implementation("com.axisvela:praxo-core:0.20.0")', install)
-        self.assertIn("implementation 'com.axisvela:praxo-core:0.20.0'", install)
-        self.assertNotIn("praxo-core-0.28.0.jar", install)
-        self.assertIn("praxo-core-0.28.0.jar", readme)
-        self.assertIn("https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0", readme)
-        self.assertIn('implementation(files("libs/praxo-core-0.28.0.jar"))', readme)
-        self.assertIn('flatDir { dirs("libs") }', readme)
+        self.assertIn(f'implementation("com.axisvela:praxo-core:{entry["published_version"]}")', install)
+        self.assertIn(f"implementation 'com.axisvela:praxo-core:{entry['published_version']}'", install)
+        self.assertNotIn(f"praxo-core-{entry['source_version']}.jar", install)
+        self.assertIn(jar_name, readme)
+        self.assertIn(release_url, readme)
+        self.assertIn(f'implementation(files("libs/{jar_name}"))', readme)
+        self.assertIn("flatDir { dirs(\"libs\") }", readme)
+        if jar_ver != entry["source_version"]:
+            self.assertNotIn(f"praxo-core-{entry['source_version']}.jar", readme)
+            self.assertNotIn(f"releases/tag/java/v{entry['source_version']}", readme)
         registry = (directory / "REGISTRY.md").read_text(encoding="utf-8")
         self.assertIn(
             '| Gradle (Kotlin DSL) | `implementation("com.axisvela:praxo-core:<version>")` |',
@@ -140,7 +154,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             registry,
         )
         self.assertIn(
-            "| Release JAR | [GitHub Release `java/v0.28.0`](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0) |",
+            f"| Release JAR | [GitHub Release `java/v{jar_ver}`]({release_url}) |",
             registry,
         )
         for name in ("llms.txt", "llms.md"):
@@ -150,7 +164,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 text,
             )
             self.assertIn(
-                "- source_release_jar: [java/v0.28.0](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0) (`praxo-core-0.28.0.jar`)",
+                f"- source_release_jar: [java/v{jar_ver}]({release_url}) (`{jar_name}`)",
                 text,
             )
         python = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Python")

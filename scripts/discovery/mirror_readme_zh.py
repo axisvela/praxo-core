@@ -17,6 +17,7 @@ from scripts.discovery.mirror_readme import (
     _cell,
     _published,
     _spec_version,
+    is_staged_source_tag,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,10 +88,15 @@ def mirror_readme_zh(entry: dict, has_examples: bool = False, root: Path = ROOT)
     if entry.get("status"):
         lines.append(f"| 发布状态 | {_cell(entry['status'])} |")
     if entry.get("tag"):
-        lines.append(
-            f"| 规范源码标签 | [`{entry['tag']}`]"
-            f"(https://github.com/{ORGANIZATION}/praxo-core/tree/{entry['tag']}) |"
-        )
+        if is_staged_source_tag(entry["tag"], root):
+            lines.append(
+                f"| 规范源码标签 | `{entry['tag']}`（暂存，尚未创建） |"
+            )
+        else:
+            lines.append(
+                f"| 规范源码标签 | [`{entry['tag']}`]"
+                f"(https://github.com/{ORGANIZATION}/praxo-core/tree/{entry['tag']}) |"
+            )
     if entry.get("tier"):
         lines.append(f"| 层级 | {entry['tier']} |")
     lines.extend([

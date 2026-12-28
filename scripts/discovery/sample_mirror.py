@@ -84,6 +84,7 @@ def sample_mirror_entry(
         "tag": host_meta.get("tag", ""),
         "source_version": host_meta.get("source_version", ""),
         "published_version": host_meta.get("published_version", ""),
+        "release_jar_version": host_meta.get("release_jar_version", ""),
     }
     spec_version = _read(root / "spec/SPEC_VERSION").strip() or DEFAULT_SPEC_VERSION
     return {

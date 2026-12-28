@@ -21,12 +21,12 @@ dependencies {
 
 Groovy DSL: `implementation 'com.axisvela:praxo-core:0.20.0'`.
 
-`java/v0.28.0` is not on Maven Central yet. Download `praxo-core-0.28.0.jar`
-from the [java/v0.28.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0),
+`java/v0.27.0` is not on Maven Central yet. Download `praxo-core-0.27.0.jar`
+from the [java/v0.27.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0),
 verify it against `SHA256.json`, and use
-`implementation(files("libs/praxo-core-0.28.0.jar"))` or a
-`flatDir { dirs("libs") }` repository with `com.axisvela:praxo-core:0.28.0`.
-The Java mirror release `v0.28.0` carries the same assets when available.
+`implementation(files("libs/praxo-core-0.27.0.jar"))` or a
+`flatDir { dirs("libs") }` repository with `com.axisvela:praxo-core:0.27.0`.
+The Java mirror release `v0.27.0` carries the same assets when available.
 
 ## Governance
 

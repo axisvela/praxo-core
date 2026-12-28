@@ -46,25 +46,30 @@ class ConsumerDocumentationTests(unittest.TestCase):
                 self.assertIn("<version>" + version + "</version>", guide)
 
     def test_java_gradle_and_release_jar_guides(self):
+        java_meta = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))["Java"]
+        published = java_meta["published_version"]
+        jar_ver = java_meta.get("release_jar_version") or java_meta["source_version"]
+        jar_name = f"praxo-core-{jar_ver}.jar"
+        release_ref = f"java/v{jar_ver}"
         for prefix in ("", "zh-CN/"):
             guide = (ROOT / "docs" / prefix / "getting-started/consumer-java.md").read_text(encoding="utf-8")
-            self.assertIn('implementation("com.axisvela:praxo-core:0.20.0")', guide)
-            self.assertIn("implementation 'com.axisvela:praxo-core:0.20.0'", guide)
-            self.assertIn("praxo-core-0.28.0.jar", guide)
-            self.assertIn("https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0", guide)
-            self.assertIn('implementation(files("libs/praxo-core-0.28.0.jar"))', guide)
+            self.assertIn(f'implementation("com.axisvela:praxo-core:{published}")', guide)
+            self.assertIn(f"implementation 'com.axisvela:praxo-core:{published}'", guide)
+            self.assertIn(jar_name, guide)
+            self.assertIn(f"https://github.com/axisvela/praxo-core/releases/tag/{release_ref}", guide)
+            self.assertIn(f'implementation(files("libs/{jar_name}"))', guide)
             self.assertIn("SHA256.json", guide)
         for sample in ("kotlin", "scala", "groovy", "clojure"):
             with self.subTest(sample=sample):
                 readme = (ROOT / "language" / sample / "README.md").read_text(encoding="utf-8")
                 self.assertIn("## Gradle", readme)
-                self.assertIn("com.axisvela:praxo-core:0.20.0", readme)
-                self.assertIn("praxo-core-0.28.0.jar", readme)
-                self.assertIn("releases/tag/java/v0.28.0", readme)
+                self.assertIn(f"com.axisvela:praxo-core:{published}", readme)
+                self.assertIn(jar_name, readme)
+                self.assertIn(f"releases/tag/{release_ref}", readme)
                 self.assertIn("not a separate", readme.lower())
                 examples = (ROOT / "language" / sample / "examples" / "README.md").read_text(encoding="utf-8")
                 self.assertIn("## Gradle", examples)
-                self.assertIn("praxo-core-0.28.0.jar", examples)
+                self.assertIn(jar_name, examples)
 
     def test_built_java_consumer_source(self):
         for prefix in ("", "zh-CN/"):

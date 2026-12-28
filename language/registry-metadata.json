@@ -593,6 +593,7 @@
     "package": "com.axisvela:praxo-core",
     "published_version": "0.20.0",
     "registry": "Maven Central",
+    "release_jar_version": "0.27.0",
     "source_install": "Maven source build (see README)",
     "source_version": "0.28.0",
     "spec_version": "0.4.0",
