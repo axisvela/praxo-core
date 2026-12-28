@@ -40,6 +40,12 @@ class PythonArtifactConsumerTests(unittest.TestCase):
             self.assertNotIn("PYTHONPATH", kwargs["env"])
             self.assertNotIn("PIP_INDEX_URL", kwargs["env"])
             self.assertEqual(kwargs["env"]["PIP_CONFIG_FILE"], os.devnull)
+            project = tomllib.loads(
+                (consumer.ROOT / "language/python/pyproject.toml").read_text(encoding="utf-8")
+            )
+            self.assertEqual(kwargs["env"]["PRAXO_EXPECTED_VERSION"], project["project"]["version"])
+            self.assertEqual(kwargs["env"]["PRAXO_EXPECTED_SPEC"],
+                             (consumer.ROOT / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip())
             if "pip" in command:
                 self.assertIn("--no-index", command)
                 self.assertIn("--no-deps", command)
