@@ -8,6 +8,7 @@ use Praxo::Json ();
 use Praxo::Models ();
 use Praxo::Errors qw(praxo_error error_code);
 use Praxo::Execution ();
+use Praxo::ExecutionCorrelation ();
 
 our @EXPORT_OK = qw(run_agent);
 
@@ -165,23 +166,27 @@ sub run {
     my ($self, $session, $prompt) = @_;
     my $options = $self->{options};
     my $deadline = $options->{deadline};
-    if (defined $deadline
-        && (!looks_like_number($deadline) || $deadline <= 0)) {
-        die _deadline_error();
-    }
-    if (defined $deadline) {
-        return Praxo::Execution::with_deadline_scope($deadline, sub {
-            return $self->_run_impl($session, $prompt);
-        });
-    }
-    return $self->_run_impl($session, $prompt);
+    my $run_id = 'run-' . time() . '-' . (++$run_sequence);
+    return Praxo::ExecutionCorrelation::_run_scope(
+        $run_id, $session->{id}, sub {
+            if (defined $deadline
+                && (!looks_like_number($deadline) || $deadline <= 0)) {
+                die _deadline_error();
+            }
+            if (defined $deadline) {
+                return Praxo::Execution::with_deadline_scope($deadline, sub {
+                    return $self->_run_impl($session, $prompt, $run_id);
+                });
+            }
+            return $self->_run_impl($session, $prompt, $run_id);
+        },
+    );
 }
 
 sub _run_impl {
-    my ($self, $session, $prompt) = @_;
+    my ($self, $session, $prompt, $run_id) = @_;
     my $options = $self->{options};
     my $max_steps = ($options->{max_steps} // 0) > 0 ? $options->{max_steps} : 8;
-    my $run_id = 'run-' . time() . '-' . (++$run_sequence);
     my @messages = @{ $session->{messages} // [] };
     if (length($options->{system_prompt} // '')) {
         unshift @messages, Praxo::Models::message_text(

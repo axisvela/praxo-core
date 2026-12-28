@@ -89,6 +89,7 @@ Praxo::Execution::record_outcome
 Praxo::Execution::remaining_time
 Praxo::Execution::validate_outcome_record
 Praxo::Execution::with_deadline_scope
+Praxo::ExecutionCorrelation::current
 Praxo::Json::array
 Praxo::Json::bool
 Praxo::Json::equals
@@ -139,6 +140,7 @@ Praxo::Models::tool_call
 Praxo::Models::tool_spec
 Praxo::Models::usage
 Praxo::Models::usage_plus
+Praxo::Models::valid_decision
 Praxo::Plugin::parse_manifest
 Praxo::PortablePattern::matches
 Praxo::Runtime::CheckpointAllowlist::marshal
