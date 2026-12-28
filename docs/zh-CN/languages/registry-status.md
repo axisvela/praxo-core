@@ -29,7 +29,7 @@ Haskell 路径策略的 `IO` 迁移属于本次发布，迁移说明见各实现
 全部 31 个已发布 Core 框架实现均绑定 `0.4.0`（当前源码元数据）：31 个新的 Core minor
 源码标签已在源码元数据中暂存，尚未创建；此前的 31 个 Core 标签保留为历史绑定。
 12 个 Bridge/Sample 快照携带 `0.4.0` 标签，旧 `0.2.0` 标签保留为历史。
-已记录发布版包括 Dart `0.21.0`、Elixir `0.25.0`、Perl `0.21.0`、R `0.26.2`、
+已记录发布版包括 Dart `0.21.0`、Elixir `0.25.0`、Perl `0.21.0`、R `0.27.0`、
 Erlang `0.24.0`、PowerShell `0.20.0`、Swift `0.23.0` 与 Haskell `0.22.1`。
 Julia 仍未注册到 General；MATLAB File Exchange 保持 `0.10.0`、Octave Packages 保持
 `0.15.0`。下表区分源码标签与分发版。MATLAB/Octave 共享核心仅在 GNU Octave 11.3.0
@@ -73,7 +73,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.21.0` | https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.21.0 | 已发布 0.21.0；源码标签 `perl/v0.22.0`；可移植配置；源码标签已暂存，尚未创建 |
 | Haskell | Hackage | `0.22.1` | https://hackage.haskell.org/package/praxo-core-0.22.1 | 已发布 0.22.1；源码标签 `haskell/v0.23.0`；可移植配置库；源码标签已暂存，尚未创建 |
-| R | r-universe | `0.26.2` | https://axisvela.r-universe.dev/praxocore | r-universe 已发布 0.26.2（源码包与各平台二进制均已发布）；源码标签 `r/v0.27.0`；CRAN 未发布；源码标签已暂存，尚未创建 |
+| R | r-universe | `0.27.0` | https://axisvela.r-universe.dev/praxocore | r-universe 已发布 0.27.0（源码包与各平台二进制均已发布，2026-12-28 在线核对 PACKAGES）；源码标签 `r/v0.27.0`；CRAN 未发布；源码标签已暂存，尚未创建 |
 | Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | split 仓库 `v0.11.0` 已打 tag；nimpkgs 重新抓取待完成；源码标签 `nim/v0.22.0`；源码标签已暂存，尚未创建 |
 
 ### PHP 0.10.1 缺陷与 0.10.2 修正（2026-11-28）

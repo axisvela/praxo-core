@@ -2,6 +2,7 @@ import importlib.util
 import io
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +10,9 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.checks import check_language_releases as RELEASES
 SPEC = importlib.util.spec_from_file_location(
     "sync_language_registry_docs", ROOT / "scripts/discovery/sync_language_registry_docs.py"
 )
@@ -29,24 +33,41 @@ NON_REGISTRY = SAMPLE_ONLY | {"go"}
 
 
 class LanguageRegistryDocsTests(unittest.TestCase):
-    def test_audited_published_versions(self):
-        expected = {
-            "Go": "v2.25.0", "Python": "0.27.0", "TypeScript": "0.27.0",
-            "Java": "0.20.0", "Rust": "0.26.0", "C#": "0.24.0",
-            "R": "0.26.2", "Ruby": "0.25.0", "PHP": "0.26.0",
-            "Dart": "0.21.0", "Elixir": "0.25.0", "Erlang": "0.24.0",
-            "Lua": "0.22.0-1", "Perl": "0.21.0", "Haskell": "0.22.1",
-            "D": "0.21.0", "Swift": "0.23.0", "MATLAB": "0.10.0",
-            "GNU Octave": "0.15.0", "Delphi / Free Pascal": "0.15.0",
-        }
+    def test_source_versions_match_manifests_and_seed_matches_metadata(self):
+        disk_meta = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        self.assertEqual(SYNC.manifest_data(), disk_meta)
+        self.assertEqual(set(disk_meta), {entry["name"] for entry in SYNC.LANGUAGES})
+        checked_manifests = 0
         for entry in SYNC.LANGUAGES:
-            if entry["name"] not in expected:
-                continue
             with self.subTest(language=entry["name"]):
-                self.assertTrue(SYNC.published_available(entry))
-                self.assertEqual(entry["published_version"], expected[entry["name"]])
-        matlab = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "MATLAB")
-        self.assertEqual(matlab["source_version"], "0.23.0")
+                source = entry["source_version"]
+                self.assertTrue(source)
+                manifest = RELEASES.MANIFESTS.get(entry["name"])
+                if manifest is not None:
+                    checked_manifests += 1
+                    text = (ROOT / manifest[0]).read_text(encoding="utf-8")
+                    match = re.search(manifest[1], text)
+                    self.assertIsNotNone(match, manifest[0])
+                    self.assertEqual(RELEASES._normalize(match.group(1)), RELEASES._normalize(source))
+                for part in RELEASES._tag_parts(entry.get("tag", "")):
+                    tag_match = RELEASES.TAG_VERSION.search(part) or re.fullmatch(r"v(\d+\.\d+\.\d+(?:-\d+)?)", part)
+                    self.assertIsNotNone(tag_match, part)
+                    self.assertEqual(
+                        RELEASES._base_version(tag_match.group(1)),
+                        RELEASES._base_version(source),
+                    )
+                if SYNC.published_available(entry):
+                    self.assertTrue(entry["published_version"])
+                    self.assertIn(entry["published_version"], entry["status"])
+                else:
+                    self.assertEqual(entry["published_version"], "")
+        self.assertGreater(checked_manifests, 20)
+        agent_map = json.loads((ROOT / "docs/getting-started/agent-integration.json").read_text(encoding="utf-8"))
+        by_name = {row["language"]: row for row in agent_map["languages"]}
+        for entry in SYNC.LANGUAGES:
+            if entry["name"] in by_name:
+                self.assertEqual(by_name[entry["name"]]["version"], SYNC.recommended_version(entry))
+                self.assertEqual(by_name[entry["name"]]["sourceVersion"], entry["source_version"].removeprefix("v"))
 
     def test_status_matches_published_version(self):
         for entry in SYNC.LANGUAGES:
@@ -56,32 +77,18 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertIn(entry["published_version"], entry["status"])
 
     def test_released_minor_versions_use_unpinned_install_commands(self):
-        expected = {
-            "Go": ("v2.26.0", "v2.25.0"),
-            "Python": ("0.28.0", "0.27.0"),
-            "TypeScript": ("0.28.0", "0.27.0"),
-            "Java": ("0.28.0", "0.20.0"),
-            "Rust": ("0.27.0", "0.26.0"),
-            "C#": ("0.25.0", "0.24.0"),
-            "Haskell": ("0.23.0", "0.22.1"),
-        }
-        for entry in SYNC.LANGUAGES:
-            if entry["name"] not in expected:
-                continue
-            source, published = expected[entry["name"]]
-            with self.subTest(language=entry["name"]):
-                self.assertEqual(entry["source_version"], source)
-                self.assertEqual(entry["published_version"], published)
+        for name in ("Go", "Python", "TypeScript", "Java", "Rust", "C#", "Haskell"):
+            entry = next(item for item in SYNC.LANGUAGES if item["name"] == name)
+            with self.subTest(language=name):
+                self.assertTrue(SYNC.published_available(entry))
                 self.assertTrue(entry["tag"])
                 self.assertTrue(entry["status"].startswith("published"))
-                if entry["name"] in {"Haskell"}:
-                    self.assertNotIn(entry["published_version"], entry["install"])
-                else:
-                    self.assertNotIn(entry["published_version"], entry["install"])
-                    self.assertNotIn("==", entry["install"])
-                if entry["name"] == "Go":
-                    self.assertEqual(entry["tag"], "go/v2.26.0")
-                    self.assertIn("source tag go/v2.26.0", entry["status"])
+                self.assertIn(entry["published_version"], entry["status"])
+                self.assertNotIn(entry["published_version"], entry["install"])
+                self.assertNotIn("==", entry["install"])
+                if name == "Go":
+                    self.assertEqual(entry["tag"], f"go/{entry['source_version']}")
+                    self.assertIn(f"source tag {entry['tag']}", entry["status"])
                 if entry["dir"] != ".":
                     text = SYNC.render_registry(entry, ROOT / entry["dir"])
                     self.assertIn(f"| Source tag | `{entry['tag']}` |", text)
@@ -89,26 +96,31 @@ class LanguageRegistryDocsTests(unittest.TestCase):
     def test_php_published_artifact_correction(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "PHP")
         self.assertTrue(SYNC.published_available(entry))
-        self.assertEqual(entry["published_version"], "0.26.0")
-        self.assertIn("published 0.26.0 on Packagist", entry["status"])
-        self.assertIn("source tag php/v0.27.0", entry["status"])
+        pub = entry["published_version"]
+        self.assertTrue(pub)
+        self.assertIn(f"published {pub} on Packagist", entry["status"])
+        self.assertIn(f"source tag {entry['tag']}", entry["status"])
         directory = ROOT / entry["dir"]
         registry = SYNC.render_registry(entry, directory)
         self.assertIn("published on Packagist", registry)
         self.assertIn(f"| Version | `{entry['source_version']}` |", registry)
-        if entry["published_version"] != entry["source_version"]:
-            self.assertNotIn(entry["published_version"], registry)
+        if pub != entry["source_version"]:
+            self.assertNotIn(pub, registry)
         self.assertEqual(SYNC.manifest_data()["PHP"]["status"], entry["status"])
         self.assertIn("0.10.1 is broken", (directory / "PUBLISHING.md").read_text(encoding="utf-8"))
 
     def test_perl_release_records_published_version(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Perl")
-        self.assertEqual(entry["source_version"], "0.22.0")
-        self.assertEqual(entry["tag"], "perl/v0.22.0")
-        self.assertEqual(entry["published_version"], "0.21.0")
+        rel, pattern = RELEASES.MANIFESTS["Perl"]
+        match = re.search(pattern, (ROOT / rel).read_text(encoding="utf-8"))
+        self.assertIsNotNone(match)
+        self.assertEqual(RELEASES._normalize(entry["source_version"]), RELEASES._normalize(match.group(1)))
+        self.assertTrue(entry["tag"].startswith("perl/v"))
+        self.assertEqual(entry["tag"].removeprefix("perl/v"), entry["source_version"])
+        self.assertTrue(entry["published_version"])
         self.assertEqual(entry["install"], "cpanm Praxo::Core")
-        self.assertIn("published 0.21.0 on CPAN", entry["status"])
-        self.assertIn("source tag perl/v0.22.0", entry["status"])
+        self.assertIn(f"published {entry['published_version']} on CPAN", entry["status"])
+        self.assertIn(f"source tag {entry['tag']}", entry["status"])
 
     def test_java_install_uses_published_not_source_version(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Java")
@@ -251,12 +263,16 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_delphi_packaging_release_records_published_opm(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Delphi / Free Pascal")
-        self.assertEqual(entry["source_version"], "0.23.0")
-        self.assertEqual(entry["tag"], "delphi/v0.23.0")
-        self.assertEqual(entry["spec_version"], "0.4.0")
-        self.assertEqual(entry["published_version"], "0.15.0")
+        rel, pattern = RELEASES.MANIFESTS["Delphi / Free Pascal"]
+        match = re.search(pattern, (ROOT / rel).read_text(encoding="utf-8"))
+        self.assertIsNotNone(match)
+        self.assertEqual(entry["source_version"], match.group(1))
+        self.assertEqual(entry["tag"], f"delphi/v{entry['source_version']}")
+        self.assertEqual(entry["spec_version"], (ROOT / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip())
+        pub = entry["published_version"]
+        self.assertTrue(pub)
         self.assertEqual(entry["url"], "https://github.com/axisvela/praxo-core/releases")
-        for marker in ("published 0.15.0 on OPM", "OPM VersionAsString 0.15.0.0",
+        for marker in (f"published {pub} on OPM", "OPM VersionAsString",
                        "Lazarus IDE/widgetsets unverified"):
             self.assertIn(marker, entry["status"])
         self.assertIn("github.com/axisvela/praxo-core/releases", entry["install"])

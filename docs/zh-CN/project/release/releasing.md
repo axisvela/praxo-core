@@ -14,6 +14,20 @@ praxo-core 公共部分、Go 参考核心、语言 Core、可选适配器和共�
 - 验证版本标签，优先使用签名标签，例外需要记录。
 - 验证用户实际使用的分发工件可以安装。
 
+## 源码版本与已发布版本
+
+`language/registry-metadata.json` 中的 `source_version` 记录 canonical 工作区源码，
+在源码标签与注册表包尚未就绪时可以领先 `published_version`。各生成视图
+（`support.md` 新旧对比表、`coding-agents.md` 与根 README 注册表版本列）必须用
+`sync_language_registry_docs` 与 `sync_support_status` 刷新，不得手工掩盖差异。
+
+纯文档、CI 门禁或元数据修改不会为了追平 `source_version` 与 `published_version`
+而创建标签或发布注册表包。在真实发布前，`published_version` 与消费者 starter
+pin 保持指向已核验的发布工件。minor 源码版本递增仅面向用户可观察的源码变更
+（公开 API、契约行为或可运行的缺陷修复），或记录在 `contract.json`
+（`minorSourceBump`）中的约定批量窗口。Java 的 `release_jar_version` 指向最新已构建的
+GitHub Release JAR，同样区别于尚未打标签的工作区源码。
+
 ## 自动检查
 
 `ci` workflow 采用分层执行：push 和 pull request 运行 Go 核心门禁，并只运行

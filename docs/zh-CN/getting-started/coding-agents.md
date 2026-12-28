@@ -17,7 +17,7 @@
 | Lua | `praxo-core` | `0.22.0-1` | `0.23.0-1` | [Lua Starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
 | C# | `Praxo.Core` | `0.24.0` | `0.25.0` | [C# Starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
 | Rust | `praxo-core` | `0.26.0` | `0.27.0` | [Rust Starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
-| R | `praxocore` | `0.26.2` | `0.27.0` | [R Starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
+| R | `praxocore` | `0.27.0` | `0.27.0` | [R Starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
 对于 Java，`0.20.0` 是 Maven Central 当前推荐版本。`0.27.0` 源码发布 JAR 附在
 [`java/v0.27.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)，

@@ -2,12 +2,13 @@
 
 - Tier: core
 - SPEC_VERSION: 0.4.0
-- Source version: 0.20.0 (`powershell/v0.21.0`)
+- Source version: 0.21.0 (`powershell/v0.21.0`, staged tag not created on origin)
 
 The PowerShell Core is a shared-runtime wrapper over the C# Core. The agent
 loop, policy, middleware, checkpoints, and event contracts execute in the C#
 Core assembly; PowerShell exposes typed constructors and command wrappers. The
-wrapper binds to `SPEC_VERSION` 0.4.0 through the C# Core `0.24.0` release.
+wrapper binds to `SPEC_VERSION` 0.4.0 through C# Core source (`0.25.0`); packaged
+releases bundle that build's `Praxo.Core.dll`.
 
 | Go symbol | PowerShell symbol | Status | Phase |
 | --- | --- | --- | --- |

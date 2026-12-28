@@ -3,8 +3,8 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Pushed source tag `cobol/v0.21.0` (version `0.20.0`, registry
-unpublished) ships the native GnuCOBOL Core bound to contract `SPEC_VERSION` 0.4.0.
+Source tag `cobol/v0.21.0` (version `0.21.0`, staged tag not created on origin;
+registry unpublished) ships the native GnuCOBOL Core bound to contract `SPEC_VERSION` 0.4.0.
 Recorded checks cover all 65 normative vectors in the eleven active `0.4.0` groups,
 plus native agent, candidate, behavior, execution-contract, JSON,
 contract-boundary, SPEC 0.4.0 governance (11 common vectors plus 1 recorded Go-only

@@ -93,6 +93,30 @@ class MaintenanceDocumentationTests(unittest.TestCase):
                 self.assertIn("when-not-to-use.md", positive)
                 self.assertIn("when-to-use.md", negative)
 
+    def test_root_language_table_records_published_versions(self):
+        import json
+
+        metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        jar_ver = metadata["Java"].get("release_jar_version") or metadata["Java"]["source_version"]
+        order = ["Go", "Python", "TypeScript", "Java", "Rust", "C#", "R", "Ruby", "PHP", "Elixir", "Lua"]
+        for rel, heading, header in (
+            ("README.md", "## Choose Your Language", "| Language | Package | Recorded registry version | Start |"),
+            ("README.zh-CN.md", "## 选择语言", "| 语言 | 包 | 已记录注册表版本 | 开始 |"),
+        ):
+            with self.subTest(readme=rel):
+                text = (ROOT / rel).read_text(encoding="utf-8")
+                section = text.split(heading + "\n", 1)[1].split("\n## ", 1)[0]
+                self.assertIn(header, section)
+                rows = [line for line in section.splitlines() if line.startswith("| ")][2:]
+                self.assertEqual(len(rows), len(order))
+                for line, name in zip(rows, order):
+                    cells = [cell.strip() for cell in line.strip("|").split("|")]
+                    self.assertEqual(cells[1], f"`{metadata[name]['package']}`")
+                    self.assertEqual(cells[2], f"`{metadata[name]['published_version']}`")
+                self.assertIn(f"java/v{jar_ver}", section)
+                self.assertIn("PowerShell", section)
+                self.assertIn("C#", section)
+
     def test_application_catalog_covers_readme_and_source_hosts(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         source_paths = set(re.findall(r"\]\((language/[^)\s]+/application(?:/[^)\s]*)?)\)", readme))

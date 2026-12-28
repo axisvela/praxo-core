@@ -101,7 +101,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Julia | `julia/v0.24.0` | General 未收录（已撤回）；split tag `0.23.0` | PraxoCore.jl 已打 `0.23.0` split release tag；General 注册在政策评审后撤回；不可从 General 安装 |
 | MATLAB | `matlab/v0.23.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`） | 源码标签已暂存，尚未创建；共享核心与隔离 MATLAB 源码包已于 2026-12-25 在 GNU Octave 11.3.0 下验证；原生 MATLAB 执行未验证；注册表 0.10.0 |
 | Octave | `octave/v0.23.0` | Octave Packages `praxo-core` 已发布 `0.15.0`（2026-12-25 核验）；0.21.0 包 PR #913 待合并 | 源码标签已暂存，尚未创建；原生 GNU Octave 11.3.0 测试与隔离 `pkg install` 已于 2026-12-25 验证；未记录已发布消费者安装 smoke |
-| R | `r/v0.27.0` | r-universe `praxocore==0.26.2` 已发布；CRAN 未发布 | 源码与 r-universe 均为 0.26.2（源码包与各平台二进制均已发布，2026-12-27 在线核实）；CRAN 未发布；可移植配置 |
+| R | `r/v0.27.0` | r-universe `praxocore==0.27.0` 已发布；CRAN 未发布 | r-universe 为 0.27.0（源码包与各平台二进制均已发布，2026-12-28 在线核对 PACKAGES）；源码标签 `r/v0.27.0` 已暂存，尚未创建；CRAN 未发布；可移植配置 |
 | Perl | `perl/v0.22.0` | CPAN `Praxo-Core==0.21.0` 已发布 | 源码与注册表均为 0.21.0；2026-12-26 MetaCPAN 已索引 v0.21.0；未重跑消费者 smoke；可移植配置 |
 | PowerShell | `powershell/v0.21.0` | PowerShell Gallery `praxo-core-ps==0.20.0` 已发布 | 源码与注册表均为 0.20.0；2026-12-26 已通过 Gallery API 核对版本；未重跑消费者 smoke |
 | Nim | `nim/v0.22.0` | 已记录 split tag `v0.11.0`；nimpkgs 待重新抓取 | 未记录消费者安装 |
@@ -141,7 +141,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Perl | `0.22.0` | [CPAN (MetaCPAN index) `0.21.0`](https://metacpan.org/dist/Praxo-Core) | 记录版本不同 |
 | PowerShell | `0.21.0` | [PowerShell Gallery `0.20.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | 记录版本不同 |
 | Python | `0.28.0` | [PyPI `0.27.0`](https://pypi.org/project/praxo-core/) | 记录版本不同 |
-| R | `0.27.0` | [r-universe `0.26.2`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
+| R | `0.27.0` | [r-universe `0.27.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本一致 |
 | Ruby | `0.26.0` | [RubyGems `0.25.0`](https://rubygems.org/gems/praxo-core) | 记录版本不同 |
 | Rust | `0.27.0` | [crates.io `0.26.0`](https://crates.io/crates/praxo-core) | 记录版本不同 |
 | Swift | `0.24.0` | [Swift Package Index `0.23.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本不同 |
