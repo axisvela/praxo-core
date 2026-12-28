@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-28
+
+Source tag `cobol/v0.21.0`.
+
 ## 0.20.0 - 2026-12-26
 
 Source tag `cobol/v0.20.0` (staged source binding; tag not created and registry
