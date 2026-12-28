@@ -30,6 +30,10 @@ from scripts.discovery.mirror_readme import (
     REPO_PREFIX,
     mirror_readme as base_mirror_readme,
 )
+from scripts.discovery.mirror_readme_zh import (
+    mirror_readme_zh as base_mirror_readme_zh,
+    sample_mirror_readme_zh,
+)
 from scripts.discovery.sample_mirror import (
     rewrite_sample_links,
     sample_mirror_entry,
@@ -188,6 +192,10 @@ def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) ->
     if not section or marker not in text:
         return text
     return text.replace(marker, "\n" + section + marker, 1)
+
+
+def mirror_readme_zh(entry: dict, has_examples: bool = False, root: Path = ROOT) -> str:
+    return base_mirror_readme_zh(entry, has_examples=has_examples, root=root)
 
 
 def mirror_gitignore() -> str:
@@ -366,7 +374,13 @@ def build_mirror(entry: dict, destination: Path, root: Path = ROOT, clean: bool 
         if is_sample
         else mirror_readme(entry, has_examples=has_examples, root=root)
     )
+    readme_zh = (
+        sample_mirror_readme_zh(entry, root)
+        if is_sample
+        else mirror_readme_zh(entry, has_examples=has_examples, root=root)
+    )
     (destination / "README.md").write_text(readme, encoding="utf-8")
+    (destination / "README.zh-CN.md").write_text(readme_zh, encoding="utf-8")
     (destination / ".gitignore").write_text(mirror_gitignore(), encoding="utf-8")
 
 
