@@ -5,8 +5,8 @@ contract is [`spec/`](../../spec/README.md); Go remains the reference
 implementation.
 
 - `SPEC_VERSION`: `0.4.0`
-- Core version: `0.22.0`
-- Planned source tag: `zig/v0.22.0`
+- Core version: `0.23.0`
+- Planned source tag: `zig/v0.23.0`
 - Tier: core
 - License: MIT
 - Dependencies: Zig standard library only
