@@ -48,6 +48,7 @@ class PhpPackageTests(unittest.TestCase):
         for path in (sdk / "src").rglob("*"):
             if path.is_file():
                 self.assertEqual((self.output / path.relative_to(sdk)).read_bytes(), path.read_bytes())
+        self.assertIn("README.zh-CN.md", self.files)
         self.assertIn("src/PluginProcessHost.php", self.files)
         self.assertIn("src/Adapters/OpenAICompatible.php", self.files)
 

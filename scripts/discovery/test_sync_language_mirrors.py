@@ -141,6 +141,21 @@ class MirrorSyncTests(unittest.TestCase):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["python"]
         readme = sync.mirror_readme(entry, has_examples=True)
         self.assertIn("language/python/examples", readme)
+        readme_zh = sync.mirror_readme_zh(entry, has_examples=True)
+        self.assertIn("PRAXO-CORE Python 框架实现（中文）", readme_zh)
+        self.assertIn("[English README](README.md)", readme_zh)
+        self.assertIn("zh-CN/languages/python/", readme_zh)
+        self.assertIn("language/python/examples", readme_zh)
+
+    def test_sample_mirror_has_chinese_readme(self):
+        entries = {entry["key"]: entry for entry in sync.mirror_entries()}
+        for key in ("javascript", "kotlin", "clojure", "groovy", "scala"):
+            with self.subTest(key=key):
+                readme_zh = sync.sample_mirror_readme_zh(entries[key], sync.ROOT)
+                self.assertIn("示例镜像（中文）", readme_zh)
+                self.assertIn("[English README](README.md)", readme_zh)
+                self.assertIn(entries[key]["host"]["repository"], readme_zh)
+                self.assertIn("仅示例", readme_zh)
 
     def test_readme_uses_language_intro_and_example_catalog(self):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["rust"]
@@ -300,6 +315,8 @@ class MirrorSyncTests(unittest.TestCase):
             self.assertTrue((target / "spec/SPEC_VERSION").is_file())
             self.assertTrue((target / "LICENSE").is_file())
             self.assertTrue((target / "README.md").is_file())
+            self.assertTrue((target / "README.zh-CN.md").is_file())
+            self.assertIn("中文", (target / "README.zh-CN.md").read_text(encoding="utf-8"))
             self.assertFalse((target / "language/python/build").exists())
             self.assertFalse((target / "language/python/__pycache__").exists())
 

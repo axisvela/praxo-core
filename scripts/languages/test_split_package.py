@@ -12,6 +12,7 @@ class SplitPackageTests(unittest.TestCase):
                 version, files, _ = split_package.payload(language)
                 self.assertRegex(version, r"^\d+\.\d+\.\d+$")
                 self.assertIn("README.md", files)
+                self.assertIn("README.zh-CN.md", files)
                 self.assertIn("REGISTRY.md", files)
                 self.assertIn("VERSION", files)
 

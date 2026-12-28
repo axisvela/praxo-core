@@ -12,6 +12,7 @@ class RubyPackageTests(unittest.TestCase):
         self.assertEqual(version, expected)
         self.assertIn("lib/praxo.rb", files)
         self.assertIn("README.md", files)
+        self.assertIn("README.zh-CN.md", files)
         self.assertIn("praxo-core.gemspec", files)
         self.assertIn(f"api/{version}.txt", files)
 

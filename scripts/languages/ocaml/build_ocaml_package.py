@@ -287,6 +287,10 @@ build: [
     inputs["scripts/languages/ocaml/README.md"] = template.encode()
     readme = template.replace("__VERSION__", version).replace("__REPOSITORY__", REPOSITORY)
     files["README.md"] = readme.encode()
+    template_zh = (root / "scripts/languages/ocaml/README.zh-CN.md").read_text(encoding="utf-8")
+    inputs["scripts/languages/ocaml/README.zh-CN.md"] = template_zh.encode()
+    readme_zh = template_zh.replace("__VERSION__", version).replace("__REPOSITORY__", REPOSITORY)
+    files["README.zh-CN.md"] = readme_zh.encode()
 
     head = git(root, "rev-parse", "HEAD")
     object_format = git(root, "rev-parse", "--show-object-format")

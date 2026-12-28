@@ -492,28 +492,36 @@ def _readme_updates(entries: list[ReleaseEntry], root: Path, write: bool) -> Non
         directory = DIRS[entry.name]
         if directory == ".":
             continue
-        path = Path(root) / directory / "README.md"
-        if not path.is_file():
-            continue
         old = _display(entry, entry.current)
         new = _display(entry, entry.target)
         old_tag = entry.source_tag[:-len(entry.target)] + entry.current
-        text = path.read_text(encoding="utf-8")
-        updated = text
-        for label in ("Core", "Source", "Framework"):
-            updated = updated.replace(f"{label} version: `{old}`", f"{label} version: `{new}`")
-        for phrase in (
-            "Current source is `{old}`", "Current source version is `{old}`",
-            "Current source `{old}`", "Current version is `{old}`", "Current `{old}`",
-            "Source version is `{old}`", "Current source `{old}` supports",
-        ):
-            updated = updated.replace(phrase.format(old=old), phrase.format(old=new))
-        updated = updated.replace(
-            f"Tag shape: `{old_tag}`", f"Tag shape: `{entry.source_tag}`",
-        )
-        updated = updated.replace(f"`{old_tag}`", f"`{entry.source_tag}`")
-        if write and updated != text:
-            path.write_text(updated, encoding="utf-8", newline="")
+        for readme_name in ("README.md", "README.zh-CN.md"):
+            path = Path(root) / directory / readme_name
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+            updated = text
+            for label in ("Core", "Source", "Framework"):
+                updated = updated.replace(f"{label} version: `{old}`", f"{label} version: `{new}`")
+            for phrase in (
+                "Current source is `{old}`", "Current source version is `{old}`",
+                "Current source `{old}`", "Current version is `{old}`", "Current `{old}`",
+                "Source version is `{old}`", "Current source `{old}` supports",
+            ):
+                updated = updated.replace(phrase.format(old=old), phrase.format(old=new))
+            updated = updated.replace(
+                f"Tag shape: `{old_tag}`", f"Tag shape: `{entry.source_tag}`",
+            )
+            updated = updated.replace(f"`{old_tag}`", f"`{entry.source_tag}`")
+            for phrase in (
+                "当前源码版本 | `{old}`", "当前源码版本：`{old}`", "当前源码为 `{old}`",
+                "当前源码 `{old}`", "源码版本：`{old}`",
+            ):
+                updated = updated.replace(phrase.format(old=old), phrase.format(old=new))
+            for phrase in ("源码标签 | `{old}`", "源码标签：`{old}`", "源码标签 `{old}`"):
+                updated = updated.replace(phrase.format(old=old_tag), phrase.format(old=entry.source_tag))
+            if write and updated != text:
+                path.write_text(updated, encoding="utf-8", newline="")
 
 
 def _display_key(entry: ReleaseEntry) -> str:

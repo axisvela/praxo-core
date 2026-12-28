@@ -186,7 +186,9 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
             for forbidden in ("0.3", "opam install praxo-core", "published version", "plugin host unavailable",
                               "no process plugin host", "maintainer feedback resolved"):
                 self.assertNotIn(forbidden, text.lower(), name)
-        for name in ("README.md", "REGISTRY.md", "llms.md", "llms.txt"):
+        self.assertIn("README.zh-CN.md", self.files)
+        self.assertIn("PRAXO-CORE", self.files["README.zh-CN.md"].decode())
+        for name in ("README.md", "README.zh-CN.md", "REGISTRY.md", "llms.md", "llms.txt"):
             text = self.files[name].decode()
             self.assertNotRegex(text, r"(?<![\w/])(?:\.{1,2}/)*language/ocaml/")
             for target in re.findall(r"\]\(([^)]+)\)", text):
