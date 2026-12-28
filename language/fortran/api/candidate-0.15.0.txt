@@ -2327,7 +2327,7 @@ end interface declaration
 module praxo_types
 public :: PRAXO_SDK_VERSION, PRAXO_SPEC_VERSION, action, append_message, decision, event, execution_deadline_active, execution_deadline_current, execution_deadline_enter, execution_deadline_expired, execution_deadline_leave, execution_deadline_owned, execution_deadline_remaining, execution_deadline_scope, memory_outcome_ledger, memory_outcome_ledger_init, memory_outcome_ledger_load, memory_outcome_ledger_record, memory_outcome_ledger_records, message, outcome_ledger, outcome_record, request, response, run_result, same_string, sdk_error, sdk_error_attach_secondary, session, string_item, string_value, text_message, tool_batch_result, tool_call, tool_parameters_json, tool_spec, usage
 character(*), parameter :: PRAXO_SPEC_VERSION = '0.4.0'
-character(*), parameter :: PRAXO_SDK_VERSION = '0.23.0'
+character(*), parameter :: PRAXO_SDK_VERSION = '0.24.0'
 type :: string_item
 character(:), allocatable :: value
 end type
