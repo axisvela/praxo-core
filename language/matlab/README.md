@@ -12,7 +12,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 | Field | Value |
 | --- | --- |
 | Package | `PRAXO-CORE` (MATLAB toolbox) |
-| Source version | `0.22.0` |
+| Source version | `0.23.0` |
 | Latest source release | `matlab/v0.23.0` |
 | Registry | MATLAB File Exchange (published version may lag source) |
 | File Exchange | [entry 185166](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) |
@@ -116,8 +116,8 @@ delegation. It does not delegate its behavior to Go or another language Core.
 
 MATLAB and Octave share the implementation in
 `language/matlab-octave-core/+praxo`. The Octave package root lives in
-`language/octave`, also at current source version `0.22.0`; its source release is
-`octave/v0.22.0`. Local validation uses GNU Octave
+`language/octave`, also at current source version `0.23.0`; its staged source
+tag is `octave/v0.23.0`. Local validation uses GNU Octave
 11.3.0, including the shared service-auth test; native MATLAB compatibility is a
 target, not yet independently verified. The source tag does not imply production
 readiness or a delivery date.

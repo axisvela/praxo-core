@@ -1,7 +1,7 @@
 function test_contract04_config()
 root = contract04_test_root();
 assert(strcmp(praxo.spec_version(), '0.4.0'));
-assert(strcmp(praxo.sdk_version(), '0.22.0'));
+assert(strcmp(praxo.sdk_version(), '0.23.0'));
 manifest = praxo.parse_json(fileread(fullfile(root, 'contract-0.4.0', 'config-manifest.json')));
 assert(strcmp(get_string(manifest, 'targetSpecVersion'), '0.4.0'));
 assert(strcmp(get_string(manifest, 'apiVersion'), 'praxo.config/v1'));
