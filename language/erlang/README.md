@@ -25,7 +25,7 @@ Install the published package (Hex `0.24.0`):
 {praxo_core, "0.24.0", {pkg, praxo_core_erlang}}
 ```
 
-Current source and Hex package version is `0.24.0`, bound to execution contract `0.4.0`.
+Current source version is `0.25.0`; Hex publishes `0.24.0`; both bind execution contract `0.4.0`.
 
 Then run the smallest deterministic example:
 
@@ -145,7 +145,7 @@ uses streaming mode, delivers SSE lines incrementally within the 64 MiB stream
 limit, and reassembles the final response. Set `on_delta` in the agent options
 to use the streaming path.
 
-Public declarations are inventoried in [`api/0.24.0.txt`](api/0.24.0.txt).
+Public declarations are inventoried in [`api/0.25.0.txt`](api/0.25.0.txt).
 This is a source declaration check, not a binary ABI promise. Regenerate it with
 `python api-snapshot.py`.
 
