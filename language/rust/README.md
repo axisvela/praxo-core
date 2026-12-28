@@ -287,7 +287,7 @@ and direct trait implementations, and checks implemented symbols against
 are excluded. Auto traits, blanket implementations, and expanded alias internals
 are excluded to avoid compiler/platform-specific noise.
 
-The baseline is [`api/0.26.0.txt`](api/0.26.0.txt). Regenerate it with
+The baseline is [`api/0.27.0.txt`](api/0.27.0.txt). Regenerate it with
 `python api-snapshot.py` only after reviewing an intentional API change.
 This is not a binary ABI or automated semver-compatibility guarantee. Serde/wire
 attributes still require specification review and conformance tests; they are
