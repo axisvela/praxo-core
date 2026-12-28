@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Pushed source tag `elixir/v0.26.0` ships the core loop with middleware/lifecycle
+Source tag `elixir/v0.26.0` (version `0.26.0`, staged tag not created on origin) ships the core loop with middleware/lifecycle
 authorization, cancellation, stream callbacks, a native SSE parser, bounded
 parallel tools, run-scoped call limits, and the released execution contract
 0.4.0 governed path. The Core passes all eleven vector groups at `SPEC_VERSION`

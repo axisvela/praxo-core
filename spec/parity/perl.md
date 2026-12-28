@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Pushed source `perl/v0.22.0` ships the core loop and execution contract 0.4.0
+Source `perl/v0.22.0` (version `0.22.0`, staged tag not created on origin) ships the core loop and execution contract 0.4.0
 governance, native portable configuration/MCP, and governed delegation.
 The Core passes all eleven vector groups at `SPEC_VERSION` 0.4.0,
 its native test suite, and its public API snapshot, which

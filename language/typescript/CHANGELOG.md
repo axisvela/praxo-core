@@ -6,6 +6,19 @@
 
 Source tag `typescript/v0.28.0`.
 
+- Decouple `adapters/kelivela` build and module load from the optional
+  `@axisvela/kelivela-open` package: clean clones compile `dist/adapters/kelivela`
+  without it, injected clients and `clientFactory` run without it, and the default
+  `Client` is loaded lazily only on construction.
+- Expose `contract04` as a namespace export from the package root
+  (`import { contract04 } from "@axisvela/praxo-core"`) in addition to the
+  `dist/contract04` submodule, leaving existing root exports and legacy `0.3.0`
+  loaders unchanged.
+- Fix legacy `SubagentManager` queue race: `launch()` now returns a `queued`
+  snapshot and defers runner dispatch to a later macrotask, so canceling right
+  after `launch()` leaves the task `canceled` without ever calling `runner.run`.
+  Running-task cancellation remains non-blocking.
+
 ## 0.27.0 - 2026-12-27
 
 Source tag `typescript/v0.27.0`.

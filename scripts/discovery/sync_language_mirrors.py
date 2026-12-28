@@ -151,6 +151,7 @@ def mirror_entries(root: Path = ROOT) -> list[dict]:
             "package": entry["package"],
             "published_version": entry["published_version"],
             "source_version": entry.get("source_version", entry["published_version"]),
+            "release_jar_version": entry.get("release_jar_version", ""),
             "registry": entry["registry"],
             "url": entry.get("url", ""),
             "install": entry["install"],

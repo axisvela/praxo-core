@@ -37,22 +37,31 @@ before your first run.
 
 ## Choose Your Language
 
-| Language | Package | Start |
-| --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core-go/v2` | [Go module repository](https://github.com/axisvela/praxo-core-go) |
-| Python | `praxo-core` | [Python consumer](docs/getting-started/consumer-python.md) |
-| TypeScript | `@axisvela/praxo-core` | [TypeScript consumer](docs/getting-started/consumer-typescript.md) |
-| Java | `com.axisvela:praxo-core` | [Java consumer](docs/getting-started/consumer-java.md) |
-| Rust | `praxo-core` | [Rust implementation](docs/languages/rust/index.md) |
-| C# | `Praxo.Core` | [C# implementation](docs/languages/csharp/index.md) |
-| R | `praxocore` | [R implementation](docs/languages/r/index.md) |
-| Ruby | `praxo-core` | [Ruby consumer](docs/getting-started/consumer-ruby.md) |
-| PHP | `axisvela/praxo-core` | [PHP consumer](docs/getting-started/consumer-php.md) |
-| Elixir | `praxo_core` | [Elixir consumer](docs/getting-started/consumer-elixir.md) |
-| Lua | `praxo-core` | [Lua consumer](docs/getting-started/consumer-lua.md) |
+| Language | Package | Recorded registry version | Start |
+| --- | --- | --- | --- |
+| Go | `github.com/axisvela/praxo-core-go/v2` | `v2.25.0` | [Go module repository](https://github.com/axisvela/praxo-core-go) |
+| Python | `praxo-core` | `0.27.0` | [Python consumer](docs/getting-started/consumer-python.md) |
+| TypeScript | `@axisvela/praxo-core` | `0.27.0` | [TypeScript consumer](docs/getting-started/consumer-typescript.md) |
+| Java | `com.axisvela:praxo-core` | `0.20.0` | [Java consumer](docs/getting-started/consumer-java.md) |
+| Rust | `praxo-core` | `0.26.0` | [Rust implementation](docs/languages/rust/index.md) |
+| C# | `Praxo.Core` | `0.24.0` | [C# implementation](docs/languages/csharp/index.md) |
+| R | `praxocore` | `0.27.0` | [R implementation](docs/languages/r/index.md) |
+| Ruby | `praxo-core` | `0.25.0` | [Ruby consumer](docs/getting-started/consumer-ruby.md) |
+| PHP | `axisvela/praxo-core` | `0.26.0` | [PHP consumer](docs/getting-started/consumer-php.md) |
+| Elixir | `praxo_core` | `0.25.0` | [Elixir consumer](docs/getting-started/consumer-elixir.md) |
+| Lua | `praxo-core` | `0.22.0-1` | [Lua consumer](docs/getting-started/consumer-lua.md) |
 
 Framework Implementations with native APIs; see the full [implementation directory](docs/languages/index.md) and the
 [dedicated repository index](docs/languages/repositories.md).
+
+Recorded registry versions come from `language/registry-metadata.json`
+(`published_version`) and can lag working source versions; see
+[Registry Publication Status](docs/languages/registry-status.md).
+Java Maven Central `0.20.0` predates contract `0.4.0`; the built
+contract `0.4.0` JAR is on GitHub Release `java/v0.27.0`, while working source
+`0.28.0` has no tag or release JAR yet. PowerShell
+(`praxo-core-ps` on PowerShell Gallery) is a shared-runtime wrapper over the
+C# Core, not an independent runtime loop.
 
 ## Why PRAXO-CORE
 

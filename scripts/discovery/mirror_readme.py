@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from urllib.parse import urljoin
@@ -252,6 +253,19 @@ def _community() -> str:
     return "\n".join(lines)
 
 
+def is_staged_source_tag(tag: str, root: Path = ROOT) -> bool:
+    """Return True when runner inventory marks tag as planned and not created."""
+    runners_path = root / "spec" / "release-records" / "0.4.0" / "runners.json"
+    if not runners_path.is_file():
+        return False
+    data = json.loads(runners_path.read_text(encoding="utf-8"))
+    return any(
+        row.get("releaseTag") == tag
+        and row.get("sourceTagStatus") == "planned-source-tag-not-created"
+        for row in data.get("runners", [])
+    )
+
+
 def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) -> str:
     key = entry["key"]
     is_go = key == "go"
@@ -327,10 +341,15 @@ def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) ->
     if entry.get("status"):
         lines.append(f"| Publication status | {_cell(entry['status'])} |")
     if entry.get("tag"):
-        lines.append(
-            f"| Canonical source tag | [`{entry['tag']}`]"
-            f"(https://github.com/{ORGANIZATION}/praxo-core/tree/{entry['tag']}) |"
-        )
+        if is_staged_source_tag(entry["tag"], root):
+            lines.append(
+                f"| Canonical source tag | `{entry['tag']}` (staged, not created) |"
+            )
+        else:
+            lines.append(
+                f"| Canonical source tag | [`{entry['tag']}`]"
+                f"(https://github.com/{ORGANIZATION}/praxo-core/tree/{entry['tag']}) |"
+            )
     if entry.get("tier"):
         lines.append(f"| Tier | {entry['tier']} |")
     lines.extend([

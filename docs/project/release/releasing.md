@@ -16,6 +16,24 @@ A release must document its scope and compatibility impact.
 - Verify release tags; signed tags are preferred and exceptions are documented.
 - Verify installation from the artifact users will actually consume.
 
+## Source and Published Versions
+
+`source_version` in `language/registry-metadata.json` records canonical working
+source and may lead `published_version` while source tags and registry packages
+are still pending. Generated views (the `support.md` freshness table,
+`coding-agents.md`, and the root README registry column) must be refreshed with
+`sync_language_registry_docs` and `sync_support_status`, never edited to hide
+the gap.
+
+Documentation, CI-gate, or metadata-only changes do not publish registry packages
+or create tags just to make `source_version` equal `published_version`.
+`published_version` and consumer starter pins stay on verified published
+artifacts until a real release. Minor source bumps are reserved for
+user-observable source changes (public APIs, contract behavior, or runnable bug
+fixes) or an explicitly agreed batch window recorded in `contract.json`
+(`minorSourceBump`). A Java `release_jar_version` points at the latest built
+GitHub Release JAR and is likewise separate from untagged working source.
+
 ## Automated Checks
 
 The `ci` workflow is layered. Push and pull-request runs execute the Go core
@@ -23,6 +41,12 @@ gate plus jobs for changed `language/<lang>` paths; shared `spec/`, `scripts/`,
 or workflow changes force the full matrix. The complete matrix runs nightly and
 on manual dispatch; release workflows run their own gates on language tags.
 Skipped language jobs are intentional for unaffected paths.
+
+`pr-gate` is the branch-protection required check. For changed Go, Python,
+TypeScript, and Java core paths (and contract `spec/` or `pr-gate.yml` changes) it
+runs build, conformance, API snapshot, and public self-tests on its own Ubuntu
+job, including TypeScript checks without any external KELIVELA SDK checkout,
+plus shared release and registry metadata consistency checks.
 
 The root `release.yml` workflow (root `v*` tags) and the Go
 `release-go.yml` workflow (`go/v*` tags) each require successful `ci` and `docs`

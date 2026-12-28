@@ -6,6 +6,10 @@
 
 Source tag `python/v0.28.0`.
 
+- Document and regression-test legacy `SubagentManager` queued cancellation:
+  canceling immediately after `launch()` leaves the task `CANCELED` with zero
+  entries into `runner.run`; runtime logic is unchanged.
+
 ## 0.27.0 - 2026-12-27
 
 Source tag `python/v0.27.0`.

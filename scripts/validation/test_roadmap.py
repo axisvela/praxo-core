@@ -354,10 +354,36 @@ class CurrentStatusTests(unittest.TestCase):
     def test_rejects_parity_contract_and_tag_prose_drift(self):
         root = self.copied_root()
         self.mutate(root, "spec/parity/d.md", "- SPEC_VERSION: 0.4.0", "- SPEC_VERSION: 0.3.0")
-        self.mutate(root, "spec/parity/d.md", "Pushed source `d/v0.22.0`", "Staged source `d/v0.22.0`")
-        errors = check_current_status.validate(root)
-        self.assertTrue(any("parity contract differs" in e for e in errors))
-        self.assertTrue(any("stale unpushed current source tag" in e for e in errors))
+        self.assertTrue(any("parity contract differs" in e for e in check_current_status.validate(root)))
+
+        staged_root = self.copied_root()
+        self.mutate(
+            staged_root, "spec/parity/d.md",
+            "Source tag `d/v0.22.0` (version `0.22.0`, staged tag not created on origin)",
+            "Pushed source tag `d/v0.22.0`",
+        )
+        self.assertTrue(
+            any("stale pushed current source tag" in e for e in check_current_status.validate(staged_root))
+        )
+
+        pushed_root = self.copied_root()
+        runners_path = pushed_root / "spec/release-records/0.4.0/runners.json"
+        runners = json.loads(runners_path.read_text(encoding="utf-8"))
+        row = next(
+            item for item in runners["runners"]
+            if item["releaseTag"] == "d/v0.22.0"
+        )
+        row["sourceTagStatus"] = "pushed-source-tag"
+        runners_path.write_text(json.dumps(runners, indent=2) + "\n", encoding="utf-8")
+        self.assertTrue(
+            any("stale unpushed current source tag" in e for e in check_current_status.validate(pushed_root))
+        )
+
+        bullet_root = self.copied_root()
+        self.mutate(bullet_root, "spec/parity/csharp.md", "- Source version: 0.25.0", "- Source version: 0.24.0")
+        self.assertTrue(
+            any("source version bullet" in e for e in check_current_status.validate(bullet_root))
+        )
 
     def test_parity_docs_keep_reference_lint_without_portfolio_fanout(self):
         from scripts.ci.test_ci_changes import classify

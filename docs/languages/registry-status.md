@@ -39,7 +39,7 @@ source metadata: the 31 new minor Core source tags are staged in source metadata
 not created, while the prior 31 Core tags remain historical bindings. The 12
 Bridge/Sample snapshots carry `0.4.0` tags while their old `0.2.0` tags remain
 historical. Recorded published versions include Dart `0.21.0`, Elixir `0.25.0`,
-Perl `0.21.0`, R `0.26.2`, Erlang `0.24.0`, PowerShell `0.20.0`, Swift `0.23.0`
+Perl `0.21.0`, R `0.27.0`, Erlang `0.24.0`, PowerShell `0.20.0`, Swift `0.23.0`
 and Haskell `0.22.1`. Julia remains unregistered on General; MATLAB File Exchange
 stays at `0.10.0` and Octave Packages at `0.15.0`. The tables below distinguish
 source tags from distribution versions. Runtime verification for the shared
@@ -85,7 +85,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.21.0` | https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.21.0 | published 0.21.0 on CPAN; source tag `perl/v0.22.0`; portable configuration; source tag staged, not created |
 | Haskell | Hackage | `0.22.1` | https://hackage.haskell.org/package/praxo-core-0.22.1 | published 0.22.1; source tag `haskell/v0.23.0`; portable configuration library; source tag staged, not created |
-| R | r-universe | `0.26.2` | https://axisvela.r-universe.dev/praxocore | published 0.26.2 on r-universe (source and all platform binaries published); source tag `r/v0.27.0`; CRAN not published; source tag staged, not created |
+| R | r-universe | `0.27.0` | https://axisvela.r-universe.dev/praxocore | published 0.27.0 on r-universe (source and all platform binaries published, verified online 2026-12-28); source tag `r/v0.27.0`; CRAN not published; source tag staged, not created |
 | Nim | nim-lang/packages (Nimble) | `unversioned` | https://github.com/axisvela/praxo-core-nim | split repository `v0.11.0` tagged; nimpkgs recrawl pending; source tag `nim/v0.22.0`; source tag staged, not created |
 
 ### PHP 0.10.1 Defect and 0.10.2 Correction (2026-11-28)

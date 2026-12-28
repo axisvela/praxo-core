@@ -3,11 +3,12 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-`swift/v0.24.0` ships the core loop and releases execution contract 0.4.0. The
+Source `0.24.0` (source tag `swift/v0.24.0` staged tag not created on origin)
+carries the core loop and execution contract 0.4.0. The
 Core passes all eleven vector groups at `SPEC_VERSION` 0.4.0, its core and
 execution-contract tests, the active SPEC 0.4.0 governance, configuration/MCP
 lifecycle and governed-delegation suites, and its released public API snapshot
-(`language/swift/api/0.23.0.txt`). `partial` marks a surface that
+(`language/swift/api/0.24.0.txt`). `partial` marks a surface that
 covers the vector behavior and common path but not every optional Go hook or
 provider adapter. `n/a` marks a Go surface with no Swift equivalent claim.
 

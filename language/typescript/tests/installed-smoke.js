@@ -129,11 +129,47 @@ async function checkNoneScopeExposesNoTools() {
   assert.equal(hiddenEffects, 0, "None scope must produce zero effects");
 }
 
+async function checkKelivelaOptionalAdapter() {
+  const kelivela = require("@axisvela/praxo-core/dist/adapters/kelivela");
+  const fakeClient = {
+    async createSandbox() {
+      return { id: "sbx-smoke", state: "creating" };
+    },
+    async waitSandbox(id) {
+      return { id, state: "ready" };
+    },
+    async closeSandbox(id) {
+      return { id, state: "closed" };
+    },
+    async waitSandboxClosed(id) {
+      return { id, state: "closed" };
+    },
+  };
+  const session = await kelivela.openSession(
+    {
+      endpoint: "https://kelivela.invalid",
+      token: "smoke",
+      templateId: "base",
+      templateVersion: "1",
+    },
+    "smoke-open",
+    fakeClient
+  );
+  assert.equal(session.id, "sbx-smoke");
+  assert.equal(session.tools().length, 5);
+}
+
 async function main() {
   assert.equal(pkg.name, "@axisvela/praxo-core");
   assert.equal(pkg.license, "MIT");
   assert.equal(praxo.SDK_VERSION, pkg.version);
   assert.equal(praxo.SPEC_VERSION, "0.4.0");
+  assert.equal(typeof praxo.contract04, "object");
+  assert.equal(praxo.contract04.SPEC_VERSION, "0.4.0");
+  assert.equal(
+    praxo.contract04.load,
+    require("@axisvela/praxo-core/dist/contract04").load
+  );
   const resolved = require.resolve("@axisvela/praxo-core");
   const expected = process.env.PRAXO_CONSUMER_ROOT;
   if (expected) {
@@ -146,6 +182,7 @@ async function main() {
   await checkGovernedDefaults();
   await checkDeniedToolHasNoEffect();
   await checkNoneScopeExposesNoTools();
+  await checkKelivelaOptionalAdapter();
   console.log(`installed package smoke passed: ${resolved}`);
 }
 

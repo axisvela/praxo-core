@@ -3,13 +3,13 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Pushed source `nim/v0.22.0` binds execution contract 0.4.0 for governance,
+Source tag `nim/v0.22.0` (version `0.22.0`, staged tag not created on origin) binds execution contract 0.4.0 for governance,
 portable configuration/MCP and governed delegation; registry acceptance is
 tracked separately. `nim/v0.20.0` shipped the core loop with released
 execution-contract 0.3.0 surface; the legacy 0.3.0 loader remains bound to 0.3.0
 and rejects 0.4.0 documents. The Core passes all eleven vector groups at
 `SPEC_VERSION` 0.4.0, its native tests, the 0.4.0 suites, and its public API
-snapshot (`api/0.21.0.txt`). The agent integrates opt-in PII redaction,
+snapshot (`api/0.22.0.txt`). The agent integrates opt-in PII redaction,
 structured output, call limits, and tool selection. `callbackModel` accepts a
 synchronous consumer closure from `Request` to `Response`; catchable errors
 propagate and can trigger `fallbackModel`. `partial` marks a surface that covers
@@ -145,7 +145,7 @@ Public native entry points: `praxo.contract04.config_types` (`Bindings04`,
 - **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: Nim status: parity; Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8 (`language/nim/tests/spec04_configuration.nim`, `spec04_lifecycle.nim`); legacy 0.3.0 loader rejects 0.4.0 before model resolution
 - **`DELEG4-01`..`DELEG4-06`**: Nim status: parity; Evidence: 17 `delegation.json` traces (46 steps) + root/reservation edges=17 and 12 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, queued/in-flight cancellation and concurrent native-thread admission admitted=4 denied=20 (`language/nim/tests/spec04_delegation.nim`, `spec04_delegation_agent.nim`)
 
-Packaged-artifact acceptance (`language/nim/tests/run_spec04_artifact_consumer.py`) stages the canonical split package, executes all 0.4.0 suites from the isolated package and performs omission negative control on the staged delegation module. Local no-exe harness: `language/nim/tests/run_spec04_local_noexe.py` (DLL + ctypes, zero executable creation). Pushed source tag `nim/v0.22.0`.
+Packaged-artifact acceptance (`language/nim/tests/run_spec04_artifact_consumer.py`) stages the canonical split package, executes all 0.4.0 suites from the isolated package and performs omission negative control on the staged delegation module. Local no-exe harness: `language/nim/tests/run_spec04_local_noexe.py` (DLL + ctypes, zero executable creation). Source tag `nim/v0.22.0` is a staged tag not created on origin.
 
 Remaining gaps stay partial rather than claimed: full exporter privacy for
 arbitrary application sinks, remote framework code handling, live provider

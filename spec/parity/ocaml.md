@@ -3,12 +3,12 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Pushed source `ocaml/v0.24.0` binds execution contract `0.4.0` for governance,
+Source tag `ocaml/v0.24.0` (version `0.24.0`, staged tag not created on origin) binds execution contract `0.4.0` for governance,
 portable configuration/MCP and governed delegation; opam publication remains
 pending. `ocaml/v0.22.0` shipped the `0.3.0` surface; the legacy
 0.3.0 shared loader remains bound to 0.3.0 and rejects 0.4.0 documents. The Core
 passes all eleven active vector groups, the core, candidate, contract04 and
-execution native tests, the public API snapshot (`api/0.23.0.txt`), and an
+execution native tests, the public API snapshot (`api/0.24.0.txt`), and an
 isolated staged consumer with omission negative control. `partial` marks a
 surface that covers the vector behavior and common path but not every optional
 Go hook or provider adapter. `n/a` marks a Go surface with no OCaml equivalent
@@ -169,7 +169,7 @@ Public native entry points: `Praxo_contract04_config_types` (`bindings`, `assemb
 - **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: OCaml status: `Praxo_core.spec_version`; Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`language/ocaml/tests/praxo_spec04_configuration.ml`, `praxo_spec04_lifecycle.ml`)
 - **`DELEG4-01`..`DELEG4-06`**: OCaml status: `Praxo_core.spec_version`; Evidence: 17 `delegation.json` traces (46 steps) + root/reservation edges=17 and 12 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, cancellation and concurrent native-thread admission admitted=4 denied=20 (`language/ocaml/tests/praxo_spec04_delegation.ml`, `praxo_spec04_delegation_agent.ml`)
 
-Local no-exe workflow: `language/ocaml/tests/run_spec04_local_noexe.py` compiles bytecode and runs with `ocamlrun` (zero executable creation). Pushed source tag `ocaml/v0.24.0`.
+Local no-exe workflow: `language/ocaml/tests/run_spec04_local_noexe.py` compiles bytecode and runs with `ocamlrun` (zero executable creation). Source tag `ocaml/v0.24.0` is a staged tag not created on origin.
 
 Honest gaps remain `partial` or `n/a` rather than accepted: full exporter-native
 metrics emission, durable effects or an effect ledger, execution-deadline

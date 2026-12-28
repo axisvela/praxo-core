@@ -3,14 +3,15 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Pushed source tag `zig/v0.23.0` (no central-registry publication inferred) binds
+Source tag `zig/v0.23.0` (version `0.23.0`, staged tag not created on origin; no
+central-registry publication inferred) binds
 the Zig implementation to execution contract `SPEC_VERSION` 0.4.0. Public native
 0.4.0 modules are exposed through `src/contract04.zig`: `contract04/spec.zig`,
 `strict_json.zig`, `schema.zig`, `portable.zig`, and `delegation.zig`.
 
 ## Execution Contract 0.4.0
 
-Current package version `0.22.0`; API snapshot `api/0.22.0.txt`. Native SPEC 0.4.0
+Current package version `0.23.0`; API snapshot `api/0.23.0.txt`. Native SPEC 0.4.0
 suites are `src/spec04_governance.zig`, `src/spec04_configuration.zig`,
 `src/spec04_lifecycle.zig`, `src/spec04_delegation.zig`,
 `src/spec04_delegation_agent.zig`, shared fixture support

@@ -36,22 +36,22 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only "$base" HEAD)"
-          if printf '%s\n' "$changed" | grep -Eq '^(language/go/(pkg|internal|cmd|api|tests|benchmarks)/|language/go/(go\.mod|go\.sum|VERSION)$|spec/|\.github/workflows/pr-gate\.yml$)'; then
+          if printf '%s\n' "$changed" | grep -Eq '^(language/go/(pkg|internal|cmd|api|tests|benchmarks|contract04|adapters)/|language/go/(go\.mod|go\.sum|VERSION)$|spec/|\.github/workflows/pr-gate\.yml$)'; then
             echo "core=true" >> "$GITHUB_OUTPUT"
           else
             echo "core=false" >> "$GITHUB_OUTPUT"
           fi
-          if printf '%s\n' "$changed" | grep -Eq '^(spec/|language/python/)'; then
+          if printf '%s\n' "$changed" | grep -Eq '^(spec/|language/python/|\.github/workflows/pr-gate\.yml$)'; then
             echo "python=true" >> "$GITHUB_OUTPUT"
           else
             echo "python=false" >> "$GITHUB_OUTPUT"
           fi
-          if printf '%s\n' "$changed" | grep -Eq '^(spec/|language/typescript/)'; then
+          if printf '%s\n' "$changed" | grep -Eq '^(spec/|language/typescript/|\.github/workflows/pr-gate\.yml$)'; then
             echo "typescript=true" >> "$GITHUB_OUTPUT"
           else
             echo "typescript=false" >> "$GITHUB_OUTPUT"
           fi
-          if printf '%s\n' "$changed" | grep -Eq '^(spec/|language/java/)'; then
+          if printf '%s\n' "$changed" | grep -Eq '^(spec/|language/java/|\.github/workflows/pr-gate\.yml$)'; then
             echo "java=true" >> "$GITHUB_OUTPUT"
           else
             echo "java=false" >> "$GITHUB_OUTPUT"
@@ -61,42 +61,71 @@ jobs:
         with:
           go-version: "1.26.12"
       - if: steps.core.outputs.core == 'true'
-        run: go test ./pkg/... ./internal/...
+        run: go test -timeout=120s ./pkg/... ./internal/... ./contract04/...
         working-directory: language/go
+        env:
+          GOWORK: "off"
       - if: steps.core.outputs.core == 'true'
-        run: go vet ./pkg/... ./internal/...
+        run: go vet ./pkg/... ./internal/... ./contract04/...
         working-directory: language/go
+        env:
+          GOWORK: "off"
+      - if: steps.core.outputs.core == 'true'
+        name: Test Go adapter modules
+        shell: bash
+        working-directory: language/go
+        env:
+          GOWORK: "off"
+        run: |
+          set -euo pipefail
+          for mod in mcp otel anthropic gemini harmovela a2a multiagent workspace kelivela; do
+            (cd "adapters/$mod" && go test -timeout=120s ./... && go vet ./...)
+          done
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - if: steps.core.outputs.python == 'true'
         run: python -m unittest tests.test_governance_candidate -v
         working-directory: language/python
+      - if: steps.core.outputs.python == 'true'
+        run: python conformance/run.py
+        working-directory: language/python
+      - if: steps.core.outputs.python == 'true'
+        run: python api-snapshot.py --check
+        working-directory: language/python
+      - if: steps.core.outputs.python == 'true'
+        run: python api-signatures.py --check
+        working-directory: language/python
+      - if: steps.core.outputs.python == 'true'
+        run: python -m unittest discover -s tests
+        working-directory: language/python
       - if: steps.core.outputs.typescript == 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
       - if: steps.core.outputs.typescript == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: axisvela/kelivela-open
-          path: kelivela-open
-      - if: steps.core.outputs.typescript == 'true'
         run: npm ci --no-audit --no-fund
         working-directory: language/typescript
-      - if: steps.core.outputs.typescript == 'true'
-        name: Install KELIVELA Open SDK
-        shell: bash
-        run: |
-          sdk="$GITHUB_WORKSPACE/kelivela-open/sdk/typescript"
-          (cd "$sdk" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null)
-          package=$(cd "$sdk" && npm pack --pack-destination "$RUNNER_TEMP" | tail -1)
-          (cd "$GITHUB_WORKSPACE/language/typescript" && npm install --no-save --no-audit --no-fund "$RUNNER_TEMP/$package")
       - if: steps.core.outputs.typescript == 'true'
         run: npm run build
         working-directory: language/typescript
       - if: steps.core.outputs.typescript == 'true'
+        run: npm run api:check
+        working-directory: language/typescript
+      - if: steps.core.outputs.typescript == 'true'
+        run: node api-snapshot.js --contract04 --check && node api-signatures.js --contract04 --check
+        working-directory: language/typescript
+      - if: steps.core.outputs.typescript == 'true'
+        run: npm run conformance
+        working-directory: language/typescript
+      - if: steps.core.outputs.typescript == 'true'
         run: node --test tests/governance-candidate.test.js
+        working-directory: language/typescript
+      - if: steps.core.outputs.typescript == 'true'
+        run: node --test tests/all.test.js
+        working-directory: language/typescript
+      - if: steps.core.outputs.typescript == 'true'
+        run: node examples/kelivela/main.js
         working-directory: language/typescript
       - if: steps.core.outputs.java == 'true'
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -109,7 +138,50 @@ jobs:
       - if: steps.core.outputs.java == 'true'
         run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceCandidateSelfTest
         working-directory: language/java
+      - if: steps.core.outputs.java == 'true'
+        run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check
+        working-directory: language/java
+      - if: steps.core.outputs.java == 'true'
+        run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --contract04 --check
+        working-directory: language/java
+      - if: steps.core.outputs.java == 'true'
+        run: java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --check
+        working-directory: language/java
+      - if: steps.core.outputs.java == 'true'
+        run: java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --contract04 --check
+        working-directory: language/java
+      - if: steps.core.outputs.java == 'true'
+        run: java -cp target/classes com.axisvela.praxo.conformance.Run
+        working-directory: language/java
+      - if: steps.core.outputs.java == 'true'
+        run: java -Xint -cp target/classes:target/test-classes com.axisvela.praxo.contract04tests.Contract04SelfTest
+        working-directory: language/java
+      - if: steps.core.outputs.java == 'true'
+        name: Java public self-tests
+        shell: bash
+        working-directory: language/java
+        run: |
+          set -euo pipefail
+          java -cp target/classes:target/test-classes com.axisvela.praxo.conformance.ConformanceInventorySelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentAuthorizationSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentHitlSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGuardrailSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentSafeDefaultsSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.delegation.DelegationSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.KelivelaSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentLifecycleSelfTest
+          java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentStreamSelfTest
       - run: python -m scripts.checks.check_contract_versions
       - run: python -m scripts.checks.check_implementation_bindings
+      - run: python -m scripts.checks.check_contract_isolation
+      - run: python -m scripts.checks.check_language_releases --no-tags
+      - run: python -m scripts.checks.check_registry_state
+      - run: python -m scripts.checks.check_current_status
+      - run: python -m scripts.checks.check_consumer_pins
+      - run: python -m scripts.checks.check_version_tags --no-tags
+      - run: python -m scripts.discovery.sync_language_registry_docs --check
+      - run: python -m scripts.discovery.sync_support_status --check
+      - run: python -m unittest scripts.discovery.test_language_registry_docs scripts.checks.test_contract04_public_candidates
       - run: python -m scripts.ci.check_ci_workflow_coverage
       - run: python -m scripts.ci.sync_ci_routing --check

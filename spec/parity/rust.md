@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Source version `0.26.0` (`rust/v0.27.0`) targets `SPEC_VERSION` `0.4.0` with
+Source version `0.27.0` (source tag `rust/v0.27.0`, staged tag not created on origin) targets `SPEC_VERSION` `0.4.0` with
 all 11 common `governance` vectors on real Agent runs, public native `0.4.0`
 portable configuration/MCP preflight and lifecycle (`contract04::config`), and
 public native `0.4.0` governed delegation over real Agent runs

@@ -41,17 +41,18 @@ implementation 'com.axisvela:praxo-core:0.20.0'
 
 ## Maven Central 发布之前
 
-`java/v0.28.0` 尚未发布到 Maven Central。其
-[GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0)
+工作区源码 `0.28.0` 尚无标签或 JAR 发布。最新已构建的源码发布 `java/v0.27.0`
+尚未发布到 Maven Central，其
+[GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)
 发布已封存的
-[`praxo-core-0.28.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.28.0/praxo-core-0.28.0.jar)、
+[`praxo-core-0.27.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.27.0/praxo-core-0.27.0.jar)、
 源码与 Javadoc JAR、`pom.xml` 和
-[`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.28.0/SHA256.json)。
+[`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.27.0/SHA256.json)。
 请对照 `SHA256.json` 校验 JAR 的 SHA-256，然后直接加入 Gradle：
 
 ```kotlin
 dependencies {
-    implementation(files("libs/praxo-core-0.28.0.jar"))
+    implementation(files("libs/praxo-core-0.27.0.jar"))
 }
 ```
 
@@ -63,11 +64,11 @@ repositories {
 }
 
 dependencies {
-    implementation("com.axisvela:praxo-core:0.28.0")
+    implementation("com.axisvela:praxo-core:0.27.0")
 }
 ```
 
-Java 镜像发布 `v0.28.0` 在可用时携带相同资产。此 `0.28.0` JAR 是官方源码发布产物，
+Java 镜像发布 `v0.27.0` 在可用时携带相同资产。此 `0.27.0` JAR 是最新已构建的官方源码发布产物，
 不是源码替代构建，也不会改变上述 Maven Central `0.20.0` Starter 验收。
 
 ## 应用源码

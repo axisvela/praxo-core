@@ -186,6 +186,9 @@ cause?: unknown
 interface ContextCompactor
 compact(messages: Message[], budget: ContextBudget): Promise<Message[]>
 
+## contract04
+const contract04: typeof import("./src/contract04")
+
 ## ControllableRunner
 interface ControllableRunner
 update(taskId: string, prompt: string): Promise<void>

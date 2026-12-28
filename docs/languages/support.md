@@ -148,7 +148,7 @@ The source-tag column below records the 2026-12-28 staged source versions (not c
 | Julia | `julia/v0.24.0` | Not registered on General (withdrawn); split tag `0.23.0` | Split release tag `0.23.0` on PraxoCore.jl; General registration withdrawn after policy review; registry install not available |
 | MATLAB | `matlab/v0.23.0` | MATLAB File Exchange `185166` published (`0.10.0`) | source tag staged, not created; shared core and isolated MATLAB source package verified under GNU Octave 11.3.0 on 2026-12-25; native MATLAB execution unverified; registry 0.10.0 |
 | Octave | `octave/v0.23.0` | Octave Packages `praxo-core` published `0.15.0` (verified 2026-12-25); 0.21.0 package PR #913 open | source tag staged, not created; native GNU Octave 11.3.0 tests and isolated `pkg install` verified on 2026-12-25; published consumer install smoke not recorded |
-| R | `r/v0.27.0` | r-universe `praxocore==0.26.2` published; CRAN not published | source and r-universe 0.26.2 (source and all platform binaries published, verified online 2026-12-27); CRAN not published; portable configuration |
+| R | `r/v0.27.0` | r-universe `praxocore==0.27.0` published; CRAN not published | r-universe 0.27.0 (source and all platform binaries published, PACKAGES verified online 2026-12-28); source tag `r/v0.27.0` staged, not created; CRAN not published; portable configuration |
 | Perl | `perl/v0.22.0` | CPAN `Praxo-Core==0.21.0` published | source and registry 0.21.0; MetaCPAN indexed v0.21.0 on 2026-12-26; consumer smoke not rerun; portable configuration |
 | PowerShell | `powershell/v0.21.0` | PowerShell Gallery `praxo-core-ps==0.20.0` published | source and registry 0.20.0; Gallery API version verified 2026-12-26; consumer smoke not rerun |
 | Nim | `nim/v0.22.0` | Recorded split tag `v0.11.0`; nimpkgs recrawl pending | Consumer installation not recorded |
@@ -189,7 +189,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Perl | `0.22.0` | [CPAN (MetaCPAN index) `0.21.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions differ |
 | PowerShell | `0.21.0` | [PowerShell Gallery `0.20.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions differ |
 | Python | `0.28.0` | [PyPI `0.27.0`](https://pypi.org/project/praxo-core/) | recorded versions differ |
-| R | `0.27.0` | [r-universe `0.26.2`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
+| R | `0.27.0` | [r-universe `0.27.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions equal |
 | Ruby | `0.26.0` | [RubyGems `0.25.0`](https://rubygems.org/gems/praxo-core) | recorded versions differ |
 | Rust | `0.27.0` | [crates.io `0.26.0`](https://crates.io/crates/praxo-core) | recorded versions differ |
 | Swift | `0.24.0` | [Swift Package Index `0.23.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |

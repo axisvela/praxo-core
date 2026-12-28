@@ -19,7 +19,7 @@ language and run the verification commands.
 | Lua | `praxo-core` | `0.22.0-1` | `0.23.0-1` | [Lua starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
 | C# | `Praxo.Core` | `0.24.0` | `0.25.0` | [C# starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
 | Rust | `praxo-core` | `0.26.0` | `0.27.0` | [Rust starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
-| R | `praxocore` | `0.26.2` | `0.27.0` | [R starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
+| R | `praxocore` | `0.27.0` | `0.27.0` | [R starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
 For Java, `0.20.0` is the Maven Central recommended version. The `0.27.0`
 source-release JAR is attached to the

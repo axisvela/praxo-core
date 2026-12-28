@@ -1,13 +1,4 @@
 import { randomUUID } from "node:crypto";
-import {
-  APIError,
-  Client,
-  CreateSandboxRequest,
-  FileEntry,
-  Operation,
-  Sandbox,
-  SubmitOperationRequest,
-} from "@axisvela/kelivela-open";
 import { Tool } from "../tool";
 import { ToolSpec } from "../model";
 
@@ -23,6 +14,191 @@ export interface Config {
   cleanup?: "destroy" | "detach";
   timeoutMs?: number;
   pollMs?: number;
+  clientFactory?: (config: Config) => Client;
+}
+
+interface Controls {
+  network: string;
+  isolation: string;
+}
+
+interface Limits {
+  maxFileBytes?: number;
+  maxOutputBytes?: number;
+  commandTimeoutMs?: number;
+}
+
+export interface CreateSandboxRequest {
+  templateId: string;
+  templateVersion: string;
+  ttlSeconds: number;
+  capabilities?: string[];
+  requirements: Controls;
+}
+
+export interface SubmitOperationRequest {
+  kind: string;
+  argv: string[];
+  dir?: string;
+  timeoutMs?: number;
+  maxOutputBytes?: number;
+}
+
+export interface FileEntry {
+  path: string;
+  name: string;
+  isDir: boolean;
+  size: number;
+  version?: string;
+}
+
+export interface Sandbox {
+  id: string;
+  state: string;
+  revision: number;
+  templateId: string;
+  templateVersion: string;
+  createdAt: string;
+  expiresAt?: string;
+  closedAt?: string;
+  capabilities: string[];
+  limits: Limits;
+  controls?: Controls;
+}
+
+export interface APIError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId: string;
+  readonly operationId: string;
+}
+
+export interface Operation {
+  id: string;
+  sandboxId: string;
+  kind: string;
+  state: string;
+  revision: number;
+  stopEvidence?: string;
+  exitCode?: number;
+  stdout: string;
+  stderr: string;
+  truncated?: boolean;
+  error?: APIError;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Structural client surface used by the adapter. A Client instance from an
+ * installed @axisvela/kelivela-open package satisfies this interface, as does
+ * an in-process fake client injected by tests or host applications.
+ */
+export interface Client {
+  createSandbox(idempotencyKey: string, request: CreateSandboxRequest): Promise<Sandbox>;
+  waitSandbox(id: string, timeoutMs: number, pollMs?: number): Promise<Sandbox>;
+  attachSandbox(id: string): Promise<Sandbox>;
+  closeSandbox(id: string, idempotencyKey: string): Promise<Sandbox>;
+  waitSandboxClosed(id: string, timeoutMs: number, pollMs?: number): Promise<Sandbox>;
+  readFile(id: string, path: string): Promise<{ data: Buffer; entry: FileEntry }>;
+  writeFile(id: string, path: string, data: Uint8Array, expectedVersion?: string): Promise<FileEntry>;
+  listEntries(id: string, path?: string): Promise<FileEntry[]>;
+  deleteFile(id: string, path: string, recursive?: boolean): Promise<void>;
+  submitOperation(id: string, idempotencyKey: string, request: SubmitOperationRequest): Promise<Operation>;
+  waitOperation(id: string, timeoutMs: number, pollMs?: number): Promise<Operation>;
+}
+
+interface KelivelaSdkModule {
+  Client: new (endpoint: string, token: string, timeoutMs?: number) => Client;
+  APIError: new (
+    status: number,
+    code: string,
+    message: string,
+    options?: { requestId?: string; operationId?: string }
+  ) => APIError;
+}
+
+let cachedSdk: KelivelaSdkModule | undefined;
+
+function tryLoadSdk(): KelivelaSdkModule | undefined {
+  if (cachedSdk) return cachedSdk;
+  try {
+    cachedSdk = require("@axisvela/kelivela-open") as KelivelaSdkModule;
+    return cachedSdk;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code;
+    const message = error instanceof Error ? error.message : String(error);
+    if (code === "MODULE_NOT_FOUND" && message.includes("@axisvela/kelivela-open")) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+function createSdkClient(endpoint: string, token: string, timeoutMs?: number): Client {
+  const sdk = tryLoadSdk();
+  if (!sdk) {
+    throw new Error(
+      "@axisvela/kelivela-open is required for the default KELIVELA client; install it or inject a client/clientFactory"
+    );
+  }
+  return new sdk.Client(endpoint, token, timeoutMs);
+}
+
+type ClientConstructor = new (endpoint: string, token: string, timeoutMs?: number) => Client;
+
+export const Client: ClientConstructor = function ClientConstructor(
+  this: unknown,
+  endpoint: string,
+  token: string,
+  timeoutMs?: number
+) {
+  return createSdkClient(endpoint, token, timeoutMs);
+} as unknown as ClientConstructor;
+
+class LocalAPIError extends Error implements APIError {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId: string;
+  readonly operationId: string;
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    options: { requestId?: string; operationId?: string } = {}
+  ) {
+    super(`kelivela: ${code}: ${message}`);
+    this.name = "APIError";
+    this.status = status;
+    this.code = code;
+    this.requestId = options.requestId ?? "";
+    this.operationId = options.operationId ?? "";
+  }
+}
+
+type APIErrorConstructor = new (
+  status: number,
+  code: string,
+  message: string,
+  options?: { requestId?: string; operationId?: string }
+) => APIError;
+
+export const APIError: APIErrorConstructor = function APIErrorConstructor(
+  this: unknown,
+  status: number,
+  code: string,
+  message: string,
+  options: { requestId?: string; operationId?: string } = {}
+) {
+  const sdk = tryLoadSdk();
+  return sdk ? new sdk.APIError(status, code, message, options) : new LocalAPIError(status, code, message, options);
+} as unknown as APIErrorConstructor;
+
+function resolveClient(config: Config, injected?: Client): Client {
+  if (injected) return injected;
+  if (config.clientFactory) return config.clientFactory(config);
+  return createSdkClient(config.endpoint, config.token, config.timeoutMs);
 }
 
 export class Session {
@@ -104,7 +280,7 @@ export async function openSession(
 ): Promise<Session> {
   validate(config);
   if (!idempotencyKey) throw new Error("idempotencyKey is required");
-  const value = client ?? new Client(config.endpoint, config.token, config.timeoutMs);
+  const value = resolveClient(config, client);
   const request: CreateSandboxRequest = {
     templateId: config.templateId,
     templateVersion: config.templateVersion,
@@ -133,7 +309,7 @@ export async function attachSession(
   client?: Client
 ): Promise<Session> {
   validate(config);
-  const value = client ?? new Client(config.endpoint, config.token, config.timeoutMs);
+  const value = resolveClient(config, client);
   return new Session(
     value,
     await value.attachSandbox(sandboxId),
@@ -301,6 +477,3 @@ function validate(config: Config): void {
 function isLoopback(host: string): boolean {
   return host === "localhost" || host === "127.0.0.1" || host === "::1";
 }
-
-export { APIError, Client, CreateSandboxRequest, SubmitOperationRequest };
-export type { FileEntry, Operation, Sandbox };
