@@ -4,26 +4,54 @@
                move "AGENT_DEADLINE_EXCEEDED" to px-result-error
                exit paragraph
            end-if
-           if px-deadline-ms <= 0 exit paragraph end-if
-           initialize px-deadline-request px-deadline-result
-           move "enter" to px-dlr-op
-           move px-deadline-ms to px-dlr-timeout-ms
-           call "praxo-execution-deadline" using px-deadline-request
-               px-deadline-result
+           if px-deadline-ms > 0
+               initialize px-deadline-request px-deadline-result
+               move "enter" to px-dlr-op
+               move px-deadline-ms to px-dlr-timeout-ms
+               call "praxo-execution-deadline" using px-deadline-request
+                   px-deadline-result
+               end-call
+               if px-dlr-status not = spaces
+                   move px-dlr-status to px-result-error
+                   exit paragraph
+               end-if
+               move 1 to ws-deadline-entered
+           end-if
+           perform enter-run-correlation
+           if px-result-error not = spaces
+               perform leave-run-deadline
+           end-if.
+       enter-run-correlation.
+           initialize px-correlation-request px-correlation-result
+           move "enter" to px-corr-op
+           move spaces to px-corr-enter-run-id
+           move px-session-id of work-session to px-corr-enter-session-id
+           call "praxo-execution-correlation" using
+               px-correlation-request px-correlation-result
            end-call
-           if px-dlr-status not = spaces
-               move px-dlr-status to px-result-error
+           if px-corr-status not = spaces
+               move px-corr-status to px-result-error
                exit paragraph
            end-if
-           move 1 to ws-deadline-entered.
+           move 1 to ws-correlation-entered
+           move px-corr-run-id to px-result-run-id.
        leave-run-deadline.
-           if ws-deadline-entered = 0 exit paragraph end-if
-           initialize px-deadline-request px-deadline-result
-           move "leave" to px-dlr-op
-           call "praxo-execution-deadline" using px-deadline-request
-               px-deadline-result
-           end-call
-           move 0 to ws-deadline-entered.
+           if ws-deadline-entered = 1
+               initialize px-deadline-request px-deadline-result
+               move "leave" to px-dlr-op
+               call "praxo-execution-deadline" using px-deadline-request
+                   px-deadline-result
+               end-call
+               move 0 to ws-deadline-entered
+           end-if
+           if ws-correlation-entered = 1
+               initialize px-correlation-request px-correlation-result
+               move "leave" to px-corr-op
+               call "praxo-execution-correlation" using
+                   px-correlation-request px-correlation-result
+               end-call
+               move 0 to ws-correlation-entered
+           end-if.
        check-deadline.
            if ws-deadline-entered = 0 exit paragraph end-if
            if px-result-error not = spaces exit paragraph end-if

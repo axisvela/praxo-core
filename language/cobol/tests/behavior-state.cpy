@@ -22,3 +22,10 @@
           05 bh-event-types occurs 16 times pic x(32).
           05 bh-policy-names occurs 4 times pic x(64).
           05 bh-policy-args occurs 4 times pic x(64).
+          05 bh-corr-slot binary-long.
+          05 bh-corr-count occurs 7 times binary-long.
+          05 bh-corr occurs 7 times.
+             10 bh-corr-run pic x(64).
+             10 bh-corr-root pic x(64).
+             10 bh-corr-parent pic x(64).
+             10 bh-corr-session pic x(64).

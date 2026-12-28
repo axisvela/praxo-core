@@ -107,13 +107,10 @@ procedure division using px-deadline-request px-deadline-result.
     end-evaluate
     goback.
 compute-now.
-    move function current-date to ws-date
-    move ws-date(1:4) to ws-year
+    move function current-date to ws-date move ws-date(1:4) to ws-year
     move ws-date(5:2) to ws-month
-    move ws-date(7:2) to ws-day
-    move ws-date(9:2) to ws-hour
-    move ws-date(11:2) to ws-minute
-    move ws-date(13:2) to ws-second
+    move ws-date(7:2) to ws-day move ws-date(9:2) to ws-hour
+    move ws-date(11:2) to ws-minute move ws-date(13:2) to ws-second
     move ws-date(15:2) to ws-hundredth
     compute ws-ticks = ((((((ws-year * 100 + ws-month) * 100
         + ws-day) * 24 + ws-hour) * 60 + ws-minute) * 60
@@ -122,52 +119,39 @@ compute-now.
 enter-deadline.
     if px-dlr-timeout-ms <= 0
         move "AGENT_DEADLINE_EXCEEDED" to px-dlr-status
-        perform read-state
-        exit paragraph
+        perform read-state exit paragraph
     end-if
     if dl-depth >= 16
         move "EXECUTION_INTERNAL" to px-dlr-status
-        perform read-state
-        exit paragraph
+        perform read-state exit paragraph
     end-if
     perform compute-now
     compute ws-new-at = ws-now-ms + px-dlr-timeout-ms
     if dl-depth > 0 and dl-at(dl-depth) < ws-new-at
         move dl-at(dl-depth) to ws-new-at
     end-if
-    add 1 to dl-depth
-    move ws-new-at to dl-at(dl-depth)
-    move 1 to dl-owned(dl-depth)
-    perform read-state.
+    add 1 to dl-depth move ws-new-at to dl-at(dl-depth)
+    move 1 to dl-owned(dl-depth) perform read-state.
 leave-deadline.
     if dl-depth > 0 subtract 1 from dl-depth end-if
     perform read-state.
 check-deadline.
     perform read-state
-    if px-dlr-expired = 1
-        move "AGENT_DEADLINE_EXCEEDED" to px-dlr-status
-    end-if.
+    if px-dlr-expired = 1 move "AGENT_DEADLINE_EXCEEDED" to px-dlr-status end-if.
 read-state.
-    move spaces to px-dlr-status
-    move 0 to px-dlr-active px-dlr-expired px-dlr-owned
-    move 0 to px-dlr-remaining-ms
-    move 0 to px-dlr-current-ms
+    move spaces to px-dlr-status move 0 to px-dlr-active px-dlr-expired px-dlr-owned
+    move 0 to px-dlr-remaining-ms px-dlr-current-ms
     if dl-depth <= 0 exit paragraph end-if
     perform compute-now
     move 1 to px-dlr-active
     move dl-owned(dl-depth) to px-dlr-owned
     move dl-at(dl-depth) to px-dlr-current-ms
     if ws-now-ms >= dl-at(dl-depth)
-        move 1 to px-dlr-expired
-        move 0 to ws-remaining
-    else
-        compute ws-remaining = dl-at(dl-depth) - ws-now-ms
-    end-if
+        move 1 to px-dlr-expired move 0 to ws-remaining
+    else compute ws-remaining = dl-at(dl-depth) - ws-now-ms end-if
     if ws-remaining > 2147483647
         move 2147483647 to px-dlr-remaining-ms
-    else
-        move ws-remaining to px-dlr-remaining-ms
-    end-if.
+    else move ws-remaining to px-dlr-remaining-ms end-if.
 end program praxo-execution-deadline.
 
 identification division.
@@ -440,3 +424,75 @@ procedure division using px-execution-record-request
     end-if
     goback.
 end program praxo-execution-record.
+
+identification division.
+program-id. praxo-execution-correlation recursive.
+environment division.
+configuration section.
+repository. function all intrinsic.
+data division.
+working-storage section.
+01 corr-depth binary-long value 0.
+01 corr-sequence pic 9(12) value 0.
+01 corr-sequence-text pic x(12).
+01 corr-stack occurs 16 times.
+   05 corr-run-id pic x(128).
+   05 corr-root-run-id pic x(128).
+   05 corr-parent-run-id pic x(128).
+   05 corr-session-id pic x(128).
+linkage section.
+copy "correlation.cpy".
+procedure division using px-correlation-request px-correlation-result.
+    initialize px-correlation-result
+    evaluate px-corr-op
+        when "enter" perform enter-correlation
+        when "leave" perform leave-correlation
+        when "current" perform read-correlation
+        when "clear" move 0 to corr-depth perform read-correlation
+        when other move "INVALID_REQUEST" to px-corr-status perform read-correlation
+    end-evaluate
+    goback.
+enter-correlation.
+    if corr-depth >= 16
+        move "EXECUTION_INTERNAL" to px-corr-status
+        perform read-correlation
+        exit paragraph
+    end-if
+    if function trim(px-corr-enter-run-id) = spaces
+        add 1 to corr-sequence
+        move corr-sequence to corr-sequence-text
+        string function trim(function current-date) "-"
+            delimited by size
+            function trim(corr-sequence-text) delimited by size
+            into px-corr-enter-run-id
+        end-string
+    end-if
+    if corr-depth > 0
+        move corr-run-id(corr-depth) to corr-parent-run-id(corr-depth + 1)
+        if function trim(corr-root-run-id(corr-depth)) = spaces
+            move corr-run-id(corr-depth) to corr-root-run-id(corr-depth + 1)
+        else
+            move corr-root-run-id(corr-depth) to corr-root-run-id(corr-depth + 1)
+        end-if
+    else
+        move spaces to corr-parent-run-id(1)
+        move px-corr-enter-run-id to corr-root-run-id(1)
+    end-if
+    add 1 to corr-depth
+    move px-corr-enter-run-id to corr-run-id(corr-depth)
+    move px-corr-enter-session-id to corr-session-id(corr-depth)
+    perform read-correlation.
+leave-correlation.
+    if corr-depth > 0 subtract 1 from corr-depth end-if
+    perform read-correlation.
+read-correlation.
+    move 0 to px-corr-active
+    move spaces to px-corr-run-id px-corr-root-run-id
+        px-corr-parent-run-id px-corr-session-id
+    if corr-depth <= 0 exit paragraph end-if
+    move 1 to px-corr-active
+    move corr-run-id(corr-depth) to px-corr-run-id
+    move corr-root-run-id(corr-depth) to px-corr-root-run-id
+    move corr-parent-run-id(corr-depth) to px-corr-parent-run-id
+    move corr-session-id(corr-depth) to px-corr-session-id.
+end program praxo-execution-correlation.

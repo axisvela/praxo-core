@@ -1,3 +1,4 @@
+       05 px-session-id pic x(128).
        05 px-message-count binary-long.
        05 px-messages occurs 64 times.
           10 px-role pic x(12).

@@ -10,8 +10,10 @@ copy "callbacks.cpy".
 copy "interrupt.cpy".
 copy "tool-batch.cpy".
 copy "execution.cpy".
+copy "correlation.cpy".
 01 ws-runtime-flags.
    05 ws-deadline-entered pic 9.
+   05 ws-correlation-entered pic 9.
    05 ws-outcome-recorded pic 9.
    05 ws-attach-candidate pic x(64).
    05 ws-sec-index binary-long.
@@ -63,7 +65,7 @@ procedure division using px-options px-session px-prompt
     move "user" to px-role of work-session(message-number)
     move px-prompt-text to px-content of work-session(message-number)
     move px-prompt-length to px-content-length of work-session(message-number)
-    move 0 to entered-count ws-deadline-entered ws-outcome-recorded
+    move 0 to entered-count ws-deadline-entered ws-correlation-entered ws-outcome-recorded
     perform enter-run-deadline
     if px-result-error not = spaces goback end-if
     perform before-run-hooks
@@ -216,7 +218,6 @@ before-run-hooks.
     if px-before-run-program-2 not = spaces
         perform call-before-run-2
     end-if.
-
 call-before-run-1.
     initialize px-action
     move "run.before" to px-action-kind

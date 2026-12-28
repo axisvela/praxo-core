@@ -426,6 +426,19 @@ copybook contract04
   05 px-c04-hook-ext-activate-countbinary-long.
   05 px-c04-hook-ext-cleanup-countbinary-long.
 
+copybook correlation
+  01 px-correlation-request.
+  05 px-corr-oppic x(16).
+  05 px-corr-enter-run-idpic x(128).
+  05 px-corr-enter-session-idpic x(128).
+  01 px-correlation-result.
+  05 px-corr-statuspic x(64).
+  05 px-corr-activepic 9.
+  05 px-corr-run-idpic x(128).
+  05 px-corr-root-run-idpic x(128).
+  05 px-corr-parent-run-idpic x(128).
+  05 px-corr-session-idpic x(128).
+
 copybook delegation
   01 px-subagent-request.
   05 px-sub-parent-session-idpic x(128).
@@ -643,6 +656,7 @@ copybook harmovela
   05 px-harmovela-output-lengthbinary-long.
 
 copybook history
+  05 px-session-idpic x(128).
   05 px-message-countbinary-long.
   05 px-messagesoccurs 64 times.
   10 px-rolepic x(12).
@@ -703,6 +717,7 @@ copybook inputs
   05 px-result-secondary-countbinary-long.
   05 px-result-secondary-errorsoccurs 8 times pic x(64).
   05 px-result-error-messagepic x(256).
+  05 px-result-run-idpic x(128).
   01 px-user-datapic x(4096).
 
 copybook interrupt-hooks
@@ -1307,6 +1322,7 @@ program praxo-execution-deadline
 program praxo-execution-secondary
 program praxo-outcome-ledger
 program praxo-execution-record
+program praxo-execution-correlation
   using px-execution-outcome-request px-execution-outcome
   using px-metric-label-request
   using px-candidate-failure px-metric-labels
@@ -1314,6 +1330,7 @@ program praxo-execution-record
   using px-secondary-request px-secondary-result
   using px-outcome-ledger-request px-outcome-ledger-result px-user-data
   using px-execution-record-request px-execution-record-result px-user-data
+  using px-correlation-request px-correlation-result
 
 module gemini-sse
 program praxo-gemini-sse
