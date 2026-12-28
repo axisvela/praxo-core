@@ -41,6 +41,7 @@ EffectCertainty
 Event
 EventSink
 ExecutionControls
+ExecutionCorrelation
 ExecutionFailure
 ExecutionOutcome
 ExecutionState
@@ -136,6 +137,7 @@ compact
 config_decision
 config_decision_for_code
 contains
+current_correlation
 current_deadline
 deadline_active
 deadline_expired

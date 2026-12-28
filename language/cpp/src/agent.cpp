@@ -160,15 +160,19 @@ void Agent::invoke_tools(const std::vector<ToolCall>& calls,
         std::vector<std::future<ToolOutcome>> futures;
         futures.reserve(end - start);
         const auto snapshot = detail::capture_deadline();
+        const auto correlation = current_correlation();
         const auto cancellation = options_.cancellation;
         for (std::size_t index = start; index < end; ++index) {
             auto tool = prepared[index].first;
             auto call = prepared[index].second;
             futures.push_back(std::async(
                 std::launch::async,
-                [tool, call, snapshot, cancellation]() mutable {
+                [tool, call, snapshot, correlation, cancellation]() mutable {
                     auto scope = detail::install_deadline(snapshot);
                     (void)scope;
+                    auto correlation_scope =
+                        detail::install_correlation(correlation);
+                    (void)correlation_scope;
                     ToolOutcome outcome;
                     outcome.call = call;
                     try {

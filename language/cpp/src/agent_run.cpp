@@ -4,6 +4,7 @@
 #include <chrono>
 
 #include "praxo/errors.hpp"
+#include "execution_internal.hpp"
 
 namespace praxo {
 
@@ -72,6 +73,8 @@ RunResult Agent::run(const Session& session, const std::string& prompt) {
     static std::atomic<unsigned long long> run_sequence{0};
     std::string run_id = "run-" + std::to_string(millis) + "-" +
         std::to_string(run_sequence.fetch_add(1) + 1);
+    auto correlation_scope = detail::enter_correlation(run_id, session.id);
+    (void)correlation_scope;
     std::vector<Message> messages = session.messages;
     if (!options_.system_prompt.empty()) {
         messages.insert(messages.begin(), text_message(SYSTEM, options_.system_prompt));

@@ -160,6 +160,90 @@ private:
     bool called_ = false;
 };
 
+struct CorrelationRecorder {
+    std::vector<ExecutionCorrelation> seen;
+    std::vector<ExecutionCorrelation> after_child;
+    std::vector<ExecutionCorrelation> policy_seen;
+    std::vector<ExecutionCorrelation> middleware_seen;
+    std::vector<ExecutionCorrelation> tool_seen;
+    Agent* child = nullptr;
+    std::string child_session;
+    bool nested_error = false;
+    bool tool_call = false;
+    bool fail = false;
+
+    void record(std::vector<ExecutionCorrelation>& target) const {
+        auto value = current_correlation();
+        check(value.has_value(), "cpp correlation visible");
+        target.push_back(*value);
+    }
+};
+
+class CorrelationModel : public Model {
+public:
+    explicit CorrelationModel(CorrelationRecorder& recorder)
+        : recorder_(recorder) {}
+
+    Response generate(const Request& request) override {
+        (void)request;
+        recorder_.record(recorder_.seen);
+        if (recorder_.fail) {
+            throw PraxoError("MODEL_ERROR", "correlation failure");
+        }
+        if (recorder_.child) {
+            try {
+                recorder_.child->run(
+                    Session{recorder_.child_session, {}}, "child");
+            } catch (const PraxoError&) {
+                if (!recorder_.nested_error) throw;
+            }
+            auto after = current_correlation();
+            check(after.has_value(), "cpp parent correlation restored");
+            recorder_.after_child.push_back(*after);
+        }
+        Response response;
+        if (recorder_.tool_call && !called_) {
+            called_ = true;
+            ToolCall call;
+            call.id = "c1";
+            call.name = "echo";
+            call.arguments = Json::parse(R"({"text":"hi"})");
+            response.message = assistant_message("");
+            response.message.tool_calls = {call};
+            return response;
+        }
+        response.message = assistant_message("done");
+        return response;
+    }
+
+private:
+    CorrelationRecorder& recorder_;
+    bool called_ = false;
+};
+
+class BlockingCorrelationModel : public Model {
+public:
+    BlockingCorrelationModel(CorrelationRecorder& recorder,
+                             std::atomic<int>& ready)
+        : recorder_(recorder), ready_(ready) {}
+
+    Response generate(const Request& request) override {
+        (void)request;
+        auto value = current_correlation();
+        check(value.has_value(), "cpp concurrent correlation present");
+        recorder_.seen.push_back(*value);
+        ready_.fetch_add(1);
+        while (ready_.load() < 2) std::this_thread::yield();
+        Response response;
+        response.message = assistant_message("done");
+        return response;
+    }
+
+private:
+    CorrelationRecorder& recorder_;
+    std::atomic<int>& ready_;
+};
+
 }  // namespace
 
 int main() {
@@ -840,6 +924,160 @@ int main() {
         check(parallel_result.output == "done", "cpp parallel tools result");
         check(parallel_model->order == std::vector<std::string>{"c1", "c2"},
               "cpp parallel tools preserve order");
+
+        check(!current_correlation().has_value(), "cpp correlation absent");
+        {
+            CorrelationRecorder recorder;
+            recorder.tool_call = true;
+            auto model = std::make_shared<CorrelationModel>(recorder);
+            auto registry = std::make_shared<ToolRegistry>();
+            registry->register_tool(std::make_shared<FuncTool>(
+                "echo", "Echo", [&](const Json& arguments) {
+                    recorder.record(recorder.tool_seen);
+                    return arguments;
+                }));
+            AgentOptions options(model);
+            options.tools = registry;
+            options.policy = [&](const Action&) {
+                recorder.record(recorder.policy_seen);
+                return Decision{true, "ok"};
+            };
+            Middleware middleware;
+            middleware.before_run = [&](const std::string&,
+                                        const std::string&) {
+                recorder.record(recorder.middleware_seen);
+            };
+            middleware.before_tool = [&](ToolCall call) {
+                recorder.record(recorder.middleware_seen);
+                return call;
+            };
+            middleware.after_run = [&](const RunResult*,
+                                       const std::string*) {
+                recorder.record(recorder.middleware_seen);
+            };
+            options.middleware.push_back(middleware);
+            auto result = run_agent(options, Session{"s1", {}}, "go");
+            check(!current_correlation().has_value(),
+                  "cpp correlation cleared after run");
+            check(!recorder.seen.empty() && !recorder.policy_seen.empty()
+                      && !recorder.middleware_seen.empty()
+                      && !recorder.tool_seen.empty(),
+                  "cpp correlation callbacks observed");
+            std::vector<ExecutionCorrelation> all = recorder.seen;
+            all.insert(all.end(), recorder.policy_seen.begin(),
+                       recorder.policy_seen.end());
+            all.insert(all.end(), recorder.middleware_seen.begin(),
+                       recorder.middleware_seen.end());
+            all.insert(all.end(), recorder.tool_seen.begin(),
+                       recorder.tool_seen.end());
+            ExecutionCorrelation expected{
+                result.run_id, result.run_id, "", "s1"};
+            for (const auto& item : all) {
+                check(item == expected, "cpp correlation snapshot matches run");
+            }
+
+            CorrelationRecorder child_recorder;
+            auto child_model =
+                std::make_shared<CorrelationModel>(child_recorder);
+            AgentOptions child_options(child_model);
+            Agent child(child_options);
+            CorrelationRecorder parent_recorder;
+            parent_recorder.child = &child;
+            parent_recorder.child_session = "child-session";
+            auto parent_model =
+                std::make_shared<CorrelationModel>(parent_recorder);
+            AgentOptions parent_options(parent_model);
+            auto parent_result =
+                run_agent(parent_options, Session{"parent-session", {}}, "go");
+            check(!parent_recorder.seen.empty()
+                      && !parent_recorder.after_child.empty()
+                      && !child_recorder.seen.empty(),
+                  "cpp nested correlation observations");
+            ExecutionCorrelation parent_expected{
+                parent_result.run_id, parent_result.run_id, "",
+                "parent-session"};
+            check(parent_recorder.seen[0] == parent_expected,
+                  "cpp parent correlation initial");
+            check(parent_recorder.after_child[0] == parent_expected,
+                  "cpp parent correlation restored after nested");
+            check(child_recorder.seen[0].run_id != parent_result.run_id
+                      && !child_recorder.seen[0].run_id.empty(),
+                  "cpp child run id distinct");
+            check(child_recorder.seen[0].root_run_id == parent_result.run_id
+                      && child_recorder.seen[0].parent_run_id
+                          == parent_result.run_id
+                      && child_recorder.seen[0].session_id == "child-session",
+                  "cpp child correlation linkage");
+            check(!current_correlation().has_value(),
+                  "cpp nested run restored parent absence");
+
+            CorrelationRecorder fail_recorder;
+            fail_recorder.fail = true;
+            auto fail_model =
+                std::make_shared<CorrelationModel>(fail_recorder);
+            AgentOptions fail_options(fail_model);
+            bool failed = false;
+            try {
+                (void)run_agent(fail_options, Session{"s1", {}}, "go");
+            } catch (const PraxoError& error) {
+                failed = error.code() == "MODEL_ERROR";
+            }
+            check(failed && !current_correlation().has_value(),
+                  "cpp correlation restored after model error");
+
+            CorrelationRecorder deny_recorder;
+            deny_recorder.child_session = "deny-child";
+            deny_recorder.nested_error = true;
+            auto deny_model =
+                std::make_shared<CorrelationModel>(deny_recorder);
+            AgentOptions deny_child_options(child_model);
+            deny_child_options.policy = [](const Action&) {
+                return Decision{false, "denied"};
+            };
+            Agent deny_child(deny_child_options);
+            deny_recorder.child = &deny_child;
+            AgentOptions deny_parent_options(deny_model);
+            auto deny_result = run_agent(
+                deny_parent_options, Session{"deny-parent", {}}, "go");
+            check(!deny_recorder.after_child.empty()
+                      && deny_recorder.after_child[0].run_id
+                          == deny_result.run_id
+                      && deny_recorder.after_child[0].parent_run_id.empty(),
+                  "cpp nested policy error restored parent correlation");
+
+            CorrelationRecorder first_recorder;
+            CorrelationRecorder second_recorder;
+            std::atomic<int> concurrent_ready{0};
+            auto first_model = std::make_shared<BlockingCorrelationModel>(
+                first_recorder, concurrent_ready);
+            auto second_model = std::make_shared<BlockingCorrelationModel>(
+                second_recorder, concurrent_ready);
+            AgentOptions first_options(first_model);
+            AgentOptions second_options(second_model);
+            auto first_future = std::async(std::launch::async, [&] {
+                return run_agent(first_options, Session{"a", {}}, "go");
+            });
+            auto second_future = std::async(std::launch::async, [&] {
+                return run_agent(second_options, Session{"b", {}}, "go");
+            });
+            auto first_result = first_future.get();
+            auto second_result = second_future.get();
+            check(first_result.run_id != second_result.run_id,
+                  "cpp concurrent run ids distinct");
+            check(!first_recorder.seen.empty()
+                      && !second_recorder.seen.empty(),
+                  "cpp concurrent models observed");
+            check(first_recorder.seen[0].run_id == first_result.run_id
+                      && first_recorder.seen[0].session_id == "a"
+                      && first_recorder.seen[0].root_run_id
+                          == first_result.run_id,
+                  "cpp concurrent first correlation isolated");
+            check(second_recorder.seen[0].run_id == second_result.run_id
+                      && second_recorder.seen[0].session_id == "b"
+                      && second_recorder.seen[0].root_run_id
+                          == second_result.run_id,
+                  "cpp concurrent second correlation isolated");
+        }
 
         int hitl_invocations = 0;
         auto hitl_registry = std::make_shared<ToolRegistry>();
