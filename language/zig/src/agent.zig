@@ -6,6 +6,51 @@ const runtime = @import("runtime.zig");
 
 const Allocator = std.mem.Allocator;
 
+pub const ExecutionCorrelation = struct {
+    run_id: []const u8,
+    root_run_id: []const u8,
+    parent_run_id: []const u8,
+    session_id: []const u8,
+};
+
+threadlocal var current_correlation: ?ExecutionCorrelation = null;
+
+const CorrelationScope = struct {
+    previous: ?ExecutionCorrelation = null,
+    entered: bool = false,
+
+    fn deinit(self: *CorrelationScope) void {
+        if (!self.entered) return;
+        current_correlation = self.previous;
+        self.entered = false;
+    }
+};
+
+fn enterCorrelation(run_id: []const u8, session_id: []const u8) CorrelationScope {
+    const parent = current_correlation;
+    var correlation = ExecutionCorrelation{
+        .run_id = run_id,
+        .root_run_id = run_id,
+        .parent_run_id = "",
+        .session_id = session_id,
+    };
+    if (parent) |value| {
+        if (value.run_id.len > 0) {
+            correlation.root_run_id = if (value.root_run_id.len > 0)
+                value.root_run_id
+            else
+                value.run_id;
+            correlation.parent_run_id = value.run_id;
+        }
+    }
+    current_correlation = correlation;
+    return .{ .previous = parent, .entered = true };
+}
+
+pub fn currentCorrelation() ?ExecutionCorrelation {
+    return current_correlation;
+}
+
 pub const DeltaHandler = struct {
     ctx: *anyopaque,
     emitFn: *const fn (ctx: *anyopaque, delta: []const u8) void,
@@ -200,6 +245,8 @@ pub const Agent = struct {
         }
         const max_steps: i64 = if (options.max_steps > 0) options.max_steps else 8;
         const run_id = try std.fmt.allocPrint(allocator, "run-{d}", .{ids.next()});
+        var correlation_scope = enterCorrelation(run_id, session.id);
+        defer correlation_scope.deinit();
         var messages = std.array_list.Managed(models.Message).init(allocator);
         for (session.messages) |message| try messages.append(message);
         if (options.system_prompt.len > 0) {

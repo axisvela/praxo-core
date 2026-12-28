@@ -30,6 +30,7 @@ EffectCertainty
 Error
 Event
 EventSink
+ExecutionCorrelation
 ExecutionState
 Failure
 Fallback
@@ -145,6 +146,7 @@ classify
 clone
 close
 compact
+currentCorrelation
 currentDeadlineMs
 deadlineExpired
 deadlineOwned

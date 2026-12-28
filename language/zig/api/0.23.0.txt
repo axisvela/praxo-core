@@ -38,6 +38,7 @@ EffectCertainty
 Error
 Event
 EventSink
+ExecutionCorrelation
 ExecutionState
 ExtensionActivateFn
 ExtensionCleanupFn
@@ -192,6 +193,7 @@ close
 compact
 consumed
 copyJson
+currentCorrelation
 currentDeadlineMs
 deadlineExpired
 deadlineOwned
