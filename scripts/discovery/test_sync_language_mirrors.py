@@ -88,8 +88,8 @@ class MirrorSyncTests(unittest.TestCase):
         self.assertIn("## Gradle and release JAR", java)
         self.assertIn('implementation("com.axisvela:praxo-core:0.20.0")', java)
         self.assertIn("implementation 'com.axisvela:praxo-core:0.20.0'", java)
-        self.assertIn("praxo-core-0.27.0.jar", java)
-        self.assertIn("https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0", java)
+        self.assertIn("praxo-core-0.28.0.jar", java)
+        self.assertIn("https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0", java)
         self.assertIn('flatDir { dirs("libs") }', java)
         for key in ("kotlin", "clojure", "groovy", "scala"):
             with self.subTest(key=key):
@@ -98,14 +98,14 @@ class MirrorSyncTests(unittest.TestCase):
                     '| Host Gradle | `implementation("com.axisvela:praxo-core:0.20.0")` |',
                     readme,
                 )
-                self.assertIn("praxo-core-0.27.0.jar", readme)
+                self.assertIn("praxo-core-0.28.0.jar", readme)
                 self.assertIn(
-                    "https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0",
+                    "https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0",
                     readme,
                 )
         javascript = sync.sample_mirror_readme(entries["javascript"], sync.ROOT)
         self.assertNotIn("Host Gradle", javascript)
-        self.assertNotIn("praxo-core-0.27.0.jar", javascript)
+        self.assertNotIn("praxo-core-0.28.0.jar", javascript)
 
     def test_go_mirror_uses_root_sources(self):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["go"]

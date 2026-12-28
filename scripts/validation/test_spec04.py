@@ -40,10 +40,10 @@ class Spec04Tests(unittest.TestCase):
         bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))
         groups = {g["specVersion"]: g["releases"] for g in bindings["releaseGroups"]}
         initial04 = {
-            "Go": "go/v2.25.0", "Python": "python/v0.27.0",
-            "TypeScript": "typescript/v0.27.0", "Java": "java/v0.27.0",
-            "Rust": "rust/v0.26.0", "C#": "csharp/v0.24.0", "C": "c/v0.29.1",
-            "PHP": "php/v0.26.0", "Ruby": "ruby/v0.25.0", "Lua": "lua/v0.22.0",
+            "Go": "go/v2.26.0", "Python": "python/v0.28.0",
+            "TypeScript": "typescript/v0.28.0", "Java": "java/v0.28.0",
+            "Rust": "rust/v0.27.0", "C#": "csharp/v0.25.0", "C": "c/v0.30.0",
+            "PHP": "php/v0.27.0", "Ruby": "ruby/v0.26.0", "Lua": "lua/v0.23.0",
         }
         for language, tag in initial04.items():
             self.assertEqual(groups["0.4.0"].get(language), tag)
@@ -98,6 +98,8 @@ class Spec04Tests(unittest.TestCase):
             self.assertEqual(release_binding(ROOT, language, tag), ("0.4.0", ROOT / "spec/vectors"))
 
     def test_candidate_scope_and_requirements_are_complete(self):
+        from scripts.checks.check_implementation_bindings import release_binding
+
         self.assertEqual(self.contract["status"], "active")
         self.assertEqual(self.contract["baseSpecVersion"], "0.3.0")
         self.assertEqual(self.contract["targetSpecVersion"], "0.4.0")
@@ -166,7 +168,10 @@ class Spec04Tests(unittest.TestCase):
             planned = expansion["plannedSourceTags"]
             self.assertEqual(set(planned), set(expansion["languages"]))
             for language, tag in planned.items():
-                self.assertEqual(group04.get(language), tag)
+                if expansion.get("sourceTagsCreated", False):
+                    self.assertEqual(release_binding(ROOT, language, tag)[0], "0.4.0")
+                else:
+                    self.assertEqual(group04.get(language), tag)
             for language in expansion["publicReleaseClaimsAllThree"]:
                 self.assertIn(language, planned)
                 claims = release_claims[language]["publicReleaseClaims"]

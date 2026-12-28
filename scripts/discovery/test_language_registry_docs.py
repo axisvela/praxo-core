@@ -46,7 +46,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 self.assertTrue(SYNC.published_available(entry))
                 self.assertEqual(entry["published_version"], expected[entry["name"]])
         matlab = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "MATLAB")
-        self.assertEqual(matlab["source_version"], "0.22.0")
+        self.assertEqual(matlab["source_version"], "0.23.0")
 
     def test_status_matches_published_version(self):
         for entry in SYNC.LANGUAGES:
@@ -57,13 +57,13 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_released_minor_versions_use_unpinned_install_commands(self):
         expected = {
-            "Go": ("v2.25.0", "v2.25.0"),
-            "Python": ("0.27.0", "0.27.0"),
-            "TypeScript": ("0.27.0", "0.27.0"),
-            "Java": ("0.27.0", "0.20.0"),
-            "Rust": ("0.26.0", "0.26.0"),
-            "C#": ("0.24.0", "0.24.0"),
-            "Haskell": ("0.22.1", "0.22.1"),
+            "Go": ("v2.26.0", "v2.25.0"),
+            "Python": ("0.28.0", "0.27.0"),
+            "TypeScript": ("0.28.0", "0.27.0"),
+            "Java": ("0.28.0", "0.20.0"),
+            "Rust": ("0.27.0", "0.26.0"),
+            "C#": ("0.25.0", "0.24.0"),
+            "Haskell": ("0.23.0", "0.22.1"),
         }
         for entry in SYNC.LANGUAGES:
             if entry["name"] not in expected:
@@ -80,8 +80,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                     self.assertNotIn(entry["published_version"], entry["install"])
                     self.assertNotIn("==", entry["install"])
                 if entry["name"] == "Go":
-                    self.assertEqual(entry["tag"], "go/v2.25.0")
-                    self.assertIn("source tag go/v2.25.0", entry["status"])
+                    self.assertEqual(entry["tag"], "go/v2.26.0")
+                    self.assertIn("source tag go/v2.26.0", entry["status"])
                 if entry["dir"] != ".":
                     text = SYNC.render_registry(entry, ROOT / entry["dir"])
                     self.assertIn(f"| Source tag | `{entry['tag']}` |", text)
@@ -91,7 +91,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         self.assertTrue(SYNC.published_available(entry))
         self.assertEqual(entry["published_version"], "0.26.0")
         self.assertIn("published 0.26.0 on Packagist", entry["status"])
-        self.assertIn("source tag php/v0.26.0", entry["status"])
+        self.assertIn("source tag php/v0.27.0", entry["status"])
         directory = ROOT / entry["dir"]
         registry = SYNC.render_registry(entry, directory)
         self.assertIn("published on Packagist", registry)
@@ -103,12 +103,12 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_perl_release_records_published_version(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Perl")
-        self.assertEqual(entry["source_version"], "0.21.0")
-        self.assertEqual(entry["tag"], "perl/v0.21.0")
+        self.assertEqual(entry["source_version"], "0.22.0")
+        self.assertEqual(entry["tag"], "perl/v0.22.0")
         self.assertEqual(entry["published_version"], "0.21.0")
         self.assertEqual(entry["install"], "cpanm Praxo::Core")
         self.assertIn("published 0.21.0 on CPAN", entry["status"])
-        self.assertIn("source tag perl/v0.21.0", entry["status"])
+        self.assertIn("source tag perl/v0.22.0", entry["status"])
 
     def test_java_install_uses_published_not_source_version(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Java")
@@ -125,10 +125,10 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         install = readme.split("## Install\n", 1)[1].split("\n## ", 1)[0]
         self.assertIn('implementation("com.axisvela:praxo-core:0.20.0")', install)
         self.assertIn("implementation 'com.axisvela:praxo-core:0.20.0'", install)
-        self.assertNotIn("praxo-core-0.27.0.jar", install)
-        self.assertIn("praxo-core-0.27.0.jar", readme)
-        self.assertIn("https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0", readme)
-        self.assertIn('implementation(files("libs/praxo-core-0.27.0.jar"))', readme)
+        self.assertNotIn("praxo-core-0.28.0.jar", install)
+        self.assertIn("praxo-core-0.28.0.jar", readme)
+        self.assertIn("https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0", readme)
+        self.assertIn('implementation(files("libs/praxo-core-0.28.0.jar"))', readme)
         self.assertIn('flatDir { dirs("libs") }', readme)
         registry = (directory / "REGISTRY.md").read_text(encoding="utf-8")
         self.assertIn(
@@ -140,7 +140,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
             registry,
         )
         self.assertIn(
-            "| Release JAR | [GitHub Release `java/v0.27.0`](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0) |",
+            "| Release JAR | [GitHub Release `java/v0.28.0`](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0) |",
             registry,
         )
         for name in ("llms.txt", "llms.md"):
@@ -150,7 +150,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                 text,
             )
             self.assertIn(
-                "- source_release_jar: [java/v0.27.0](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0) (`praxo-core-0.27.0.jar`)",
+                "- source_release_jar: [java/v0.28.0](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0) (`praxo-core-0.28.0.jar`)",
                 text,
             )
         python = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Python")
@@ -237,8 +237,8 @@ class LanguageRegistryDocsTests(unittest.TestCase):
 
     def test_delphi_packaging_release_records_published_opm(self):
         entry = next(entry for entry in SYNC.LANGUAGES if entry["name"] == "Delphi / Free Pascal")
-        self.assertEqual(entry["source_version"], "0.22.0")
-        self.assertEqual(entry["tag"], "delphi/v0.22.0")
+        self.assertEqual(entry["source_version"], "0.23.0")
+        self.assertEqual(entry["tag"], "delphi/v0.23.0")
         self.assertEqual(entry["spec_version"], "0.4.0")
         self.assertEqual(entry["published_version"], "0.15.0")
         self.assertEqual(entry["url"], "https://github.com/axisvela/praxo-core/releases")
@@ -318,7 +318,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                         self.assertEqual(after[field], published[canonical])
                     for key in before.keys() - {"version", "sourceVersion", "install", "registryPage", "package"}:
                         self.assertEqual(after[key], before[key])
-                self.assertEqual(metadata["Go"]["source_version"], "v2.25.0")
+                self.assertEqual(metadata["Go"]["source_version"], "v2.26.0")
                 go = next(entry for entry in synced["languages"] if entry["language"] == "Go")
                 self.assertEqual(go["version"], "2.25.0")
                 self.assertEqual(go["install"], "go get github.com/axisvela/praxo-core-go/v2")
