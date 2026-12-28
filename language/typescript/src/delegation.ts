@@ -60,6 +60,13 @@ function terminal(status: SubagentStatus): boolean {
   return status === "completed" || status === "failed" || status === "canceled";
 }
 
+/**
+ * Legacy local subagent launcher. launch() returns a queued snapshot and defers
+ * runner dispatch to a later macrotask, so canceling immediately after launch
+ * never enters runner.run. Canceling an already running task marks it canceled
+ * without waiting for the runner to exit. For governed budgets, tool scopes,
+ * and policy inheritance, use contract04 DelegationManager instead.
+ */
 export class SubagentManager {
   private readonly state = new Map<string, TaskState>();
   private sequence = 0;
@@ -150,14 +157,22 @@ export class SubagentManager {
     request: SubagentRequest,
     done: Promise<void>
   ): Promise<void> {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    const initial = this.state.get(taskId);
+    if (!initial || terminal(initial.task.status)) {
+      await done;
+      return;
+    }
     this.set(taskId, "running");
     try {
       const result = await this.runner.run(request);
-      if (!terminal(this.state.get(taskId)!.task.status)) {
+      const state = this.state.get(taskId);
+      if (state && !terminal(state.task.status)) {
         this.set(taskId, "completed", result.output);
       }
     } catch (error) {
-      if (!terminal(this.state.get(taskId)!.task.status)) {
+      const state = this.state.get(taskId);
+      if (state && !terminal(state.task.status)) {
         this.set(taskId, "failed", "", String(error));
       }
     }

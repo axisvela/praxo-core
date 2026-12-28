@@ -43,6 +43,26 @@ test("failure is reported", async () => {
   assert.match(final.error, /boom/);
 });
 
+test("queued cancellation before dispatch never calls the runner", async () => {
+  let calls = 0;
+  const manager = new SubagentManager({
+    async run() {
+      calls += 1;
+      return { output: "unexpected" };
+    },
+  });
+  const task = await manager.launch(request());
+  assert.equal(task.status, "queued");
+  assert.equal(manager.check(task.id).status, "queued");
+  await manager.cancel(task.id);
+  const final = await manager.wait(task.id, 2000);
+  assert.equal(final.status, "canceled");
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(calls, 0);
+  assert.equal(manager.check(task.id).status, "canceled");
+});
+
 test("cancel marks a running task canceled", async () => {
   const manager = new SubagentManager({ run: () => new Promise(() => {}) });
   const task = await manager.launch(request());
