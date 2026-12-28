@@ -6,6 +6,7 @@
 #if defined(_WIN32)
 #include <windows.h>
 #else
+#include <pthread.h>
 #include <time.h>
 #endif
 
@@ -781,6 +782,338 @@ static void test_obs01(void) {
     px_arena_free(&arena);
 }
 
+typedef struct {
+    PxExecutionCorrelation seen[32];
+    int count;
+    int step;
+    int capture_only;
+    PxAgentOptions *child;
+    PxAgentResult child_result;
+    const char *child_error;
+    int nested_calls;
+    int saw_parent_after;
+    PxExecutionCorrelation after[2];
+    int after_count;
+} CorrelationState;
+
+static void capture_correlation(CorrelationState *state) {
+    const PxExecutionCorrelation *current = px_execution_correlation();
+    assert(current != NULL);
+    assert(state->count < 32);
+    state->seen[state->count++] = *current;
+}
+
+static PxValue *correlation_model(PxArena *arena, PxValue *messages,
+        PxValue *tools, void *ctx) {
+    (void)messages;
+    (void)tools;
+    CorrelationState *state = ctx;
+    capture_correlation(state);
+    if (state->step++ == 0) {
+        PxValue *response = px_obj(arena);
+        px_obj_set(arena, response, "content", px_str(arena, ""));
+        PxValue *calls = px_arr(arena);
+        PxValue *call = px_obj(arena);
+        px_obj_set(arena, call, "id", px_str(arena, "c1"));
+        px_obj_set(arena, call, "name", px_str(arena, "echo"));
+        PxValue *arguments = px_obj(arena);
+        px_obj_set(arena, arguments, "text", px_str(arena, "hi"));
+        px_obj_set(arena, call, "arguments", arguments);
+        px_arr_push(arena, calls, call);
+        px_obj_set(arena, response, "toolCalls", calls);
+        return response;
+    }
+    PxValue *response = px_obj(arena);
+    px_obj_set(arena, response, "content", px_str(arena, "done"));
+    return response;
+}
+
+static PxValue *correlation_tool(PxArena *arena, const char *name,
+        PxValue *arguments, void *ctx) {
+    (void)arena;
+    (void)name;
+    capture_correlation(ctx);
+    return arguments;
+}
+
+static const char *correlation_policy(const char *kind,
+        const char *session_id, const char *tool_name, PxValue *arguments,
+        void *ctx) {
+    (void)kind;
+    (void)session_id;
+    (void)tool_name;
+    (void)arguments;
+    capture_correlation(ctx);
+    return NULL;
+}
+
+static const char *correlation_deny_policy(const char *kind,
+        const char *session_id, const char *tool_name, PxValue *arguments,
+        void *ctx) {
+    (void)kind;
+    (void)session_id;
+    (void)tool_name;
+    (void)arguments;
+    (void)ctx;
+    return "AGENT_POLICY_DENIED";
+}
+
+static const char *correlation_before_run(void *ctx) {
+    capture_correlation(ctx);
+    return NULL;
+}
+
+static const char *correlation_after_run(const char *error, void *ctx) {
+    (void)error;
+    capture_correlation(ctx);
+    return NULL;
+}
+
+static PxValue *correlation_before_tool(PxArena *arena, const char **name,
+        PxValue *arguments, void *ctx) {
+    (void)arena;
+    (void)name;
+    capture_correlation(ctx);
+    return arguments;
+}
+
+static PxValue *nested_parent_model(PxArena *arena, PxValue *messages,
+        PxValue *tools, void *ctx) {
+    (void)messages;
+    (void)tools;
+    CorrelationState *state = ctx;
+    capture_correlation(state);
+    state->nested_calls++;
+    const char *error = px_agent_run(arena, state->child, NULL, "child",
+        &state->child_result);
+    state->child_error = error;
+    assert(px_execution_correlation() != NULL);
+    state->after[state->after_count++] = *px_execution_correlation();
+    state->saw_parent_after = 1;
+    PxValue *response = px_obj(arena);
+    px_obj_set(arena, response, "content", px_str(arena, "done"));
+    return response;
+}
+
+static PxValue *nested_child_model(PxArena *arena, PxValue *messages,
+        PxValue *tools, void *ctx) {
+    (void)messages;
+    (void)tools;
+    capture_correlation(ctx);
+    PxValue *response = px_obj(arena);
+    px_obj_set(arena, response, "content", px_str(arena, "child"));
+    return response;
+}
+
+#if !defined(_WIN32)
+typedef struct {
+    PxAgentOptions options;
+    PxAgentResult result;
+    PxArena arena;
+    pthread_barrier_t *barrier;
+    char run_id[128];
+    char root_run_id[128];
+    char parent_run_id[128];
+    char session_id[128];
+    const char *error;
+    int captured;
+} CorrelationThreadState;
+
+static PxValue *correlation_thread_model(PxArena *arena, PxValue *messages,
+        PxValue *tools, void *ctx) {
+    (void)messages;
+    (void)tools;
+    CorrelationThreadState *state = ctx;
+    const PxExecutionCorrelation *current = px_execution_correlation();
+    assert(current != NULL);
+    snprintf(state->run_id, sizeof(state->run_id), "%s", current->run_id);
+    snprintf(state->root_run_id, sizeof(state->root_run_id), "%s",
+        current->root_run_id);
+    snprintf(state->parent_run_id, sizeof(state->parent_run_id), "%s",
+        current->parent_run_id);
+    snprintf(state->session_id, sizeof(state->session_id), "%s",
+        current->session_id);
+    state->captured = 1;
+    pthread_barrier_wait(state->barrier);
+    PxValue *response = px_obj(arena);
+    px_obj_set(arena, response, "content", px_str(arena, "done"));
+    return response;
+}
+
+static void *correlation_thread_run(void *raw) {
+    CorrelationThreadState *state = raw;
+    px_arena_init(&state->arena);
+    state->error = px_agent_run(&state->arena, &state->options, NULL, "go",
+        &state->result);
+    return NULL;
+}
+
+static void test_execution_correlation_concurrent(void) {
+    assert(px_execution_correlation() == NULL);
+    pthread_barrier_t barrier;
+    assert(pthread_barrier_init(&barrier, NULL, 2) == 0);
+    CorrelationThreadState first;
+    CorrelationThreadState second;
+    memset(&first, 0, sizeof(first));
+    memset(&second, 0, sizeof(second));
+    first.barrier = &barrier;
+    second.barrier = &barrier;
+    first.options.generate = correlation_thread_model;
+    first.options.ctx = &first;
+    first.options.session_id = "a";
+    second.options.generate = correlation_thread_model;
+    second.options.ctx = &second;
+    second.options.session_id = "b";
+    pthread_t thread_a;
+    pthread_t thread_b;
+    assert(pthread_create(&thread_a, NULL, correlation_thread_run,
+        &first) == 0);
+    assert(pthread_create(&thread_b, NULL, correlation_thread_run,
+        &second) == 0);
+    assert(pthread_join(thread_a, NULL) == 0);
+    assert(pthread_join(thread_b, NULL) == 0);
+    pthread_barrier_destroy(&barrier);
+    assert(first.error == NULL && second.error == NULL);
+    assert(first.captured && second.captured);
+    assert(strcmp(first.result.run_id, second.result.run_id) != 0);
+    assert(strcmp(first.run_id, first.result.run_id) == 0);
+    assert(strcmp(first.root_run_id, first.result.run_id) == 0);
+    assert(strcmp(first.parent_run_id, "") == 0);
+    assert(strcmp(first.session_id, "a") == 0);
+    assert(strcmp(second.run_id, second.result.run_id) == 0);
+    assert(strcmp(second.root_run_id, second.result.run_id) == 0);
+    assert(strcmp(second.parent_run_id, "") == 0);
+    assert(strcmp(second.session_id, "b") == 0);
+    assert(px_execution_correlation() == NULL);
+    px_arena_free(&first.arena);
+    px_arena_free(&second.arena);
+}
+#endif
+
+static void test_execution_correlation(void) {
+    assert(px_execution_correlation() == NULL);
+    PxArena arena;
+    px_arena_init(&arena);
+    CorrelationState state;
+    memset(&state, 0, sizeof(state));
+    PxAgentMiddleware middleware = {
+        correlation_before_run, correlation_after_run,
+        correlation_before_tool, &state};
+    PxAgentOptions options = {
+        .generate = correlation_model,
+        .invoke = correlation_tool,
+        .ctx = &state,
+        .authorize = correlation_policy,
+        .middleware = &middleware,
+        .middleware_count = 1,
+        .session_id = "s1",
+    };
+    PxAgentResult result;
+    assert(px_agent_run(&arena, &options, NULL, "go", &result) == NULL);
+    assert(result.run_id != NULL && result.run_id[0] != '\0');
+    assert(px_execution_correlation() == NULL);
+    assert(state.count >= 5);
+    for (int index = 0; index < state.count; index++) {
+        assert(strcmp(state.seen[index].run_id, result.run_id) == 0);
+        assert(strcmp(state.seen[index].root_run_id, result.run_id) == 0);
+        assert(strcmp(state.seen[index].parent_run_id, "") == 0);
+        assert(strcmp(state.seen[index].session_id, "s1") == 0);
+    }
+
+    PxAgentResult second_result;
+    CorrelationState second_state;
+    memset(&second_state, 0, sizeof(second_state));
+    second_state.step = 1;
+    PxAgentOptions second_options = {
+        .generate = correlation_model,
+        .ctx = &second_state,
+        .session_id = "s2",
+    };
+    assert(px_agent_run(&arena, &second_options, NULL, "go",
+        &second_result) == NULL);
+    assert(strcmp(second_result.run_id, result.run_id) != 0);
+    assert(state.seen[0].run_id != NULL);
+
+    CorrelationState parent_state;
+    memset(&parent_state, 0, sizeof(parent_state));
+    CorrelationState child_state;
+    memset(&child_state, 0, sizeof(child_state));
+    PxAgentOptions child_options = {
+        .generate = nested_child_model,
+        .ctx = &child_state,
+        .session_id = "child-session",
+    };
+    parent_state.child = &child_options;
+    PxAgentOptions parent_options = {
+        .generate = nested_parent_model,
+        .ctx = &parent_state,
+        .session_id = "parent-session",
+    };
+    PxAgentResult parent_result;
+    assert(px_agent_run(&arena, &parent_options, NULL, "go",
+        &parent_result) == NULL);
+    assert(parent_state.nested_calls == 1);
+    assert(parent_state.child_error == NULL);
+    assert(parent_state.count >= 1);
+    assert(strcmp(parent_state.seen[0].run_id, parent_result.run_id) == 0);
+    assert(strcmp(parent_state.seen[0].root_run_id, parent_result.run_id) == 0);
+    assert(strcmp(parent_state.seen[0].parent_run_id, "") == 0);
+    assert(strcmp(parent_state.seen[0].session_id, "parent-session") == 0);
+    assert(parent_state.saw_parent_after);
+    assert(strcmp(parent_state.after[0].run_id, parent_result.run_id) == 0);
+    assert(strcmp(parent_state.after[0].root_run_id,
+        parent_result.run_id) == 0);
+    assert(child_state.count == 1);
+    assert(strcmp(child_state.seen[0].run_id, parent_result.run_id) != 0);
+    assert(strcmp(child_state.seen[0].run_id,
+        parent_state.child_result.run_id) == 0);
+    assert(strcmp(child_state.seen[0].root_run_id,
+        parent_result.run_id) == 0);
+    assert(strcmp(child_state.seen[0].parent_run_id,
+        parent_result.run_id) == 0);
+    assert(strcmp(child_state.seen[0].session_id, "child-session") == 0);
+    assert(px_execution_correlation() == NULL);
+
+    CorrelationState failing_state;
+    memset(&failing_state, 0, sizeof(failing_state));
+    PxAgentOptions failing_options = {
+        .generate = correlation_model,
+        .ctx = &failing_state,
+        .authorize = correlation_deny_policy,
+        .session_id = "fail",
+    };
+    PxAgentResult failing_result;
+    assert(strcmp(px_agent_run(&arena, &failing_options, NULL, "go",
+        &failing_result), "AGENT_POLICY_DENIED") == 0);
+    assert(px_execution_correlation() == NULL);
+
+    CorrelationState nested_fail_parent;
+    memset(&nested_fail_parent, 0, sizeof(nested_fail_parent));
+    PxAgentOptions deny_child = {
+        .generate = nested_child_model,
+        .ctx = &child_state,
+        .authorize = correlation_deny_policy,
+        .session_id = "deny-child",
+    };
+    nested_fail_parent.child = &deny_child;
+    PxAgentOptions nested_fail_options = {
+        .generate = nested_parent_model,
+        .ctx = &nested_fail_parent,
+        .session_id = "parent-fail",
+    };
+    PxAgentResult nested_fail_result;
+    assert(px_agent_run(&arena, &nested_fail_options, NULL, "go",
+        &nested_fail_result) == NULL);
+    assert(strcmp(nested_fail_parent.child_error, "AGENT_POLICY_DENIED") == 0);
+    assert(nested_fail_parent.after_count == 1);
+    assert(strcmp(nested_fail_parent.after[0].run_id,
+        nested_fail_result.run_id) == 0);
+    assert(nested_fail_parent.after[0].parent_run_id != NULL
+        && strcmp(nested_fail_parent.after[0].parent_run_id, "") == 0);
+    assert(px_execution_correlation() == NULL);
+    px_arena_free(&arena);
+}
+
 static void runtime_sleep_ms(int milliseconds) {
 #if defined(_WIN32)
     Sleep((DWORD)milliseconds);
@@ -1168,6 +1501,12 @@ int main(int argc, char **argv) {
     }
     if (name == NULL || strcmp(name, "runtime-candidate") == 0) {
         test_runtime_candidate_ledger();
+    }
+    if (name == NULL || strcmp(name, "execution-correlation") == 0) {
+        test_execution_correlation();
+#if !defined(_WIN32)
+        test_execution_correlation_concurrent();
+#endif
     }
     printf("C execution contract tests passed: %s\n",
         name == NULL ? "all" : name);

@@ -6,6 +6,27 @@
 
 static PX_AGENT_THREAD_LOCAL PxArena *agent_current_arena = NULL;
 static PX_AGENT_THREAD_LOCAL PxAgentResult *agent_current_result = NULL;
+static PX_AGENT_THREAD_LOCAL PxExecutionCorrelation agent_current_correlation;
+static PX_AGENT_THREAD_LOCAL int agent_correlation_active = 0;
+
+const PxExecutionCorrelation *px_execution_correlation(void) {
+    return agent_correlation_active ? &agent_current_correlation : NULL;
+}
+
+static const char *agent_correlation_run_id(void) {
+    if (agent_correlation_active && agent_current_correlation.run_id != NULL) {
+        return agent_current_correlation.run_id;
+    }
+    return "run-1";
+}
+
+static const char *agent_correlation_session_id(void) {
+    if (agent_correlation_active
+            && agent_current_correlation.session_id != NULL) {
+        return agent_current_correlation.session_id;
+    }
+    return "";
+}
 
 static void agent_attach_secondary(const char *error) {
     if (agent_current_result != NULL && error != NULL) {
@@ -44,8 +65,8 @@ static const char *agent_stream(const PxAgentOptions *options,
     char at[32];
     agent_stream_time(at, sizeof(at));
     PxStreamPart part = {
-        .run_id = "run-1",
-        .session_id = "",
+        .run_id = agent_correlation_run_id(),
+        .session_id = agent_correlation_session_id(),
         .kind = kind,
         .step = step,
         .data = data,

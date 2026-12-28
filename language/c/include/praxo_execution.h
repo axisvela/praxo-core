@@ -40,6 +40,15 @@ typedef struct {
     bool retry_authorized;
 } PxExecutionOutcome;
 
+typedef struct {
+    const char *run_id;
+    const char *root_run_id;
+    const char *parent_run_id;
+    const char *session_id;
+} PxExecutionCorrelation;
+
+const PxExecutionCorrelation *px_execution_correlation(void);
+
 void px_candidate_controls_init(PxCandidateControls *controls);
 void px_candidate_failure_init(PxCandidateFailure *failure);
 bool px_candidate_boundary(const char *boundary, PxCandidateFailure *out);
