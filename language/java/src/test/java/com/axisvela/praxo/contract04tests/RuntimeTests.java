@@ -29,6 +29,8 @@ final class RuntimeTests {
         concurrentReservation();
         realConcurrentAgents();
         delegatedCorrelationInheritsParentRun();
+        queuedCancelReleasesCapacity();
+        lateOutputAfterCancelIsSuppressed();
         queuedCancelAndDrain();
         queueFull();
         strictInputs();
@@ -129,6 +131,80 @@ final class RuntimeTests {
                     "delegated session linkage");
         } finally {
             check(manager.close(5000), "delegation correlation close");
+        }
+    }
+
+    private static void queuedCancelReleasesCapacity() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger();
+        Contract04Node root = Contract04Node.newRoot(request -> {
+            if (calls.incrementAndGet() == 1) {
+                started.countDown();
+                boolean interrupted = false;
+                while (release.getCount() != 0) {
+                    try {
+                        release.await();
+                    } catch (InterruptedException error) {
+                        interrupted = true;
+                    }
+                }
+                if (interrupted) Thread.currentThread().interrupt();
+            }
+            return Response.of(Message.of(Message.ASSISTANT, "done"));
+        }, List.of(), List.of(), List.of(), action -> Decision.allow(""),
+                new Contract04.Limits(4, 4, 0, 1));
+        Contract04Manager manager = new Contract04Manager(root, 1, 1);
+        try {
+            var first = manager.launch(manager.root(), "first", List.of(), null);
+            check(started.await(5, TimeUnit.SECONDS), "first start");
+            var second = manager.launch(manager.root(), "second", List.of(), null);
+            manager.cancel(second);
+            check("canceled".equals(
+                    manager.waitFor(second, 5000).status()), "queued cancel");
+            var third = manager.launch(manager.root(), "third", List.of(), null);
+            release.countDown();
+            check("completed".equals(
+                    manager.waitFor(first, 5000).status()), "first completion");
+            check("completed".equals(
+                    manager.waitFor(third, 5000).status()), "third completion");
+            check(root.usage().get("childRuns") == 3, "child admission");
+            check(root.usage().get("modelCalls") == 2, "model budget");
+        } finally {
+            check(manager.close(5000), "capacity close");
+        }
+    }
+
+    private static void lateOutputAfterCancelIsSuppressed()
+            throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        Contract04Node root = Contract04Node.newRoot(request -> {
+            started.countDown();
+            boolean interrupted = false;
+            while (release.getCount() != 0) {
+                try {
+                    release.await();
+                } catch (InterruptedException error) {
+                    interrupted = true;
+                }
+            }
+            if (interrupted) Thread.currentThread().interrupt();
+            return Response.of(Message.of(Message.ASSISTANT, "late"));
+        }, List.of(), List.of(), List.of(), action -> Decision.allow(""),
+                new Contract04.Limits(2, 2, 0, 1));
+        Contract04Manager manager = new Contract04Manager(root, 1, 2);
+        try {
+            var handle = manager.launch(
+                    manager.root(), "late", List.of(), null);
+            check(started.await(5, TimeUnit.SECONDS), "late model start");
+            manager.cancel(handle);
+            release.countDown();
+            var task = manager.waitFor(handle, 5000);
+            check("canceled".equals(task.status()), "late status");
+            check(task.output().isEmpty(), "late output published");
+        } finally {
+            check(manager.close(5000), "late close");
         }
     }
 
