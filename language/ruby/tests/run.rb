@@ -1944,4 +1944,57 @@ Contract04Suite.run
 require_relative 'contract04_package_test'
 Contract04PackageTests.run
 
+class MalformedDecisionModel
+  attr_reader :calls
+
+  def initialize
+    @calls = 0
+  end
+
+  def generate(_request)
+    @calls += 1
+    M.response(message: M.message_assistant('done'))
+  end
+end
+
+[
+  ['nil', ->(_action) { nil }],
+  ['raw boolean', ->(_action) { true }],
+  ['string false', ->(_action) { { 'allowed' => 'false' } }],
+  ['string true', ->(_action) { M.decision(allowed: 'true') }],
+  ['number one', ->(_action) { M.decision(allowed: 1) }],
+  ['missing allowed', ->(_action) { Struct.new(:reason).new('bad') }],
+  ['non-string reason', ->(_action) { M::Decision.new(allowed: true, reason: {}) }],
+].each do |name, policy|
+  model = MalformedDecisionModel.new
+  effects = 0
+  registry = Praxo::Agent::ToolRegistry.new
+  registry.register(Praxo::Agent::FuncTool.new('safe', 'Safe', ->(_arguments) { effects += 1 }))
+  options = Praxo::Agent::AgentOptions.new(model)
+  options.tools = registry
+  options.allowed_tools = ['safe']
+  options.policy = policy
+  error = nil
+  begin
+    Praxo::Agent.run_agent(options, M.session(id: 'malformed'), 'go')
+  rescue Praxo::Error => caught
+    error = caught
+  end
+  check(error&.code == 'POLICY_ERROR', "ruby #{name} decision rejected")
+  check(model.calls.zero? && effects.zero?, "ruby #{name} decision has zero effects")
+end
+
+denied_model = MalformedDecisionModel.new
+denied_options = Praxo::Agent::AgentOptions.new(denied_model)
+denied_options.scope = Praxo::Agent::ToolScope.new(:none, [])
+denied_options.policy = ->(_action) { M.decision(allowed: false, reason: 'denied') }
+denied_error = nil
+begin
+  Praxo::Agent.run_agent(denied_options, M.session(id: 'denied'), 'go')
+rescue Praxo::Error => caught
+  denied_error = caught
+end
+check(denied_error&.code == 'AGENT_POLICY_DENIED', 'ruby valid denial keeps AGENT_POLICY_DENIED')
+check(denied_model.calls.zero?, 'ruby valid denial has zero effects')
+
 puts 'ruby core tests passed'

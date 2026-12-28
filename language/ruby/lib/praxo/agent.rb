@@ -487,7 +487,13 @@ module Praxo
       def authorize(options, action)
         return unless options.policy
         decision = options.policy.call(action)
-        Praxo.error('AGENT_POLICY_DENIED', 'policy denied the action') unless decision&.allowed
+        valid = decision.respond_to?(:allowed) &&
+                (decision.allowed == true || decision.allowed == false)
+        if valid && decision.respond_to?(:reason)
+          valid = decision.reason.nil? || decision.reason.is_a?(String)
+        end
+        Praxo.error('POLICY_ERROR', 'policy: invalid authorization decision') unless valid
+        Praxo.error('AGENT_POLICY_DENIED', 'policy denied the action') unless decision.allowed == true
       end
 
       def emit(options, type, session_id, run_id, data = nil)
