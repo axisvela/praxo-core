@@ -75,6 +75,15 @@ def _terminal(status: SubagentStatus) -> bool:
 
 
 class SubagentManager:
+    """Legacy local subagent launcher.
+
+    Tasks start QUEUED and dispatch on a background asyncio task. Canceling
+    immediately after launch cancels the queued job before runner.run is
+    entered. Canceling a running task cancels its job without waiting here.
+    For governed budgets, tool scopes, and policy inheritance, use
+    praxo.contract04 delegation entry points instead of this legacy manager.
+    """
+
     def __init__(self, runner: SubagentRunner) -> None:
         self.runner = runner
         self._tasks: dict[str, SubagentTask] = {}

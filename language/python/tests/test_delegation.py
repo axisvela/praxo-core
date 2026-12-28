@@ -80,6 +80,20 @@ class DelegationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(final.status, SubagentStatus.FAILED)
         self.assertIn("boom", final.error)
 
+    async def test_queued_cancel_never_enters_runner(self) -> None:
+        runner = Runner()
+        manager = SubagentManager(runner)
+        task = await manager.launch(request())
+        self.assertEqual(task.status, SubagentStatus.QUEUED)
+        self.assertIsNotNone(manager.check(task.id))
+        self.assertEqual(manager.check(task.id).status, SubagentStatus.QUEUED)
+        await manager.cancel(task.id)
+        final = await manager.wait(task.id, timeout=2)
+        self.assertEqual(final.status, SubagentStatus.CANCELED)
+        await asyncio.sleep(0.05)
+        self.assertEqual(len(runner.requests), 0)
+        self.assertEqual(manager.check(task.id).status, SubagentStatus.CANCELED)
+
     async def test_cancel(self) -> None:
         runner = BlockingRunner()
         manager = SubagentManager(runner)
