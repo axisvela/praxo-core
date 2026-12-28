@@ -13,6 +13,8 @@ module praxo_types
   public :: execution_deadline_active, execution_deadline_current
   public :: execution_deadline_remaining, execution_deadline_expired
   public :: execution_deadline_owned
+  public :: execution_correlation, current_correlation
+  public :: execution_correlation_scope, execution_correlation_enter, execution_correlation_leave
   public :: append_message
   public :: PRAXO_SPEC_VERSION, PRAXO_SDK_VERSION
 
@@ -118,6 +120,17 @@ module praxo_types
     real(real64) :: previous_at = 0.0_real64
   end type
 
+  type :: execution_correlation
+    character(:), allocatable :: run_id, root_run_id, parent_run_id, session_id
+  end type
+
+  type :: execution_correlation_scope
+    logical :: active = .false.
+    type(execution_correlation) :: previous
+  end type
+
+  logical :: execution_correlation_active_state = .false.
+  type(execution_correlation) :: execution_correlation_current_state
   logical :: execution_deadline_active_state = .false.
   logical :: execution_deadline_owned_state = .false.
   real(real64) :: execution_deadline_at_state = 0.0_real64
@@ -337,6 +350,63 @@ contains
   logical function execution_deadline_owned()
     execution_deadline_owned = execution_deadline_active_state .and. execution_deadline_owned_state
   end function
+
+  subroutine current_correlation(correlation)
+    type(execution_correlation), intent(out) :: correlation
+    if (execution_correlation_active_state) then
+      correlation = execution_correlation_current_state
+    else
+      correlation%run_id = ''
+      correlation%root_run_id = ''
+      correlation%parent_run_id = ''
+      correlation%session_id = ''
+    end if
+  end subroutine
+
+  subroutine execution_correlation_enter(run_id, session_id, scope)
+    character(*), intent(in) :: run_id, session_id
+    type(execution_correlation_scope), intent(out) :: scope
+    type(execution_correlation) :: parent
+    scope%active = execution_correlation_active_state
+    if (execution_correlation_active_state) then
+      scope%previous = execution_correlation_current_state
+      parent = execution_correlation_current_state
+      if (allocated(parent%root_run_id)) then
+        if (len_trim(parent%root_run_id) > 0) then
+          execution_correlation_current_state%root_run_id = parent%root_run_id
+        else
+          execution_correlation_current_state%root_run_id = run_id
+        end if
+      else
+        execution_correlation_current_state%root_run_id = run_id
+      end if
+      if (allocated(parent%run_id)) then
+        execution_correlation_current_state%parent_run_id = parent%run_id
+      else
+        execution_correlation_current_state%parent_run_id = ''
+      end if
+    else
+      execution_correlation_current_state%root_run_id = run_id
+      execution_correlation_current_state%parent_run_id = ''
+    end if
+    execution_correlation_current_state%run_id = run_id
+    execution_correlation_current_state%session_id = session_id
+    execution_correlation_active_state = .true.
+  end subroutine
+
+  subroutine execution_correlation_leave(scope)
+    type(execution_correlation_scope), intent(in) :: scope
+    if (scope%active) then
+      execution_correlation_current_state = scope%previous
+      execution_correlation_active_state = .true.
+    else
+      execution_correlation_active_state = .false.
+      execution_correlation_current_state%run_id = ''
+      execution_correlation_current_state%root_run_id = ''
+      execution_correlation_current_state%parent_run_id = ''
+      execution_correlation_current_state%session_id = ''
+    end if
+  end subroutine
 
   function execution_now_seconds() result(now)
     real(real64) :: now

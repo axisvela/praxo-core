@@ -10,8 +10,9 @@ module praxo_agent
   implicit none
   private
   public :: agent_options, run_agent
+  public :: execution_correlation, current_correlation
 contains
-  subroutine run_agent(options, state, prompt, run_id, result, error)
+  recursive subroutine run_agent(options, state, prompt, run_id, result, error)
     type(agent_options), intent(in) :: options
     type(session), intent(in) :: state
     character(*), intent(in) :: prompt, run_id
@@ -29,6 +30,7 @@ contains
     type(tool_call), allocatable :: prepared_calls(:)
     type(tool_batch_result), allocatable :: batch_results(:)
     type(execution_deadline_scope) :: deadline_scope
+    type(execution_correlation_scope) :: correlation_scope
     logical :: deadline_entered, outcome_recorded
     result%run_id = run_id
     result%output = ''
@@ -58,6 +60,7 @@ contains
       error%code = 'INVALID_REQUEST'
       return
     end if
+    call execution_correlation_enter(run_id, state%id, correlation_scope)
     if (options%deadline > 0.0_real64) then
       call execution_deadline_enter(options%deadline, deadline_scope)
       deadline_entered = .true.
@@ -273,14 +276,12 @@ contains
     call emit('run.failed')
     call leave_deadline()
   contains
-
     logical function allowed(name)
       character(*), intent(in) :: name
       allowed = .true.
       if (.not. allocated(options%allowed_tools)) return
       allowed = any(options%allowed_tools == name)
     end function
-
     subroutine run_after(count, current, current_error)
       integer, intent(in) :: count
       type(run_result), intent(in) :: current
@@ -355,6 +356,7 @@ contains
     end subroutine
 
     subroutine leave_deadline()
+      call execution_correlation_leave(correlation_scope)
       if (.not. deadline_entered) return
       call execution_deadline_leave(deadline_scope)
       deadline_entered = .false.
