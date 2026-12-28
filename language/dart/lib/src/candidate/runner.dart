@@ -1,4 +1,5 @@
 import '../agent.dart';
+import '../correlation.dart';
 import '../errors.dart';
 import '../execution.dart';
 import '../hitl.dart';
@@ -33,7 +34,13 @@ class CandidateRunner {
 
   RunResult run(Session session, String prompt) {
     final plan = Boundary.call('run.validate', () => _snapshot());
-    return _execute(plan, session, prompt);
+    final runId =
+        'run-${DateTime.now().millisecondsSinceEpoch}-${++_runSequence}';
+    return withExecutionCorrelation(
+      runId,
+      session.id,
+      () => _execute(plan, session, prompt, runId),
+    );
   }
 
   _Plan _snapshot() {
@@ -109,17 +116,17 @@ class CandidateRunner {
     );
   }
 
-  RunResult _execute(_Plan plan, Session session, String prompt) {
+  RunResult _execute(
+      _Plan plan, Session session, String prompt, String runId) {
     final deadline = plan.deadline;
-    if (deadline == null) return _executeRun(plan, session, prompt);
+    if (deadline == null) return _executeRun(plan, session, prompt, runId);
     return withDeadlineContext(
-        deadline, () => _executeRun(plan, session, prompt));
+        deadline, () => _executeRun(plan, session, prompt, runId));
   }
 
-  RunResult _executeRun(_Plan plan, Session session, String prompt) {
+  RunResult _executeRun(
+      _Plan plan, Session session, String prompt, String runId) {
     final maxSteps = plan.maxSteps > 0 ? plan.maxSteps : 8;
-    final runId =
-        'run-${DateTime.now().millisecondsSinceEpoch}-${++_runSequence}';
     final messages = <Message>[...session.messages];
     if (plan.systemPrompt.isNotEmpty) {
       messages.insert(0, Message.text(roleSystem, plan.systemPrompt));

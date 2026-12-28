@@ -7,6 +7,7 @@ import '../lib/praxo_core.dart';
 import '../lib/src/adapters/provider_http.dart';
 import 'authorization.dart' as authorization;
 import 'candidate.dart' as candidate;
+import 'correlation.dart' as correlation;
 import 'execution_runtime.dart' as execution_runtime;
 import 'kelivela_adapter.dart' as kelivela_adapter;
 import 'portable_config.dart' as portable_config;
@@ -1684,6 +1685,7 @@ Future<void> main() async {
 
   _executionTests();
   execution_runtime.executionRuntimeTests();
+  correlation.correlationTests();
   stdout.writeln('dart core tests passed');
 }
 
