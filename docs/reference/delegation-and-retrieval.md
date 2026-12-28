@@ -31,6 +31,31 @@ provides `src/delegation.ts` `SubagentManager`; Java provides
 C++, Fortran, Haskell, OCaml, Swift, Dart, Perl, D, Delphi/Free Pascal, Objective-C, Nim, V, Zig, Julia, MATLAB/Octave, Erlang, and COBOL provide synchronous seams; PowerShell wraps the C# manager. Other
 implementations do not have an in-tree delegation manager yet.
 
+### TypeScript/Python cancellation migration
+
+The TypeScript and Python source implementations now share a private local
+lifecycle kernel between the legacy manager and the `contract04` manager.
+`cancel` requests cancellation; it is not an exit acknowledgement. A queued
+task can finish `canceled` without entering the runner. A running task remains
+`running` until its runner settles, then finishes `canceled` without publishing
+late output. An already completed or failed task keeps its terminal snapshot.
+
+Use an explicit timeout when waiting. A timeout means the wait is incomplete,
+not that the runner was stopped; callers that previously relied on immediate
+legacy `wait` completion must migrate. Python requests cooperative task
+cancellation; a coroutine can suppress it. The TypeScript legacy runner has no
+cancel-signal seam and cannot be force-stopped by this manager.
+
+The governed manager releases canceled queued slots without refunding cumulative
+`childRuns`. Its bounded `close` reports incomplete while entered work is still
+active. This is local lifecycle evidence, not remote stop, rollback, effect
+certainty or a durable audit record. These safety corrections add no wire
+fields, states or public API symbols and do not change the frozen `0.4.0`
+artifacts. They require release/migration review before publication; they are
+not claims about previously published packages or other languages. The legacy
+entry still does not inherit governance: sharing lifecycle code does not make it
+equivalent to the governed entry.
+
 ## Retrieval
 
 A retriever seam maps a query and limit to documents:

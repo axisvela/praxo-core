@@ -26,6 +26,25 @@ Fortran、Haskell、OCaml、Swift、Dart、Perl、D、Delphi/Free Pascal、Objec
 Nim、V、Zig、Julia、MATLAB/Octave、Erlang 和 COBOL 提供同步 seam；PowerShell
 包装 C# manager。其他实现尚无 in-tree delegation manager。
 
+### TypeScript/Python 取消迁移
+
+TypeScript 和 Python 源码实现中，旧 manager 和 `contract04` manager
+共用私有本地生命周期内核。`cancel` 只请求取消，不是退出确认。
+排队任务可以不进入 runner 就结束为 `canceled`；运行中任务在 runner 真正结束前
+保持 `running`，之后提交 `canceled` 并抑制晚到输出。已 completed/failed 的终态不回退。
+
+等待时应显式设置超时。等待超时只表示尚未完成，不证明 runner 已停止；
+依赖旧版 `wait` 在取消后立即返回的调用方必须迁移。
+Python 发出协作式 task 取消，但协程可以吞掉它；TS 旧 runner 没有取消 signal 接口，
+manager 不能强制停止它。
+
+受治理 manager 取消排队项会释放槽位，但不退还累计 `childRuns`；
+其有界 `close` 在已进入的工作仍活跃时报告未完成。以上仅为本地生命周期证据，
+不证明远端停止、效果回滚、效果确定性或持久审计完整性。
+这些安全修正不新增 wire 字段、状态或公开 API 符号，不改冻结 `0.4.0` 制品；
+发布前仍须实现版本/迁移评审，不能外推为旧发布包或其他语言已经具备。
+旧入口仍不继承治理能力，共用生命周期代码不等于受治理入口。
+
 ## 检索
 
 Retriever seam 将 query 和 limit 映射为 documents：

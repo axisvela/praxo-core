@@ -21,6 +21,21 @@ or an exactly-once effect mechanism.
 5. **Fail closed.** If required identity or policy infrastructure is unavailable,
    return an error; do not permit execution.
 
+### Dynamic-language decisions
+
+TypeScript, Python, Lua, Perl, Ruby and PHP hooks must return a decision with a
+boolean `allowed` field (Perl accepts its native numeric `0`/`1` or JSON
+boolean; PHP validates the constructor argument before assigning its readonly
+property) and a string `reason` when supplied. Only an explicit true value
+permits dispatch. Strings such as `"false"`, numbers where booleans are
+expected, missing fields, arrays, and error objects are not authorization
+decisions. TypeScript/Python malformed results raise `PolicyError`; Lua and
+Ruby raise `POLICY_ERROR` and `AGENT_POLICY_DENIED` for valid denial; Perl uses
+`POLICY_ERROR` for both malformed and denied decisions to preserve its existing
+code; PHP raises `POLICY_ERROR` for a non-boolean decision. Exceptions from the
+hook remain errors, never permission to proceed. This also applies to final
+checks after middleware or HITL edits and to governed delegation.
+
 ## Tested Example
 
 The runnable example is the separate L4 recipe module

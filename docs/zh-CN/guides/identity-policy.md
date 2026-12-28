@@ -15,6 +15,18 @@
 4. **复查最终操作。** Middleware 或审批编辑可能改变工具名/参数；Core 会对最终值再次授权。
 5. **Fail closed。** 必需身份或策略基础设施不可用时返回错误，不得放行执行。
 
+### 动态语言的决策结果
+
+TypeScript、Python、Lua、Perl、Ruby 和 PHP Hook 必须返回带布尔 `allowed` 的决策
+（Perl 接受其原生数值 `0`/`1` 或 JSON 布尔；PHP 在赋值只读属性前校验构造参数，
+因此非 strict 调用方也不能把字符串强制转成 true）；若提供 `reason`，它必须是字符串。
+只有显式 true 允许派发。`"false"` 等字符串、需要布尔处的数字、缺失字段、
+数组和错误对象不能当作授权决策。TypeScript/Python 畸形结果抛出 `PolicyError`；
+Lua/Ruby 畸形结果使用 `POLICY_ERROR`，有效拒绝使用 `AGENT_POLICY_DENIED`；
+Perl 为保持既有错误码对畸形和拒绝都使用 `POLICY_ERROR`；PHP 对非布尔决策使用
+`POLICY_ERROR`。Hook 自身的异常仍是错误，绝不放行。该检查同样适用于
+Middleware/HITL 编辑后的最终授权与受治理委派。
+
 ## 受测示例
 
 可运行示例是独立的 L4 配方模块
