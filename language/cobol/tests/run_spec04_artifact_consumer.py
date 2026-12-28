@@ -100,8 +100,8 @@ def stage_package(temp: Path) -> tuple[Path, Path, Path]:
 
 
 def check_staged_complete(staged_pkg: Path, staged_spec: Path) -> None:
-    if (staged_pkg / "VERSION").read_text(encoding="utf-8").strip() != "0.20.0":
-        raise RuntimeError("staged package VERSION mismatch (expected 0.20.0)")
+    if (staged_pkg / "VERSION").read_text(encoding="utf-8").strip() != "0.21.0":
+        raise RuntimeError("staged package VERSION mismatch (expected 0.21.0)")
     if (staged_pkg / "SPEC_VERSION").read_text(encoding="utf-8").strip() != "0.4.0":
         raise RuntimeError("staged package SPEC_VERSION mismatch (expected 0.4.0)")
     for rel in REQUIRED_RUNTIME_SRC:

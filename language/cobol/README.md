@@ -36,7 +36,7 @@ All 65 normative vectors across the eleven groups pass at `SPEC_VERSION` 0.4.0,
 together with native agent, execution-contract, JSON, contract-boundary, behavior,
 tooling, and API declaration checks. The `cobol-conformance` remote job checks the
 declared scope. Current source tag is `cobol/v0.21.0` (source version
-`0.20.0`, `SPEC_VERSION` `0.4.0`; tag pushed to origin; registry version unpublished);
+`0.21.0`, `SPEC_VERSION` `0.4.0`; source tag staged in metadata and not created; registry version unpublished);
 legacy configuration documents on `0.3.0` load only through the isolated legacy
 loader. Version `0.13.0` introduced the
 governed `praxo-run-candidate` entry with revalidation, an explicit-scope
@@ -49,9 +49,9 @@ human-in-the-loop interrupt decisions.
 
 ## SPEC 0.4.0 Governance, Portable Configuration, and Delegation
 
-Source version `0.20.0` binds SPEC `0.4.0` on native GnuCOBOL programs
+Source version `0.21.0` binds SPEC `0.4.0` on native GnuCOBOL programs
 (`src/contract04-*.cob` with public layouts in `copy/contract04*.cpy`, all
-declared in `api/0.20.0.txt`):
+declared in `api/0.21.0.txt`):
 
 - Governance: `praxo-run` enforces policy callbacks on model and tool actions,
   policy error (`POLICY_ERROR`) vs policy denial (`AGENT_POLICY_DENIED`)
