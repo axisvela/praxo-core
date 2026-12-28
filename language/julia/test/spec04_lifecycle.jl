@@ -226,7 +226,7 @@ function spec04_mcp_live_tests()
                     open_fn = () -> begin
                         client = mcp_client((method, params) ->
                             spec04_transport_request(transport, method, params);
-                            client_version="0.23.0",
+                            client_version="0.24.0",
                             protocol_version="2025-03-26")
                         try
                             tools = mcp_list_tools(client)
