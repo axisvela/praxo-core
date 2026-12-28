@@ -1712,9 +1712,50 @@ cancel_manager = Praxo::Delegation::SubagentManager.new(blocking)
 cancel_task = cancel_manager.launch(request)
 sleep 0.01 until cancel_manager.check(cancel_task.id)&.status == 'running'
 cancel_manager.cancel(cancel_task.id)
-check(cancel_manager.wait(cancel_task.id, 2).status == 'canceled',
-      'delegation canceled')
+check(cancel_manager.check(cancel_task.id).status == 'running',
+      'delegation cancel completed before runner exit')
+begin
+  cancel_manager.wait(cancel_task.id, 0.05)
+  check(false, 'delegation wait completed before runner exit')
+rescue Praxo::Error => error
+  check(error.code == 'SUBAGENT_TIMEOUT', 'delegation wait timeout code')
+end
 blocking_queue << true
+canceled = cancel_manager.wait(cancel_task.id, 2)
+check(canceled.status == 'canceled' && canceled.output.empty? &&
+      canceled.error.empty?, 'delegation canceled suppresses late output')
+
+failure_queue = Queue.new
+late_failing = Class.new do
+  def initialize(queue)
+    @queue = queue
+  end
+
+  def run(_request)
+    @queue.pop
+    raise 'late failure'
+  end
+end.new(failure_queue)
+late_failure_manager = Praxo::Delegation::SubagentManager.new(late_failing)
+late_failure_task = late_failure_manager.launch(request)
+sleep 0.01 until late_failure_manager.check(late_failure_task.id)&.status == 'running'
+late_failure_manager.cancel(late_failure_task.id)
+failure_queue << true
+late_failure = late_failure_manager.wait(late_failure_task.id, 2)
+check(late_failure.status == 'canceled' && late_failure.error.empty?,
+      'delegation late failure suppressed after cancel')
+
+terminal_manager =
+  Praxo::Delegation::SubagentManager.new(immediate)
+terminal_task = terminal_manager.launch(request)
+completed_terminal = terminal_manager.wait(terminal_task.id, 2)
+terminal_manager.cancel(terminal_task.id)
+check(
+  completed_terminal.status == 'completed' &&
+  terminal_manager.check(terminal_task.id).status == 'completed' &&
+  terminal_manager.check(terminal_task.id).output == 'done',
+  'delegation cancel changed terminal snapshot'
+)
 
 updates = []
 update_queue = Queue.new
@@ -1741,6 +1782,42 @@ check(updates == [[update_task.id, 'steer']], 'delegation update')
 update_queue << true
 check(update_manager.wait(update_task.id, 2).status == 'completed',
       'delegation update completed')
+
+reject_updates = []
+reject_queue = Queue.new
+reject_controllable = Class.new do
+  def initialize(queue, updates)
+    @queue = queue
+    @updates = updates
+  end
+
+  def run(_request)
+    @queue.pop
+    Praxo::Delegation::SubagentResult.new(output: 'late')
+  end
+
+  def update(task_id, prompt)
+    @updates << [task_id, prompt]
+  end
+end.new(reject_queue, reject_updates)
+reject_manager =
+  Praxo::Delegation::SubagentManager.new(reject_controllable)
+reject_task = reject_manager.launch(request)
+sleep 0.01 until reject_manager.check(reject_task.id)&.status == 'running'
+reject_manager.cancel(reject_task.id)
+begin
+  reject_manager.update(reject_task.id, 'steer')
+  check(false, 'delegation update accepted after cancel request')
+rescue Praxo::Error => error
+  check(error.code == 'SUBAGENT_NOT_RUNNING',
+        'delegation update after cancel code')
+end
+check(reject_updates.empty?, 'delegation update forwarded after cancel')
+reject_queue << true
+check(
+  reject_manager.wait(reject_task.id, 2).status == 'canceled',
+  'delegation canceled after rejected update'
+)
 
 schema_registry = Praxo::Agent::ToolRegistry.new
 schema_registry.register(Class.new do

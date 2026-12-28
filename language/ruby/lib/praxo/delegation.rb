@@ -43,7 +43,11 @@ module Praxo
           mode: request.mode || 'isolated', status: 'queued',
           output: '', error: '', created_at: now, updated_at: now
         )
-        @mutex.synchronize { @tasks[id] = { task: task, done: false } }
+        @mutex.synchronize do
+          @tasks[id] = {
+            task: task, done: false, cancel_requested: false
+          }
+        end
         Thread.new { execute(id, request) }
         copy(task)
       end
@@ -89,7 +93,7 @@ module Praxo
         @mutex.synchronize do
           state = @tasks[task_id]
           raise Praxo::Error.new('SUBAGENT_NOT_FOUND', "agent: unknown subagent task \"#{task_id}\"") if state.nil?
-          unless state[:task].status == 'running'
+          if state[:task].status != 'running' || state[:cancel_requested]
             raise Praxo::Error.new(
               'SUBAGENT_NOT_RUNNING',
               "agent: subagent task \"#{task_id}\" is not running"
@@ -103,39 +107,66 @@ module Praxo
         @mutex.synchronize do
           state = @tasks[task_id]
           raise Praxo::Error.new('SUBAGENT_NOT_FOUND', "agent: unknown subagent task \"#{task_id}\"") if state.nil?
-          return if TERMINAL.include?(state[:task].status)
+          return if TERMINAL.include?(state[:task].status) || state[:cancel_requested]
 
-          state[:task].status = 'canceled'
-          state[:task].updated_at = timestamp
-          state[:done] = true
-          @condition.broadcast
+          state[:cancel_requested] = true
+          if state[:task].status == 'queued'
+            mark(state, 'canceled', '', '')
+            state[:done] = true
+            @condition.broadcast
+          end
         end
       end
 
       private
 
       def execute(task_id, request)
-        set(task_id, 'running')
-        result = @runner.run(request)
-        set(task_id, 'completed', output: result.output.to_s)
-      rescue StandardError => error
-        set(task_id, 'failed', error: error.message)
+        return unless start(task_id)
+
+        begin
+          result = @runner.run(request)
+          finish(task_id, 'completed', output: result.output.to_s)
+        rescue StandardError => error
+          finish(task_id, 'failed', error: error.message)
+        end
       end
 
-      def set(task_id, status, output: '', error: '')
+      def start(task_id)
+        @mutex.synchronize do
+          state = @tasks[task_id]
+          return false if state.nil? || TERMINAL.include?(state[:task].status)
+
+          if state[:cancel_requested]
+            mark(state, 'canceled', '', '')
+            state[:done] = true
+            @condition.broadcast
+            return false
+          end
+          mark(state, 'running', '', '')
+          true
+        end
+      end
+
+      def finish(task_id, status, output: '', error: '')
         @mutex.synchronize do
           state = @tasks[task_id]
           return if state.nil? || TERMINAL.include?(state[:task].status)
 
-          state[:task].status = status
-          state[:task].output = output
-          state[:task].error = error
-          state[:task].updated_at = timestamp
-          if TERMINAL.include?(status)
-            state[:done] = true
-            @condition.broadcast
+          if state[:cancel_requested]
+            mark(state, 'canceled', '', '')
+          else
+            mark(state, status, output, error)
           end
+          state[:done] = true
+          @condition.broadcast
         end
+      end
+
+      def mark(state, status, output, error)
+        state[:task].status = status
+        state[:task].output = output
+        state[:task].error = error
+        state[:task].updated_at = timestamp
       end
 
       def copy(task)
