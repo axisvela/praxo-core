@@ -1,6 +1,6 @@
 module Main (main) where
 
-import Control.Concurrent (threadDelay)
+import Control.Concurrent (forkIO, newEmptyMVar, putMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, SomeException, displayException, evaluate, throwIO, toException, try)
 import Control.Monad (forM_, unless)
 import Data.Either (isLeft, isRight)
@@ -41,10 +41,12 @@ import System.Directory (createDirectory, createDirectoryLink, createFileLink, d
 import System.FilePath ((</>))
 import System.Info (os)
 import System.IO (hClose, openTempFile)
+import System.IO.Unsafe (unsafePerformIO)
 
 main :: IO ()
 main = do
     agentTests
+    correlationTests
     streamTests
     candidateTests
     candidateToolBindingTest
@@ -219,6 +221,146 @@ agentTests = do
     writeIORef calls 1
     defaults <- A.runAgent options [] "x"
     assert "safe defaults preserve behavior" (case defaults of Right r -> A.runOutput r == "done"; _ -> False)
+
+policyCorrelationProbe :: IORef [Maybe A.ExecutionCorrelation] -> A.Action -> Bool
+policyCorrelationProbe seen action = unsafePerformIO $ do
+    correlation <- A.currentCorrelation
+    modifyIORef' seen (++ [correlation])
+    length (A.actionKind action) `seq` pure True
+{-# NOINLINE policyCorrelationProbe #-}
+
+correlationTests :: IO ()
+correlationTests = do
+    initial <- A.currentCorrelation
+    assert "correlation absent before run" (case initial of Nothing -> True; Just _ -> False)
+    childSeen <- newIORef Nothing
+    parentSeen <- newIORef Nothing
+    parentAfter <- newIORef Nothing
+    policySeen <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    beforeToolSeen <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    toolSeen <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    let okSink _ = pure (Right ())
+        childOptions = (agentBase okSink (\_ -> do
+            correlation <- A.currentCorrelation
+            writeIORef childSeen correlation
+            pure (Right (A.Response "child" [] 0 0))) (\_ -> pure (Right JNull)))
+            { A.runId = "run-child"
+            , A.sessionId = "child-session"
+            }
+        parentModel messages = do
+            correlation <- A.currentCorrelation
+            if length messages == 1
+                then do
+                    writeIORef parentSeen correlation
+                    childResult <- A.runAgent childOptions [] "child"
+                    assert "nested child succeeds" (case childResult of Right value -> A.runOutput value == "child"; _ -> False)
+                    afterChild <- A.currentCorrelation
+                    writeIORef parentAfter afterChild
+                    pure (Right (A.Response "" [A.ToolCall "c1" "echo" (JObject [])] 0 0))
+                else pure (Right (A.Response "done" [] 0 0))
+        parentOptions = (agentBase okSink parentModel (\_ -> do
+            correlation <- A.currentCorrelation
+            modifyIORef' toolSeen (++ [correlation])
+            pure (Right (JObject []))))
+            { A.runId = "run-parent"
+            , A.sessionId = "parent-session"
+            , A.policy = Just (policyCorrelationProbe policySeen)
+            , A.beforeTool = Just (\call -> do
+                correlation <- A.currentCorrelation
+                modifyIORef' beforeToolSeen (++ [correlation])
+                pure (Right call))
+            }
+    result <- A.runAgent parentOptions [] "go"
+    assert "parent run succeeds" (case result of Right value -> A.runOutput value == "done"; _ -> False)
+    afterRun <- A.currentCorrelation
+    assert "correlation cleared after run" (case afterRun of Nothing -> True; Just _ -> False)
+    let parentCorrelation = A.ExecutionCorrelation "run-parent" "run-parent" "" "parent-session"
+    seenParent <- readIORef parentSeen
+    afterNested <- readIORef parentAfter
+    assert "parent model correlation" (seenParent == Just parentCorrelation)
+    assert "parent correlation restored after nested run" (afterNested == Just parentCorrelation)
+    policies <- readIORef policySeen
+    assert "policy correlation" (not (null policies) && all (== Just parentCorrelation) policies)
+    middlewareSeen <- readIORef beforeToolSeen
+    assert "middleware correlation" (middlewareSeen == [Just parentCorrelation])
+    tools <- readIORef toolSeen
+    assert "tool correlation" (tools == [Just parentCorrelation])
+    seenChild <- readIORef childSeen
+    case seenChild of
+        Nothing -> fail "child correlation missing"
+        Just child -> do
+            assert "child run id" (A.correlationRunId child == "run-child")
+            assert "child root inheritance" (A.correlationRootRunId child == "run-parent")
+            assert "child parent linkage" (A.correlationParentRunId child == "run-parent")
+            assert "child session" (A.correlationSessionId child == "child-session")
+    generatedSeen <- newIORef Nothing
+    let generatedOptions = (agentBase okSink (\_ -> do
+            correlation <- A.currentCorrelation
+            writeIORef generatedSeen correlation
+            pure (Right (A.Response "ok" [] 0 0))) (\_ -> pure (Right JNull)))
+            { A.runId = ""
+            , A.sessionId = "generated-session"
+            }
+    _ <- A.runAgent generatedOptions [] "go"
+    generated <- readIORef generatedSeen
+    case generated of
+        Nothing -> fail "generated correlation missing"
+        Just value -> do
+            assert "generated run id" (not (null (A.correlationRunId value)))
+            assert "generated root" (A.correlationRootRunId value == A.correlationRunId value)
+            assert "generated parent empty" (null (A.correlationParentRunId value))
+            assert "generated session" (A.correlationSessionId value == "generated-session")
+    errorSeen <- newIORef Nothing
+    let failingOptions = (agentBase okSink (\_ -> do
+            correlation <- A.currentCorrelation
+            writeIORef errorSeen correlation
+            pure (Left (A.AgentError "MODEL_ERROR" "boom"))) (\_ -> pure (Right JNull)))
+            { A.runId = "run-fail"
+            , A.sessionId = "error-session"
+            }
+    failed <- A.runAgent failingOptions [] "go"
+    assert "failing run errors" (case failed of Left err -> A.errorCode err == "MODEL_ERROR"; _ -> False)
+    seenDuringError <- readIORef errorSeen
+    assert "correlation visible during failing model" (case seenDuringError of Just _ -> True; Nothing -> False)
+    afterError <- A.currentCorrelation
+    assert "correlation restored after error" (case afterError of Nothing -> True; Just _ -> False)
+    startedA <- newEmptyMVar
+    startedB <- newEmptyMVar
+    release <- newEmptyMVar
+    doneA <- newEmptyMVar
+    doneB <- newEmptyMVar
+    concurrentSeenA <- newIORef Nothing
+    concurrentSeenB <- newIORef Nothing
+    let concurrentOptions seen sessionValue started = (agentBase okSink (\_ -> do
+            correlation <- A.currentCorrelation
+            writeIORef seen correlation
+            putMVar started ()
+            takeMVar release
+            pure (Right (A.Response "ok" [] 0 0))) (\_ -> pure (Right JNull)))
+            { A.runId = "run-" ++ sessionValue
+            , A.sessionId = sessionValue
+            }
+    _ <- forkIO (A.runAgent (concurrentOptions concurrentSeenA "session-a" startedA) [] "go" >>= putMVar doneA)
+    _ <- forkIO (A.runAgent (concurrentOptions concurrentSeenB "session-b" startedB) [] "go" >>= putMVar doneB)
+    takeMVar startedA
+    takeMVar startedB
+    putMVar release ()
+    putMVar release ()
+    _ <- takeMVar doneA
+    _ <- takeMVar doneB
+    seenA <- readIORef concurrentSeenA
+    seenB <- readIORef concurrentSeenB
+    case (seenA, seenB) of
+        (Just first, Just second) -> do
+            assert "concurrent run ids distinct" (A.correlationRunId first /= A.correlationRunId second)
+            assert "concurrent sessions isolated"
+                (A.correlationSessionId first == "session-a" && A.correlationSessionId second == "session-b")
+            assert "concurrent roots isolated"
+                (A.correlationRootRunId first == A.correlationRunId first
+                 && A.correlationRootRunId second == A.correlationRunId second)
+        _ -> fail "concurrent correlation missing"
+    afterConcurrent <- A.currentCorrelation
+    assert "concurrent runs leave ambient empty" (case afterConcurrent of Nothing -> True; Just _ -> False)
 
 streamTests :: IO ()
 streamTests = do
