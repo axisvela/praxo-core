@@ -22,7 +22,7 @@ int run_suite_timed(const char* name, void (*fn)()) {
 int run_all(const char* spec_root) {
     set_spec_root(spec_root);
     s04::check(std::string(praxo::contract04::spec_version()) == "0.4.0", "runtime contract version");
-    s04::check(std::string(praxo::contract04::sdk_version()) == "0.24.1", "runtime source version");
+    s04::check(std::string(praxo::contract04::sdk_version()) == "0.25.0", "runtime source version");
     std::cout << "C++ version=" << praxo::contract04::sdk_version()
               << " SPEC_VERSION=" << praxo::contract04::spec_version() << std::endl;
     run_suite_timed("governance", s04::governance);
