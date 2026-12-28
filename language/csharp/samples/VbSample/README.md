@@ -16,7 +16,7 @@ drop or widen those checks without changing the C# Core.
 The `Program.vb` entry point uses governed non-legacy `AgentOptions` with an
 explicit `Policy` and `Scope`, and checks an allowed tool effect plus a
 policy-denied zero-effect path. Sample source version `0.10.0`, bound to
-`SPEC_VERSION` `0.4.0` and `csharp/v0.24.0`; no separate package.
+`SPEC_VERSION` `0.4.0` and `csharp/v0.25.0`; no separate package.
 
 ## Run
 

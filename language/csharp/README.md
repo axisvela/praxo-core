@@ -6,7 +6,7 @@ hooks, typed events, memory, checkpoints, context budgets, middleware, JSON
 Schema validation, and plugin manifest parsing. It runs in-process and does not
 require a hosted service.
 
-- `SPEC_VERSION`: `0.4.0` for current version `0.24.0`
+- `SPEC_VERSION`: `0.4.0` for current version `0.25.0`
 - Source version: `0.25.0` (latest source tag `csharp/v0.25.0`)
 - License: MIT
 - Dependencies: none beyond the .NET base class library
