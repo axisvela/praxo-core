@@ -58,7 +58,7 @@ def staged_source_tags(root: Path) -> set[str]:
     for expansion in contract.get("expansions", []):
         if not expansion.get("sourceTagsCreated", False):
             tags.update(expansion.get("plannedSourceTags", {}).values())
-    for field in ("publicCapabilityExpansion", "deliverySnapshotExpansion"):
+    for field in ("publicCapabilityExpansion", "deliverySnapshotExpansion", "minorSourceBump"):
         expansion = contract.get(field)
         if isinstance(expansion, dict) and not expansion.get("sourceTagsCreated", False):
             tags.update(expansion.get("plannedSourceTags", {}).values())
