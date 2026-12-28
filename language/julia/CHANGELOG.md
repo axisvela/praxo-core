@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-28
+
+Source tag `julia/v0.24.0`.
+
 ## 0.23.0 - 2026-12-25
 
 Source tag `julia/v0.23.0`.
