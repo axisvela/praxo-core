@@ -12,6 +12,8 @@ from typing import Any, Callable
 from .agent import Agent, AgentOptions, Session, ToolScope, ToolScopeMode
 from .delegation import SubagentMode, SubagentRequest, SubagentResult, SubagentStatus, SubagentTask
 from .policy import Action, Decision, Hook
+from ._policy_decision import validate_decision
+from ._delegation_lifecycle import _TaskLifecycle, _TaskQueue
 from .tool import Registry, Tool
 from ._delegation_candidate_input import (
     CandidateLimits, DelegationBudgetError, DelegationCancelledError,
@@ -85,6 +87,8 @@ class _PreparedCall:
         self.invoke = invoke
 
     async def dispatch(self):
+        if self.reservation.state != 0:
+            raise DelegationReservationError("reservation is no longer pending")
         if self.authorize is not None:
             try:
                 await self.authorize()
@@ -152,14 +156,22 @@ class _CandidateNode:
             raise DelegationScopeError("tool is outside frozen delegation scope")
         for hook in self.policies:
             owned = replace(action, arguments=copy.deepcopy(action.arguments))
-            decision = await hook.authorize(owned)
-            if not getattr(decision, "allowed", False):
+            decision = validate_decision(await hook.authorize(owned))
+            if not decision.allowed:
                 raise DelegationPolicyDeniedError("policy denied delegation operation")
 
     def prepare_model(self, request) -> _PreparedCall:
+        return self._prepare_model(request, "")
+
+    def _prepare_model(self, request, session_id) -> _PreparedCall:
         self._check_limits_sync()
         reservation = self.ledger.reserve(self, 1)
-        return _PreparedCall(reservation, None, lambda: self.model.generate(request))
+
+        async def authorize():
+            self._check_limits_sync()
+            await self.authorize(Action(kind="model.generate", session_id=session_id))
+
+        return _PreparedCall(reservation, authorize, lambda: self.model.generate(request))
 
     async def prepare_tool(self, name: str, arguments: dict[str, Any] | None, session_id: str = "") -> _PreparedCall:
         self._check_limits_sync()
@@ -190,7 +202,7 @@ class _CandidateNode:
 
         class BudgetModel:
             async def generate(self, request):
-                call = node.prepare_model(request)
+                call = node._prepare_model(request, sid)
                 response = await call.dispatch()
                 return response
 
@@ -239,7 +251,15 @@ class _Queued:
         self.handle = handle
         self.prompt = prompt
         self.task = task
-        self.done = asyncio.Event()
+
+        def transition(status, output, error):
+            task.status = SubagentStatus(status)
+            task.output = output
+            task.error = error
+            task.updated_at = _now()
+
+        self.lifecycle = _TaskLifecycle(transition)
+        self.done = self.lifecycle.done
         self.run_task: asyncio.Task | None = None
         self.runner_entered = False
 
@@ -258,12 +278,13 @@ class CandidateDelegationManager:
             raise DelegationInputError("runner must provide run")
         self.root = _Handle(self, root, "root")
         self._workers_count = workers
-        self._queue: asyncio.Queue = asyncio.Queue(maxsize=capacity)
+        self._queue = _TaskQueue(capacity)
         self._runner = runner
         self._before_claim = before_claim
         self._handles: dict[str, _Handle] = {}
         self._tasks: dict[str, _Queued] = {}
         self._workers: list[asyncio.Task] = []
+        self._busy: set[asyncio.Task] = set()
         self._sequence = 0
         self._closed = False
 
@@ -303,13 +324,13 @@ class CandidateDelegationManager:
         return handle
 
     def _finish(self, queued, status, output="", error=""):
-        if queued.task.status in (SubagentStatus.COMPLETED, SubagentStatus.FAILED, SubagentStatus.CANCELED) and queued.done.is_set():
-            return
-        queued.task.status = status
-        queued.task.output = output
-        queued.task.error = error
-        queued.task.updated_at = _now()
-        queued.done.set()
+        if status is SubagentStatus.CANCELED:
+            queued.lifecycle.request_cancel()
+            queued.lifecycle.fail("")
+        elif status is SubagentStatus.COMPLETED:
+            queued.lifecycle.complete(output)
+        else:
+            queued.lifecycle.fail(error)
 
     async def _default_runner(self, node, queued):
         result = await node.run(Session(queued.handle.id), queued.prompt)
@@ -325,10 +346,12 @@ class CandidateDelegationManager:
             if self._closed or queued.task.status != SubagentStatus.QUEUED or queued.handle._node.is_canceled():
                 self._finish(queued, SubagentStatus.CANCELED)
                 continue
-            queued.task.status = SubagentStatus.RUNNING
-            queued.task.updated_at = _now()
+            if not queued.lifecycle.start():
+                continue
             queued.runner_entered = True
             node = queued.handle._node
+            worker = asyncio.current_task()
+            self._busy.add(worker)
 
             async def invoke():
                 if self._runner is None:
@@ -339,6 +362,7 @@ class CandidateDelegationManager:
             queued.run_task = run_task
             try:
                 result = await run_task
+                output = result.output
             except asyncio.CancelledError:
                 if not run_task.done():
                     run_task.cancel()
@@ -360,7 +384,9 @@ class CandidateDelegationManager:
                 if node.is_canceled() or self._closed:
                     self._finish(queued, SubagentStatus.CANCELED)
                 else:
-                    self._finish(queued, SubagentStatus.COMPLETED, output=result.output)
+                    self._finish(queued, SubagentStatus.COMPLETED, output=output)
+            finally:
+                self._busy.discard(worker)
             if self._closed:
                 return
 
@@ -372,10 +398,11 @@ class CandidateDelegationManager:
             node = queued.handle._node
             if not node.is_canceled():
                 continue
-            if queued.task.status == SubagentStatus.QUEUED:
-                self._finish(queued, SubagentStatus.CANCELED)
-            elif queued.run_task is not None and not queued.run_task.done():
+            if not queued.lifecycle.request_cancel():
+                continue
+            if queued.run_task is not None and not queued.run_task.done():
                 queued.run_task.cancel()
+        self._queue.discard(lambda queued: queued.lifecycle.terminal)
 
     async def wait(self, handle, timeout: float | None = None) -> SubagentTask:
         if not self._owns(handle) or handle is self.root:
@@ -388,14 +415,10 @@ class CandidateDelegationManager:
 
     async def close(self, timeout: float | None = None) -> bool:
         self._closed = True
-        self.root._node.cancel()
-        for queued in self._tasks.values():
-            if queued.task.status == SubagentStatus.QUEUED:
-                self._finish(queued, SubagentStatus.CANCELED)
-            elif queued.run_task is not None and not queued.run_task.done():
-                queued.run_task.cancel()
+        self.cancel(self.root)
         for worker in self._workers:
-            worker.cancel()
+            if worker not in self._busy:
+                worker.cancel()
         tasks = list(self._workers)
         if not tasks:
             return True

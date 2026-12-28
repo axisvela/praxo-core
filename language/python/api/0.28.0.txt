@@ -24,6 +24,7 @@ praxo.EXECUTION_STATE_VALUES
 praxo.EffectAssessment
 praxo.ErrorClass
 praxo.Event
+praxo.ExecutionCorrelation
 praxo.ExecutionOutcome
 praxo.FilterSink
 praxo.FuncHook
@@ -99,6 +100,7 @@ praxo.Usage
 praxo.attach_secondary(primary: 'BaseException', secondary: 'BaseException') -> 'BaseException'
 praxo.call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middleware'
 praxo.classify_error(error: 'BaseException', operation: 'str') -> 'ErrorClass'
+praxo.current_correlation() -> 'ExecutionCorrelation | None'
 praxo.current_deadline() -> 'float | None'
 praxo.deadline_expired() -> 'bool'
 praxo.deadline_owned() -> 'bool'
@@ -186,6 +188,10 @@ praxo.context.SUMMARY_MARKER_PREFIX
 praxo.context.estimate_tokens(messages: 'list[Message]') -> 'int'
 praxo.context.load_agents_md(paths: 'list[str] | tuple[str, ...]') -> 'str'
 praxo.context.truncate_to_tokens(value: 'str', tokens: 'int') -> 'str'
+
+## praxo.correlation
+praxo.correlation.ExecutionCorrelation
+praxo.correlation.current_correlation() -> 'ExecutionCorrelation | None'
 
 ## praxo.errors
 praxo.errors.ApprovalDeniedError
