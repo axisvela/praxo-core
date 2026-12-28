@@ -18,6 +18,7 @@ public sealed class GovernedDelegation04
     private readonly IDelegationRunner04? _runner;
     private readonly System.Action? _beforeClaim;
     private int _sequence;
+    private int _queuedCount;
     private volatile bool _closed;
 
     public GovernedDelegation04(
@@ -80,7 +81,7 @@ public sealed class GovernedDelegation04
             {
                 throw new DelegationException04("cancelled", "manager is closed");
             }
-            if (_queue.Count >= _capacity)
+            if (_queuedCount >= _capacity)
             {
                 throw new DelegationException04("queue-full", "delegation queue capacity reached");
             }
@@ -102,6 +103,8 @@ public sealed class GovernedDelegation04
             _handles[id] = handle;
             _tasks[id] = item;
             _queue.Enqueue(item);
+            item.QueueSlotHeld = true;
+            _queuedCount++;
             _available.Release();
             return handle;
         }
@@ -125,6 +128,7 @@ public sealed class GovernedDelegation04
                 if (item.Task.Status == SubagentStatus.Queued)
                 {
                     FinishLocked(item, SubagentStatus.Canceled, "", "");
+                    ReleaseQueueSlotLocked(item);
                 }
                 else if (!item.Task.Status.Terminal())
                 {
@@ -191,6 +195,7 @@ public sealed class GovernedDelegation04
                 if (item.Task.Status == SubagentStatus.Queued)
                 {
                     FinishLocked(item, SubagentStatus.Canceled, "", "");
+                    ReleaseQueueSlotLocked(item);
                 }
                 else if (!item.Task.Status.Terminal())
                 {
@@ -252,6 +257,7 @@ public sealed class GovernedDelegation04
                     continue;
                 }
                 item = _queue.Dequeue();
+                ReleaseQueueSlotLocked(item);
             }
             try
             {
@@ -357,6 +363,19 @@ public sealed class GovernedDelegation04
         item.Done.TrySetResult(true);
     }
 
+    private void ReleaseQueueSlotLocked(QueuedItem04 item)
+    {
+        if (!item.QueueSlotHeld)
+        {
+            return;
+        }
+        item.QueueSlotHeld = false;
+        if (_queuedCount > 0)
+        {
+            _queuedCount--;
+        }
+    }
+
     private static SubagentTask Clone(SubagentTask task) => new()
     {
         Id = task.Id,
@@ -388,5 +407,7 @@ public sealed class GovernedDelegation04
         public TaskCompletionSource<bool> Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public CancellationTokenSource? RunCts { get; set; }
+
+        public bool QueueSlotHeld { get; set; }
     }
 }

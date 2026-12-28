@@ -313,6 +313,49 @@ public static class Spec04DelegationAgentChecks
         Require(queuedRoot.Usage == new DelegationUsage04(1, 0, 0), "queued cancel usage changed");
         passed++;
 
+        using var cancelCapacityStarted = new ManualResetEventSlim(false);
+        using var cancelCapacityRelease = new ManualResetEventSlim(false);
+        var cancelCapacityModel = new HostModel(_ =>
+        {
+            cancelCapacityStarted.Set();
+            cancelCapacityRelease.Wait(TimeSpan.FromSeconds(5));
+            return Text("done");
+        });
+        var cancelCapacityRoot = Root(
+            cancelCapacityModel, Array.Empty<ITool>(), 4, 4, 0, 2);
+        var cancelCapacityManager = new GovernedDelegation04(
+            cancelCapacityRoot, workers: 1, capacity: 1);
+        var cancelCapacityFirst = cancelCapacityManager.Launch(
+            cancelCapacityManager.Root, "first", Array.Empty<string>());
+        Require(cancelCapacityStarted.Wait(TimeSpan.FromSeconds(2)),
+            "capacity first task did not start");
+        var cancelCapacitySecond = cancelCapacityManager.Launch(
+            cancelCapacityManager.Root, "second", Array.Empty<string>());
+        cancelCapacityManager.Cancel(cancelCapacitySecond);
+        Require(
+            cancelCapacityManager.Wait(
+                cancelCapacitySecond, TimeSpan.FromSeconds(2)).Status
+                == SubagentStatus.Canceled,
+            "capacity queued cancel status");
+        var cancelCapacityThird = cancelCapacityManager.Launch(
+            cancelCapacityManager.Root, "third", Array.Empty<string>());
+        cancelCapacityRelease.Set();
+        Require(
+            cancelCapacityManager.Wait(
+                cancelCapacityFirst, TimeSpan.FromSeconds(5)).Status
+                == SubagentStatus.Completed,
+            "capacity first task completion");
+        Require(
+            cancelCapacityManager.Wait(
+                cancelCapacityThird, TimeSpan.FromSeconds(5)).Status
+                == SubagentStatus.Completed,
+            "capacity third task completion");
+        Require(cancelCapacityRoot.Usage == new DelegationUsage04(3, 2, 0),
+            "capacity queued cancel usage changed");
+        Require(cancelCapacityManager.Close(TimeSpan.FromSeconds(2)),
+            "capacity close");
+        passed++;
+
         var inFlightManagerRef = new GovernedDelegation04[1];
         DelegationHandle04? inFlightHandle = null;
         using var inFlightReady = new ManualResetEventSlim(false);
