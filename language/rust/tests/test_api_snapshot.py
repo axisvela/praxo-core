@@ -43,6 +43,13 @@ class RustApiTests(unittest.TestCase):
                             '<h2 id="aliased-type"></h2><pre class="item-decl">pub struct Alias;</pre>')
         self.assertEqual(parser.declaration, ["pub type Alias = String;"])
 
+    def test_constant_value_rendering_is_stable_across_rustdoc_versions(self):
+        old = self.parse('<pre class="item-decl">pub const LIMIT: usize = _; // 65_536usize</pre>')
+        new = self.parse('<pre class="item-decl">pub const LIMIT: usize = _ /* 65_536usize */;</pre>')
+        changed = self.parse('<pre class="item-decl">pub const LIMIT: usize = _ /* 65_537usize */;</pre>')
+        self.assertEqual(old.declaration, new.declaration)
+        self.assertNotEqual(new.declaration, changed.declaration)
+
     def test_auto_and_blanket_traits_are_excluded(self):
         parser = self.parse('<pre class="item-decl">pub struct Item;</pre>'
                             '<h2 id="trait-implementations"></h2><h3 class="code-header">impl Clone for Item</h3>'

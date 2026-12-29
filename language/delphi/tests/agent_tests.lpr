@@ -1,7 +1,8 @@
 program agent_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, Classes, SyncObjs, fpjson, praxo, praxo_agent, praxo_execution;
+uses {$IFDEF UNIX}cthreads,{$ENDIF}
+  SysUtils, Classes, SyncObjs, fpjson, praxo, praxo_agent, praxo_execution;
 
 type
   TTestHost = class(TPraxoAgentHost)
