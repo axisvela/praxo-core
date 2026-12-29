@@ -633,6 +633,38 @@ int main() {
         }
         check(caught, "cpp final name allowlist");
 
+        int policy_failure_effects = 0;
+        int policy_failure_checks = 0;
+        auto policy_failure_registry = std::make_shared<ToolRegistry>();
+        policy_failure_registry->register_tool(std::make_shared<FuncTool>(
+            "echo", "Echo", [&](const Json& arguments) {
+                ++policy_failure_effects;
+                return arguments;
+            }));
+        AgentOptions policy_failure_options(std::make_shared<TestModel>(Json::parse(
+            R"([{"content":"","toolCalls":[{"id":"c1","name":"echo","arguments":{"text":"hi"}}]},)"
+            R"({"content":"done"}])")));
+        policy_failure_options.tools = policy_failure_registry;
+        policy_failure_options.policy = [&](const Action& action) {
+            if (action.kind == "tool.invoke") {
+                ++policy_failure_checks;
+                if (action.arguments.contains("text")
+                        && action.arguments.at("text").as_string() == "mutated") {
+                    throw std::runtime_error("policy backend unavailable");
+                }
+            }
+            return Decision{true, "ok"};
+        };
+        policy_failure_options.middleware.push_back(mutate_arguments);
+        caught = false;
+        try {
+            (void)run_agent(std::move(policy_failure_options), Session{"s1", {}}, "go");
+        } catch (const PraxoError& error) {
+            caught = error.code() == "AGENT_POLICY_FAILED";
+        }
+        check(caught && policy_failure_effects == 0 && policy_failure_checks == 2,
+              "cpp final policy failure classifies with zero effects");
+
         std::vector<Action> unchanged_actions;
         AgentOptions unchanged_options(std::make_shared<TestModel>(Json::parse(
             R"([{"content":"","toolCalls":[{"id":"c1","name":"echo","arguments":{"text":"hi"}}]},)"

@@ -407,7 +407,18 @@ class Agent {
 
     private void authorize(Action action) {
         if (options.policy is null) return;
-        if (!options.policy(action).allowed) throw new PraxoError("POLICY_ERROR", "policy denied the action");
+        Decision decision;
+        try {
+            decision = options.policy(action);
+        } catch (PraxoError error) {
+            if (error.code == "AGENT_CANCELLED" || error.code == "AGENT_DEADLINE_EXCEEDED") {
+                throw error;
+            }
+            throw new PraxoError("POLICY_ERROR", "policy backend failed");
+        } catch (Exception error) {
+            throw new PraxoError("POLICY_ERROR", "policy backend failed");
+        }
+        if (!decision.allowed) throw new PraxoError("POLICY_ERROR", "policy denied the action");
     }
 
     private void emit(string type, string sessionId, string runId, JSONValue data = JSONValue.init) {

@@ -102,6 +102,112 @@ static const char *deny_tool_policy(const char *kind, const char *session_id,
     return same(kind, "tool.invoke") ? "AGENT_POLICY_DENIED" : NULL;
 }
 
+static const char *malformed_model_policy(const char *kind,
+        const char *session_id, const char *tool_name, PxValue *arguments,
+        void *ctx) {
+    (void)session_id;
+    (void)tool_name;
+    (void)arguments;
+    (void)ctx;
+    return same(kind, "model.generate") ? "POLICY_BOOM" : NULL;
+}
+
+static const char *malformed_tool_policy(const char *kind,
+        const char *session_id, const char *tool_name, PxValue *arguments,
+        void *ctx) {
+    (void)session_id;
+    (void)tool_name;
+    (void)arguments;
+    (void)ctx;
+    return same(kind, "tool.invoke") ? "POLICY_BOOM" : NULL;
+}
+
+static const char *malformed_edited_policy(const char *kind,
+        const char *session_id, const char *tool_name, PxValue *arguments,
+        void *ctx) {
+    (void)session_id;
+    (void)tool_name;
+    (void)ctx;
+    if (same(kind, "tool.invoke") && arguments != NULL
+            && px_obj_get(arguments, "edited") != NULL) {
+        return "POLICY_BOOM";
+    }
+    return NULL;
+}
+
+static PxValue *edit_candidate_arguments(PxArena *arena, const char **name,
+        PxValue *arguments, void *ctx) {
+    (void)name;
+    (void)arguments;
+    (void)ctx;
+    return px_parse(arena, "{\"edited\":true}");
+}
+
+static void test_policy_failure_classification(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    PxAgentResult result;
+    PxCandidateFailure failure;
+    PxCandidateControls controls;
+    px_candidate_controls_init(&controls);
+    controls.allow_without_policy = true;
+    controls.tool_scope_provided = true;
+    const char *scope[] = {"echo"};
+    controls.tool_scope = scope;
+    controls.tool_scope_count = 1;
+
+    RunContext model_run = {0};
+    PxAgentOptions model_options = {
+        .generate = run_model,
+        .invoke = run_invoke,
+        .authorize = malformed_model_policy,
+        .ctx = &model_run,
+    };
+    assert(strcmp(px_candidate_agent_run(&arena, &model_options, &controls,
+        NULL, "go", &result, &failure), "AGENT_POLICY_FAILED") == 0);
+    assert(strcmp(failure.code, "AGENT_POLICY_FAILED") == 0);
+    assert(strcmp(failure.category, "governance") == 0);
+    assert(strcmp(failure.operation, "policy.authorize") == 0);
+    assert(strcmp(failure.cause, "POLICY_BOOM") == 0);
+    assert(model_run.generate_calls == 0 && model_run.invoke_calls == 0);
+
+    RunContext tool_run = {.request_name = "echo"};
+    PxAgentOptions tool_options = {
+        .generate = run_model,
+        .invoke = run_invoke,
+        .authorize = malformed_tool_policy,
+        .ctx = &tool_run,
+    };
+    assert(strcmp(px_candidate_agent_run(&arena, &tool_options, &controls,
+        NULL, "go", &result, &failure), "AGENT_POLICY_FAILED") == 0);
+    assert(strcmp(failure.operation, "policy.authorize") == 0);
+    assert(strcmp(failure.cause, "POLICY_BOOM") == 0);
+    assert(tool_run.generate_calls == 1 && tool_run.invoke_calls == 0);
+
+    PxAgentMiddleware middleware = {
+        .before_run = NULL,
+        .after_run = NULL,
+        .before_tool = edit_candidate_arguments,
+        .ctx = NULL,
+    };
+    RunContext edit_run = {.request_name = "echo"};
+    PxAgentOptions edit_options = {
+        .generate = run_model,
+        .invoke = run_invoke,
+        .authorize = malformed_edited_policy,
+        .middleware = &middleware,
+        .middleware_count = 1,
+        .ctx = &edit_run,
+    };
+    assert(strcmp(px_candidate_agent_run(&arena, &edit_options, &controls,
+        NULL, "go", &result, &failure), "AGENT_POLICY_FAILED") == 0);
+    assert(strcmp(failure.operation, "policy.authorize") == 0);
+    assert(strcmp(failure.cause, "POLICY_BOOM") == 0);
+    assert(edit_run.invoke_calls == 0);
+
+    px_arena_free(&arena);
+}
+
 static void test_gov01(void) {
     PxArena arena;
     px_arena_init(&arena);
@@ -686,6 +792,7 @@ void test_candidate_governance(void);
 
 int main(void) {
     test_candidate_governance();
+    test_policy_failure_classification();
     test_gov01();
     test_gov02();
     test_gov03();

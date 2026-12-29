@@ -69,7 +69,10 @@ void delegation_agent() {
         auto child = m.launch_or_throw(m.root(),"go",{"read"},{},
                                       [](const Action&) { return Decision{true,"child allow"}; });
         DelegationTaskInfo info;
-        check(m.wait(child,5000,info) == "failed" && effects == 0, "parent policy cannot be replaced");
+        const char* expected_error = error ? "AGENT_POLICY_FAILED" : "AGENT_POLICY_DENIED";
+        check(m.wait(child,5000,info) == "failed" && effects == 0
+              && m.usage().tool_calls == 0 && info.error.rfind(expected_error, 0) == 0,
+              "parent policy cannot be replaced");
         ++tests;
     }
     {

@@ -189,6 +189,63 @@ static void usage_is(PxDeleg04Node *root, long long child, long long model,
     assert(c == child && m == model && t == tool);
 }
 
+static const char *failing_node_policy(const char *kind, const char *tool_name,
+        PxValue *arguments, void *ctx) {
+    (void)tool_name;
+    (void)arguments;
+    (void)ctx;
+    return strcmp(kind, "tool.invoke") == 0 ? "POLICY_BOOM" : NULL;
+}
+
+static const char *failing_model_node_policy(const char *kind,
+        const char *tool_name, PxValue *arguments, void *ctx) {
+    (void)kind;
+    (void)tool_name;
+    (void)arguments;
+    (void)ctx;
+    return "POLICY_BOOM";
+}
+
+static void test_policy_error_classification(void) {
+    D4AgentState state;
+    memset(&state, 0, sizeof(state));
+    state.tool_model = true;
+    PxDeleg04RootConfig config;
+    config_init(&config, READ_SCOPE, 1, 2, 4, 2, 2, &state);
+    config.policy = failing_node_policy;
+    PxDeleg04Manager *manager = NULL;
+    assert(px_deleg04_manager_create(&manager, &config, 1, 4, NULL, NULL));
+    PxDeleg04Node *root = px_deleg04_manager_root(manager);
+    PxArena arena;
+    px_arena_init(&arena);
+    PxValue *call_args = px_parse(&arena, "{}");
+    assert(strcmp(px_deleg04_node_authorize(root, "tool.invoke", "read",
+        call_args), "policy-error") == 0);
+    PxDeleg04Node *child = launch_node(manager, root, "read", READ_SCOPE, 1,
+        NULL, NULL, NULL);
+    PxDeleg04TaskInfo info = wait_task(manager, child);
+    assert(strcmp(info.status, "failed") == 0
+        && strcmp(info.error, "policy-error") == 0
+        && state.tool_calls == 0 && state.model_calls == 1);
+    assert(px_deleg04_manager_close(manager, 2000));
+    px_deleg04_manager_free(manager);
+
+    D4AgentState model_state;
+    memset(&model_state, 0, sizeof(model_state));
+    config_init(&config, READ_SCOPE, 1, 2, 4, 2, 2, &model_state);
+    config.policy = failing_model_node_policy;
+    assert(px_deleg04_manager_create(&manager, &config, 1, 4, NULL, NULL));
+    root = px_deleg04_manager_root(manager);
+    child = launch_node(manager, root, "read", READ_SCOPE, 1, NULL, NULL, NULL);
+    info = wait_task(manager, child);
+    assert(strcmp(info.status, "failed") == 0
+        && strcmp(info.error, "policy-error") == 0
+        && model_state.tool_calls == 0 && model_state.model_calls == 0);
+    assert(px_deleg04_manager_close(manager, 2000));
+    px_deleg04_manager_free(manager);
+    px_arena_free(&arena);
+}
+
 static void test_shared_budgets(void) {
     D4AgentState state;
     memset(&state, 0, sizeof(state));
@@ -617,6 +674,7 @@ static void test_running_cancel_and_close(void) {
 }
 
 int main(void) {
+    test_policy_error_classification();
     test_shared_budgets();
     test_concurrent_admissions();
     test_frozen_empty_policy_and_cancellation();

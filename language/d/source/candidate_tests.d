@@ -373,6 +373,41 @@ void runCandidateTests() {
         && policyFailureError.category == "governance"
         && policyFailureError.operation == "policy.authorize", "candidate policy failure");
 
+    auto finalPolicyRegistry = new Registry();
+    size_t finalPolicyCalls = 0;
+    finalPolicyRegistry.register(new NamedTool("echo", &finalPolicyCalls));
+    size_t finalPolicyAuthorizations = 0;
+    auto finalPolicyFailure = baseOptions(new StepModel([
+        Message.assistant("", [ToolCall("c1", "echo", parse(`{}`))]),
+        Message.assistant("done"),
+    ]));
+    finalPolicyFailure.tools = finalPolicyRegistry;
+    finalPolicyFailure.toolScope = ["echo"];
+    finalPolicyFailure.beforeToolMiddleware = [
+        delegate void(ToolCallState state, string runId, string sessionId) {
+            JSONValue[string] arguments;
+            arguments["edited"] = JSONValue(true);
+            state.call.arguments = JSONValue(arguments);
+        },
+    ];
+    finalPolicyFailure.policy = delegate Decision(Action action) {
+        if (action.kind == "tool.invoke") {
+            finalPolicyAuthorizations++;
+            if (finalPolicyAuthorizations == 2) {
+                throw new Exception("authorizer down");
+            }
+        }
+        return Decision(true);
+    };
+    auto finalPolicyError = capture(() {
+        (new Runner(finalPolicyFailure)).run(Session("s1"), "go");
+    }, "candidate final policy failure");
+    check(finalPolicyError.code == "AGENT_POLICY_FAILED"
+        && finalPolicyError.operation == "policy.authorize"
+        && finalPolicyAuthorizations == 2
+        && finalPolicyCalls == 0,
+        "candidate final policy failure zero effects");
+
     auto toolFailureRegistry = new Registry();
     toolFailureRegistry.register(new FailingTool());
     auto toolFailure = baseOptions(new StepModel([

@@ -279,6 +279,53 @@ void runHitlTests() {
     check(unchangedActions.length == 1, "hitl unchanged authorizes once");
     check(getString(unchangedTool.calls[0], "value") == "original",
         "hitl unchanged original arguments");
+
+    auto backendRegistry = new Registry();
+    auto backendTool = new HitlRecordingTool();
+    backendRegistry.register(backendTool);
+    auto backendOptions = new AgentOptions(new HitlToolCallModel());
+    backendOptions.tools = backendRegistry;
+    backendOptions.interruptOn = ["echo"];
+    backendOptions.policy = delegate Decision(Action action) {
+        if (action.kind == "model.generate") return Decision(true);
+        throw new Exception("authorizer down");
+    };
+    string backendCode;
+    try {
+        runAgent(backendOptions, Session("hitl-backend"), "go");
+    } catch (PraxoError error) {
+        backendCode = error.code;
+    }
+    check(backendCode == "POLICY_ERROR", "legacy policy backend failure");
+    check(backendTool.calls.length == 0, "legacy policy backend failure no effects");
+
+    auto editedBackendRegistry = new Registry();
+    auto editedBackendTool = new HitlRecordingTool();
+    editedBackendRegistry.register(editedBackendTool);
+    auto editedBackendOptions = new AgentOptions(new HitlToolCallModel());
+    editedBackendOptions.tools = editedBackendRegistry;
+    editedBackendOptions.interruptOn = ["echo"];
+    editedBackendOptions.policy = delegate Decision(Action action) {
+        if (action.kind == "model.generate") return Decision(true);
+        if (getString(action.arguments, "value") == "edited") {
+            throw new Exception("authorizer down");
+        }
+        return Decision(true);
+    };
+    editedBackendOptions.onInterruptDecision = delegate InterruptDecision(Interrupt interrupt) {
+        JSONValue[string] arguments;
+        arguments["value"] = JSONValue("edited");
+        return InterruptDecision(INTERRUPT_EDIT, JSONValue(arguments));
+    };
+    string editedBackendCode;
+    try {
+        runAgent(editedBackendOptions, Session("hitl-edited-backend"), "go");
+    } catch (PraxoError error) {
+        editedBackendCode = error.code;
+    }
+    check(editedBackendCode == "POLICY_ERROR", "legacy edited policy backend failure");
+    check(editedBackendTool.calls.length == 0,
+        "legacy edited policy backend failure no effects");
 }
 
 private class TestSink : EventSink {
