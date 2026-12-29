@@ -1630,6 +1630,24 @@ public sealed class PraxoCorrelationModel : IModel
         return new Response { Message = Message.Assistant("done") };
     }
 }
+
+public sealed class PraxoCorrelationStreamModel : IModel, IStreamingModel
+{
+    public ExecutionCorrelation? Seen { get; private set; }
+
+    public Response Generate(Request request)
+    {
+        Seen = ExecutionCorrelation.Current;
+        return new Response { Message = Message.Assistant("stream-done") };
+    }
+
+    public Response GenerateStream(Request request, System.Action<string> onDelta)
+    {
+        Seen = ExecutionCorrelation.Current;
+        onDelta("delta");
+        return new Response { Message = Message.Assistant("stream-done") };
+    }
+}
 '@ -ReferencedAssemblies @($assembly, [System.Text.Json.Nodes.JsonNode].Assembly.Location) -CompilerOptions "/nowarn:1701"
 
 function Test-ExecutionCorrelation {
@@ -1665,6 +1683,18 @@ function Test-ExecutionCorrelation {
         $failed = $true
     }
     Assert-True ($failed -and $null -eq (Get-PraxoExecutionCorrelation)) 'execution correlation restored after error'
+
+    $streamModel = [PraxoCorrelationStreamModel]::new()
+    $streamDeltas = [System.Collections.Generic.List[string]]::new()
+    $streamOptions = New-PraxoAgentOptions -Model $streamModel
+    $streamResult = Invoke-PraxoAgentStream -Agent (New-PraxoAgent -Options $streamOptions) `
+        -Session (New-PraxoSession -Id 'ps-correlation-stream') -Prompt 'go' `
+        -OnDelta { param($delta) $streamDeltas.Add($delta) }
+    Assert-True ($streamResult.Output -eq 'stream-done' -and $streamDeltas.Count -eq 1) 'stream execution correlation loop'
+    Assert-True ($null -eq (Get-PraxoExecutionCorrelation)) 'stream execution correlation restored'
+    Assert-True ($null -ne $streamModel.Seen -and $streamModel.Seen.RunId -eq $streamResult.RunId -and
+        $streamModel.Seen.RootRunId -eq $streamResult.RunId -and $streamModel.Seen.ParentRunId -eq '' -and
+        $streamModel.Seen.SessionId -eq 'ps-correlation-stream') 'stream execution correlation fields'
 }
 
 Test-ExecutionRuntimeDeadlineOutcome
