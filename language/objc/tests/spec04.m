@@ -767,6 +767,19 @@ static void runDelegationSuite(NSString *specRoot, void (*check)(BOOL, NSString 
     *stepsOut = steps;
 }
 
+static BOOL waitFlag04(NSCondition *condition, BOOL (^ready)(void), NSTimeInterval timeout) {
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:timeout];
+    [condition lock];
+    while (!ready()) {
+        if (![condition waitUntilDate:deadline]) {
+            [condition unlock];
+            return NO;
+        }
+    }
+    [condition unlock];
+    return YES;
+}
+
 static void runDelegationAgentSuite(NSString *specRoot, void (*check)(BOOL, NSString *),
                                     NSUInteger *testsOut) {
     (void)specRoot;
@@ -902,6 +915,112 @@ static void runDelegationAgentSuite(NSString *specRoot, void (*check)(BOOL, NSSt
           [NSString stringWithFormat:@"atomic concurrent admission accepted=%lu refused=%ld entered=%ld",
            (unsigned long)accepted.count, (long)refused, (long)concurrentEntered]);
     [budgetManager closeWithTimeout:1.0];
+    tests++;
+
+    NSDictionary *cancelRoot = @{@"tools": @[], @"delegable": @[], @"ceiling": @[],
+                                 @"limits": @{@"childRuns": @4, @"modelCalls": @4, @"toolCalls": @0},
+                                 @"maxDepth": @1};
+    PXRContract04DelegationManager *deferred = [[PXRContract04DelegationManager alloc]
+        initWithRoot:cancelRoot workers:1 capacity:2 error:nil];
+    NSCondition *deferredGate = [[NSCondition alloc] init];
+    __block BOOL deferredStarted = NO;
+    __block BOOL deferredRelease = NO;
+    deferred.model = ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+        (void)request; (void)error;
+        [deferredGate lock];
+        deferredStarted = YES;
+        [deferredGate broadcast];
+        while (!deferredRelease) { [deferredGate wait]; }
+        [deferredGate unlock];
+        *response = PXRResponseCreate(PXRMessageAssistant(@"late", @[]), PXRUsageCreate(0, 0));
+        return YES;
+    };
+    PXRContract04DelegationNode *deferredNode = [deferred launchTaskWithParent:deferred.rootNode
+        id:@"deferred" prompt:@"go" tools:@[] deniedTools:@[] policy:nil error:nil];
+    check(deferredNode != nil, @"deferred launch");
+    check(waitFlag04(deferredGate, ^BOOL { return deferredStarted; }, 3.0),
+          @"deferred runner started");
+    check([[deferred cancelNode:deferredNode] isEqualToString:@"cancelled"],
+          @"deferred cancel accepted");
+    check(deferredNode.isCancelled, @"delegation node exposes cancellation");
+    NSDictionary *deferredEarly = [deferred waitForTask:deferredNode timeout:0.15];
+    check([stringValue(deferredEarly[@"status"]) isEqualToString:@"timeout"],
+          [NSString stringWithFormat:@"running cancel not terminal before runner exit %@", deferredEarly]);
+    [deferredGate lock];
+    deferredRelease = YES;
+    [deferredGate broadcast];
+    [deferredGate unlock];
+    NSDictionary *deferredFinal = [deferred waitForTask:deferredNode timeout:5.0];
+    check([stringValue(deferredFinal[@"status"]) isEqualToString:@"cancelled"] &&
+          [stringValue(deferredFinal[@"output"]) isEqualToString:@""] &&
+          [stringValue(deferredFinal[@"error"]) isEqualToString:@""] &&
+          [deferred.consumed[@"modelCalls"] integerValue] == 1,
+          [NSString stringWithFormat:@"running cancel suppresses late result %@", deferredFinal]);
+    [deferred closeWithTimeout:1.0];
+    tests++;
+
+    PXRContract04DelegationManager *capacityManager = [[PXRContract04DelegationManager alloc]
+        initWithRoot:cancelRoot workers:1 capacity:1 error:nil];
+    NSCondition *capacityGate = [[NSCondition alloc] init];
+    __block BOOL capacityStarted = NO;
+    __block BOOL capacityRelease = NO;
+    __block NSInteger capacityModelCalls = 0;
+    capacityManager.model = ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+        (void)request; (void)error;
+        [capacityGate lock];
+        NSInteger index = capacityModelCalls++;
+        if (index == 0) {
+            capacityStarted = YES;
+            [capacityGate broadcast];
+            while (!capacityRelease) { [capacityGate wait]; }
+        }
+        [capacityGate unlock];
+        NSString *content = index == 0 ? @"first" : @"third";
+        *response = PXRResponseCreate(PXRMessageAssistant(content, @[]), PXRUsageCreate(0, 0));
+        return YES;
+    };
+    NSError *capacityError = nil;
+    PXRContract04DelegationNode *capacityFirst = [capacityManager launchTaskWithParent:capacityManager.rootNode
+        id:@"cap-first" prompt:@"go" tools:@[] deniedTools:@[] policy:nil error:&capacityError];
+    check(capacityFirst != nil, [NSString stringWithFormat:@"capacity first launch %@", capacityError]);
+    check(waitFlag04(capacityGate, ^BOOL { return capacityStarted; }, 3.0),
+          @"capacity first runner started");
+    PXRContract04DelegationNode *capacitySecond = [capacityManager launchTaskWithParent:capacityManager.rootNode
+        id:@"cap-second" prompt:@"go" tools:@[] deniedTools:@[] policy:nil error:&capacityError];
+    check(capacitySecond != nil, [NSString stringWithFormat:@"capacity second launch %@", capacityError]);
+    check([[capacityManager cancelNode:capacitySecond] isEqualToString:@"cancelled"],
+          @"capacity second cancel");
+    NSDictionary *capacitySecondResult = [capacityManager waitForTask:capacitySecond timeout:2.0];
+    check([stringValue(capacitySecondResult[@"status"]) isEqualToString:@"cancelled"],
+          [NSString stringWithFormat:@"capacity second canceled %@", capacitySecondResult]);
+    PXRContract04DelegationNode *capacityThird = [capacityManager launchTaskWithParent:capacityManager.rootNode
+        id:@"cap-third" prompt:@"go" tools:@[] deniedTools:@[] policy:nil error:&capacityError];
+    check(capacityThird != nil,
+          [NSString stringWithFormat:@"queued cancel releases capacity %@", capacityError]);
+    [capacityGate lock];
+    capacityRelease = YES;
+    [capacityGate broadcast];
+    [capacityGate unlock];
+    NSDictionary *capacityFirstResult = [capacityManager waitForTask:capacityFirst timeout:5.0];
+    NSDictionary *capacityThirdResult = capacityThird != nil
+        ? [capacityManager waitForTask:capacityThird timeout:5.0]
+        : @{@"status": @"missing"};
+    check([stringValue(capacityFirstResult[@"status"]) isEqualToString:@"completed"] &&
+          [stringValue(capacityFirstResult[@"output"]) isEqualToString:@"first"] &&
+          [stringValue(capacityThirdResult[@"status"]) isEqualToString:@"completed"] &&
+          [stringValue(capacityThirdResult[@"output"]) isEqualToString:@"third"] &&
+          capacityModelCalls == 2 &&
+          [capacityManager.consumed[@"childRuns"] integerValue] == 3 &&
+          [capacityManager.consumed[@"modelCalls"] integerValue] == 2,
+          [NSString stringWithFormat:@"queued cancel capacity reuse first=%@ third=%@ calls=%ld",
+           capacityFirstResult, capacityThirdResult, (long)capacityModelCalls]);
+    check([[capacityManager cancelNode:capacityFirst] isEqualToString:@"cancelled"],
+          @"completed node cancel accepted");
+    NSDictionary *capacityPreserved = [capacityManager waitForTask:capacityFirst timeout:1.0];
+    check([stringValue(capacityPreserved[@"status"]) isEqualToString:@"completed"] &&
+          [stringValue(capacityPreserved[@"output"]) isEqualToString:@"first"],
+          [NSString stringWithFormat:@"completed terminal snapshot preserved %@", capacityPreserved]);
+    [capacityManager closeWithTimeout:1.0];
     tests++;
 
     NSData *badLimits = [@"{\"childRuns\":1.0,\"modelCalls\":1,\"toolCalls\":1,\"maxDepth\":1}" dataUsingEncoding:NSUTF8StringEncoding];

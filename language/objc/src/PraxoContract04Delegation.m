@@ -235,6 +235,17 @@ static void bridgeDelegBeforeClaim(void *ctx) {
     }
 }
 
+static void pxSyncCancelledNodes(PXRContract04DelegationManager *manager) {
+    for (PXRContract04DelegationNode *node in manager.nodes.allValues) {
+        if (node.cNode != NULL) {
+            node.cancelled = px_deleg04_node_is_cancelled(node.cNode) ? YES : NO;
+            if (node.cancelled) {
+                [manager.unfinishedTaskIds removeObject:node.identifier ?: @""];
+            }
+        }
+    }
+}
+
 static NSError *delegationError(NSString *outcome, NSString *message) {
     NSString *code = outcome.length > 0 ? outcome : @"AGENT_INVALID_OPTIONS";
     if ([code isEqualToString:@"cancelled"] || [code isEqualToString:@"canceled"] ||
@@ -707,7 +718,11 @@ static NSError *delegationError(NSString *outcome, NSString *message) {
         }
         const char *outcome = px_deleg04_manager_cancel(self.cManager, [self cNodeFor:node]);
         [self.lock lock];
-        [self.unfinishedTaskIds removeObject:identifier];
+        if (outcome == NULL) {
+            [self.unfinishedTaskIds removeObject:identifier];
+            pxSyncCancelledNodes(self);
+            [self.unfinishedTaskIds removeObject:identifier];
+        }
         [self.lock unlock];
         return outcome == NULL ? @"cancelled" : [NSString stringWithUTF8String:outcome];
     }
@@ -797,6 +812,7 @@ static NSError *delegationError(NSString *outcome, NSString *message) {
     if (outcome == NULL) {
         [self.lock lock];
         [self.unfinishedTaskIds removeObject:node.identifier ?: @""];
+        pxSyncCancelledNodes(self);
         [self.lock unlock];
         return @"cancelled";
     }
