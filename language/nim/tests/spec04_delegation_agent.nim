@@ -1,4 +1,4 @@
-import std/[json, strutils, tables]
+import std/[json, os, strutils, tables]
 
 import praxo/agent
 import praxo/errors
@@ -193,7 +193,7 @@ proc delegationAgentSuite04*() =
   closeDelegation04(edited)
   inc tests
 
-  # 9. Queued cancellation has zero runner entries.
+  # 9. Queued cancellation releases capacity without refunding admission.
   let canceled = manager04(registry)
   pauseDelegation04(canceled)
   let queuedModel = oneTool04("read")
@@ -206,22 +206,105 @@ proc delegationAgentSuite04*() =
     consumed04(canceled)["childRuns"] == 1,
     "queued cancel has zero runner entries: " & $queuedResult)
   closeDelegation04(canceled)
+
+  let capManager = newDelegation04(%2, limitsJson04(4, 4, 0),
+    @["read", "write"], @["read"], @["read", "write"], registry = registry,
+    workers = 1, queueCapacity = 1)
+  pauseDelegation04(capManager)
+  let capCalls = newCounter04()
+  let capModel = callbackModel(proc(request: Request): Response =
+    discard capCalls.inc()
+    return newResponse(newMessageAssistant("unexpected")))
+  let capFirst = launchAgent04(capManager, rootNode04(capManager), @["read"],
+    capModel, Session(id: "cap-1"), "go")
+  let capSecond = launchAgent04(capManager, rootNode04(capManager), @["read"],
+    capModel, Session(id: "cap-2"), "go")
+  var capRejected = false
+  try:
+    discard launchAgent04(capManager, rootNode04(capManager), @["read"],
+      capModel, Session(id: "cap-3"), "go")
+  except CatchableError as error:
+    capRejected = errorCode(error) == "AGENT_INVALID_OPTIONS"
+  check04(capRejected, "queue capacity full before cancel")
+  check04(capManager.cancel(taskNode04(capManager, capFirst)) == "cancelled",
+    "cancel queued task")
+  check04(waitTask04(capManager, capFirst).state == "cancelled",
+    "queued canceled terminal immediate")
+  checkConsumed04(capManager, 2, 0, 0, "queued cancel keeps admission debit")
+  let capReplacement = launchAgent04(capManager, rootNode04(capManager), @["read"],
+    capModel, Session(id: "cap-4"), "go")
+  checkConsumed04(capManager, 3, 0, 0, "queue capacity reused after cancel")
+  discard capManager.cancel(rootNode04(capManager))
+  resumeDelegation04(capManager)
+  check04(waitTask04(capManager, capSecond).state == "cancelled" and
+    waitTask04(capManager, capReplacement).state == "cancelled" and
+    capCalls.value == 0 and consumed04(capManager)["modelCalls"] == 0,
+    "queue reuse has zero runner entries")
+  closeDelegation04(capManager)
   inc tests
 
-  # 10. Running cancellation keeps dispatch debit and single terminal result.
+  # 10. Running cancellation waits for exit and suppresses late result.
   let running = manager04(registry)
-  let runningModel = callbackModel(proc(request: Request): Response =
-    discard running.cancel(rootNode04(running))
-    return newResponse(newMessageAssistant("remote completed")))
-  let runningTask = launchAgent04(running, rootNode04(running), @[], runningModel,
+  let enteredGate = newCounter04()
+  let releasedGate = newCounter04()
+  let gateCalls = newCounter04()
+  let blockingModel = callbackModel(proc(request: Request): Response =
+    discard gateCalls.inc()
+    discard enteredGate.inc()
+    while releasedGate.value == 0:
+      sleep(1)
+    return newResponse(newMessageAssistant("late output")))
+  let runningTask = launchAgent04(running, rootNode04(running), @[], blockingModel,
     Session(id: "running"), "go")
+  while enteredGate.value == 0:
+    sleep(1)
+  discard running.cancel(rootNode04(running))
+  check04(taskState04(running, runningTask) == TaskRunning04,
+    "running cancel keeps running state")
+  var runningTimedOut = false
+  try:
+    discard waitTask04(running, runningTask, 30)
+  except CatchableError:
+    runningTimedOut = true
+  check04(runningTimedOut, "running cancel not terminal before runner exits")
+  discard releasedGate.inc()
   let runningResult = waitTask04(running, runningTask)
-  check04(runningResult.state == "cancelled" and
-    consumed04(running)["modelCalls"] == 1,
-    "running cancellation keeps dispatch debit: " & $runningResult)
-  check04(waitTask04(running, runningTask).state == "cancelled",
-    "single terminal result")
+  check04(runningResult.state == "cancelled" and runningResult.output == "" and
+    runningResult.errorCode == "" and runningResult.errorMsg == "" and
+    gateCalls.value == 1 and consumed04(running)["modelCalls"] == 1 and
+    consumed04(running)["childRuns"] == 1,
+    "running cancellation suppresses late output/error: " & $runningResult)
+  check04(waitTask04(running, runningTask).state == "cancelled" and
+    waitTask04(running, runningTask).output == "", "single terminal result")
   closeDelegation04(running)
+
+  let terminal = manager04(registry, 2, 4, 2)
+  let terminalTask = launchAgent04(terminal, rootNode04(terminal), @["read"],
+    oneTool04("read").model, Session(id: "terminal"), "go")
+  let completedResult = waitTask04(terminal, terminalTask)
+  check04(completedResult.state == "completed" and completedResult.output == "done",
+    "completed baseline")
+  discard terminal.cancel(taskNode04(terminal, terminalTask))
+  let preservedCompleted = waitTask04(terminal, terminalTask)
+  check04(preservedCompleted.state == "completed" and
+    preservedCompleted.output == completedResult.output and
+    preservedCompleted.errorCode == "", "completed terminal snapshot preserved")
+  closeDelegation04(terminal)
+
+  let failedTerminal = manager04(registry, 2, 1, 0)
+  let failedTerminalTask = launchAgent04(failedTerminal, rootNode04(failedTerminal), @[],
+    callbackModel(proc(request: Request): Response =
+      raise newException(ValueError, "failed terminal")),
+    Session(id: "failed-terminal"), "go")
+  let failedResult = waitTask04(failedTerminal, failedTerminalTask)
+  check04(failedResult.state == "failed" and failedResult.errorCode.len > 0,
+    "failed baseline")
+  discard failedTerminal.cancel(taskNode04(failedTerminal, failedTerminalTask))
+  let preservedFailed = waitTask04(failedTerminal, failedTerminalTask)
+  check04(preservedFailed.state == "failed" and
+    preservedFailed.errorCode == failedResult.errorCode,
+    "failed terminal snapshot preserved")
+  closeDelegation04(failedTerminal)
   inc tests
 
   # 11. Concurrent admission exact capacity without oversubscription.
