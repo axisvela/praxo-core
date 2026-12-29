@@ -603,6 +603,14 @@ pub fn (mut manager Contract04Delegation) cancel(node &Contract04Parent) string 
 			task_item.done = true
 		}
 	}
+	mut kept := []&Contract04Task{}
+	for item in manager.queue {
+		if item.node.cancelled && item.state == 'cancelled' {
+			continue
+		}
+		kept << item
+	}
+	manager.queue = kept
 	manager.mutex.unlock()
 	return 'cancelled'
 }
@@ -632,18 +640,25 @@ fn c04_task_worker(mut manager Contract04Delegation, mut task Contract04Task) {
 		}
 	}
 	task.mutex.lock()
-	task.result = result
-	task.error_code = error_code
-	task.error_message = error_message
-	task.state = if task.node.cancelled {
-		'cancelled'
-	} else if error_code != '' || error_message != '' {
-		'failed'
-	} else {
-		'completed'
-	}
-	task.done = true
 	complete := task.on_complete
+	if !task.done {
+		if task.node.cancelled {
+			task.result = RunResult{}
+			task.error_code = ''
+			task.error_message = ''
+			task.state = 'cancelled'
+		} else {
+			task.result = result
+			task.error_code = error_code
+			task.error_message = error_message
+			task.state = if error_code != '' || error_message != '' {
+				'failed'
+			} else {
+				'completed'
+			}
+		}
+		task.done = true
+	}
 	task.mutex.unlock()
 	if callback := complete {
 		callback()
