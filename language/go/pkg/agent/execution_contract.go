@@ -122,6 +122,8 @@ func ClassifyError(err error, operation string) ErrorClass {
 		return ErrorClass{Code: "AGENT_APPROVAL_DENIED", Category: "governance", Operation: "approval.decide"}
 	case errors.Is(err, ErrPolicyDenied):
 		return ErrorClass{Code: "AGENT_POLICY_DENIED", Category: "governance", Operation: "policy.authorize"}
+	case errors.Is(err, errPolicyFailed):
+		return ErrorClass{Code: "AGENT_POLICY_FAILED", Category: "governance", Operation: "policy.authorize"}
 	case errors.Is(err, ErrInterruptUnhandled):
 		return ErrorClass{Code: "AGENT_INTERRUPT_UNHANDLED", Category: "configuration", Operation: "approval.decide"}
 	case errors.Is(err, context.Canceled):

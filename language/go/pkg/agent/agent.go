@@ -32,6 +32,8 @@ var ErrApprovalDenied = errors.New("agent: tool call denied by approval")
 // ErrPolicyDenied is returned when Policy denies an action.
 var ErrPolicyDenied = errors.New("agent: policy denied")
 
+var errPolicyFailed = errors.New("agent: policy authorization failed")
+
 // ErrInterruptUnhandled is returned when a tool requires approval but no
 // handler is configured.
 var ErrInterruptUnhandled = errors.New("agent: approval handler not configured")
