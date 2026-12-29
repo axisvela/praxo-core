@@ -144,6 +144,8 @@ execute-task.
     if px-d04-n-cancelled(ws-ag-node) = 1
         move "cancelled" to px-d04-t-state(ws-ag-tidx)
         move "AGENT_CANCELLED" to px-d04-t-error(ws-ag-tidx)
+        move spaces to px-d04-t-output(ws-ag-tidx)
+        move 0 to px-d04-t-output-length(ws-ag-tidx)
         move 1 to px-d04-t-done(ws-ag-tidx)
         exit paragraph
     end-if
@@ -176,15 +178,17 @@ execute-task.
     set ag-ud-ptr to address of px-dr-run-context
     call "praxo-run" using px-options px-session px-prompt px-result
         px-user-data end-call
-    move px-result-output to px-d04-t-output(ws-ag-tidx)
-    move px-result-length to px-d04-t-output-length(ws-ag-tidx)
-    move px-result-error to px-d04-t-error(ws-ag-tidx)
     move 1 to px-d04-t-done(ws-ag-tidx)
     if px-d04-n-cancelled(ws-ag-node) = 1
         or function trim(px-result-error) = "AGENT_CANCELLED"
         move "cancelled" to px-d04-t-state(ws-ag-tidx)
         move "AGENT_CANCELLED" to px-d04-t-error(ws-ag-tidx)
+        move spaces to px-d04-t-output(ws-ag-tidx)
+        move 0 to px-d04-t-output-length(ws-ag-tidx)
     else
+        move px-result-output to px-d04-t-output(ws-ag-tidx)
+        move px-result-length to px-d04-t-output-length(ws-ag-tidx)
+        move px-result-error to px-d04-t-error(ws-ag-tidx)
         if px-result-error not = spaces
             move "failed" to px-d04-t-state(ws-ag-tidx)
         else

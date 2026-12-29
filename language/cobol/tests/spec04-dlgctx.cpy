@@ -10,6 +10,8 @@
           05 d-inner-fail-model pic 9.
           05 d-cancel-on-model pic 9.
           05 d-cancel-root-id pic x(64).
+          05 d-observed-state pic x(16).
+          05 d-observed-done pic 9.
           05 d-mgr-state-ptr usage pointer.
           05 d-script-mode binary-long.
           05 d-static-content pic x(128).

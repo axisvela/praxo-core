@@ -363,6 +363,21 @@ do-cancel.
             exit perform
         end-if
     end-perform
+    perform varying ws-t-j from 1 by 1 until ws-t-j > px-d04-s-task-count
+        if px-d04-t-done(ws-t-j) = 0
+            and function trim(px-d04-t-state(ws-t-j)) = "queued"
+            move px-d04-t-node(ws-t-j) to ws-t-c
+            if ws-t-c >= 1 and ws-t-c <= px-d04-s-node-count
+                if px-d04-n-cancelled(ws-t-c) = 1
+                    move "cancelled" to px-d04-t-state(ws-t-j)
+                    move "AGENT_CANCELLED" to px-d04-t-error(ws-t-j)
+                    move spaces to px-d04-t-output(ws-t-j)
+                    move 0 to px-d04-t-output-length(ws-t-j)
+                    move 1 to px-d04-t-done(ws-t-j)
+                end-if
+            end-if
+        end-if
+    end-perform
     perform varying ws-t-j from 1 by 1 until ws-t-j > px-d04-s-res-count
         if px-d04-r-active(ws-t-j) = 1
             and px-d04-n-cancelled(px-d04-r-node(ws-t-j)) = 1

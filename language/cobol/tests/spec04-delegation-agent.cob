@@ -68,11 +68,12 @@ procedure division.
     perform group-nine
     perform group-ten
     perform group-eleven
+    perform group-twelve
 
     display "SPEC04 real Agent delegation tests=" ws-tests
         " pass=" ws-pass-groups " fail=" ws-fail-groups
         " admitted=4 denied=20 (documented native serial admission)"
-    if ws-tests = 11 and ws-fail-groups = 0
+    if ws-tests = 12 and ws-fail-groups = 0
         display "SPEC04 DELEGATION AGENT SUITE PASS token=spec04-dlg-agent-passed"
         move 0 to return-code
     else
@@ -91,6 +92,8 @@ reset-context.
     move '{"text":"hello"}' to d-tool-args
     compute d-tool-args-len = function length(function trim(d-tool-args))
     move "root" to d-cancel-root-id
+    move spaces to d-observed-state
+    move 0 to d-observed-done
     set d-mgr-state-ptr to address of px-d04-state.
 
 default-tool-inputs.
@@ -181,7 +184,9 @@ query-task.
     call "praxo-contract04-dlg-agent" using px-d04-request
         px-d04-response px-d04-state end-call
     move px-d04-task-state to ws-r-task-state
-    move px-d04-task-done to ws-r-task-done.
+    move px-d04-task-done to ws-r-task-done
+    move px-d04-run-error to ws-r-error
+    move px-d04-run-output to ws-r-output.
 
 boundary-admit-write.
     initialize px-d04-request px-d04-response
@@ -453,6 +458,11 @@ group-nine.
     move "root" to px-d04-parent-id
     call "praxo-contract04-delegation" using px-d04-request
         px-d04-response px-d04-state end-call
+    perform query-task
+    if ws-r-task-state not = "cancelled" or ws-r-task-done not = 1
+        or ws-r-error not = "AGENT_CANCELLED" or ws-r-output not = spaces
+        move 0 to ws-group-ok
+    end-if
     initialize px-d04-request px-d04-response
     move "RESUME" to px-d04-op
     call "praxo-contract04-dlg-agent" using px-d04-request
@@ -482,6 +492,9 @@ group-ten.
     move 0 to ws-l-tcount
     perform launch-child
     if ws-r-task-state not = "cancelled" or px-d04-s-consumed-model not = 1
+        or ws-r-error not = "AGENT_CANCELLED" or ws-r-output not = spaces
+        or function trim(d-observed-state) not = "running"
+        or d-observed-done not = 0
         move 0 to ws-group-ok
     end-if
     perform query-task
@@ -490,6 +503,7 @@ group-ten.
     move ws-r-task-state to ws-q-state2
     if ws-q-state1 not = "cancelled" or ws-q-state2 not = "cancelled"
         or px-d04-s-consumed-model not = 1 or ws-r-task-done not = 1
+        or ws-r-error not = "AGENT_CANCELLED" or ws-r-output not = spaces
         move 0 to ws-group-ok
     end-if
     perform end-group.
@@ -537,6 +551,51 @@ group-eleven.
     end-if
     perform end-group.
 
+group-twelve.
+    perform start-group
+    perform reset-context
+    perform default-tool-inputs
+    move 2 to ws-i-depth
+    move 4 to ws-i-lc
+    move 8 to ws-i-lm
+    move 4 to ws-i-lt
+    perform init-manager
+    perform default-launch-inputs
+    move "term-ok" to ws-l-id
+    perform launch-child
+    if ws-r-task-state not = "completed" or ws-r-task-done not = 1
+        move 0 to ws-group-ok
+    end-if
+    initialize px-d04-request px-d04-response
+    move "CANCEL" to px-d04-op
+    move "term-ok" to px-d04-parent-id
+    call "praxo-contract04-delegation" using px-d04-request
+        px-d04-response px-d04-state end-call
+    perform query-task
+    if ws-r-task-state not = "completed" or ws-r-task-done not = 1
+        or ws-r-error not = spaces
+        move 0 to ws-group-ok
+    end-if
+    perform default-launch-inputs
+    move "term-fail" to ws-l-id
+    move 1 to d-inner-fail-model
+    perform launch-child
+    if ws-r-task-state not = "failed" or ws-r-error not = "MODEL_BOOM"
+        move 0 to ws-group-ok
+    end-if
+    initialize px-d04-request px-d04-response
+    move "CANCEL" to px-d04-op
+    move "term-fail" to px-d04-parent-id
+    call "praxo-contract04-delegation" using px-d04-request
+        px-d04-response px-d04-state end-call
+    perform query-task
+    if ws-r-task-state not = "failed" or ws-r-task-done not = 1
+        or ws-r-error not = "MODEL_BOOM"
+        or ws-r-output not = spaces
+        move 0 to ws-group-ok
+    end-if
+    perform end-group.
+
 end program spec04-dlg-agent-tests.
 
 identification division.
@@ -571,6 +630,8 @@ procedure division using px-session px-response px-user-data px-status
         move d-cancel-root-id to px-d04-parent-id
         call "praxo-contract04-delegation" using px-d04-request
             px-d04-response px-d04-state end-call
+        move px-d04-t-state(px-d04-s-task-count) to d-observed-state
+        move px-d04-t-done(px-d04-s-task-count) to d-observed-done
         move 0 to d-cancel-on-model
     end-if
     add 1 to d-model-seq
