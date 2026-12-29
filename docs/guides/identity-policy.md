@@ -36,6 +36,16 @@ code; PHP raises `POLICY_ERROR` for a non-boolean decision. Exceptions from the
 hook remain errors, never permission to proceed. This also applies to final
 checks after middleware or HITL edits and to governed delegation.
 
+R and MATLAB/Octave also accept a scalar logical decision or a named list/struct
+with a scalar logical `allowed` and an optional string `reason` (R requires a
+named list). Julia accepts only its typed `Decision`; Elixir accepts
+`Praxo.Decision` or a map and Erlang a map, with boolean `allowed` and optional
+string/binary `reason`. R, MATLAB/Octave, Julia, Elixir and Erlang fail closed
+with `AGENT_POLICY_FAILED` for malformed results and keep `AGENT_POLICY_DENIED`
+for valid false decisions, including inherited policy chains, portable-config
+policy bindings, candidate runners, and final checks after middleware or HITL
+edits.
+
 ## Tested Example
 
 The runnable example is the separate L4 recipe module

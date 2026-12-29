@@ -27,6 +27,14 @@ Perl 为保持既有错误码对畸形和拒绝都使用 `POLICY_ERROR`；PHP �
 `POLICY_ERROR`。Hook 自身的异常仍是错误，绝不放行。该检查同样适用于
 Middleware/HITL 编辑后的最终授权与受治理委派。
 
+R 和 MATLAB/Octave 也接受标量逻辑决策，或带标量逻辑 `allowed` 与可选字符串
+`reason` 的命名列表/结构体（R 要求命名列表）。Julia 只接受其类型化 `Decision`；
+Elixir 接受 `Praxo.Decision` 或 map，Erlang 接受 map，二者都要求布尔 `allowed`
+和可选的字符串/二进制 `reason`。R、MATLAB/Octave、Julia、Elixir 和 Erlang 对
+畸形结果以 `AGENT_POLICY_FAILED` 失败关闭，对有效 false 决策保留
+`AGENT_POLICY_DENIED`；该规则同样覆盖继承策略链、portable config 策略绑定、
+candidate runner，以及 Middleware/HITL 编辑后的最终检查。
+
 ## 受测示例
 
 可运行示例是独立的 L4 配方模块
