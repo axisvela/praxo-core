@@ -338,6 +338,7 @@ test_err03_effect_certainty();
 test_obs01_metric_labels();
 tool_binding_tests();
 test_execution_deadline_outcome();
+test_execution_correlation();
 
 disp('candidate_tests passed');
 end
@@ -978,4 +979,95 @@ end
 
 function response = deadline_ok_model(~)
 response = struct('content', 'done');
+end
+
+function test_execution_correlation()
+global PRAXO_MATLAB_CANDIDATE_CORRELATION
+assert(isempty(praxo.current_correlation()));
+PRAXO_MATLAB_CANDIDATE_CORRELATION = struct('step', 0, 'parent_seen', [], ...
+    'parent_after', [], 'child_seen', [], 'child_result_id', '', ...
+    'error_seen', [], 'policy_seen', {{}}, 'tool_seen', {{}});
+echo = struct('name', 'echo', 'description', 'Echo', ...
+    'invoke', @candidate_corr_tool);
+options = praxo.candidate_options(@candidate_corr_model, ...
+    'policy', @candidate_corr_policy, 'scope', {'echo'}, ...
+    'tools', {echo}, 'sessionId', 'parent-session');
+runner = praxo.candidate_runner(options);
+result = runner('go');
+assert(isempty(praxo.current_correlation()));
+S = PRAXO_MATLAB_CANDIDATE_CORRELATION;
+assert(isstruct(S.parent_seen));
+assert(strcmp(S.parent_seen.runId, result.runId));
+assert(strcmp(S.parent_seen.rootRunId, result.runId));
+assert(isempty(S.parent_seen.parentRunId));
+assert(strcmp(S.parent_seen.sessionId, 'parent-session'));
+assert(isequal(S.parent_after, S.parent_seen));
+assert(~isempty(S.policy_seen));
+for i = 1:numel(S.policy_seen)
+    assert(isequal(S.policy_seen{i}, S.parent_seen));
+end
+assert(numel(S.tool_seen) == 1 && isequal(S.tool_seen{1}, S.parent_seen));
+assert(isstruct(S.child_seen));
+assert(~isempty(S.child_result_id));
+assert(~strcmp(S.child_seen.runId, S.parent_seen.runId));
+assert(strcmp(S.child_seen.runId, S.child_result_id));
+assert(strcmp(S.child_seen.rootRunId, S.parent_seen.runId));
+assert(strcmp(S.child_seen.parentRunId, S.parent_seen.runId));
+assert(strcmp(S.child_seen.sessionId, 'child-session'));
+
+err_options = praxo.candidate_options(@candidate_corr_error_model, ...
+    'allowNoPolicy', true, 'scope', {}, 'sessionId', 'error-session');
+result = praxo.candidate_run(err_options, 'go');
+assert(strcmp(result.failure.code, 'AGENT_MODEL_FAILED'));
+assert(strcmp(result.failure.operation, 'model.generate'));
+S = PRAXO_MATLAB_CANDIDATE_CORRELATION;
+assert(isstruct(S.error_seen));
+assert(strcmp(S.error_seen.sessionId, 'error-session'));
+assert(isempty(praxo.current_correlation()));
+end
+
+function response = candidate_corr_model(request)
+global PRAXO_MATLAB_CANDIDATE_CORRELATION
+PRAXO_MATLAB_CANDIDATE_CORRELATION.parent_seen = praxo.current_correlation();
+PRAXO_MATLAB_CANDIDATE_CORRELATION.step = ...
+    PRAXO_MATLAB_CANDIDATE_CORRELATION.step + 1;
+if PRAXO_MATLAB_CANDIDATE_CORRELATION.step == 1
+    child_options = praxo.candidate_options(@candidate_corr_child_model, ...
+        'policy', @(action) true, 'scope', {}, 'sessionId', 'child-session');
+    child_result = praxo.candidate_run(child_options, 'child');
+    assert(isempty(child_result.errorCode) && strcmp(child_result.output, 'child'));
+    PRAXO_MATLAB_CANDIDATE_CORRELATION.child_result_id = child_result.runId;
+    PRAXO_MATLAB_CANDIDATE_CORRELATION.parent_after = praxo.current_correlation();
+    call = struct('id', 'c1', 'name', 'echo', ...
+        'arguments', praxo.parse_json('{}'));
+    response = struct('content', '', 'toolCalls', {{call}});
+else
+    response = struct('content', 'done');
+end
+end
+
+function response = candidate_corr_child_model(request)
+global PRAXO_MATLAB_CANDIDATE_CORRELATION
+PRAXO_MATLAB_CANDIDATE_CORRELATION.child_seen = praxo.current_correlation();
+response = struct('content', 'child');
+end
+
+function decision = candidate_corr_policy(action)
+global PRAXO_MATLAB_CANDIDATE_CORRELATION
+PRAXO_MATLAB_CANDIDATE_CORRELATION.policy_seen{end + 1} = ...
+    praxo.current_correlation();
+decision = struct('allowed', true, 'reason', 'ok');
+end
+
+function value = candidate_corr_tool(arguments)
+global PRAXO_MATLAB_CANDIDATE_CORRELATION
+PRAXO_MATLAB_CANDIDATE_CORRELATION.tool_seen{end + 1} = ...
+    praxo.current_correlation();
+value = praxo.json_make_string('ok');
+end
+
+function response = candidate_corr_error_model(request)
+global PRAXO_MATLAB_CANDIDATE_CORRELATION
+PRAXO_MATLAB_CANDIDATE_CORRELATION.error_seen = praxo.current_correlation();
+error('test:model', 'candidate correlation failure');
 end
