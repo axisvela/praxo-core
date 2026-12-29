@@ -9,6 +9,7 @@ use Praxo\Core\Agent;
 use Praxo\Core\AgentOptions;
 use Praxo\Core\BaseMiddleware;
 use Praxo\Core\Decision;
+use Praxo\Core\ExecutionControls;
 use Praxo\Core\ExecutionCorrelation;
 use Praxo\Core\FuncTool;
 use Praxo\Core\Message;
@@ -149,6 +150,108 @@ function runCorrelationTests(): void
         check($error->getMessage() !== '', 'PHP failing model error');
     }
     check(ExecutionCorrelation::current() === null, 'PHP correlation cleared after error');
+
+    $candidateModelSeen = [];
+    $candidateToolSeen = [];
+    $candidateStep = 0;
+    $candidateModel = new CorrelationModel(static function (Request $request) use (&$candidateModelSeen, &$candidateStep): Response {
+        $candidateModelSeen[] = ExecutionCorrelation::current();
+        $candidateStep++;
+        if ($candidateStep === 1) {
+            return new Response(Message::assistant('', [
+                new ToolCall('candidate-c1', 'echo', ['text' => 'candidate']),
+            ]));
+        }
+        return new Response(Message::assistant('candidate-done'));
+    });
+    $candidateRegistry = new ToolRegistry();
+    $candidateRegistry->register(new FuncTool('echo', 'Echo', static function (array $arguments) use (&$candidateToolSeen): array {
+        $candidateToolSeen[] = ExecutionCorrelation::current();
+        return $arguments;
+    }));
+    $candidatePolicy = new CorrelationPolicy();
+    $candidateMiddleware = new CorrelationMiddleware();
+    $candidateOptions = new AgentOptions($candidateModel);
+    $candidateOptions->tools = $candidateRegistry;
+    $candidateOptions->allowedTools = ['echo'];
+    $candidateOptions->policy = $candidatePolicy;
+    $candidateOptions->middleware = [$candidateMiddleware];
+    $candidateResult = (new Agent($candidateOptions, new ExecutionControls(['echo'])))
+        ->run(new Session('candidate-session'), 'go');
+    check(ExecutionCorrelation::current() === null, 'PHP candidate correlation restored');
+    $candidateParent = $candidateModelSeen[0] ?? null;
+    check($candidateParent !== null && $candidateParent->runId === $candidateResult->runId, 'PHP candidate model run id');
+    check($candidateParent->rootRunId === $candidateResult->runId, 'PHP candidate root run id');
+    check($candidateParent->parentRunId === '', 'PHP candidate root parent');
+    check($candidateParent->sessionId === 'candidate-session', 'PHP candidate session id');
+    check(count($candidateModelSeen) === 2 && $candidateModelSeen[0] === $candidateParent
+        && $candidateModelSeen[1] === $candidateParent, 'PHP candidate model correlation');
+    check(count($candidatePolicy->seen) > 0 && array_reduce(
+        $candidatePolicy->seen,
+        static fn (bool $same, ?ExecutionCorrelation $item): bool => $same && $item === $candidateParent,
+        true,
+    ), 'PHP candidate policy correlation');
+    check($candidateMiddleware->seen === [$candidateParent], 'PHP candidate middleware correlation');
+    check($candidateToolSeen === [$candidateParent], 'PHP candidate tool correlation');
+
+    $candidateChildSeen = [];
+    $candidateChildModel = new CorrelationModel(static function (Request $request) use (&$candidateChildSeen): Response {
+        $candidateChildSeen[] = ExecutionCorrelation::current();
+        return new Response(Message::assistant('candidate-child'));
+    });
+    $candidateChildOptions = new AgentOptions($candidateChildModel);
+    $candidateChildOptions->policy = new CorrelationPolicy();
+    $candidateChildOptions->allowedTools = [];
+    $candidateBeforeChild = null;
+    $candidateAfterChild = null;
+    $candidateChildResult = null;
+    $candidateNestedModel = new CorrelationModel(static function (Request $request) use (
+        &$candidateBeforeChild,
+        &$candidateAfterChild,
+        &$candidateChildResult,
+        $candidateChildOptions,
+    ): Response {
+        $candidateBeforeChild = ExecutionCorrelation::current();
+        $candidateChildResult = (new Agent($candidateChildOptions, new ExecutionControls([])))
+            ->run(new Session('candidate-child-session'), 'child');
+        $candidateAfterChild = ExecutionCorrelation::current();
+        return new Response(Message::assistant('candidate-parent'));
+    });
+    $candidateNestedOptions = new AgentOptions($candidateNestedModel);
+    $candidateNestedOptions->policy = new CorrelationPolicy();
+    $candidateNestedOptions->allowedTools = [];
+    $candidateNestedResult = (new Agent($candidateNestedOptions, new ExecutionControls([])))
+        ->run(new Session('candidate-parent-session'), 'go');
+    check(ExecutionCorrelation::current() === null, 'PHP candidate nested correlation cleared');
+    check($candidateBeforeChild !== null && $candidateBeforeChild->runId === $candidateNestedResult->runId,
+        'PHP candidate nested parent run id');
+    check($candidateAfterChild === $candidateBeforeChild, 'PHP candidate nested restores parent correlation');
+    $candidateChild = $candidateChildSeen[0] ?? null;
+    check($candidateChild !== null && $candidateChild->runId === $candidateChildResult->runId,
+        'PHP candidate child run id');
+    check($candidateChild->runId !== $candidateBeforeChild->runId, 'PHP candidate child distinct run id');
+    check($candidateChild->rootRunId === $candidateBeforeChild->runId, 'PHP candidate child root run id');
+    check($candidateChild->parentRunId === $candidateBeforeChild->runId, 'PHP candidate child parent run id');
+    check($candidateChild->sessionId === 'candidate-child-session', 'PHP candidate child session id');
+
+    $candidateErrorSeen = null;
+    $candidateFailing = new CorrelationModel(static function (Request $request) use (&$candidateErrorSeen): Response {
+        $candidateErrorSeen = ExecutionCorrelation::current();
+        throw new \RuntimeException('candidate boom');
+    });
+    $candidateFailingOptions = new AgentOptions($candidateFailing);
+    $candidateFailingOptions->allowedTools = [];
+    $candidateFailed = false;
+    try {
+        (new Agent($candidateFailingOptions, new ExecutionControls([], allowWithoutPolicy: true)))
+            ->run(new Session('candidate-error-session'), 'go');
+    } catch (\Throwable $error) {
+        $candidateFailed = true;
+        check(isset($error->praxoCode) && $error->praxoCode === 'AGENT_MODEL_FAILED',
+            'PHP candidate error classification');
+    }
+    check($candidateFailed && $candidateErrorSeen !== null, 'PHP candidate error callback saw correlation');
+    check(ExecutionCorrelation::current() === null, 'PHP candidate correlation cleared after error');
 
     $fiberASeen = null;
     $fiberAAfter = null;
