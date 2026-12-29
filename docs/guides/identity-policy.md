@@ -46,6 +46,17 @@ for valid false decisions, including inherited policy chains, portable-config
 policy bindings, candidate runners, and final checks after middleware or HITL
 edits.
 
+Fortran uses typed decisions; a false decision with reason `POLICY_ERROR`
+reports a policy evaluation failure, while other false decisions remain
+`AGENT_POLICY_DENIED`. Candidate and execution boundaries classify that failure
+at `policy.authorize`. COBOL policy callbacks treat only
+`AGENT_POLICY_DENIED` as denial; any other non-empty status or callback
+exception is an evaluation failure (`POLICY_ERROR` in legacy Agent,
+`policy-error` in contract04, and `AGENT_POLICY_FAILED` for unknown or
+exception failures in candidate while preserving legacy `POLICY_ERROR`). Both
+implementations preserve zero model/tool effects for policy failures on model
+authorization, final reauthorization, and inherited delegation policy chains.
+
 ## Tested Example
 
 The runnable example is the separate L4 recipe module

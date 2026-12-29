@@ -35,6 +35,14 @@ Elixir 接受 `Praxo.Decision` 或 map，Erlang 接受 map，二者都要求布�
 `AGENT_POLICY_DENIED`；该规则同样覆盖继承策略链、portable config 策略绑定、
 candidate runner，以及 Middleware/HITL 编辑后的最终检查。
 
+Fortran 使用强类型决策；false 决策且 reason 为 `POLICY_ERROR` 表示策略评估失败，
+其他 false 决策仍保持 `AGENT_POLICY_DENIED`。candidate 与 execution 边界在
+`policy.authorize` 归类该失败。COBOL 策略回调仅将 `AGENT_POLICY_DENIED` 视为拒绝；
+其他任何非空状态或回调异常都按评估失败处理（legacy Agent 报 `POLICY_ERROR`，
+contract04 报 `policy-error`，candidate 将未知状态或异常失败归类为
+`AGENT_POLICY_FAILED`，并保留 legacy `POLICY_ERROR`）。两者在模型授权、最终重授权
+以及继承委托策略链的策略失败时均保持零模型/工具副作用。
+
 ## 受测示例
 
 可运行示例是独立的 L4 配方模块
