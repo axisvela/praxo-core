@@ -96,7 +96,11 @@ for step = 1:max_steps
         advertised = specs(cellfun(@(spec) any(strcmp(allowed_tools, spec.name)), specs));
     end
     if ~isempty(selection), advertised = praxo.select_tools(selection, advertised); end
-    [allowed, reason] = authorize(options, 'model.generate', session_id, '', praxo.json_make_null());
+    [allowed, reason, policy_failure] = authorize(options, 'model.generate', session_id, '', praxo.json_make_null());
+    if ~isempty(policy_failure)
+        result = fail(result, policy_failure, 'agent: policy authorization failed');
+        return;
+    end
     if ~allowed
         result = fail(result, 'AGENT_POLICY_DENIED', policy_message('model.generate', reason));
         return;
@@ -186,7 +190,11 @@ for step = 1:max_steps
                 ['agent: tool ' call.name ' is not allowed']);
             return;
         end
-        [allowed, reason] = authorize(options, 'tool.invoke', session_id, call.name, call.arguments);
+        [allowed, reason, policy_failure] = authorize(options, 'tool.invoke', session_id, call.name, call.arguments);
+        if ~isempty(policy_failure)
+            result = fail(result, policy_failure, 'agent: policy authorization failed');
+            return;
+        end
         if ~allowed
             result = fail(result, 'AGENT_POLICY_DENIED', policy_message('tool.invoke', reason));
             return;
@@ -234,7 +242,11 @@ for step = 1:max_steps
                             return;
                         end
                         call.arguments = decision.arguments;
-                        [allowed, reason] = authorize(options, 'tool.invoke', session_id, call.name, call.arguments);
+                        [allowed, reason, policy_failure] = authorize(options, 'tool.invoke', session_id, call.name, call.arguments);
+                        if ~isempty(policy_failure)
+                            result = fail(result, policy_failure, 'agent: policy authorization failed');
+                            return;
+                        end
                         if ~allowed
                             result = fail(result, 'AGENT_POLICY_DENIED', ...
                                 policy_message('tool.invoke', reason));
@@ -321,22 +333,32 @@ for i = 1:numel(output)
 end
 end
 
-function [allowed, reason] = authorize(options, kind, session_id, tool_name, arguments)
+function [allowed, reason, failure] = authorize(options, kind, session_id, tool_name, arguments)
 allowed = true;
 reason = '';
+failure = '';
 if ~isfield(options, 'policy') || isempty(options.policy), return; end
 action = struct('kind', kind, 'sessionId', session_id, 'toolName', tool_name, 'arguments', arguments);
-decision = options.policy(action);
-if islogical(decision) && isscalar(decision)
+try
+    decision = options.policy(action);
+catch err
+    failure = 'AGENT_POLICY_FAILED';
+    return;
+end
+if islogical(decision) && isscalar(decision) && ~isempty(decision)
     allowed = decision;
 elseif isstruct(decision) && isscalar(decision) && isfield(decision, 'allowed') && ...
-        islogical(decision.allowed) && isscalar(decision.allowed)
-    allowed = decision.allowed;
-    if isfield(decision, 'reason') && ischar(decision.reason)
+        islogical(decision.allowed) && isscalar(decision.allowed) && ~isempty(decision.allowed)
+    if isfield(decision, 'reason')
+        if ~ischar(decision.reason)
+            failure = 'AGENT_POLICY_FAILED';
+            return;
+        end
         reason = decision.reason;
     end
+    allowed = decision.allowed;
 else
-    error('praxo:agent', 'Invalid policy decision');
+    failure = 'AGENT_POLICY_FAILED';
 end
 end
 

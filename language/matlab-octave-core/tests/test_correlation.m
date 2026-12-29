@@ -42,15 +42,9 @@ assert(strcmp(failed.errorCode, 'MODEL_ERROR'));
 assert(isstruct(PRAXO_CORRELATION_TEST.error_seen));
 assert(isempty(praxo.current_correlation()));
 
-thrown = false;
-try
-    praxo.agent_run('go', @correlation_done_model, {}, ...
-        struct('policy', @correlation_throwing_policy, 'sessionId', 'policy-error'));
-catch err
-    thrown = true;
-    assert(strcmp(err.identifier, 'test:policy'));
-end
-assert(thrown);
+policy_failed = praxo.agent_run('go', @correlation_done_model, {}, ...
+    struct('policy', @correlation_throwing_policy, 'sessionId', 'policy-error'));
+assert(strcmp(policy_failed.errorCode, 'AGENT_POLICY_FAILED'));
 assert(isstruct(PRAXO_CORRELATION_TEST.error_seen));
 assert(isempty(praxo.current_correlation()));
 
