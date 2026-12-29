@@ -23,6 +23,7 @@ test_tool_binding();
 test_on_stream();
 test_execution_deadline_outcome();
 test_execution_correlation();
+test_strict_policy();
 disp('test_candidate passed');
 end
 
@@ -1152,6 +1153,84 @@ catch
     rejected = true;
 end
 assert(rejected);
+end
+
+function test_strict_policy()
+malformed = {[], 'false', 0, 1, {}, struct(), struct('allowed', 'true'), ...
+    struct('allowed', 1), struct('allowed', true, 'reason', 7)};
+for index = 1:numel(malformed)
+    decision = malformed{index};
+    kinds = {'model.generate', 'tool.invoke'};
+    for kind_index = 1:numel(kinds)
+        kind = kinds{kind_index};
+        invoked = containers.Map();
+        invoked('n') = 0;
+        call = struct('id', 'c1', 'name', 'echo', ...
+            'arguments', praxo.parse_json('{}'));
+        [model, counter] = scripted({struct('content', '', 'toolCalls', {{call}}), ...
+            struct('content', 'done')});
+        options = praxo.agent_options(model);
+        options.policy = @(action) strict_policy(action, kind, decision);
+        options.tools = {praxo.tool('echo', '', @(args) counted_tool(invoked))};
+        agent = praxo.candidate_agent(options, praxo.execution_controls( ...
+            'toolScope', {'echo'}));
+        expect_failure('AGENT_POLICY_FAILED', 'policy.authorize', ...
+            @() praxo.candidate_run('go', agent));
+        assert(invoked('n') == 0);
+        if strcmp(kind, 'model.generate')
+            assert(counter('calls') == 0);
+        else
+            assert(counter('calls') == 1);
+        end
+    end
+end
+
+for edit_index = 1:2
+    edit = {'middleware', 'hitl'};
+    invoked = containers.Map();
+    invoked('n') = 0;
+    call = struct('id', 'c1', 'name', 'echo', ...
+        'arguments', praxo.parse_json('{"value":"original"}'));
+    [model, counter] = scripted({struct('content', '', 'toolCalls', {{call}}), ...
+        struct('content', 'done')});
+    options = praxo.agent_options(model);
+    options.policy = @(action) strict_edit_policy(action);
+    options.tools = {praxo.tool('echo', '', @(args) counted_tool(invoked))};
+    if strcmp(edit{edit_index}, 'middleware')
+        options.middleware = {struct('beforeTool', @(c) strict_edit_call(c))};
+    else
+        options.interruptOn = {'echo'};
+        options.onInterruptDecision = @(interrupt) struct('action', 'edit', ...
+            'arguments', praxo.parse_json('{"value":"changed"}'));
+    end
+    agent = praxo.candidate_agent(options, praxo.execution_controls( ...
+        'toolScope', {'echo'}));
+    expect_failure('AGENT_POLICY_FAILED', 'policy.authorize', ...
+        @() praxo.candidate_run('go', agent));
+    assert(invoked('n') == 0);
+end
+end
+
+function decision = strict_policy(action, kind, decision_value)
+if strcmp(action.kind, kind)
+    decision = decision_value;
+else
+    decision = struct('allowed', true, 'reason', 'ok');
+end
+end
+
+function decision = strict_edit_policy(action)
+decision = struct('allowed', true, 'reason', 'ok');
+if isfield(action, 'kind') && strcmp(action.kind, 'tool.invoke')
+    [node, found] = praxo.json_field(action.arguments, 'value');
+    if found && ischar(node.value) && strcmp(node.value, 'changed')
+        decision = struct('allowed', 'false');
+    end
+end
+end
+
+function call = strict_edit_call(call)
+call.arguments = praxo.parse_json('{"value":"changed"}');
 end
 
 function response = slow_model(request)

@@ -519,14 +519,17 @@ try
 catch err
     praxo.candidate_failure('at', 'policy.authorize', err);
 end
-if islogical(decision) && isscalar(decision)
+if islogical(decision) && isscalar(decision) && ~isempty(decision)
     allowed = decision;
 elseif isstruct(decision) && isscalar(decision) && isfield(decision, 'allowed') && ...
-        islogical(decision.allowed) && isscalar(decision.allowed)
-    allowed = decision.allowed;
-    if isfield(decision, 'reason') && ischar(decision.reason)
+        islogical(decision.allowed) && isscalar(decision.allowed) && ~isempty(decision.allowed)
+    if isfield(decision, 'reason')
+        if ~ischar(decision.reason)
+            praxo.candidate_failure('throw', 'AGENT_POLICY_FAILED', 'governance', 'policy.authorize', []);
+        end
         reason = decision.reason;
     end
+    allowed = decision.allowed;
 else
     praxo.candidate_failure('throw', 'AGENT_POLICY_FAILED', 'governance', 'policy.authorize', []);
 end
