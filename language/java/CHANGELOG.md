@@ -6,6 +6,14 @@
 
 Source tag `java/v0.28.0`.
 
+- Add read-only run correlation and fail closed on invalid or throwing policy
+  decisions, retaining the distinction between backend failure and denial.
+- Correct legacy and governed delegation cancellation settlement and release
+  canceled queue slots without refunding cumulative child-run budgets.
+- Use bounded waits; cancel does not confirm runner exit. Keep SPEC `0.4.0`;
+  this is not acceptance of the proposed `0.5.0` correlation profile.
+- Build source-tag JAR/Release assets only; Maven Central publication is excluded.
+
 ## 0.27.0 - 2026-12-27
 
 Source tag `java/v0.27.0`.

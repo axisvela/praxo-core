@@ -6,6 +6,12 @@
 
 Source tag `typescript/v0.28.0`.
 
+- Add read-only execution correlation and harden policy decisions, run isolation
+  and adapter lifecycle. Failed authorization cannot authorize tool effects.
+- Align legacy and governed delegation cancellation with runner settlement;
+  suppress late canceled results and use bounded waits and close.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 - Decouple `adapters/kelivela` build and module load from the optional
   `@axisvela/kelivela-open` package: clean clones compile `dist/adapters/kelivela`
   without it, injected clients and `clientFactory` run without it, and the default

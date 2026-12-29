@@ -6,6 +6,12 @@
 
 Source tag `elixir/v0.26.0`.
 
+- Add read-only execution correlation, including candidate runner visibility,
+  and strictly validate policy decisions and final inherited policy.
+- Correct legacy and governed delegation cancellation settlement; observe
+  runner exit rather than treating a cancellation request as confirmation.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.25.0 - 2026-12-25
 
 Source tag `elixir/v0.25.0`.

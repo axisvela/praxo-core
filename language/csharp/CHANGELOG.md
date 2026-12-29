@@ -6,6 +6,13 @@
 
 Source tag `csharp/v0.25.0`.
 
+- Add read-only execution correlation and fail closed on invalid or throwing
+  policy decisions, distinguishing backend failures from explicit denial.
+- Correct legacy and governed delegation cancellation settlement and release
+  canceled queue slots without refunding cumulative child-run budgets.
+- Use bounded waits; cancel does not confirm runner exit. Keep SPEC `0.4.0`;
+  the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.24.0 - 2026-12-25
 
 Source tag `csharp/v0.24.0`.

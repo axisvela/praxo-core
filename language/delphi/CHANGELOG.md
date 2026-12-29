@@ -6,6 +6,12 @@
 
 Source tag `delphi/v0.23.0`.
 
+- Add read-only execution correlation, including candidate runner visibility,
+  and classify policy hook backend failures before tool effects.
+- Transition governed tasks atomically and defer cancellation terminal state
+  until runner exit; use bounded waits and close.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.22.0 - 2026-12-25
 
 Staged source tag `delphi/v0.22.0` (tag not created; registry publication unchanged).

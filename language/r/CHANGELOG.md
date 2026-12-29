@@ -6,6 +6,12 @@
 
 Source tag `r/v0.27.0`.
 
+- Add read-only execution correlation, including candidate runner visibility,
+  and strictly validate policy decisions before tool effects.
+- Defer governed cancellation settlement until runner exit; preserve the native
+  serial execution boundary rather than implying remote-stop confirmation.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.26.2 - 2026-12-27
 
 Source tag `r/v0.26.2`.

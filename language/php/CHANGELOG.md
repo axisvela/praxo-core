@@ -6,6 +6,12 @@
 
 Source tag `php/v0.27.0`.
 
+- Add read-only execution correlation, including candidate runner visibility,
+  and validate policy decision construction before tool effects.
+- Align governed delegation cancellation and suppress late canceled results.
+  Preserve the documented synchronous execution boundary.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.26.0 - 2026-12-25
 
 Source tag `php/v0.26.0`.

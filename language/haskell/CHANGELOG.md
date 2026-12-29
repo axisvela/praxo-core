@@ -6,6 +6,12 @@
 
 Source tag `haskell/v0.23.0`.
 
+- Add read-only execution correlation, including candidate runner visibility.
+- Publish governed cancellation only after runner exit; cancel is not remote
+  stop confirmation or proof of effect rollback.
+- Cover legacy and final candidate policy backend failures before tool effects.
+  Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.22.1 - 2026-12-26
 
 Source tag `haskell/v0.22.1`.

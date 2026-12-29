@@ -6,6 +6,11 @@
 
 Source tag `fortran/v0.24.0`.
 
+- Add read-only execution correlation and cover candidate runner visibility.
+- Classify policy backend failures at `policy.authorize` before tool effects.
+- Defer governed cancellation until runner exit and preserve native serial
+  execution. Keep SPEC `0.4.0`; the proposed `0.5.0` profile is not activated.
+
 ## 0.23.0 - 2026-12-26
 
 Staged source tag `fortran/v0.23.0` (planned source tag, not created; nothing published to registries).

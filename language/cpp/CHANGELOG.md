@@ -6,6 +6,12 @@
 
 Source tag `cpp/v0.25.0`.
 
+- Add read-only execution correlation, including candidate runner visibility.
+- Suppress late governed results after cancellation and retain bounded close
+  reporting. Cancellation is not runner-exit or remote-effect confirmation.
+- Cover policy backend failures with zero unauthorized tool effects.
+  Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.24.1 - 2026-12-27
 
 Source tag `cpp/v0.24.1`.

@@ -6,6 +6,12 @@
 
 Source tag `lua/v0.23.0`.
 
+- Add read-only execution correlation, including candidate runner visibility,
+  and reject malformed policy decisions.
+- Align governed delegation cancellation and bounded close semantics; cancel
+  does not confirm runner exit or rollback of external effects.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.22.0 - 2026-12-25
 
 Source tag `lua/v0.22.0`.
