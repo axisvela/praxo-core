@@ -317,6 +317,160 @@ void runCorrelationTests(void (*check)(BOOL, NSString *)) {
                                       candidateRunId, @"", @"candidate-session"),
           @"candidate execution correlation visibility");
 
+    __block PXRExecutionCorrelation *candidateToolModelCorrelation = nil;
+    __block PXRExecutionCorrelation *candidateToolPolicyCorrelation = nil;
+    __block PXRExecutionCorrelation *candidateToolMiddlewareCorrelation = nil;
+    __block PXRExecutionCorrelation *candidateToolCorrelation = nil;
+    __block NSInteger candidateToolStep = 0;
+    NSMutableDictionary *candidateToolRaw =
+        PXRAgentOptionsCreate(^BOOL(NSDictionary *request,
+                                    NSDictionary **response,
+                                    NSError **modelError) {
+            (void)request;
+            (void)modelError;
+            candidateToolModelCorrelation = PXRExecutionCorrelationCurrent();
+            candidateToolStep++;
+            NSArray *calls = candidateToolStep == 1
+                ? @[PXRToolCallCreate(@"candidate-tool-call", @"echo", @{})] : @[];
+            NSString *content = candidateToolStep == 1 ? @"" : @"candidate-tool-done";
+            *response = PXRResponseCreate(PXRMessageAssistant(content, calls),
+                                          PXRUsageCreate(0, 0));
+            return YES;
+        });
+    candidateToolRaw[@"tools"] =
+        @[PXRToolCreate(@"echo", @"", ^id(NSDictionary *arguments, NSError **toolError) {
+            (void)toolError;
+            candidateToolCorrelation = PXRExecutionCorrelationCurrent();
+            return arguments;
+        })];
+    candidateToolRaw[@"policy"] = ^id(NSDictionary *action) {
+        (void)action;
+        candidateToolPolicyCorrelation = PXRExecutionCorrelationCurrent();
+        return PXRDecisionCreate(YES, @"ok");
+    };
+    candidateToolRaw[@"middleware"] =
+        @[^(NSString *runId, NSString *sessionId, NSMutableDictionary *call) {
+            (void)runId;
+            (void)sessionId;
+            (void)call;
+            candidateToolMiddlewareCorrelation = PXRExecutionCorrelationCurrent();
+        }];
+    PXRCandidateOptions *candidateToolOptions =
+        [PXRCandidateOptions optionsWithLegacyOptions:candidateToolRaw];
+    candidateToolOptions.toolScope = @[@"echo"];
+    NSError *candidateToolError = nil;
+    NSDictionary *candidateToolResult =
+        [[[PXRCandidateRunner alloc] initWithOptions:candidateToolOptions]
+            runSession:PXRSessionCreate(@"candidate-tool-session", @[])
+                 prompt:@"go"
+                  error:&candidateToolError];
+    NSString *candidateToolRunId = candidateToolResult[@"runId"];
+    check(candidateToolResult != nil && candidateToolError == nil &&
+          [candidateToolResult[@"output"] isEqualToString:@"candidate-tool-done"] &&
+          PXRExecutionCorrelationCurrent() == nil,
+          @"candidate tool run and correlation restored");
+    check(PXRSameExecutionCorrelation(candidateToolModelCorrelation,
+                                      candidateToolRunId, candidateToolRunId,
+                                      @"", @"candidate-tool-session") &&
+          PXRSameExecutionCorrelation(candidateToolPolicyCorrelation,
+                                      candidateToolRunId, candidateToolRunId,
+                                      @"", @"candidate-tool-session") &&
+          PXRSameExecutionCorrelation(candidateToolMiddlewareCorrelation,
+                                      candidateToolRunId, candidateToolRunId,
+                                      @"", @"candidate-tool-session") &&
+          PXRSameExecutionCorrelation(candidateToolCorrelation,
+                                      candidateToolRunId, candidateToolRunId,
+                                      @"", @"candidate-tool-session"),
+          @"candidate model policy middleware tool correlation visibility");
+
+    __block PXRExecutionCorrelation *candidateChildCorrelation = nil;
+    __block NSDictionary *candidateChildResult = nil;
+    __block PXRExecutionCorrelation *candidateParentBefore = nil;
+    __block PXRExecutionCorrelation *candidateParentAfter = nil;
+    PXRCandidateOptions *candidateChildOptions = [PXRCandidateOptions
+        optionsWithModel:^BOOL(NSDictionary *request,
+                               NSDictionary **response,
+                               NSError **modelError) {
+            (void)request;
+            (void)modelError;
+            candidateChildCorrelation = PXRExecutionCorrelationCurrent();
+            *response = PXRResponseCreate(PXRMessageAssistant(@"child", @[]),
+                                          PXRUsageCreate(0, 0));
+            return YES;
+        }];
+    candidateChildOptions.allowWithoutPolicy = YES;
+    candidateChildOptions.toolScope = @[];
+    PXRCandidateOptions *candidateNestedOptions = [PXRCandidateOptions
+        optionsWithModel:^BOOL(NSDictionary *request,
+                               NSDictionary **response,
+                               NSError **modelError) {
+            (void)request;
+            (void)modelError;
+            candidateParentBefore = PXRExecutionCorrelationCurrent();
+            candidateChildResult =
+                [[[PXRCandidateRunner alloc] initWithOptions:candidateChildOptions]
+                    runSession:PXRSessionCreate(@"candidate-child-session", @[])
+                         prompt:@"child"
+                          error:NULL];
+            candidateParentAfter = PXRExecutionCorrelationCurrent();
+            *response = PXRResponseCreate(PXRMessageAssistant(@"parent", @[]),
+                                          PXRUsageCreate(0, 0));
+            return YES;
+        }];
+    candidateNestedOptions.allowWithoutPolicy = YES;
+    candidateNestedOptions.toolScope = @[];
+    NSError *candidateNestedError = nil;
+    NSDictionary *candidateNestedResult =
+        [[[PXRCandidateRunner alloc] initWithOptions:candidateNestedOptions]
+            runSession:PXRSessionCreate(@"candidate-parent-session", @[])
+                 prompt:@"parent"
+                  error:&candidateNestedError];
+    NSString *candidateNestedRunId = candidateNestedResult[@"runId"];
+    check(candidateNestedResult != nil && candidateNestedError == nil &&
+          PXRExecutionCorrelationCurrent() == nil,
+          @"candidate nested correlation cleared");
+    check(PXRSameExecutionCorrelation(candidateParentBefore,
+                                      candidateNestedRunId, candidateNestedRunId,
+                                      @"", @"candidate-parent-session") &&
+          PXRSameExecutionCorrelation(candidateParentAfter,
+                                      candidateNestedRunId, candidateNestedRunId,
+                                      @"", @"candidate-parent-session"),
+          @"candidate nested parent correlation restored");
+    NSString *candidateChildRunId = candidateChildResult[@"runId"];
+    check(candidateChildRunId.length > 0 &&
+          ![candidateChildRunId isEqualToString:candidateNestedRunId] &&
+          PXRSameExecutionCorrelation(candidateChildCorrelation,
+                                      candidateChildRunId, candidateNestedRunId,
+                                      candidateNestedRunId,
+                                      @"candidate-child-session"),
+          @"candidate nested child correlation linkage");
+
+    __block PXRExecutionCorrelation *candidateErrorCorrelation = nil;
+    PXRCandidateOptions *candidateFailingOptions = [PXRCandidateOptions
+        optionsWithModel:^BOOL(NSDictionary *request,
+                               NSDictionary **response,
+                               NSError **modelError) {
+            (void)request;
+            (void)response;
+            candidateErrorCorrelation = PXRExecutionCorrelationCurrent();
+            if (modelError != NULL) {
+                *modelError = PXRCoreError(@"RUN_FAILED", @"candidate boom");
+            }
+            return NO;
+        }];
+    candidateFailingOptions.allowWithoutPolicy = YES;
+    candidateFailingOptions.toolScope = @[];
+    NSError *candidateFailureError = nil;
+    NSDictionary *candidateFailureResult =
+        [[[PXRCandidateRunner alloc] initWithOptions:candidateFailingOptions]
+            runSession:PXRSessionCreate(@"candidate-error-session", @[])
+                 prompt:@"go"
+                  error:&candidateFailureError];
+    check(candidateFailureResult == nil && candidateFailureError != nil &&
+          candidateErrorCorrelation != nil &&
+          PXRExecutionCorrelationCurrent() == nil,
+          @"candidate correlation restored after error");
+
     PXRCorrelationConcurrencyState *state = [[PXRCorrelationConcurrencyState alloc] init];
     state.condition = [[NSCondition alloc] init];
     PXRCorrelationThreadProbe *firstProbe = [[PXRCorrelationThreadProbe alloc] init];
