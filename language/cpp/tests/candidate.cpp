@@ -10,6 +10,7 @@
 #include "praxo/agent.hpp"
 #include "praxo/candidate.hpp"
 #include "praxo/errors.hpp"
+#include "praxo/execution.hpp"
 #include "praxo/models.hpp"
 
 using namespace praxo;
@@ -66,6 +67,41 @@ public:
 
 private:
     std::string name_;
+};
+
+class CandidateCorrelationModel : public Model {
+public:
+    std::vector<ExecutionCorrelation> seen;
+    int step = 0;
+
+    Response generate(const Request&) override {
+        auto current = current_correlation();
+        check(current.has_value(), "candidate model correlation installed");
+        seen.push_back(*current);
+        Response response;
+        if (step++ == 0) {
+            ToolCall call;
+            call.id = "c1";
+            call.name = "echo";
+            call.arguments = Json::object();
+            response.message = assistant_message("");
+            response.message.tool_calls.push_back(call);
+        } else {
+            response.message = assistant_message("done");
+        }
+        return response;
+    }
+};
+
+class CandidateClosureModel : public Model {
+public:
+    explicit CandidateClosureModel(std::function<Response()> body)
+        : body_(std::move(body)) {}
+
+    Response generate(const Request&) override { return body_(); }
+
+private:
+    std::function<Response()> body_;
 };
 
 class StreamModel : public StreamingModel {
@@ -673,6 +709,166 @@ int main() {
             check(runner.run(Session{"s1", {}}, "go").output == "done" &&
                       calls == 1,
                   "policy opt-out does not remove explicit scope");
+        }
+
+        {
+            check(!current_correlation().has_value(),
+                  "cpp candidate correlation absent before run");
+            std::vector<ExecutionCorrelation> policy_seen;
+            std::vector<ExecutionCorrelation> middleware_seen;
+            std::vector<ExecutionCorrelation> tool_seen;
+            auto model = std::make_shared<CandidateCorrelationModel>();
+            auto registry = std::make_shared<ToolRegistry>();
+            registry->register_tool(std::make_shared<FuncTool>(
+                "echo", "Echo", [&](const Json& arguments) {
+                    auto current = current_correlation();
+                    check(current.has_value(),
+                          "candidate tool correlation installed");
+                    tool_seen.push_back(*current);
+                    return arguments;
+                }));
+            AgentOptions options(model);
+            options.tools = registry;
+            options.policy = [&](const Action&) {
+                auto current = current_correlation();
+                check(current.has_value(),
+                      "candidate policy correlation installed");
+                policy_seen.push_back(*current);
+                return Decision{true, "ok"};
+            };
+            Middleware middleware;
+            middleware.before_run = [&](const std::string&,
+                                        const std::string&) {
+                auto current = current_correlation();
+                check(current.has_value(),
+                      "candidate middleware correlation installed");
+                middleware_seen.push_back(*current);
+            };
+            middleware.before_tool = [&](ToolCall call) {
+                auto current = current_correlation();
+                check(current.has_value(),
+                      "candidate before_tool correlation installed");
+                middleware_seen.push_back(*current);
+                return call;
+            };
+            middleware.after_run = [&](const RunResult*,
+                                       const std::string*) {
+                auto current = current_correlation();
+                check(current.has_value(),
+                      "candidate after_run correlation installed");
+                middleware_seen.push_back(*current);
+            };
+            options.middleware.push_back(middleware);
+            Runner runner(std::move(options),
+                          ExecutionControls(std::vector<std::string>{"echo"}));
+            auto result = runner.run(Session{"candidate-session", {}}, "go");
+            check(!current_correlation().has_value(),
+                  "cpp candidate correlation restored after run");
+            ExecutionCorrelation expected{
+                result.run_id, result.run_id, "", "candidate-session"};
+            check(model->seen.size() == 2, "cpp candidate model calls");
+            auto all = model->seen;
+            all.insert(all.end(), policy_seen.begin(), policy_seen.end());
+            all.insert(all.end(), middleware_seen.begin(),
+                       middleware_seen.end());
+            all.insert(all.end(), tool_seen.begin(), tool_seen.end());
+            check(!policy_seen.empty() && !middleware_seen.empty()
+                      && !tool_seen.empty(),
+                  "cpp candidate callbacks observed");
+            for (const auto& item : all) {
+                check(item == expected, "cpp candidate correlation snapshot");
+            }
+
+            std::vector<ExecutionCorrelation> child_seen;
+            std::vector<ExecutionCorrelation> parent_before;
+            std::vector<ExecutionCorrelation> parent_after;
+            RunResult child_result;
+            auto child_model = std::make_shared<CandidateClosureModel>([&] {
+                auto current = current_correlation();
+                check(current.has_value(),
+                      "cpp candidate child correlation installed");
+                child_seen.push_back(*current);
+                Response response;
+                response.message = assistant_message("child");
+                return response;
+            });
+            AgentOptions child_options(child_model);
+            child_options.policy = [](const Action&) {
+                return Decision{true, "ok"};
+            };
+            auto child_runner = std::make_unique<Runner>(
+                std::move(child_options),
+                ExecutionControls(std::vector<std::string>{}));
+            auto parent_model =
+                std::make_shared<CandidateClosureModel>([&] {
+                    auto before = current_correlation();
+                    check(before.has_value(),
+                          "cpp candidate nested parent correlation installed");
+                    parent_before.push_back(*before);
+                    child_result = child_runner->run(
+                        Session{"child-session", {}}, "child");
+                    auto after = current_correlation();
+                    check(after.has_value(),
+                          "cpp candidate nested parent correlation restored");
+                    parent_after.push_back(*after);
+                    Response response;
+                    response.message = assistant_message("parent");
+                    return response;
+                });
+            AgentOptions parent_options(parent_model);
+            parent_options.policy = [](const Action&) {
+                return Decision{true, "ok"};
+            };
+            Runner parent_runner(
+                std::move(parent_options),
+                ExecutionControls(std::vector<std::string>{}));
+            auto parent_result =
+                parent_runner.run(Session{"parent-session", {}}, "parent");
+            check(!current_correlation().has_value(),
+                  "cpp candidate nested correlation cleared");
+            ExecutionCorrelation parent_expected{
+                parent_result.run_id, parent_result.run_id, "",
+                "parent-session"};
+            check(parent_before.size() == 1
+                      && parent_before[0] == parent_expected,
+                  "cpp candidate nested parent correlation");
+            check(parent_after.size() == 1
+                      && parent_after[0] == parent_expected,
+                  "cpp candidate nested restores parent");
+            ExecutionCorrelation child_expected{
+                child_result.run_id, parent_result.run_id,
+                parent_result.run_id, "child-session"};
+            check(child_seen.size() == 1 && child_seen[0] == child_expected,
+                  "cpp candidate nested child linkage");
+            check(child_result.run_id != parent_result.run_id,
+                  "cpp candidate nested distinct run id");
+
+            std::vector<ExecutionCorrelation> error_seen;
+            auto failing_model =
+                std::make_shared<CandidateClosureModel>([&] () -> Response {
+                    auto current = current_correlation();
+                    check(current.has_value(),
+                          "cpp candidate error callback correlation installed");
+                    error_seen.push_back(*current);
+                    throw std::runtime_error("candidate boom");
+                });
+            AgentOptions failing_options(failing_model);
+            failing_options.policy = [](const Action&) {
+                return Decision{true, "ok"};
+            };
+            Runner failing_runner(
+                std::move(failing_options),
+                ExecutionControls(std::vector<std::string>{}));
+            expect_failure(
+                [&] {
+                    failing_runner.run(Session{"error-session", {}}, "go");
+                },
+                "AGENT_MODEL_FAILED");
+            check(!current_correlation().has_value(),
+                  "cpp candidate correlation restored after error");
+            check(error_seen.size() == 1
+                      && error_seen[0].session_id == "error-session",
+                  "cpp candidate error callback saw correlation");
         }
 
         std::cout << "cpp candidate tests passed\n";
