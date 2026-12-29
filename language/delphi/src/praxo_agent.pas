@@ -250,13 +250,25 @@ procedure AuthorizeAction(const Options: TPraxoAgentOptions; const Kind, ToolNam
 begin
   if Assigned(Options.Authorize) then
   begin
-    if not Options.Authorize(Kind, ToolName, Arguments) then
-      raise EPraxoAgent.CreateCode('AGENT_POLICY_DENIED', 'agent: ' + Kind + ' denied');
+    try
+      if not Options.Authorize(Kind, ToolName, Arguments) then
+        raise EPraxoAgent.CreateCode('AGENT_POLICY_DENIED', 'agent: ' + Kind + ' denied');
+    except
+      on E: EPraxoAgent do raise;
+      on E: Exception do
+        raise EPraxoAgent.CreateCode('POLICY_ERROR', 'policy backend unavailable');
+    end;
   end
   else if Assigned(Options.Policy) then
   begin
-    if not Options.Policy(Kind) then
-      raise EPraxoAgent.CreateCode('AGENT_POLICY_DENIED', 'agent: ' + Kind + ' denied');
+    try
+      if not Options.Policy(Kind) then
+        raise EPraxoAgent.CreateCode('AGENT_POLICY_DENIED', 'agent: ' + Kind + ' denied');
+    except
+      on E: EPraxoAgent do raise;
+      on E: Exception do
+        raise EPraxoAgent.CreateCode('POLICY_ERROR', 'policy backend unavailable');
+    end;
   end;
 end;
 
