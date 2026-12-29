@@ -527,6 +527,19 @@ final class ExecutionRuntimeTests: XCTestCase {
         XCTAssertTrue(policySeen.allSatisfy { $0 == expected })
         XCTAssertFalse(middlewareSeen.isEmpty)
         XCTAssertTrue(middlewareSeen.allSatisfy { $0 == expected })
+
+        var failingModelSeen: ExecutionCorrelation?
+        let failingOptions = CandidateOptions(RuntimeClosureModel { _ in
+            failingModelSeen = ExecutionCorrelation.current
+            throw PraxoError("RUN_FAILED", "candidate boom")
+        })
+        failingOptions.allowedTools = []
+        failingOptions.policyHandler = { _ in Decision(allowed: true) }
+        XCTAssertThrowsError(try CandidateRunner(failingOptions)
+            .run(Session(id: "candidate-failure"), "go"))
+        XCTAssertNil(ExecutionCorrelation.current)
+        XCTAssertNotNil(failingModelSeen?.runID)
+        XCTAssertEqual(failingModelSeen?.sessionID, "candidate-failure")
     }
 
     func testLegacyAgentCorrelationVisibleAndRestoredAfterError() throws {
