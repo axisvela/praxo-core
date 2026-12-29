@@ -119,6 +119,38 @@ test "require policy accepts a configured policy" {
     try testing.expectEqualStrings("ok", result.output);
 }
 
+const CountingModel = struct {
+    calls: *usize,
+
+    fn model(self: *CountingModel) agent.Model {
+        return .{ .ctx = self, .generateFn = generate };
+    }
+
+    fn generate(ctx: *anyopaque, _: models.Request) anyerror!models.Response {
+        const self: *CountingModel = @ptrCast(@alignCast(ctx));
+        self.calls.* += 1;
+        return .{ .message = .{ .role = models.ASSISTANT, .content = "done" } };
+    }
+};
+
+test "missing policy context fails closed before model calls" {
+    var calls: usize = 0;
+    var model = CountingModel{ .calls = &calls };
+    const options = agent.AgentOptions{
+        .model = model.model(),
+        .policy = allowPolicy,
+        .require_policy = true,
+    };
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    var instance = agent.Agent.init(options);
+    try testing.expectError(
+        agent.AgentError.PolicyError,
+        instance.run(arena.allocator(), .{ .id = "s1" }, "go"),
+    );
+    try testing.expectEqual(@as(usize, 0), calls);
+}
+
 test "require tool scope rejects an empty allowed list" {
     var static_model = agent.StaticModel{ .content = "ok" };
     const options = agent.AgentOptions{

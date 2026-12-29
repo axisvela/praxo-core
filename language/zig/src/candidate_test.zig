@@ -561,6 +561,106 @@ test "candidate all-tools opt-out does not bypass policy denial" {
     try testing.expectEqual(@as(usize, 0), calls);
 }
 
+const CountingModel = struct {
+    calls: *usize,
+
+    fn model(self: *CountingModel) agent.Model {
+        return .{ .ctx = self, .generateFn = generate };
+    }
+
+    fn generate(ctx: *anyopaque, _: models.Request) anyerror!models.Response {
+        const self: *CountingModel = @ptrCast(@alignCast(ctx));
+        self.calls.* += 1;
+        return .{ .message = .{ .role = models.ASSISTANT, .content = "done" } };
+    }
+};
+
+fn policyResultOk(_: *anyopaque, _: models.Action) anyerror!models.Decision {
+    return .{ .allowed = true };
+}
+
+fn policyResultBackendError(_: *anyopaque, _: models.Action) anyerror!models.Decision {
+    return error.PolicyBackendDown;
+}
+
+const FinalPolicyResultState = struct {
+    calls: usize = 0,
+
+    fn authorize(ctx: *anyopaque, action: models.Action) anyerror!models.Decision {
+        const self: *FinalPolicyResultState = @ptrCast(@alignCast(ctx));
+        if (std.mem.eql(u8, action.kind, "tool.invoke")) {
+            self.calls += 1;
+            if (self.calls == 2) return error.PolicyBackendDown;
+        }
+        return .{ .allowed = true };
+    }
+};
+
+fn editArguments(_: *anyopaque, state: *candidate.ToolCallState) anyerror!void {
+    state.call.arguments = .{ .string = "edited" };
+}
+
+test "candidate policy_result missing context and backend errors fail closed" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    const empty: []const []const u8 = &.{};
+
+    var missing_model_calls: usize = 0;
+    var missing_model = CountingModel{ .calls = &missing_model_calls };
+    const missing = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = missing_model.model(),
+        .policy_result = policyResultOk,
+        .tool_scope = .{ .explicit = empty },
+    }, .{ .id = "missing-ctx" }, "go"));
+    try testing.expectEqualStrings("AGENT_POLICY_FAILED", missing.code);
+    try testing.expectEqualStrings("governance", missing.category);
+    try testing.expectEqualStrings("policy.authorize", missing.operation);
+    try testing.expectEqual(@as(usize, 0), missing_model_calls);
+
+    var error_model_calls: usize = 0;
+    var error_model = CountingModel{ .calls = &error_model_calls };
+    var context: u8 = 0;
+    const backend = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = error_model.model(),
+        .policy_result = policyResultBackendError,
+        .policy_result_ctx = @ptrCast(&context),
+        .tool_scope = .{ .explicit = empty },
+    }, .{ .id = "backend-error" }, "go"));
+    try testing.expectEqualStrings("AGENT_POLICY_FAILED", backend.code);
+    try testing.expectEqualStrings("policy.authorize", backend.operation);
+    try testing.expectEqual(@as(usize, 0), error_model_calls);
+}
+
+test "candidate final policy_result error has zero effects" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var tool_calls: usize = 0;
+    var registry = agent.Registry.init(allocator);
+    try registerTool(&registry, "echo", &tool_calls);
+    var model = RecorderModel{ .allocator = allocator, .call_name = "echo" };
+    var policy_state = FinalPolicyResultState{};
+    var middleware_ctx: u8 = 0;
+    const middleware = [_]candidate.ToolMiddleware{.{
+        .ctx = @ptrCast(&middleware_ctx),
+        .beforeFn = editArguments,
+    }};
+    const scope_names: []const []const u8 = &[_][]const u8{"echo"};
+    const failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = model.model(),
+        .tools = &registry,
+        .policy_result = FinalPolicyResultState.authorize,
+        .policy_result_ctx = @ptrCast(&policy_state),
+        .tool_scope = .{ .explicit = scope_names },
+        .tool_middleware = &middleware,
+    }, .{ .id = "final-policy" }, "go"));
+    try testing.expectEqualStrings("AGENT_POLICY_FAILED", failure.code);
+    try testing.expectEqualStrings("policy.authorize", failure.operation);
+    try testing.expectEqual(@as(usize, 2), policy_state.calls);
+    try testing.expectEqual(@as(usize, 0), tool_calls);
+}
+
 const StreamRecorder = struct {
     allocator: Allocator,
     parts: std.array_list.Managed(models.StreamPart),
