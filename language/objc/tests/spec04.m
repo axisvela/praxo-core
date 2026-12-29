@@ -859,10 +859,114 @@ static void runDelegationAgentSuite(NSString *specRoot, void (*check)(BOOL, NSSt
     check(narrowed != nil, @"policy child launch");
     if (narrowed != nil) {
         NSDictionary *result = [policyManager waitForTask:narrowed timeout:5.0];
-        check([stringValue(result[@"status"]) isEqualToString:@"failed"] && effects == effectsBefore,
+        check([stringValue(result[@"status"]) isEqualToString:@"failed"] && effects == effectsBefore &&
+              [stringValue(result[@"error"]) isEqualToString:@"policy-denied"],
               [NSString stringWithFormat:@"inherited parent policy enforced %@", result]);
     }
     [policyManager closeWithTimeout:1.0];
+    tests++;
+
+    NSArray *malformedOutcomes = @[
+        [NSNull null], @"", @1, @{@"allowed": @1},
+        @{@"allowed": @"YES"}, @{@"allowed": @YES, @"reason": @42},
+        @{@"reason": @"missing allowed"}
+    ];
+    NSUInteger malformedIndex = 0;
+    for (id outcome in malformedOutcomes) {
+        PXRContract04DelegationManager *malformedManager = [[PXRContract04DelegationManager alloc]
+            initWithRoot:root workers:1 capacity:4 error:nil];
+        NSInteger before = effects;
+        [malformedManager setTool:PXRToolCreate(@"read", @"read", ^id(NSDictionary *arguments, NSError **error) {
+            (void)arguments; (void)error;
+            effects++;
+            return @"read";
+        }) forName:@"read"];
+        malformedManager.model = ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+            (void)error;
+            NSArray *messages = arrayValue(request[@"messages"]);
+            NSDictionary *last = [messages.lastObject isKindOfClass:[NSDictionary class]] ? messages.lastObject : @{};
+            if ([stringValue(last[@"role"]) isEqualToString:@"tool"]) {
+                *response = PXRResponseCreate(PXRMessageAssistant(@"done", @[]), PXRUsageCreate(0, 0));
+            } else {
+                *response = PXRResponseCreate(PXRMessageAssistant(@"", @[
+                    PXRToolCallCreate(@"c1", @"read", @{@"text": @"hello"})]), PXRUsageCreate(0, 0));
+            }
+            return YES;
+        };
+        malformedManager.policy = ^id(NSDictionary *action) {
+            (void)action;
+            return outcome;
+        };
+        PXRContract04DelegationNode *task = [malformedManager launchTaskWithParent:malformedManager.rootNode
+            id:@"m" prompt:@"go" tools:@[@"read"] deniedTools:@[] policy:nil error:nil];
+        check(task != nil, @"malformed policy child launch");
+        if (task != nil) {
+            NSDictionary *taskResult = [malformedManager waitForTask:task timeout:5.0];
+            check([stringValue(taskResult[@"status"]) isEqualToString:@"failed"] &&
+                  [stringValue(taskResult[@"error"]) isEqualToString:@"policy-error"] &&
+                  effects == before,
+                  [NSString stringWithFormat:@"malformed delegation policy %lu %@",
+                   (unsigned long)malformedIndex, taskResult]);
+        }
+        [malformedManager closeWithTimeout:1.0];
+        malformedIndex++;
+    }
+    tests++;
+
+    {
+        PXRContract04DelegationManager *nilManager = [[PXRContract04DelegationManager alloc]
+            initWithRoot:root workers:1 capacity:4 error:nil];
+        NSInteger before = effects;
+        [nilManager setTool:PXRToolCreate(@"read", @"read", ^id(NSDictionary *arguments, NSError **error) {
+            (void)arguments; (void)error;
+            effects++;
+            return @"read";
+        }) forName:@"read"];
+        nilManager.model = manager.model;
+        nilManager.policy = ^id(NSDictionary *action) {
+            (void)action;
+            return nil;
+        };
+        PXRContract04DelegationNode *task = [nilManager launchTaskWithParent:nilManager.rootNode
+            id:@"n" prompt:@"go" tools:@[@"read"] deniedTools:@[] policy:nil error:nil];
+        check(task != nil, @"nil policy child launch");
+        if (task != nil) {
+            NSDictionary *taskResult = [nilManager waitForTask:task timeout:5.0];
+            check([stringValue(taskResult[@"status"]) isEqualToString:@"failed"] &&
+                  [stringValue(taskResult[@"error"]) isEqualToString:@"policy-error"] &&
+                  effects == before,
+                  [NSString stringWithFormat:@"nil delegation policy %@", taskResult]);
+        }
+        [nilManager closeWithTimeout:1.0];
+    }
+    tests++;
+
+    {
+        PXRContract04DelegationManager *throwingManager = [[PXRContract04DelegationManager alloc]
+            initWithRoot:root workers:1 capacity:4 error:nil];
+        NSInteger before = effects;
+        [throwingManager setTool:PXRToolCreate(@"read", @"read", ^id(NSDictionary *arguments, NSError **error) {
+            (void)arguments; (void)error;
+            effects++;
+            return @"read";
+        }) forName:@"read"];
+        throwingManager.model = manager.model;
+        throwingManager.policy = ^id(NSDictionary *action) {
+            (void)action;
+            @throw [NSException exceptionWithName:@"Policy" reason:@"backend unavailable" userInfo:nil];
+        };
+        PXRContract04DelegationNode *task = [throwingManager launchTaskWithParent:throwingManager.rootNode
+            id:@"t" prompt:@"go" tools:@[@"read"] deniedTools:@[] policy:nil error:nil];
+        check(task != nil, @"throwing policy child launch");
+        if (task != nil) {
+            NSDictionary *taskResult = [throwingManager waitForTask:task timeout:5.0];
+            check([stringValue(taskResult[@"status"]) isEqualToString:@"failed"] &&
+                  [stringValue(taskResult[@"error"]) isEqualToString:@"policy-error"] &&
+                  effects == before,
+                  [NSString stringWithFormat:@"throwing delegation policy %@", taskResult]);
+        }
+        [throwingManager closeWithTimeout:1.0];
+    }
     tests++;
 
     PXRContract04DelegationManager *scopeManager = [[PXRContract04DelegationManager alloc]
