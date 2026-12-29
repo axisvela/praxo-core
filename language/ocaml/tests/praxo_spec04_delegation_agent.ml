@@ -13,7 +13,8 @@ let callback_model callback =
   (model, calls)
 
 let manager04 tools ?(children = 2) ?(models = 4) ?(tool_calls = 2)
-    ?(policies = []) ?(denied = []) ?(policy_error = false) ?(workers = 1) () =
+    ?(policies = []) ?(denied = []) ?(policy_error = false) ?(workers = 1)
+    ?(queue_capacity = 64) () =
   let limits = Object [
     ("childRuns", Number (float_of_int children));
     ("modelCalls", Number (float_of_int models));
@@ -22,7 +23,7 @@ let manager04 tools ?(children = 2) ?(models = 4) ?(tool_calls = 2)
   D.create ~max_depth:(Number 2.0) ~limits
     ~tool_names:["read"; "write"] ~delegable:["read"]
     ~ceiling:["read"; "write"] ~tools ~policies ~denied_tools:denied
-    ~policy_error ~workers ()
+    ~policy_error ~workers ~queue_capacity ()
 
 let consumed_value manager unit =
   match List.assoc_opt unit (D.consumed manager) with Some value -> value | None -> 0
@@ -232,10 +233,50 @@ let delegation_agent_suite () =
       running_model (session_make "running" []) "go" in
   let running_result = run_wait running running_task in
   S.check (running_result.T.task_result_state = "cancelled" &&
-           consumed_value running "modelCalls" = 1)
+           consumed_value running "modelCalls" = 1 &&
+           running_result.T.task_result_value = None &&
+           running_result.T.task_result_error = None)
     ("running cancellation keeps dispatch debit: " ^ running_result.T.task_result_state);
   S.check ((run_wait running running_task).T.task_result_state = "cancelled")
     "single terminal result";
+  incr tests;
+
+  let queued_capacity = manager04 registry ~children:4 ~queue_capacity:1 () in
+  DA.pause queued_capacity;
+  let cap_model1, _ = callback_model (fun _ -> S.static_response "one") in
+  let cap_model2, _ = callback_model (fun _ -> S.static_response "two") in
+  let cap_model3, _ = callback_model (fun _ -> S.static_response "three") in
+  let cap1 = DA.launch_agent queued_capacity (Some (D.root queued_capacity)) []
+      cap_model1 (session_make "cap1" []) "go" in
+  let cap2 = DA.launch_agent queued_capacity (Some (D.root queued_capacity)) []
+      cap_model2 (session_make "cap2" []) "go" in
+  ignore (D.cancel queued_capacity (Some (T.task_parent cap1)));
+  let cap1_result = run_wait queued_capacity cap1 in
+  let cap3 = DA.launch_agent queued_capacity (Some (D.root queued_capacity)) []
+      cap_model3 (session_make "cap3" []) "go" in
+  DA.resume queued_capacity;
+  let cap2_result = run_wait queued_capacity cap2 in
+  let cap3_result = run_wait queued_capacity cap3 in
+  S.check (cap1_result.T.task_result_state = "cancelled" &&
+           cap2_result.T.task_result_state = "completed" &&
+           cap3_result.T.task_result_state = "completed" &&
+           consumed_value queued_capacity "childRuns" = 3)
+    "queued cancel releases queue capacity without refunding childRuns";
+  incr tests;
+
+  let terminal = manager04 registry () in
+  let terminal_model, _ = callback_model (fun _ -> S.static_response "kept") in
+  let terminal_task = DA.launch_agent terminal (Some (D.root terminal)) []
+      terminal_model (session_make "terminal" []) "go" in
+  let terminal_result = run_wait terminal terminal_task in
+  ignore (D.cancel terminal (Some (T.task_parent terminal_task)));
+  let terminal_again = run_wait terminal terminal_task in
+  S.check (terminal_result.T.task_result_state = "completed" &&
+           terminal_again.T.task_result_state = "completed" &&
+           (match terminal_again.T.task_result_value with
+            | Some value -> value.result_output = "kept"
+            | None -> false))
+    "completed terminal snapshot is preserved after cancel";
   incr tests;
 
   let concurrent = manager04 registry ~children:4 ~models:4 ~tool_calls:0 ~workers:4 () in

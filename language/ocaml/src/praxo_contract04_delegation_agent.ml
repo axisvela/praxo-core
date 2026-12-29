@@ -26,12 +26,16 @@ let rec pump_locked manager =
           try (Some (task.T.task_run ()), None)
           with failure -> (None, Some failure)
         in
-        task.T.task_result <- result;
-        task.T.task_error <- error;
-        task.T.task_state <-
-          if task.T.task_node.T.cancelled then "cancelled"
-          else if error <> None then "failed"
-          else "completed";
+        if task.T.task_node.T.cancelled then begin
+          task.T.task_result <- None;
+          task.T.task_error <- None;
+          task.T.task_state <- "cancelled"
+        end else begin
+          task.T.task_result <- result;
+          task.T.task_error <- error;
+          task.T.task_state <-
+            if error <> None then "failed" else "completed"
+        end;
         task.T.task_done <- true;
         if manager.T.active > 0 then manager.T.active <- manager.T.active - 1;
         pump_locked manager
