@@ -528,9 +528,24 @@ end;
 procedure TPraxoContract04Task.ExecuteBody;
 var
   RunResult: TPraxoAgentResult;
-  Failed: Boolean;
+  Failed, Aborted: Boolean;
   ErrorCodeValue, ErrorMessageValue, FinalState: UTF8String;
 begin
+  Aborted := False;
+  FLock.Enter;
+  try
+    if FState <> 'queued' then
+      Aborted := True
+    else
+      FState := 'running';
+  finally
+    FLock.Leave;
+  end;
+  if Aborted then
+  begin
+    FManager.TaskComplete;
+    Exit;
+  end;
   Failed := False;
   ErrorCodeValue := '';
   ErrorMessageValue := '';
@@ -564,11 +579,28 @@ begin
     FinalState := 'completed';
   FLock.Enter;
   try
-    FResult := RunResult;
-    FHasError := Failed;
-    FErrorCode := ErrorCodeValue;
-    FErrorMessage := ErrorMessageValue;
-    FState := FinalState;
+    if (FState = 'running') and not FDone then
+    begin
+      if FinalState = 'cancelled' then
+      begin
+        FResult.Output := '';
+        FResult.Steps := 0;
+        FResult.InputTokens := 0;
+        FResult.OutputTokens := 0;
+        FResult.Messages := nil;
+        FHasError := False;
+        FErrorCode := '';
+        FErrorMessage := '';
+      end
+      else
+      begin
+        FResult := RunResult;
+        FHasError := Failed;
+        FErrorCode := ErrorCodeValue;
+        FErrorMessage := ErrorMessageValue;
+      end;
+      FState := FinalState;
+    end;
   finally
     FLock.Leave;
   end;
@@ -1291,7 +1323,7 @@ end;
 function TPraxoContract04Delegation.Cancel(
   Node: TPraxoContract04Parent): UTF8String;
 var
-  Index, ResIndex: Integer;
+  Index, ResIndex, QueueIndex: Integer;
   Current: TPraxoContract04Parent;
   NodeIndex: Integer;
   Remove: Boolean;
@@ -1330,6 +1362,14 @@ begin
       if FTasks[Index].Parent.CancelledValue and
         (FTasks[Index].State = 'queued') then
         FTasks[Index].MarkQueuedCancelled;
+    QueueIndex := 0;
+    for Index := 0 to High(FQueue) do
+      if FQueue[Index].State = 'queued' then
+      begin
+        FQueue[QueueIndex] := FQueue[Index];
+        Inc(QueueIndex);
+      end;
+    SetLength(FQueue, QueueIndex);
     Result := 'cancelled';
   finally
     FLock.Leave;
