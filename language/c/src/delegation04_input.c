@@ -398,17 +398,3 @@ bool px_d4_owns_node_locked(const PxDeleg04Manager *m,
     }
     return false;
 }
-
-void px_d4_sweep_cancelled_tasks_locked(PxDeleg04Manager *m) {
-    for (PxDeleg04Task *task = m->tasks; task != NULL; task = task->next) {
-        if (!task->done && task->node != NULL
-                && px_deleg04_node_is_cancelled(task->node)) {
-            task->done = true;
-            task->status_state = 3;
-            task->info.status = "canceled";
-            task->info.output = "";
-            task->info.error = "";
-            px_sync04_broadcast(&m->cv);
-        }
-    }
-}

@@ -116,6 +116,23 @@ static PxValue *agent_tool(PxArena *arena, const char *name, PxValue *arguments,
     return px_str(arena, "ok");
 }
 
+typedef struct {
+    D4AgentGate gate;
+    int calls;
+} D4BlockingState;
+
+static PxValue *blocking_model(PxArena *arena, PxValue *messages, PxValue *tools,
+        void *ctx) {
+    (void)messages;
+    (void)tools;
+    D4BlockingState *state = ctx;
+    state->calls++;
+    gate_callback(&state->gate);
+    PxValue *response = px_obj(arena);
+    px_obj_set(arena, response, "content", px_str(arena, "late output"));
+    return response;
+}
+
 static void config_init(PxDeleg04RootConfig *config,
         const char *const *tools, size_t tool_count, int child_runs,
         int model_calls, int tool_calls, int max_depth, D4AgentState *state) {
@@ -467,11 +484,145 @@ static void test_inflight_descendant_failed_and_capacity(void) {
     gate_destroy(&gate);
 }
 
+static void test_cancel_lifecycle(void) {
+    D4AgentState queued_state;
+    memset(&queued_state, 0, sizeof(queued_state));
+    PxDeleg04RootConfig config;
+    config_init(&config, NULL, 0, 4, 4, 0, 1, &queued_state);
+    D4AgentGate gate;
+    gate_init(&gate);
+    PxDeleg04Manager *manager = NULL;
+    assert(px_deleg04_manager_create(&manager, &config, 1, 1,
+        gate_callback, &gate));
+    PxDeleg04Node *root = px_deleg04_manager_root(manager);
+    PxDeleg04Node *first = launch_node(manager, root, "first", NULL, 0,
+        NULL, NULL, NULL);
+    gate_wait_claimed(&gate);
+    PxDeleg04Node *second = launch_node(manager, root, "second", NULL, 0,
+        NULL, NULL, NULL);
+    launch_node(manager, root, "full", NULL, 0, "queue-full", NULL, NULL);
+    assert(px_deleg04_manager_cancel(manager, second) == NULL);
+    PxDeleg04TaskInfo info = wait_task(manager, second);
+    assert(strcmp(info.status, "canceled") == 0);
+    usage_is(root, 2, 0, 0);
+    PxDeleg04Node *third = launch_node(manager, root, "third", NULL, 0,
+        NULL, NULL, NULL);
+    usage_is(root, 3, 0, 0);
+    assert(px_deleg04_manager_cancel(manager, third) == NULL);
+    info = wait_task(manager, third);
+    assert(strcmp(info.status, "canceled") == 0);
+    gate_open(&gate);
+    info = wait_task(manager, first);
+    assert(strcmp(info.status, "completed") == 0);
+    assert(queued_state.model_calls == 1);
+    usage_is(root, 3, 1, 0);
+    assert(px_deleg04_manager_close(manager, 2000));
+    px_deleg04_manager_free(manager);
+    gate_destroy(&gate);
+}
+
+static void test_running_cancel_and_close(void) {
+    D4BlockingState blocking;
+    memset(&blocking, 0, sizeof(blocking));
+    gate_init(&blocking.gate);
+    PxDeleg04RootConfig config;
+    D4AgentState unused;
+    memset(&unused, 0, sizeof(unused));
+    config_init(&config, NULL, 0, 1, 1, 0, 1, &unused);
+    config.generate = blocking_model;
+    config.model_ctx = &blocking;
+    PxDeleg04Manager *manager = NULL;
+    assert(px_deleg04_manager_create(&manager, &config, 1, 4, NULL, NULL));
+    PxDeleg04Node *root = px_deleg04_manager_root(manager);
+    PxDeleg04Node *node = launch_node(manager, root, "run", NULL, 0, NULL,
+        NULL, NULL);
+    gate_wait_claimed(&blocking.gate);
+    assert(px_deleg04_manager_cancel(manager, node) == NULL);
+    PxDeleg04TaskInfo info;
+    memset(&info, 0, sizeof(info));
+    assert(strcmp(px_deleg04_manager_wait(manager, node, 30, &info),
+        "timeout") == 0);
+    gate_open(&blocking.gate);
+    info = wait_task(manager, node);
+    assert(strcmp(info.status, "canceled") == 0);
+    assert(info.output != NULL && strcmp(info.output, "") == 0);
+    assert(info.error != NULL && strcmp(info.error, "") == 0);
+    assert(blocking.calls == 1);
+    usage_is(root, 1, 1, 0);
+    assert(px_deleg04_manager_close(manager, 2000));
+    px_deleg04_manager_free(manager);
+    gate_destroy(&blocking.gate);
+
+    D4BlockingState close_blocking;
+    memset(&close_blocking, 0, sizeof(close_blocking));
+    gate_init(&close_blocking.gate);
+    memset(&unused, 0, sizeof(unused));
+    config_init(&config, NULL, 0, 2, 1, 0, 1, &unused);
+    config.generate = blocking_model;
+    config.model_ctx = &close_blocking;
+    assert(px_deleg04_manager_create(&manager, &config, 1, 4, NULL, NULL));
+    root = px_deleg04_manager_root(manager);
+    PxDeleg04Node *running = launch_node(manager, root, "running", NULL, 0,
+        NULL, NULL, NULL);
+    gate_wait_claimed(&close_blocking.gate);
+    PxDeleg04Node *queued = launch_node(manager, root, "queued", NULL, 0,
+        NULL, NULL, NULL);
+    assert(!px_deleg04_manager_close(manager, 30));
+    info = wait_task(manager, queued);
+    assert(strcmp(info.status, "canceled") == 0);
+    memset(&info, 0, sizeof(info));
+    assert(strcmp(px_deleg04_manager_wait(manager, running, 30, &info),
+        "timeout") == 0);
+    usage_is(root, 2, 1, 0);
+    gate_open(&close_blocking.gate);
+    info = wait_task(manager, running);
+    assert(strcmp(info.status, "canceled") == 0);
+    assert(strcmp(info.output, "") == 0 && strcmp(info.error, "") == 0);
+    assert(px_deleg04_manager_close(manager, 2000));
+    px_deleg04_manager_free(manager);
+    gate_destroy(&close_blocking.gate);
+
+    D4AgentState done_state;
+    memset(&done_state, 0, sizeof(done_state));
+    config_init(&config, NULL, 0, 2, 2, 0, 1, &done_state);
+    assert(px_deleg04_manager_create(&manager, &config, 1, 4, NULL, NULL));
+    root = px_deleg04_manager_root(manager);
+    PxDeleg04Node *done = launch_node(manager, root, "done", NULL, 0, NULL,
+        NULL, NULL);
+    info = wait_task(manager, done);
+    assert(strcmp(info.status, "completed") == 0
+        && strcmp(info.output, "done") == 0);
+    assert(px_deleg04_manager_cancel(manager, done) == NULL);
+    info = wait_task(manager, done);
+    assert(strcmp(info.status, "completed") == 0
+        && strcmp(info.output, "done") == 0 && strcmp(info.error, "") == 0);
+    assert(px_deleg04_manager_close(manager, 2000));
+    px_deleg04_manager_free(manager);
+
+    D4AgentState failed_state;
+    memset(&failed_state, 0, sizeof(failed_state));
+    failed_state.fail_model = true;
+    config_init(&config, NULL, 0, 2, 1, 0, 1, &failed_state);
+    assert(px_deleg04_manager_create(&manager, &config, 1, 4, NULL, NULL));
+    root = px_deleg04_manager_root(manager);
+    PxDeleg04Node *failed = launch_node(manager, root, "failed", NULL, 0,
+        NULL, NULL, NULL);
+    info = wait_task(manager, failed);
+    assert(strcmp(info.status, "failed") == 0);
+    assert(px_deleg04_manager_cancel(manager, failed) == NULL);
+    info = wait_task(manager, failed);
+    assert(strcmp(info.status, "failed") == 0);
+    assert(px_deleg04_manager_close(manager, 2000));
+    px_deleg04_manager_free(manager);
+}
+
 int main(void) {
     test_shared_budgets();
     test_concurrent_admissions();
     test_frozen_empty_policy_and_cancellation();
     test_inflight_descendant_failed_and_capacity();
+    test_cancel_lifecycle();
+    test_running_cancel_and_close();
     puts("c delegation04 agent tests passed");
     return 0;
 }
