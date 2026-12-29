@@ -400,5 +400,103 @@ candidate_binding_test <- function() {
   cat("R candidate binding tests passed\n")
 }
 
+candidate_correlation_test <- function() {
+  stopifnot(is.null(current_correlation()))
+  model_seen <- list()
+  policy_seen <- list()
+  tool_seen <- list()
+  step <- 0L
+  tools <- list(list(
+    name = "echo",
+    description = "Echo",
+    invoke = function(arguments) {
+      tool_seen[[length(tool_seen) + 1L]] <<- current_correlation()
+      list(text = arguments$text %||% "hi")
+    }
+  ))
+  policy <- function(action) {
+    policy_seen[[length(policy_seen) + 1L]] <<- current_correlation()
+    list(allowed = TRUE, reason = "ok")
+  }
+  model <- function(request) {
+    step <<- step + 1L
+    model_seen[[length(model_seen) + 1L]] <<- current_correlation()
+    if (step == 1L) {
+      return(response(message(roles$assistant, "", tool_calls = list(
+        tool_call("c1", "echo", list(text = "hi"))))))
+    }
+    response(message(roles$assistant, "done"))
+  }
+  parent <- candidate_options(model, tools = tools, policy = policy, scope = "echo")
+  result <- candidate_runner(parent)("go", session_id = "candidate-session")
+  stopifnot(is.null(current_correlation()))
+  parent_correlation <- list(
+    runId = result$runId,
+    rootRunId = result$runId,
+    parentRunId = "",
+    sessionId = "candidate-session"
+  )
+  stopifnot(length(model_seen) == 2L &&
+    all(vapply(model_seen, identical, logical(1), parent_correlation)))
+  stopifnot(length(policy_seen) > 0L &&
+    all(vapply(policy_seen, identical, logical(1), parent_correlation)))
+  stopifnot(length(tool_seen) == 1L &&
+    identical(tool_seen[[1L]], parent_correlation))
+
+  child_seen <- NULL
+  child_model <- function(request) {
+    child_seen <<- current_correlation()
+    response(message(roles$assistant, "child"))
+  }
+  child_options <- candidate_options(child_model, policy = candidate_allow,
+                                     scope = character())
+  parent_before <- NULL
+  parent_after <- NULL
+  child_result <- NULL
+  nested_model <- function(request) {
+    parent_before <<- current_correlation()
+    child_result <<- candidate_run(child_options, "child",
+                                   session_id = "child-session")
+    parent_after <<- current_correlation()
+    response(message(roles$assistant, "nested"))
+  }
+  nested_options <- candidate_options(nested_model, policy = candidate_allow,
+                                      scope = character())
+  nested_result <- candidate_run(nested_options, "go",
+                                 session_id = "outer-session")
+  stopifnot(is.null(current_correlation()))
+  nested_correlation <- list(
+    runId = nested_result$runId,
+    rootRunId = nested_result$runId,
+    parentRunId = "",
+    sessionId = "outer-session"
+  )
+  stopifnot(identical(parent_before, nested_correlation))
+  stopifnot(identical(parent_after, nested_correlation))
+  stopifnot(!is.null(child_seen))
+  stopifnot(identical(child_result$output, "child"))
+  stopifnot(!identical(child_seen$runId, nested_correlation$runId))
+  stopifnot(identical(child_seen$rootRunId, nested_correlation$runId))
+  stopifnot(identical(child_seen$parentRunId, nested_correlation$runId))
+  stopifnot(identical(child_seen$sessionId, "child-session"))
+
+  error_seen <- NULL
+  error <- tryCatch({
+    failing <- candidate_options(function(request) {
+      error_seen <<- current_correlation()
+      stop("candidate correlation failure")
+    }, policy = candidate_allow, scope = character())
+    candidate_run(failing, "go", session_id = "error-session")
+    NULL
+  }, error = function(caught) caught)
+  stopifnot(inherits(error, "praxo_candidate_error"))
+  stopifnot(!is.null(error_seen))
+  stopifnot(identical(error_seen$sessionId, "error-session"))
+  stopifnot(identical(error_seen$rootRunId, error_seen$runId))
+  stopifnot(identical(error_seen$parentRunId, ""))
+  stopifnot(is.null(current_correlation()))
+}
+
 candidate_test()
 candidate_binding_test()
+candidate_correlation_test()
