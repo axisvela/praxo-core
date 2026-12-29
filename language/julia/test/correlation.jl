@@ -122,3 +122,91 @@ end
     @test seen_b[].root_run_id == seen_b[].run_id
     @test current_correlation() === nothing
 end
+
+@testset "PraxoCore candidate execution correlation" begin
+    @test current_correlation() === nothing
+    model_seen = Any[]
+    tool_seen = Any[]
+    model = CandModel((request, call) -> begin
+        push!(model_seen, current_correlation())
+        if call == 1
+            return Response(CandModels.message_assistant("", [
+                ToolCall("c1", "echo", Dict{String,Any}()),
+            ]))
+        end
+        Response(CandModels.message_assistant("done"))
+    end)
+    registry = ToolRegistry()
+    register!(registry, FuncTool("echo", "Echo", arguments -> begin
+        push!(tool_seen, current_correlation())
+        arguments
+    end))
+    policy = CorrelationPolicy(Any[])
+    middleware = CorrelationMiddleware(Any[])
+    options = cand_options(model; policy=policy, scope=["echo"], tools=registry)
+    push!(options.base.middleware, middleware)
+    result = Candidate.run(Candidate.Runner(options), Session("candidate-session"), "go")
+    @test current_correlation() === nothing
+    expected = ExecutionCorrelation(result.run_id, result.run_id, "",
+                                    "candidate-session")
+    @test !isempty(model_seen) && all(item -> item == expected, model_seen)
+    @test !isempty(policy.seen) && all(item -> item == expected, policy.seen)
+    @test length(middleware.seen) == 2 &&
+          all(item -> item == expected, middleware.seen)
+    @test length(tool_seen) == 1 && all(item -> item == expected, tool_seen)
+
+    child_seen = Ref{Any}(nothing)
+    child_model = CandModel((request, call) -> begin
+        child_seen[] = current_correlation()
+        Response(CandModels.message_assistant("child"))
+    end)
+    child_options = cand_options(child_model; allow_no_policy=true,
+                                 scope=String[])
+    parent_before = Ref{Any}(nothing)
+    parent_after = Ref{Any}(nothing)
+    child_result = Ref{Any}(nothing)
+    parent_model = CandModel((request, call) -> begin
+        parent_before[] = current_correlation()
+        child_result[] = Candidate.run(Candidate.Runner(child_options),
+                                       Session("child-session"), "child")
+        parent_after[] = current_correlation()
+        Response(CandModels.message_assistant("parent"))
+    end)
+    parent_options = cand_options(parent_model; allow_no_policy=true,
+                                  scope=String[])
+    parent_result = Candidate.run(Candidate.Runner(parent_options),
+                                  Session("parent-session"), "parent")
+    @test current_correlation() === nothing
+    parent_correlation = parent_before[]
+    @test parent_correlation !== nothing
+    @test parent_correlation.run_id == parent_result.run_id
+    @test parent_correlation.root_run_id == parent_result.run_id
+    @test parent_correlation.parent_run_id == ""
+    @test parent_correlation.session_id == "parent-session"
+    @test parent_after[] == parent_correlation
+    child_correlation = child_seen[]
+    @test child_correlation !== nothing
+    @test child_correlation.run_id == child_result[].run_id
+    @test child_correlation.run_id != parent_result.run_id
+    @test child_correlation.root_run_id == parent_result.run_id
+    @test child_correlation.parent_run_id == parent_result.run_id
+    @test child_correlation.session_id == "child-session"
+
+    error_seen = Ref{Any}(nothing)
+    failing_model = CandModel((request, call) -> begin
+        error_seen[] = current_correlation()
+        throw(ErrorException("boom"))
+    end)
+    failing_options = cand_options(failing_model; allow_no_policy=true,
+                                   scope=String[])
+    failure = try
+        Candidate.run(Candidate.Runner(failing_options),
+                      Session("error-session"), "go")
+        nothing
+    catch caught
+        caught
+    end
+    @test failure isa Candidate.ExecutionFailure
+    @test error_seen[] !== nothing
+    @test current_correlation() === nothing
+end
