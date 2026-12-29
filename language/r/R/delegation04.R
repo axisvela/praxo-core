@@ -123,8 +123,15 @@ governed_delegation <- function(root, policy = NULL, max_queue = 64L) {
       }
       j <- find(current)
       nodes[[j]]$cancelled <<- TRUE
-      if (nodes[[j]]$state %in% c("queued", "running")) nodes[[j]]$state <<- "cancelled"
+      if (nodes[[j]]$state == "queued") {
+        nodes[[j]]$state <<- "cancelled"
+        nodes[[j]]$result <<- NULL
+      }
     }
+    queue <<- Filter(function(item) {
+      k <- find(item)
+      !is.na(k) && !nodes[[k]]$cancelled
+    }, queue)
     reservations <<- Filter(function(r) !nodes[[find(r$handle)]]$cancelled, reservations)
     "cancelled"
   }
@@ -141,8 +148,11 @@ governed_delegation <- function(root, policy = NULL, max_queue = 64L) {
       if (!is.function(runner)) praxo_error("AGENT_INVALID_OPTIONS", "runner required")
       runner(handle)
     }, error = function(error) error)
-    nodes[[i]]$result <<- result
-    if (nodes[[i]]$state == "running") {
+    if (nodes[[i]]$cancelled) {
+      nodes[[i]]$state <<- "cancelled"
+      nodes[[i]]$result <<- NULL
+    } else {
+      nodes[[i]]$result <<- result
       nodes[[i]]$state <<- if (inherits(result, "error")) "failed" else "completed"
     }
     TRUE
