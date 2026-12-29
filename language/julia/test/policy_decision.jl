@@ -162,6 +162,46 @@ end
         @test tool_calls[] == 0
     end
 
+    for edit in ("middleware", "hitl")
+        model_calls = Ref(0)
+        tool_calls = Ref(0)
+        model = CandModel((request, call) -> begin
+            model_calls[] += 1
+            if call == 1
+                Response(CandModels.message_assistant("",
+                    [ToolCall("c1", "echo",
+                        Dict{String,Any}("value" => "original"))]))
+            else
+                Response(CandModels.message_assistant("done"))
+            end
+        end)
+        registry = ToolRegistry()
+        PraxoCore.AgentRuntime.register!(registry,
+            FuncTool("echo", "echo", arguments -> (tool_calls[] += 1; "ok")))
+        policy = LooseFunctionPolicy(action ->
+            action.kind == "tool.invoke" &&
+                get(action.arguments, "value", "original") == "changed" ?
+                StrictMalformedDecision(true, "") : Decision(true, ""))
+        options = AgentOptions(model)
+        options.tools = registry
+        options.policy = policy
+        options.allowed_tools = ["echo"]
+        if edit == "middleware"
+            push!(options.middleware, StrictBeforeTool(context -> begin
+                context.call.arguments["value"] = "changed"
+            end))
+        else
+            options.interrupt_on = Set(["echo"])
+            options.on_interrupt_decision = _ -> InterruptDecision(
+                INTERRUPT_EDIT; arguments = Dict{String,Any}("value" => "changed"))
+        end
+        error = strict_policy_code(() ->
+            run_agent(Agent(options), Session("legacy-final-$edit"), "go"))
+        @test error isa PraxoError
+        @test error.code == "AGENT_POLICY_FAILED"
+        @test tool_calls[] == 0
+    end
+
     for malformed in strict_malformed(), final in (false, true)
         decision = Ref{Any}(Decision(true, ""))
         manager = Contract04.DelegationManager(
