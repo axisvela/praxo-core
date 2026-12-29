@@ -220,6 +220,48 @@ void correlationTests() {
   _check(failed && currentCorrelation() == null,
       'candidate correlation restored after error');
 
+  final nestedChildSeen = <ExecutionCorrelation?>[];
+  RunResult? nestedChildResult;
+  final nestedChildOptions = CandidateOptions(
+    _ClosureModel((request) {
+      nestedChildSeen.add(currentCorrelation());
+      return Response(message: Message.assistant('child'));
+    }),
+    scope: const [],
+    policy: (action) => const Decision(allowed: true),
+  );
+  final nestedParentBefore = <ExecutionCorrelation?>[];
+  final nestedParentAfter = <ExecutionCorrelation?>[];
+  final nestedParentOptions = CandidateOptions(
+    _ClosureModel((request) {
+      nestedParentBefore.add(currentCorrelation());
+      nestedChildResult = CandidateRunner(nestedChildOptions)
+          .run(const Session(id: 'candidate-child-session'), 'child');
+      nestedParentAfter.add(currentCorrelation());
+      return Response(message: Message.assistant('parent'));
+    }),
+    scope: const [],
+    policy: (action) => const Decision(allowed: true),
+  );
+  final nestedParentResult = CandidateRunner(nestedParentOptions)
+      .run(const Session(id: 'candidate-parent-session'), 'parent');
+  _check(currentCorrelation() == null, 'candidate nested correlation restored');
+  final nestedParentCorrelation = nestedParentBefore.single;
+  _check(nestedParentCorrelation != null,
+      'candidate nested parent correlation present');
+  _check(_matches(nestedParentAfter.single, nestedParentCorrelation!),
+      'candidate nested parent correlation restored');
+  final nestedChildCorrelation = nestedChildSeen.single;
+  _check(nestedChildCorrelation != null,
+      'candidate nested child correlation present');
+  _check(
+      nestedChildCorrelation!.runId == nestedChildResult!.runId &&
+          nestedChildCorrelation.runId != nestedParentResult.runId &&
+          nestedChildCorrelation.rootRunId == nestedParentResult.runId &&
+          nestedChildCorrelation.parentRunId == nestedParentResult.runId &&
+          nestedChildCorrelation.sessionId == 'candidate-child-session',
+      'candidate nested child correlation linkage');
+
   final other = Agent(AgentOptions(_ClosureModel(
       (request) => Response(message: Message.assistant('done')))));
   final otherResult = other.run(const Session(id: 'other'), 'go');
