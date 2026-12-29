@@ -1,7 +1,9 @@
 module Spec04DelegationAgent (runSpec04DelegationAgent) where
 
+import Control.Concurrent (newEmptyMVar, putMVar, takeMVar)
 import Control.Monad (forM_)
 import Data.IORef (IORef, atomicModifyIORef', modifyIORef', newIORef, readIORef)
+import System.Timeout (timeout)
 import qualified Data.Map.Strict as Map
 
 import qualified Praxo.Agent as A
@@ -22,9 +24,11 @@ runSpec04DelegationAgent = do
     failedDispatchNoRefund
     finalHitlEditReauthorized
     queuedCancellation
+    queuedCancellationReleasesCapacity
     runningCancellation
+    runningCancellationDefersLateResult
     concurrentAdmission
-    putStrLn "SPEC04 real Agent tests=11 concurrency=1 admitted=4 denied=20 passed"
+    putStrLn "SPEC04 real Agent tests=13 concurrency=1 admitted=4 denied=20 passed"
 
 newManager04
     :: Int
@@ -351,6 +355,54 @@ queuedCancellation = do
             && count == 0
             && delegationLimitChildRuns consumed == 1)
 
+queuedCancellationReleasesCapacity :: IO ()
+queuedCancellationReleasesCapacity = do
+    manager <- newManager04 2 (DelegationLimits 4 4 0) [] [] 1 1
+    let root = delegationRoot manager
+    started <- newEmptyMVar
+    release <- newEmptyMVar
+    firstCalls <- newIORef (0 :: Int)
+    let firstModel _ = do
+            _ <- atomicModifyIORef' firstCalls (\value -> (value + 1, value + 1))
+            putMVar started ()
+            _ <- takeMVar release
+            pure (Right (A.Response "first" [] 0 0))
+        firstSpec = (defaultDelegationAgentSpec firstModel "go") { delegationAgentTools = [] }
+    first <- expectTask "capacity first launch" (startChild04 manager root firstSpec)
+    takeMVar started
+    secondCalls <- newIORef (0 :: Int)
+    let secondModel _ = do
+            _ <- atomicModifyIORef' secondCalls (\value -> (value + 1, value + 1))
+            pure (Right (A.Response "second" [] 0 0))
+        secondSpec = (defaultDelegationAgentSpec secondModel "go") { delegationAgentTools = [] }
+    second <- expectTask "capacity second launch" (startChild04 manager root secondSpec)
+    _ <- delegationCancel manager (Just (delegationTaskParent second))
+    secondResult <- delegationTaskWait second
+    assert04 "queued capacity cancel terminal"
+        (delegationTaskResultState secondResult == "cancelled")
+    thirdCalls <- newIORef (0 :: Int)
+    let thirdModel _ = do
+            _ <- atomicModifyIORef' thirdCalls (\value -> (value + 1, value + 1))
+            pure (Right (A.Response "third" [] 0 0))
+        thirdSpec = (defaultDelegationAgentSpec thirdModel "go") { delegationAgentTools = [] }
+    third <- expectTask "queued cancel releases capacity" (startChild04 manager root thirdSpec)
+    putMVar release ()
+    firstResult <- delegationTaskWait first
+    thirdResult <- delegationTaskWait third
+    secondCallsAfter <- readIORef secondCalls
+    consumed <- delegationConsumed manager
+    assert04 "queued cancel capacity reuse results"
+        (delegationTaskResultState firstResult == "completed"
+            && delegationTaskResultState thirdResult == "completed"
+            && secondCallsAfter == 0
+            && delegationLimitChildRuns consumed == 3
+            && delegationLimitModelCalls consumed == 2)
+    _ <- delegationCancel manager (Just (delegationTaskParent first))
+    preserved <- delegationTaskWait first
+    assert04 "completed terminal snapshot preserved"
+        (delegationTaskResultState preserved == "completed"
+            && fmap A.runOutput (delegationTaskResultRun preserved) == Just "first")
+
 runningCancellation :: IO ()
 runningCancellation = do
     (manager, _) <- effectsManager04 2 (DelegationLimits 2 4 2) []
@@ -367,6 +419,34 @@ runningCancellation = do
             && delegationLimitModelCalls consumed == 1)
     again <- delegationTaskWait task
     assert04 "single terminal result" (delegationTaskResultState again == "cancelled")
+
+runningCancellationDefersLateResult :: IO ()
+runningCancellationDefersLateResult = do
+    manager <- newManager04 2 (DelegationLimits 2 2 0) [] [] 1 2
+    let root = delegationRoot manager
+    started <- newEmptyMVar
+    release <- newEmptyMVar
+    modelCalls <- newIORef (0 :: Int)
+    let blockingModel _ = do
+            _ <- atomicModifyIORef' modelCalls (\value -> (value + 1, value + 1))
+            putMVar started ()
+            _ <- takeMVar release
+            pure (Right (A.Response "late" [] 0 0))
+        spec = (defaultDelegationAgentSpec blockingModel "go") { delegationAgentTools = [] }
+    task <- expectTask "running blocking launch" (startChild04 manager root spec)
+    takeMVar started
+    _ <- delegationCancel manager (Just (delegationTaskParent task))
+    early <- timeout 150000 (delegationTaskWait task)
+    assert04 "running cancel not terminal before runner exit"
+        (case early of Nothing -> True; Just _ -> False)
+    putMVar release ()
+    result <- delegationTaskWait task
+    consumed <- delegationConsumed manager
+    assert04 "running cancel suppresses late result"
+        (delegationTaskResultState result == "cancelled"
+            && delegationTaskResultRun result == Nothing
+            && delegationTaskResultError result == Nothing
+            && delegationLimitModelCalls consumed == 1)
 
 concurrentAdmission :: IO ()
 concurrentAdmission = do
