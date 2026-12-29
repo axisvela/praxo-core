@@ -9,10 +9,11 @@ public import praxo.candidate.execution : BeforeToolHandler, Cancellation,
     deadlineOwned, enterDeadline, remainingMillis, secondaryErrors,
     validateOutcomeRecord;
 
+import core.atomic : atomicOp;
 import std.algorithm : canFind;
 import std.conv : to;
 import std.datetime : Clock, UTC;
-import praxo.agent : Model, Registry, StreamingModel, Tool;
+import praxo.agent : Model, Registry, StreamingModel, Tool, enterCorrelation;
 import praxo.candidate.snapshot;
 import praxo.errors : ApprovalDeniedError, InterruptDecisionInvalidError,
     InterruptUnhandledError, PraxoError;
@@ -28,6 +29,8 @@ import praxo.runtime : CompactResult, ContextBudget, EventSink, compact;
 
 enum string CANDIDATE_VERSION = "0.11.0";
 enum string TARGET_SPEC_VERSION = "0.3.0";
+
+private shared long runSequence;
 
 class Options {
     Model model;
@@ -270,8 +273,9 @@ class Runner {
 
     private RunResult execute(Effective o, Session session, string prompt) {
         auto maxSteps = o.maxSteps > 0 ? o.maxSteps : 8;
-        static long runSequence = 0;
-        auto runId = "run-" ~ to!string(++runSequence);
+        auto runId = "run-" ~ to!string(atomicOp!"+="(runSequence, 1));
+        auto correlationScope = enterCorrelation(runId, session.id);
+        scope(exit) correlationScope.close();
         Message[] messages = session.messages.dup;
         if (o.systemPrompt.length > 0) {
             messages = Message.text(SYSTEM, o.systemPrompt) ~ messages;
