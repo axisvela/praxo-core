@@ -34,6 +34,7 @@ final class RuntimeTests {
         queuedCancelAndDrain();
         queueFull();
         strictInputs();
+        malformedPolicyDecisions();
         System.out.println("contract04 runtime: reservation race, real Agents, queue/cancel/drain and strict inputs passed");
     }
 
@@ -242,6 +243,53 @@ final class RuntimeTests {
             finish.countDown();
             check("canceled".equals(manager.waitFor(first, 5000).status()), "running cancellation");
         } finally { finish.countDown(); check(manager.close(5000), "drain retry"); }
+    }
+
+    private static void malformedPolicyDecisions() throws Exception {
+        AtomicReference<Decision> decision = new AtomicReference<>(null);
+        CountTool tool = new CountTool("read");
+        Contract04Node root = Contract04Node.newRoot(
+                request -> Response.of(Message.of(Message.ASSISTANT, "done")),
+                List.of(tool), List.of("read"), List.of("read"),
+                action -> decision.get(), new Contract04.Limits(2, 2, 2, 1));
+        try {
+            root.reserve("toolCalls", "read");
+            throw new AssertionError("null decision allowed");
+        } catch (Contract04.DelegationError error) {
+            check("policy-error".equals(error.reason()), "null decision policy-error");
+        }
+        check(tool.effects.get() == 0 && root.usage().get("toolCalls") == 0,
+                "null decision zero effects");
+
+        decision.set(Decision.allow(""));
+        Contract04.Reservation prepared = root.reserve("toolCalls", "read");
+        decision.set(null);
+        try {
+            prepared.dispatch();
+            throw new AssertionError("malformed final decision allowed");
+        } catch (Contract04.DelegationError error) {
+            check("policy-error".equals(error.reason()), "final malformed decision policy-error");
+        }
+        check(tool.effects.get() == 0 && root.usage().get("toolCalls") == 0,
+                "final malformed decision zero effects");
+
+        AtomicReference<Decision> throwing = new AtomicReference<>(Decision.allow(""));
+        Contract04Node failing = Contract04Node.newRoot(
+                request -> Response.of(Message.of(Message.ASSISTANT, "done")),
+                List.of(tool), List.of("read"), List.of("read"),
+                action -> {
+                    if (action.toolName() != null) throw new IllegalStateException("backend");
+                    return throwing.get();
+                }, new Contract04.Limits(2, 2, 2, 1));
+        try {
+            failing.reserve("toolCalls", "read");
+            throw new AssertionError("policy exception allowed");
+        } catch (Contract04.DelegationError error) {
+            check("policy-error".equals(error.reason()), "policy exception policy-error");
+        }
+        check(tool.effects.get() == 0, "policy exception zero effects");
+        root.cancel();
+        failing.cancel();
     }
 
     private static void queueFull() throws Exception {

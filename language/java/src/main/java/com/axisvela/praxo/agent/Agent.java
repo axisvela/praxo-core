@@ -810,7 +810,19 @@ public final class Agent {
         if (options.policy == null) {
             return;
         }
-        Decision decision = options.policy.authorize(action);
+        Decision decision;
+        try {
+            decision = options.policy.authorize(action);
+        } catch (PraxoException error) {
+            throw error;
+        } catch (Exception error) {
+            PraxoException failure = PraxoException.policy("policy backend failed");
+            failure.initCause(error);
+            throw failure;
+        }
+        if (decision == null) {
+            throw PraxoException.policy("policy: invalid authorization decision");
+        }
         if (!decision.allowed()) {
             throw new PraxoException(
                     "AGENT_POLICY_DENIED",

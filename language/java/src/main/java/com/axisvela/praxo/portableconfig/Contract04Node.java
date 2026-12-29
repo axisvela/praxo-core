@@ -107,9 +107,20 @@ public final class Contract04Node implements Hook {
         if ("tool.invoke".equals(action.kind()) && (action.toolName() == null || !tools.containsKey(action.toolName()))) return Decision.deny("delegation scope denied");
         for (Hook policy : policies) {
             Map<String, Object> args = copyMap(snapshot.arguments());
-            Decision decision = policy.authorize(new Action(snapshot.kind(), snapshot.sessionId(), snapshot.toolName(), args));
+            Decision decision;
+            try {
+                decision = policy.authorize(
+                        new Action(snapshot.kind(), snapshot.sessionId(), snapshot.toolName(), args));
+            } catch (Contract04.DelegationError error) {
+                throw error;
+            } catch (Exception error) {
+                throw denied("policy-error");
+            }
             live();
-            if (decision == null || !decision.allowed() || !java.util.Objects.equals(args, snapshot.arguments())) {
+            if (decision == null || !java.util.Objects.equals(args, snapshot.arguments())) {
+                throw denied("policy-error");
+            }
+            if (!decision.allowed()) {
                 return Decision.deny("delegation policy denied");
             }
         }
