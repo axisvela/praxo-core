@@ -12,6 +12,7 @@ run() ->
     terminal_cancel_preserves_snapshot(),
     inherited_final_edit(),
     inherited_policy_error(),
+    inherited_malformed_policy(),
     frozen_child(),
     invalid_roots(),
     io:format("spec04 real Agent tests=10 concurrency=1 invalid-root checks=9 passed~n").
@@ -388,6 +389,26 @@ inherited_policy_error() ->
     praxo_spec04_support:check(
         praxo_spec04_support:counter_get(Counter, tools) =:= 0,
         parent_error_zero_effects),
+    praxo_contract04_delegation:stop(Manager).
+
+inherited_malformed_policy() ->
+    Counter = praxo_spec04_support:counter_new(),
+    Policy = fun(Action) ->
+        case maps:get(kind, Action, undefined) of
+            <<"tool.invoke">> -> #{allowed => <<"false">>};
+            _ -> praxo_models:decision(true)
+        end
+    end,
+    {ok, Manager} = praxo_contract04_delegation:start((root())#{policies => [Policy]}),
+    {<<"admitted">>, Node} = submit(Manager, options(Counter, <<"read">>),
+        [<<"read">>]),
+    praxo_spec04_support:check(
+        code(praxo_contract04_delegation:await(Manager, Node)) =:=
+            <<"AGENT_POLICY_FAILED">>,
+        parent_malformed_policy_fail_closed),
+    praxo_spec04_support:check(
+        praxo_spec04_support:counter_get(Counter, tools) =:= 0,
+        parent_malformed_policy_zero_effects),
     praxo_contract04_delegation:stop(Manager).
 
 frozen_child() ->

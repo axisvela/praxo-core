@@ -34,6 +34,7 @@ run() ->
     test_agent_capacity(),
     test_agent_authorization(),
     test_agent_model_authorization(),
+    test_policy_decisions(),
     test_agent_lifecycle(),
     test_agent_cancellation(),
     test_agent_cancellation_projection(),
@@ -2751,6 +2752,107 @@ test_agent_model_authorization() ->
         <<"go">>
     ),
     check(get(model_called) =:= undefined, <<"denied model is not called">>).
+
+test_policy_decisions() ->
+    Malformed = [
+        undefined, false, true, 1, <<"false">>, [], #{},
+        #{allowed => <<"false">>}, #{allowed => <<"true">>},
+        #{allowed => 1}, #{allowed => 0}, #{allowed => undefined},
+        #{allowed => true, reason => 7}, #{allowed => true, reason => ok}
+    ],
+    lists:foreach(fun(Decision) ->
+        lists:foreach(fun(Kind) ->
+            put(strict_tool_calls, 0),
+            Model = praxo_agent:scripted_model([
+                praxo_models:response(praxo_models:message_assistant(<<>>, [
+                    praxo_models:tool_call(<<"c1">>, <<"echo">>, #{})
+                ])),
+                praxo_models:response(praxo_models:message_assistant(<<"done">>))
+            ]),
+            Tool = praxo_agent:new_tool(<<"echo">>, <<"echo">>, fun(Arguments) ->
+                put(strict_tool_calls, get(strict_tool_calls) + 1),
+                Arguments
+            end),
+            Policy = fun(Action) ->
+                case maps:get(kind, Action, undefined) of
+                    Kind -> Decision;
+                    _ -> #{allowed => true, reason => <<>>}
+                end
+            end,
+            Options = (praxo_agent:new_agent_options(Model))#{
+                tools => [Tool],
+                allowed_tools => [<<"echo">>],
+                policy => Policy
+            },
+            {error, <<"AGENT_POLICY_FAILED">>, Returned} =
+                praxo_agent:run_agent(Options, praxo_models:session(<<"strict">>), <<"go">>),
+            check(get(strict_tool_calls) =:= 0, {malformed_policy_tool_effects, Kind, Decision}),
+            ExpectedIndex = case Kind of <<"model.generate">> -> 0; _ -> 1 end,
+            check(
+                maps:get(index, maps:get(model, Returned)) =:= ExpectedIndex,
+                {malformed_policy_model_calls, Kind, Decision}
+            )
+        end, [<<"model.generate">>, <<"tool.invoke">>])
+    end, Malformed),
+    erase(strict_tool_calls),
+    Model = praxo_agent:static_model(<<"done">>),
+    DeniedOptions = (praxo_agent:new_agent_options(Model))#{
+        policy => fun(_Action) -> #{allowed => false, reason => <<"no">>} end
+    },
+    {error, <<"AGENT_POLICY_DENIED">>, _} =
+        praxo_agent:run_agent(DeniedOptions, praxo_models:session(<<"denied">>), <<"go">>),
+    {error, <<"AGENT_POLICY_FAILED">>, _} =
+        praxo_agent:run_agent(
+            (praxo_agent:new_agent_options(Model))#{
+                policy => fun(_Action) -> erlang:error(policy_backend) end
+            },
+            praxo_models:session(<<"error">>),
+            <<"go">>
+        ),
+    lists:foreach(fun(Mode) ->
+        put(strict_tool_calls, 0),
+        Script = praxo_agent:scripted_model([
+            praxo_models:response(praxo_models:message_assistant(<<>>, [
+                praxo_models:tool_call(<<"c1">>, <<"echo">>, #{<<"text">> => <<"original">>})
+            ])),
+            praxo_models:response(praxo_models:message_assistant(<<"done">>))
+        ]),
+        EditTool = praxo_agent:new_tool(<<"echo">>, <<"echo">>, fun(Arguments) ->
+            put(strict_tool_calls, get(strict_tool_calls) + 1),
+            Arguments
+        end),
+        Policy = fun(Action) ->
+            case {maps:get(kind, Action, undefined),
+                  maps:get(<<"text">>, maps:get(arguments, Action, #{}), undefined)} of
+                {<<"tool.invoke">>, <<"changed">>} -> #{allowed => <<"false">>};
+                _ -> #{allowed => true, reason => <<>>}
+            end
+        end,
+        Base = (praxo_agent:new_agent_options(Script))#{
+            tools => [EditTool],
+            allowed_tools => [<<"echo">>],
+            policy => Policy
+        },
+        Options = case Mode of
+            middleware -> Base#{
+                middleware => [#{before_tool => fun(Call) ->
+                    Call#{arguments => #{<<"text">> => <<"changed">>}}
+                end}]
+            };
+            hitl -> Base#{
+                interrupt_on => [<<"echo">>],
+                on_interrupt_decision => fun(_Interrupt) -> #{
+                    action => <<"edit">>,
+                    arguments => #{<<"text">> => <<"changed">>}
+                } end
+            }
+        end,
+        {error, <<"AGENT_POLICY_FAILED">>, _} =
+            praxo_agent:run_agent(Options, praxo_models:session(<<"final">>), <<"go">>),
+        check(get(strict_tool_calls) =:= 0, {malformed_final_policy_effects, Mode})
+    end, [middleware, hitl]),
+    erase(strict_tool_calls),
+    ok.
 
 test_httpc_chunked_limit() ->
     {Port, Listener} = start_chunked_server(),

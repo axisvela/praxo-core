@@ -14,6 +14,7 @@ run() ->
     revalidation(),
     independent_opt_outs(),
     classification(),
+    policy_decisions(),
     causes_and_projection(),
     streaming(),
     correlation(),
@@ -472,6 +473,66 @@ classification() ->
     },
     F5 = expect_error(<<"MIDDLEWARE_FAILED">>, <<"middleware.invoke">>, go(MiddlewareFailure)),
     check_cause(F5, middleware_boom, middleware_cause).
+
+policy_decisions() ->
+    Malformed = [
+        undefined, false, true, 1, <<"false">>, [], #{},
+        #{allowed => <<"false">>}, #{allowed => <<"true">>},
+        #{allowed => 1}, #{allowed => 0}, #{allowed => undefined},
+        #{allowed => true, reason => 7}, #{allowed => true, reason => ok}
+    ],
+    lists:foreach(fun(Decision) ->
+        lists:foreach(fun(Kind) ->
+            put(strict_candidate_model_calls, 0),
+            put(strict_candidate_tool_calls, 0),
+            Model = fun Loop(_Request) ->
+                Count = get(strict_candidate_model_calls) + 1,
+                put(strict_candidate_model_calls, Count),
+                Response = case Count of
+                    1 -> tool_request(<<"echo">>);
+                    _ -> done()
+                end,
+                {ok, Response, Loop}
+            end,
+            Tool = praxo_agent:new_tool(<<"echo">>, <<"echo">>, fun(Arguments) ->
+                put(strict_candidate_tool_calls, get(strict_candidate_tool_calls) + 1),
+                Arguments
+            end),
+            Options = praxo_candidate:set_scope(
+                (praxo_candidate:new_options(Model))#{
+                    tools => [Tool],
+                    policy => fun(Action) ->
+                        case maps:get(kind, Action, undefined) of
+                            Kind -> Decision;
+                            _ -> #{allowed => true, reason => <<>>}
+                        end
+                    end
+                },
+                [<<"echo">>]
+            ),
+            expect_error(
+                <<"AGENT_POLICY_FAILED">>,
+                <<"policy.authorize">>,
+                go(Options)
+            ),
+            check(
+                get(strict_candidate_tool_calls) =:= 0,
+                {candidate_malformed_tool_effects, Kind, Decision}
+            ),
+            ExpectedModels = case Kind of <<"model.generate">> -> 0; _ -> 1 end,
+            check(
+                get(strict_candidate_model_calls) =:= ExpectedModels,
+                {candidate_malformed_model_calls, Kind, Decision}
+            )
+        end, [<<"model.generate">>, <<"tool.invoke">>])
+    end, Malformed),
+    erase(strict_candidate_model_calls),
+    erase(strict_candidate_tool_calls),
+    Denied = (governed(praxo_agent:static_model(<<"x">>), [], []))#{
+        policy => fun(_Action) -> #{allowed => false, reason => <<"denied">>} end
+    },
+    expect_error(<<"AGENT_POLICY_DENIED">>, <<"policy.authorize">>, go(Denied)),
+    ok.
 
 causes_and_projection() ->
     Parent = self(),

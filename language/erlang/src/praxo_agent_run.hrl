@@ -380,10 +380,29 @@ allowed(Options, Name) ->
 
 authorize(Options, _Action) when map_get(policy, Options) == undefined -> ok;
 authorize(Options, Action) ->
-    case (maps:get(policy, Options))(Action) of
-        #{allowed := true} -> ok;
-        _ -> {error, <<"AGENT_POLICY_DENIED">>}
+    Result = try (maps:get(policy, Options))(Action)
+    catch _:_ -> invalid
+    end,
+    case authorize_decision(Result) of
+        allow -> ok;
+        deny -> {error, <<"AGENT_POLICY_DENIED">>};
+        invalid -> {error, <<"AGENT_POLICY_FAILED">>}
     end.
+
+authorize_decision(#{allowed := Allowed} = Decision) when is_boolean(Allowed) ->
+    case maps:find(reason, Decision) of
+        error ->
+            decision_status(Allowed);
+        {ok, Reason} when is_binary(Reason) ->
+            decision_status(Allowed);
+        _ ->
+            invalid
+    end;
+authorize_decision(_) ->
+    invalid.
+
+decision_status(true) -> allow;
+decision_status(false) -> deny.
 
 to_code(Reason) when is_binary(Reason) -> Reason;
 to_code(Reason) -> praxo_util:to_bin(io_lib:format("~p", [Reason])).
