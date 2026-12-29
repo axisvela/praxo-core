@@ -203,6 +203,53 @@ proc testAgent() =
   assert result.steps == 1
   assert sink.kinds == @["run.started", "run.completed"]
 
+proc testAgentPolicyBackendFailure() =
+  var modelCalls = 0
+  let model = callbackModel(proc(request: Request): Response =
+    inc modelCalls
+    return newResponse(newMessageAssistant("done")))
+  var options = newAgentOptions(model)
+  options.policy = proc(action: Action): Decision =
+    raise newException(ValueError, "policy backend unavailable")
+  var caught = ""
+  try:
+    discard runAgent(options, newSession("policy-error"), "go")
+  except PraxoError as error:
+    caught = errorCode(error)
+  assert caught == "POLICY_ERROR"
+  assert modelCalls == 0
+
+  var step = 0
+  let tool = newTool("echo", "Echo", proc(arguments: JsonNode): JsonNode =
+    return arguments)
+  var reauthOptions = newAgentOptions(callbackModel(
+    proc(request: Request): Response =
+      inc step
+      if step == 1:
+        return newResponse(newMessageAssistant("", @[
+          newToolCall("c1", "echo", %*{"value": "original"})]))
+      return newResponse(newMessageAssistant("done"))))
+  reauthOptions.tools = @[tool]
+  reauthOptions.allowedTools = @["echo"]
+  let reauthMiddleware: ToolMiddleware =
+    proc(runId: string, sessionId: string, call: var ToolCall) =
+      call.arguments = %*{"value": "edited"}
+  reauthOptions.middleware = @[reauthMiddleware]
+  var policyToolCalls = 0
+  reauthOptions.policy = proc(action: Action): Decision =
+    if action.kind == "tool.invoke":
+      inc policyToolCalls
+      if getString(action.arguments, "value") == "edited":
+        raise newException(ValueError, "policy backend unavailable")
+    return newDecision(true)
+  caught = ""
+  try:
+    discard runAgent(reauthOptions, newSession("reauthorize"), "go")
+  except PraxoError as error:
+    caught = errorCode(error)
+  assert caught == "POLICY_ERROR"
+  assert policyToolCalls == 2 and tool.calls == 0
+
 proc testRunIds() =
   let model = staticModel("ok")
   let first = runAgent(newAgentOptions(model), newSession("s1"), "hi")
@@ -660,6 +707,7 @@ testPaths()
 testContext()
 testPii()
 testAgent()
+testAgentPolicyBackendFailure()
 testRunIds()
 testStartupEventFailure()
 testAgentTool()
@@ -1599,6 +1647,35 @@ proc testCandidateErrors() =
     discard runCandidate(policyOptions, newSession("c1"), "go"))
   assert error.cause == nativePolicy
   assert error.category == "governance"
+
+  var finalStep = 0
+  let finalTool = newTool("echo", "Echo", proc(arguments: JsonNode): JsonNode =
+    return arguments)
+  var finalOptions = candidateBase()
+  finalOptions.options.tools = @[finalTool]
+  finalOptions.toolScope = some(@["echo"])
+  finalOptions.options.model = callbackModel(proc(request: Request): Response =
+    inc finalStep
+    if finalStep == 1:
+      return newResponse(newMessageAssistant("", @[
+        newToolCall("c1", "echo", %*{"value": "original"})]))
+    return newResponse(newMessageAssistant("done")))
+  let finalMiddleware: ToolMiddleware =
+    proc(runId: string, sessionId: string, call: var ToolCall) =
+      call.arguments = %*{"value": "edited"}
+  finalOptions.options.middleware = @[finalMiddleware]
+  var finalPolicyCalls = 0
+  finalOptions.options.policy = proc(action: Action): Decision =
+    if action.kind == "tool.invoke":
+      inc finalPolicyCalls
+      if getString(action.arguments, "value") == "edited":
+        raise newException(ValueError, "policy backend unavailable")
+    return newDecision(true)
+  let finalError = expectCandidateError("AGENT_POLICY_FAILED", "policy.authorize",
+    proc() =
+      discard runCandidate(finalOptions, newSession("final-policy"), "go"))
+  assert finalError.category == "governance"
+  assert finalPolicyCalls == 2 and finalTool.calls == 0
 
   let nativeModel: ref CatchableError = newException(ValueError, "credential-model")
   var modelOptions = candidateBase()
