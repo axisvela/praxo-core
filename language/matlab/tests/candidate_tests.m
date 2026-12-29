@@ -339,6 +339,7 @@ test_obs01_metric_labels();
 tool_binding_tests();
 test_execution_deadline_outcome();
 test_execution_correlation();
+test_strict_policy();
 
 disp('candidate_tests passed');
 end
@@ -386,6 +387,102 @@ end
 
 function decision = deny_policy(~)
 decision = struct('allowed', false, 'reason', 'private deny reason');
+end
+
+function test_strict_policy()
+malformed = {[], 'false', 0, 1, {}, struct(), struct('allowed', 'true'), ...
+    struct('allowed', 1), struct('allowed', true, 'reason', 7)};
+for index = 1:numel(malformed)
+    decision = malformed{index};
+    kinds = {'model.generate', 'tool.invoke'};
+    for kind_index = 1:numel(kinds)
+        kind = kinds{kind_index};
+        state = containers.Map();
+        state('models') = 0;
+        state('tools') = 0;
+        state('step') = 0;
+        model = @(request) strict_model(state, request);
+        tool = struct('name', 'echo', 'description', 'Echo', ...
+            'invoke', @(args) strict_invoke(state, args));
+        options = praxo.candidate_options(model,
+            'policy', @(action) strict_policy(action, kind, decision), ...
+            'scope', {'echo'}, 'tools', {tool});
+        result = praxo.candidate_run(options, 'go');
+        assert(strcmp(result.failure.code, 'AGENT_POLICY_FAILED') && ...
+            strcmp(result.failure.operation, 'policy.authorize'));
+        assert(state('tools') == 0);
+        if strcmp(kind, 'model.generate')
+            assert(state('models') == 0);
+        else
+            assert(state('models') == 1);
+        end
+    end
+end
+
+for edit_index = 1:2
+    edits = {'middleware', 'hitl'};
+    state = containers.Map();
+    state('models') = 0;
+    state('tools') = 0;
+    state('step') = 0;
+    model = @(request) strict_model(state, request);
+    tool = struct('name', 'echo', 'description', 'Echo', ...
+        'invoke', @(args) strict_invoke(state, args));
+    options = praxo.candidate_options(model, ...
+        'policy', @(action) strict_edit_policy(action), ...
+        'scope', {'echo'}, 'tools', {tool});
+    if strcmp(edits{edit_index}, 'middleware')
+        options.toolMiddleware = {@(call) strict_edit_call(call)};
+    else
+        options.interruptOn = {'echo'};
+        options.onInterruptDecision = @(interrupt) struct('action', 'edit', ...
+            'arguments', praxo.parse_json('{"value":"changed"}'));
+    end
+    result = praxo.candidate_run(options, 'go');
+    assert(strcmp(result.failure.code, 'AGENT_POLICY_FAILED') && ...
+        strcmp(result.failure.operation, 'policy.authorize'));
+    assert(state('tools') == 0);
+end
+end
+
+function decision = strict_policy(action, kind, decision_value)
+if strcmp(action.kind, kind)
+    decision = decision_value;
+else
+    decision = struct('allowed', true, 'reason', 'ok');
+end
+end
+
+function decision = strict_edit_policy(action)
+decision = struct('allowed', true, 'reason', 'ok');
+if isfield(action, 'kind') && strcmp(action.kind, 'tool.invoke')
+    [node, found] = praxo.json_field(action.arguments, 'value');
+    if found && ischar(node.value) && strcmp(node.value, 'changed')
+        decision = struct('allowed', 'false');
+    end
+end
+end
+
+function call = strict_edit_call(call)
+call.arguments = praxo.parse_json('{"value":"changed"}');
+end
+
+function response = strict_model(state, request)
+state('models') = state('models') + 1;
+step = state('step') + 1;
+state('step') = step;
+if step == 1
+    call = struct('id', 'c1', 'name', 'echo', ...
+        'arguments', praxo.parse_json('{"value":"original"}'));
+    response = struct('content', '', 'toolCalls', {{call}});
+else
+    response = struct('content', 'done');
+end
+end
+
+function value = strict_invoke(state, arguments)
+state('tools') = state('tools') + 1;
+value = arguments;
 end
 
 function response = failing_model(~)
