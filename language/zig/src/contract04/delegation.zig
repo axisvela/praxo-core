@@ -601,6 +601,15 @@ pub const Delegation = struct {
                 task.done_value = true;
             }
         }
+        var queue_index: usize = 0;
+        while (queue_index < self.queue.items.len) {
+            const queued_task = self.queue.items[queue_index];
+            if (queued_task.node.cancelled_value and std.mem.eql(u8, queued_task.state_value, "cancelled")) {
+                _ = self.queue.orderedRemove(queue_index);
+                continue;
+            }
+            queue_index += 1;
+        }
         return "cancelled";
     }
 
@@ -671,16 +680,22 @@ pub const Delegation = struct {
             failure = err;
         }
         manager.mutex.lock();
-        task.result_value = result;
-        task.error_value = failure;
-        if (task.node.cancelled_value) {
-            task.state_value = "cancelled";
-        } else if (failure != null) {
-            task.state_value = "failed";
-        } else {
-            task.state_value = "completed";
+        if (!task.done_value) {
+            if (task.node.cancelled_value) {
+                task.result_value = .{};
+                task.error_value = null;
+                task.state_value = "cancelled";
+            } else {
+                task.result_value = result;
+                task.error_value = failure;
+                if (failure != null) {
+                    task.state_value = "failed";
+                } else {
+                    task.state_value = "completed";
+                }
+            }
+            task.done_value = true;
         }
-        task.done_value = true;
         if (manager.active > 0) manager.active -= 1;
         manager.pumpLocked();
         manager.mutex.unlock();

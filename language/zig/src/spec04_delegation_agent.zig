@@ -3,6 +3,7 @@ const agent = @import("agent.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
 const delegation = @import("contract04/delegation.zig");
+const sync04 = @import("contract04/sync.zig");
 const support = @import("spec04_support.zig");
 
 const Allocator = std.mem.Allocator;
@@ -77,6 +78,20 @@ fn cancelModelGenerate(ctx: *anyopaque, _: models.Request) anyerror!models.Respo
 const ConcurrentModelCtx = struct {
     entered: *std.atomic.Value(i64),
 };
+
+const BlockingModelCtx = struct {
+    entered: std.atomic.Value(bool) = std.atomic.Value(bool).init(false),
+    release: std.atomic.Value(bool) = std.atomic.Value(bool).init(false),
+    calls: std.atomic.Value(i64) = std.atomic.Value(i64).init(0),
+};
+
+fn blockingModelGenerate(ctx: *anyopaque, _: models.Request) anyerror!models.Response {
+    const self: *BlockingModelCtx = @ptrCast(@alignCast(ctx));
+    _ = self.calls.fetchAdd(1, .seq_cst);
+    self.entered.store(true, .seq_cst);
+    while (!self.release.load(.seq_cst)) std.Thread.yield() catch {};
+    return .{ .message = .{ .role = models.ASSISTANT, .content = "late output" } };
+}
 
 fn concurrentModelGenerate(ctx: *anyopaque, _: models.Request) anyerror!models.Response {
     const self: *ConcurrentModelCtx = @ptrCast(@alignCast(ctx));
@@ -305,7 +320,7 @@ pub fn runDelegationAgentSuite(allocator: Allocator, spec_root: []const u8) !voi
         tests += 1;
     }
 
-    // 9. Queued cancellation has zero runner entries.
+    // 9. Queued cancellation releases capacity without refunding admission.
     {
         const canceled = try manager04(allocator, &registry, 2, 4, 2, &.{}, &.{}, false, 1);
         canceled.pause();
@@ -315,18 +330,73 @@ pub fn runDelegationAgentSuite(allocator: Allocator, spec_root: []const u8) !voi
         canceled.resumeQueue();
         const queued_result = queued.wait(10000);
         try support.check(std.mem.eql(u8, queued_result.state, "cancelled") and queued_model.calls == 0 and canceled.consumed().child_runs == 1, "queued cancel has zero runner entries");
+
+        var cap_limits = std.json.ObjectMap.empty;
+        try cap_limits.put(allocator, "childRuns", .{ .integer = 4 });
+        try cap_limits.put(allocator, "modelCalls", .{ .integer = 4 });
+        try cap_limits.put(allocator, "toolCalls", .{ .integer = 0 });
+        const all_tools = [_][]const u8{ "read", "write" };
+        const delegable = [_][]const u8{"read"};
+        const ceiling = [_][]const u8{ "read", "write" };
+        const cap_manager = try delegation.Delegation.init(allocator, .{ .integer = 2 },
+            .{ .object = cap_limits }, &all_tools, &delegable, &ceiling, &registry, &.{}, &.{}, false, 1, 1);
+        cap_manager.pause();
+        var cap_entered = std.atomic.Value(i64).init(0);
+        var cap_ctx = ConcurrentModelCtx{ .entered = &cap_entered };
+        var cap_model = CallbackModel{ .ctx = &cap_ctx, .callback = concurrentModelGenerate };
+        const cap_first = try cap_manager.launchAgentFromJson(cap_manager.root(), &.{"read"}, cap_model.model(), .{ .id = "cap-1" }, "go");
+        const cap_second = try cap_manager.launchAgentFromJson(cap_manager.root(), &.{"read"}, cap_model.model(), .{ .id = "cap-2" }, "go");
+        var cap_rejected = false;
+        if (cap_manager.launchAgentFromJson(cap_manager.root(), &.{"read"}, cap_model.model(), .{ .id = "cap-3" }, "go")) |_| {} else |err| {
+            cap_rejected = err == error.AgentInvalidOptions;
+        }
+        try support.check(cap_rejected, "queue capacity full before cancel");
+        try support.check(std.mem.eql(u8, cap_manager.cancel(cap_first.parent()), "cancelled"), "cancel queued task");
+        try support.check(std.mem.eql(u8, cap_first.wait(10000).state, "cancelled"), "queued canceled terminal immediate");
+        try checkConsumed(cap_manager, 2, 0, 0, "queued cancel keeps admission debit");
+        const cap_replacement = try cap_manager.launchAgentFromJson(cap_manager.root(), &.{"read"}, cap_model.model(), .{ .id = "cap-4" }, "go");
+        try checkConsumed(cap_manager, 3, 0, 0, "queue capacity reused after cancel");
+        _ = cap_manager.cancel(cap_manager.root());
+        cap_manager.resumeQueue();
+        try support.check(std.mem.eql(u8, cap_second.wait(10000).state, "cancelled") and std.mem.eql(u8, cap_replacement.wait(10000).state, "cancelled") and cap_ctx.entered.load(.seq_cst) == 0 and cap_manager.consumed().model_calls == 0, "queue reuse has zero runner entries");
         tests += 1;
     }
 
-    // 10. Running cancellation keeps dispatch debit and single terminal result.
+    // 10. Running cancellation waits for exit and suppresses late result.
     {
         const running = try manager04(allocator, &registry, 2, 4, 2, &.{}, &.{}, false, 1);
-        var cancel_ctx = CancelModelCtx{ .manager = running };
-        var running_model = CallbackModel{ .ctx = &cancel_ctx, .callback = cancelModelGenerate };
-        const running_task = try running.launchAgentFromJson(running.root(), &.{}, running_model.model(), .{ .id = "running" }, "go");
+        var blocking_ctx = BlockingModelCtx{};
+        var blocking_model = CallbackModel{ .ctx = &blocking_ctx, .callback = blockingModelGenerate };
+        const running_task = try running.launchAgentFromJson(running.root(), &.{}, blocking_model.model(), .{ .id = "running" }, "go");
+        const wait_deadline = sync04.nowMs() + 2000;
+        while (!blocking_ctx.entered.load(.seq_cst) and sync04.nowMs() < wait_deadline) sync04.sleepMs(1);
+        try support.check(blocking_ctx.entered.load(.seq_cst), "blocking runner entered");
+        _ = running.cancel(running.root());
+        try support.check(std.mem.eql(u8, running_task.state(), "running"), "running cancel keeps running state");
+        try support.check(std.mem.eql(u8, running_task.wait(30).state, "timeout"), "running cancel not terminal before runner exits");
+        blocking_ctx.release.store(true, .seq_cst);
         const running_result = running_task.wait(10000);
-        try support.check(std.mem.eql(u8, running_result.state, "cancelled") and running.consumed().model_calls == 1, "running cancellation keeps dispatch debit");
-        try support.check(std.mem.eql(u8, running_task.wait(10000).state, "cancelled"), "single terminal result");
+        try support.check(std.mem.eql(u8, running_result.state, "cancelled") and running_result.result.output.len == 0 and running_result.error_code.len == 0 and blocking_ctx.calls.load(.seq_cst) == 1 and running.consumed().model_calls == 1 and running.consumed().child_runs == 1, "running cancellation suppresses late output/error");
+        try support.check(std.mem.eql(u8, running_task.wait(10000).state, "cancelled") and running_task.wait(10000).result.output.len == 0, "single terminal result");
+
+        const terminal = try manager04(allocator, &registry, 2, 4, 2, &.{}, &.{}, false, 1);
+        const completed_task = try terminal.launchAgentFromJson(terminal.root(), &.{"read"}, (try oneTool04(allocator, "read")).model(), .{ .id = "terminal" }, "go");
+        const completed_result = completed_task.wait(10000);
+        try support.check(std.mem.eql(u8, completed_result.state, "completed") and std.mem.eql(u8, completed_result.result.output, "done"), "completed baseline");
+        _ = terminal.cancel(completed_task.parent());
+        const preserved_completed = completed_task.wait(10000);
+        try support.check(std.mem.eql(u8, preserved_completed.state, "completed") and std.mem.eql(u8, preserved_completed.result.output, completed_result.result.output) and preserved_completed.error_code.len == 0, "completed terminal snapshot preserved");
+
+        const failed_terminal = try manager04(allocator, &registry, 2, 1, 0, &.{}, &.{}, false, 1);
+        var unused_entered: usize = 0;
+        var failed_ctx = BadModelCtx{ .entered = &unused_entered };
+        var failed_model = CallbackModel{ .ctx = &failed_ctx, .callback = badModelGenerate };
+        const failed_task = try failed_terminal.launchAgentFromJson(failed_terminal.root(), &.{}, failed_model.model(), .{ .id = "failed-terminal" }, "go");
+        const failed_result = failed_task.wait(10000);
+        try support.check(std.mem.eql(u8, failed_result.state, "failed") and failed_result.error_code.len > 0, "failed baseline");
+        _ = failed_terminal.cancel(failed_task.parent());
+        const preserved_failed = failed_task.wait(10000);
+        try support.check(std.mem.eql(u8, preserved_failed.state, "failed") and std.mem.eql(u8, preserved_failed.error_code, failed_result.error_code), "failed terminal snapshot preserved");
         tests += 1;
     }
 
