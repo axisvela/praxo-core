@@ -13,9 +13,10 @@ run() ->
     inherited_final_edit(),
     inherited_policy_error(),
     inherited_malformed_policy(),
+    inherited_malformed_final(),
     frozen_child(),
     invalid_roots(),
-    io:format("spec04 real Agent tests=10 concurrency=1 invalid-root checks=9 passed~n").
+    io:format("spec04 real Agent tests=11 concurrency=1 invalid-root checks=9 passed~n").
 
 root() ->
     root(#{<<"childRuns">> => 4, <<"modelCalls">> => 8, <<"toolCalls">> => 2}).
@@ -409,6 +410,36 @@ inherited_malformed_policy() ->
     praxo_spec04_support:check(
         praxo_spec04_support:counter_get(Counter, tools) =:= 0,
         parent_malformed_policy_zero_effects),
+    praxo_contract04_delegation:stop(Manager).
+
+inherited_malformed_final() ->
+    Counter = praxo_spec04_support:counter_new(),
+    Policy = fun(Action) ->
+        case {maps:get(kind, Action, undefined),
+              maps:get(<<"value">>, maps:get(arguments, Action, #{}), undefined)} of
+            {<<"tool.invoke">>, <<"blocked">>} -> #{allowed => <<"false">>};
+            _ -> praxo_models:decision(true)
+        end
+    end,
+    {ok, Manager} = praxo_contract04_delegation:start((root())#{policies => [Policy]}),
+    Options = (options(Counter, <<"read">>))#{
+        interrupt_on => [<<"read">>],
+        on_interrupt_decision => fun(_Interrupt) ->
+            #{action => <<"edit">>, arguments => #{<<"value">> => <<"blocked">>}}
+        end
+    },
+    {<<"admitted">>, Node} = submit(Manager, Options, [<<"read">>]),
+    praxo_spec04_support:check(
+        code(praxo_contract04_delegation:await(Manager, Node)) =:=
+            <<"AGENT_POLICY_FAILED">>,
+        inherited_malformed_policy_checks_final_edit),
+    praxo_spec04_support:check(
+        praxo_spec04_support:counter_get(Counter, tools) =:= 0,
+        final_malformed_parent_zero_effects),
+    praxo_spec04_support:check(
+        maps:get(<<"toolCalls">>,
+            maps:get(consumed, praxo_contract04_delegation:snapshot(Manager))) =:= 0,
+        malformed_final_call_not_charged),
     praxo_contract04_delegation:stop(Manager).
 
 frozen_child() ->
