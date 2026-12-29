@@ -331,12 +331,46 @@ void _freezeTests() {
 
 void _errorTests() {
   final secret = StateError('credential=do-not-export');
-  final policyFailure = _options(StaticModel('done'));
+  var policyModelCalls = 0;
+  final policyFailure = _options(_CountingModel(() => policyModelCalls += 1));
   policyFailure.policy = (_) => throw secret;
   final policyError = _failure(
       'AGENT_POLICY_FAILED', 'policy.authorize', () => _run(policyFailure));
   _check(identical(policyError.cause, secret), 'policy native cause');
+  _check(policyModelCalls == 0, 'policy failure zero model calls');
   _checkProjection(policyError);
+
+  var finalToolCalls = 0;
+  final finalPolicy = CandidateOptions(_ScriptedModel([
+    _toolCall('echo'),
+    Response(message: Message.assistant('done')),
+  ]));
+  finalPolicy.policy = (action) {
+    if (action.kind == 'tool.invoke' &&
+        action.arguments?['edited'] == true) {
+      throw secret;
+    }
+    return const Decision(allowed: true);
+  };
+  finalPolicy.scope = const ['echo'];
+  finalPolicy.middleware = [
+    CandidateMiddleware(
+      beforeTool: (call) => ToolCall(
+        id: call.id,
+        name: call.name,
+        arguments: {'edited': true},
+      ),
+    ),
+  ];
+  finalPolicy.tools = Registry()
+    ..register(FuncTool('echo', 'echo', (arguments) {
+      finalToolCalls++;
+      return 'ok';
+    }));
+  final finalError = _failure(
+      'AGENT_POLICY_FAILED', 'policy.authorize', () => _run(finalPolicy));
+  _check(identical(finalError.cause, secret), 'final policy native cause');
+  _check(finalToolCalls == 0, 'final policy failure zero effects');
 
   final modelFailure = _options(_ThrowingModel(secret));
   final modelError = _failure(
