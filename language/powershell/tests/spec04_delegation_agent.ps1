@@ -295,6 +295,83 @@ try {
 }
 Write-Output 'spec04 delegation queued and in-flight cancellation passed'
 
+$blockingRunner = [Spec04BlockingDelegationRunner]::new()
+$blockingDelegation = New-Spec04Delegation -Model ([Praxo.Core.StaticModel]::new('done')) `
+    -Tools @() -Policy $allowPolicy -ChildRuns 3 -ModelCalls 1 -ToolCalls 1 -MaxDepth 1 `
+    -Workers 1 -Capacity 1 -Runner $blockingRunner
+try {
+    $first = Invoke-PraxoDelegationLaunch -Delegation $blockingDelegation `
+        -Parent $blockingDelegation.RootHandle -Prompt 'first' -Tools @()
+    Assert-Spec04True ($blockingRunner.WaitEntered(2000)) 'blocking runner entered'
+    $second = Invoke-PraxoDelegationLaunch -Delegation $blockingDelegation `
+        -Parent $blockingDelegation.RootHandle -Prompt 'second' -Tools @()
+    $queueReason = Get-Spec04DelegationErrorReason {
+        Invoke-PraxoDelegationLaunch -Delegation $blockingDelegation `
+            -Parent $blockingDelegation.RootHandle -Prompt 'third' -Tools @()
+    }
+    Assert-Spec04True ($queueReason -eq 'queue-full') "queue full reason $queueReason"
+    Invoke-PraxoDelegationCancel -Delegation $blockingDelegation -Handle $second
+    $secondTask = Get-PraxoDelegationTask -Delegation $blockingDelegation -Handle $second -Wait -TimeoutMilliseconds 2000
+    Assert-Spec04True ($secondTask.Status -eq [Praxo.Core.Delegation.SubagentStatus]::Canceled) 'queued cancel status'
+    $replacement = Invoke-PraxoDelegationLaunch -Delegation $blockingDelegation `
+        -Parent $blockingDelegation.RootHandle -Prompt 'replacement' -Tools @()
+    $runningBefore = Get-PraxoDelegationTask -Delegation $blockingDelegation -Handle $first
+    Assert-Spec04True ($runningBefore.Status -eq [Praxo.Core.Delegation.SubagentStatus]::Running) 'running before cancel'
+    Invoke-PraxoDelegationCancel -Delegation $blockingDelegation -Handle $first
+    $runningAfter = Get-PraxoDelegationTask -Delegation $blockingDelegation -Handle $first
+    Assert-Spec04True ($runningAfter.Status -eq [Praxo.Core.Delegation.SubagentStatus]::Running) 'cancel request not terminal before exit'
+    $blockingRunner.Release()
+    $firstTask = Get-PraxoDelegationTask -Delegation $blockingDelegation -Handle $first -Wait -TimeoutMilliseconds 5000
+    Assert-Spec04True ($firstTask.Status -eq [Praxo.Core.Delegation.SubagentStatus]::Canceled -and
+        $firstTask.Output -eq '' -and $firstTask.Error -eq '') 'late output and error suppressed'
+    $replacementTask = Get-PraxoDelegationTask -Delegation $blockingDelegation -Handle $replacement -Wait -TimeoutMilliseconds 5000
+    Assert-Spec04True ($replacementTask.Status -eq [Praxo.Core.Delegation.SubagentStatus]::Completed) 'replacement completes'
+    $refundReason = Get-Spec04DelegationErrorReason {
+        Invoke-PraxoDelegationLaunch -Delegation $blockingDelegation `
+            -Parent $blockingDelegation.RootHandle -Prompt 'over-budget' -Tools @()
+    }
+    Assert-Spec04True ($refundReason -eq 'budget-denied') "queued cancel refund $refundReason"
+    $usage = Get-PraxoDelegationUsage -Delegation $blockingDelegation
+    Assert-Spec04True ($usage.ChildRuns -eq 3) "capacity reuse usage $($usage.ChildRuns)"
+    Invoke-PraxoDelegationCancel -Delegation $blockingDelegation -Handle $replacement
+    $completedSnapshot = Get-PraxoDelegationTask -Delegation $blockingDelegation -Handle $replacement
+    Assert-Spec04True ($completedSnapshot.Status -eq [Praxo.Core.Delegation.SubagentStatus]::Completed -and
+        $completedSnapshot.Output -eq 'late') 'terminal snapshot preserved'
+} finally {
+    $blockingRunner.Release()
+    $null = Close-PraxoGovernedDelegation -Delegation $blockingDelegation -TimeoutMilliseconds 3000
+    $blockingRunner.Dispose()
+}
+
+$closeRunner = [Spec04BlockingDelegationRunner]::new()
+$closeDelegation = New-Spec04Delegation -Model ([Praxo.Core.StaticModel]::new('done')) `
+    -Tools @() -Policy $allowPolicy -ChildRuns 2 -ModelCalls 1 -ToolCalls 1 -MaxDepth 1 `
+    -Workers 1 -Capacity 2 -Runner $closeRunner
+try {
+    $running = Invoke-PraxoDelegationLaunch -Delegation $closeDelegation `
+        -Parent $closeDelegation.RootHandle -Prompt 'running' -Tools @()
+    Assert-Spec04True ($closeRunner.WaitEntered(2000)) 'close blocking runner entered'
+    $queued = Invoke-PraxoDelegationLaunch -Delegation $closeDelegation `
+        -Parent $closeDelegation.RootHandle -Prompt 'queued' -Tools @()
+    $closedEarly = Close-PraxoGovernedDelegation -Delegation $closeDelegation -TimeoutMilliseconds 50
+    Assert-Spec04True ($false -eq $closedEarly) 'close timeout reports uncooperative runner'
+    $queuedTask = Get-PraxoDelegationTask -Delegation $closeDelegation -Handle $queued -Wait -TimeoutMilliseconds 2000
+    Assert-Spec04True ($queuedTask.Status -eq [Praxo.Core.Delegation.SubagentStatus]::Canceled) 'queued shutdown canceled'
+    $runningSnapshot = Get-PraxoDelegationTask -Delegation $closeDelegation -Handle $running
+    Assert-Spec04True ($runningSnapshot.Status -eq [Praxo.Core.Delegation.SubagentStatus]::Running) 'close timeout leaves running non-terminal'
+    $closeRunner.Release()
+    $runningTask = Get-PraxoDelegationTask -Delegation $closeDelegation -Handle $running -Wait -TimeoutMilliseconds 5000
+    Assert-Spec04True ($runningTask.Status -eq [Praxo.Core.Delegation.SubagentStatus]::Canceled -and
+        $runningTask.Output -eq '' -and $runningTask.Error -eq '') 'close late result suppressed'
+    $closedLate = Close-PraxoGovernedDelegation -Delegation $closeDelegation -TimeoutMilliseconds 3000
+    Assert-Spec04True ($closedLate) 'close returns true after runner exits'
+} finally {
+    $closeRunner.Release()
+    $null = Close-PraxoGovernedDelegation -Delegation $closeDelegation -TimeoutMilliseconds 3000
+    $closeRunner.Dispose()
+}
+Write-Output 'spec04 delegation cancellation lifecycle and close timeout passed'
+
 $admissionModel = [Spec04CountingModel]::new('done')
 $admissionDelegation = New-Spec04Delegation -Model $admissionModel `
     -Tools @() -Policy $allowPolicy -ChildRuns 32 -ModelCalls 32 -ToolCalls 0 -MaxDepth 1 `
