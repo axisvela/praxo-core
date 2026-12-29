@@ -5,6 +5,7 @@ import std/times
 
 import ./errors
 import ./hitl
+import ./internal/correlation as correlationState
 import ./jsonutil
 import ./models
 import ./middleware
@@ -259,27 +260,15 @@ proc applyInterrupt(options: AgentOptions, call: var ToolCall, runId: string,
   return (false, "")
 
 var runSequence = 0
-var currentCorrelationState {.threadvar.}: Option[ExecutionCorrelation]
 
 proc currentCorrelation*(): Option[ExecutionCorrelation] =
-  return currentCorrelationState
-
-proc enterCorrelation(runId: string, sessionId: string): Option[ExecutionCorrelation] =
-  result = currentCorrelationState
-  let parent = currentCorrelationState
-  var rootRunId = runId
-  var parentRunId = ""
-  if parent.isSome:
-    let value = parent.get()
-    if value.runId.len > 0:
-      rootRunId = if value.rootRunId.len > 0: value.rootRunId else: value.runId
-      parentRunId = value.runId
-  currentCorrelationState = some(ExecutionCorrelation(
-    runId: runId, rootRunId: rootRunId, parentRunId: parentRunId,
-    sessionId: sessionId))
-
-proc leaveCorrelation(previous: Option[ExecutionCorrelation]) =
-  currentCorrelationState = previous
+  let snapshot = correlationState.currentCorrelationSnapshot()
+  if snapshot.isSome:
+    let value = snapshot.get()
+    return some(ExecutionCorrelation(
+      runId: value.runId, rootRunId: value.rootRunId,
+      parentRunId: value.parentRunId, sessionId: value.sessionId))
+  return none(ExecutionCorrelation)
 
 proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResult =
   if options.requirePolicy and options.policy.isNil:
@@ -291,8 +280,8 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
   let now = getTime()
   inc runSequence
   let runId = "run-" & $now.toUnix() & "-" & $now.nanosecond & "-" & $runSequence
-  let previousCorrelation = enterCorrelation(runId, session.id)
-  defer: leaveCorrelation(previousCorrelation)
+  let previousCorrelation = correlationState.enterCorrelation(runId, session.id)
+  defer: correlationState.leaveCorrelation(previousCorrelation)
   var messages: seq[Message] = @[]
   messages.add(session.messages)
   if options.systemPrompt.len > 0:

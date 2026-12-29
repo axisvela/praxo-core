@@ -2469,7 +2469,96 @@ proc testExecutionCorrelation() =
     secondThreadArg.seenSessionId == "b")
   assert(currentCorrelation().isNone)
 
+proc testCandidateExecutionCorrelation() =
+  assert(currentCorrelation().isNone, "candidate correlation absent before run")
+  var modelSeen: seq[ExecutionCorrelation] = @[]
+  var policySeen: seq[ExecutionCorrelation] = @[]
+  var toolSeen: seq[ExecutionCorrelation] = @[]
+  var modelCalls = 0
+  let tool = newTool("echo", "Echo", proc(arguments: JsonNode): JsonNode =
+    toolSeen.add(currentCorrelation().get())
+    return arguments)
+  let model = callbackModel(proc(request: Request): Response =
+    modelSeen.add(currentCorrelation().get())
+    inc modelCalls
+    if modelCalls == 1:
+      return newResponse(newMessageAssistant("", @[
+        newToolCall("c1", "echo", newJObject())]))
+    return newResponse(newMessageAssistant("done")))
+  var options = newCandidateOptions(model)
+  options.options.tools = @[tool]
+  options.toolScope = some(@["echo"])
+  options.options.policy = proc(action: Action): Decision =
+    policySeen.add(currentCorrelation().get())
+    return newDecision(true)
+  let result = runCandidate(options, newSession("candidate-session"), "go")
+  assert(currentCorrelation().isNone, "candidate correlation absent after run")
+  assert(modelSeen.len == 2 and policySeen.len > 0 and toolSeen.len == 1,
+    "candidate correlation observed across callbacks")
+  for seen in modelSeen & policySeen & toolSeen:
+    assert(seen.runId == result.runId and seen.rootRunId == result.runId and
+      seen.parentRunId == "" and seen.sessionId == "candidate-session",
+      "candidate correlation snapshot matches run")
+
+  var childSeen: seq[ExecutionCorrelation] = @[]
+  let childModel = callbackModel(proc(request: Request): Response =
+    childSeen.add(currentCorrelation().get())
+    return newResponse(newMessageAssistant("child")))
+  var childOptions = newCandidateOptions(childModel)
+  childOptions.allowNoPolicy = true
+  childOptions.toolScope = some(newSeq[string]())
+  let childAgent = newCandidateAgent(childOptions)
+  var parentSeen: seq[ExecutionCorrelation] = @[]
+  var parentAfter: seq[ExecutionCorrelation] = @[]
+  let parentModel = callbackModel(proc(request: Request): Response =
+    parentSeen.add(currentCorrelation().get())
+    discard runCandidate(childAgent, newSession("child-session"), "child")
+    parentAfter.add(currentCorrelation().get())
+    return newResponse(newMessageAssistant("done")))
+  var parentOptions = newCandidateOptions(parentModel)
+  parentOptions.allowNoPolicy = true
+  parentOptions.toolScope = some(newSeq[string]())
+  let parentResult = runCandidate(parentOptions,
+    newSession("parent-session"), "go")
+  assert(currentCorrelation().isNone,
+    "candidate correlation absent after nested run")
+  assert(parentSeen.len == 1 and parentAfter.len == 1 and childSeen.len == 1,
+    "candidate nested correlations observed")
+  assert(parentSeen[0].runId == parentResult.runId and
+    parentSeen[0].rootRunId == parentResult.runId and
+    parentSeen[0].parentRunId == "" and
+    parentSeen[0].sessionId == "parent-session",
+    "candidate parent correlation identity")
+  assert(parentAfter[0] == parentSeen[0],
+    "candidate parent correlation restored after nested run")
+  assert(childSeen[0].runId != parentResult.runId and
+    childSeen[0].runId.len > 0 and
+    childSeen[0].rootRunId == parentResult.runId and
+    childSeen[0].parentRunId == parentResult.runId and
+    childSeen[0].sessionId == "child-session",
+    "candidate child correlation linkage")
+
+  var failedSeen: seq[ExecutionCorrelation] = @[]
+  let failing = callbackModel(proc(request: Request): Response =
+    failedSeen.add(currentCorrelation().get())
+    raise newException(ValueError, "candidate correlation failure"))
+  var failOptions = newCandidateOptions(failing)
+  failOptions.allowNoPolicy = true
+  failOptions.toolScope = some(newSeq[string]())
+  var failed = false
+  try:
+    discard runCandidate(failOptions, newSession("fail-session"), "go")
+  except CandidateError:
+    failed = true
+  assert(failed and failedSeen.len == 1 and currentCorrelation().isNone,
+    "candidate correlation restored after model error")
+  assert(failedSeen[0].sessionId == "fail-session" and
+    failedSeen[0].rootRunId == failedSeen[0].runId and
+    failedSeen[0].parentRunId == "",
+    "candidate correlation visible during failing callback")
+
 testExecutionCorrelation()
+testCandidateExecutionCorrelation()
 testCandidateGovernance()
 testCandidateRetainedGovernance()
 testCandidateToolBinding()

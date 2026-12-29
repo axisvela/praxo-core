@@ -6,6 +6,7 @@ import ./agent
 import ./candidate/errors
 import ./candidate/outcome
 import ./hitl
+import ./internal/correlation as correlationState
 import ./jsonutil
 import ./middleware
 import ./models
@@ -584,6 +585,8 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
   let now = getTime()
   inc runSequence
   let runId = "run-" & $now.toUnix() & "-" & $now.nanosecond & "-" & $runSequence
+  let previousCorrelation = correlationState.enterCorrelation(runId, session.id)
+  defer: correlationState.leaveCorrelation(previousCorrelation)
   let control = RunControl()
   if eff.deadlineMs.isSome and eff.deadlineMs.get() <= 0:
     fail("AGENT_DEADLINE_EXCEEDED", "lifecycle", "run.execute")
