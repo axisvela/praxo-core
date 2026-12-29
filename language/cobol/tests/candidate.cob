@@ -368,6 +368,23 @@ test-classification.
         or px-cand-category not = "governance"
         or px-cand-operation not = "policy.authorize"
         or px-cand-cause not = "POLICY_BOOM"
+        or cs-tool-count not = 0
+        perform fail-case
+    end-if
+    perform reset-case
+    move "classify policy exception" to test-name
+    move "missing-policy-program" to px-policy-program
+    move 1 to px-cand-scope-provided
+    move 1 to px-cand-scope-count
+    move "echo" to px-cand-scope-names(1)
+    move 4 to px-cand-scope-lengths(1)
+    move 1 to cs-mode
+    perform run-candidate
+    if px-cand-code not = "AGENT_POLICY_FAILED"
+        or px-cand-category not = "governance"
+        or px-cand-operation not = "policy.authorize"
+        or cs-model-count not = 0
+        or cs-tool-count not = 0
         perform fail-case
     end-if
     perform reset-case

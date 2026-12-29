@@ -69,11 +69,12 @@ procedure division.
     perform group-ten
     perform group-eleven
     perform group-twelve
+    perform group-thirteen
 
     display "SPEC04 real Agent delegation tests=" ws-tests
         " pass=" ws-pass-groups " fail=" ws-fail-groups
         " admitted=4 denied=20 (documented native serial admission)"
-    if ws-tests = 12 and ws-fail-groups = 0
+    if ws-tests = 13 and ws-fail-groups = 0
         display "SPEC04 DELEGATION AGENT SUITE PASS token=spec04-dlg-agent-passed"
         move 0 to return-code
     else
@@ -596,6 +597,25 @@ group-twelve.
     end-if
     perform end-group.
 
+group-thirteen.
+    perform start-group
+    perform reset-context
+    perform default-tool-inputs
+    move 2 to ws-i-depth
+    move 4 to ws-i-lc
+    move 8 to ws-i-lm
+    move 4 to ws-i-lt
+    move "s04d-pol-malformed" to ws-i-root-policy
+    perform init-manager
+    perform default-launch-inputs
+    move "s04d-pol-allow" to ws-l-cpol
+    perform launch-child
+    if ws-r-task-state not = "failed" or ws-r-error not = "POLICY_ERROR"
+        or d-inner-exec-count not = 0 or px-d04-s-consumed-tool not = 0
+        move 0 to ws-group-ok
+    end-if
+    perform end-group.
+
 end program spec04-dlg-agent-tests.
 
 identification division.
@@ -797,6 +817,22 @@ procedure division using px-action px-user-data px-status.
     end-if
     goback.
 end program s04d-pol-error.
+
+identification division.
+program-id. s04d-pol-malformed recursive.
+environment division.
+configuration section.
+repository. function all intrinsic.
+data division.
+linkage section.
+copy "api.cpy".
+procedure division using px-action px-user-data px-status.
+    move spaces to px-status
+    if px-action-kind = "tool.invoke"
+        move "POLICY_BOOM" to px-status
+    end-if
+    goback.
+end program s04d-pol-malformed.
 
 identification division.
 program-id. s04d-pol-deny-read recursive.
