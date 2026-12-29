@@ -14,6 +14,7 @@ import x.json2
 __global (
 	candidate_captured  []praxo.Event
 	candidate_seen      []string
+	candidate_policy_result_calls int
 	execution_proposal  praxo.Message
 	execution_messages  []praxo.Message
 	execution_observed  []string
@@ -2294,6 +2295,82 @@ fn test_candidate_errors() {
 	assert delivery.operation == 'stream.deliver'
 }
 
+fn candidate_allow_policy_result(_action praxo.Action) !praxo.Decision {
+	return praxo.decision(true, '')
+}
+
+fn candidate_failing_policy_result(_action praxo.Action) !praxo.Decision {
+	return error('policy backend unavailable')
+}
+
+fn candidate_edited_policy_result(action praxo.Action) !praxo.Decision {
+	if action.kind == 'tool.invoke' {
+		candidate_policy_result_calls++
+		if candidate_policy_result_calls == 2 {
+			return error('policy backend unavailable')
+		}
+	}
+	return praxo.decision(true, '')
+}
+
+fn candidate_edit_arguments(call praxo.ToolCall) praxo.ToolCallOverride {
+	mut arguments := call.arguments.clone()
+	arguments['edited'] = json2.Any(true)
+	return praxo.ToolCallOverride{
+		call: praxo.tool_call(call.id, call.name, arguments)
+	}
+}
+
+fn test_candidate_policy_result() {
+	mut allow_opts := praxo.agent_options(praxo.static_model('ok'))
+	allow_opts.policy_result = candidate_allow_policy_result
+	allowed := candidate.assemble_candidate(allow_opts, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	allowed_result := allowed.run(praxo.session('s1', []praxo.Message{}), 'go') or { panic(err) }
+	assert allowed_result.output == 'ok'
+
+	mut failing_opts := praxo.agent_options(praxo.static_model('ok'))
+	failing_opts.policy_result = candidate_failing_policy_result
+	failing := candidate.assemble_candidate(failing_opts, candidate.candidate_controls([]string{},
+		false, false)) or { panic(err) }
+	mut code := ''
+	failing.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		assert candidate_error_operation(err) == 'policy.authorize'
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_POLICY_FAILED'
+
+	tool := praxo.func_tool('echo', 'Echo')
+	mut edited_opts := praxo.agent_options(praxo.callback_model(candidate_tool_model))
+	edited_opts.tools = [tool]
+	edited_opts.tool_middleware = [candidate_edit_arguments]
+	candidate_policy_result_calls = 0
+	edited_opts.policy_result = candidate_edited_policy_result
+	edited := candidate.assemble_candidate(edited_opts, candidate.candidate_controls(['echo'],
+		false, false)) or { panic(err) }
+	code = ''
+	edited.run(praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = candidate_error_code(err)
+		assert candidate_error_operation(err) == 'policy.authorize'
+		praxo.RunResult{}
+	}
+	assert code == 'AGENT_POLICY_FAILED'
+	assert candidate_policy_result_calls == 2
+	assert tool.calls == 0
+}
+
+fn test_agent_policy_result_failure() {
+	mut opts := praxo.agent_options(praxo.static_model('ok'))
+	opts.policy_result = candidate_failing_policy_result
+	mut code := ''
+	praxo.run_agent(opts, praxo.session('s1', []praxo.Message{}), 'go') or {
+		code = praxo.error_code(err)
+		praxo.RunResult{}
+	}
+	assert code == 'POLICY_ERROR'
+}
+
 fn test_candidate_model_boundary() {
 	candidate_captured = []praxo.Event{}
 	sink := &praxo.Sink{
@@ -3711,6 +3788,8 @@ fn main() {
 	test_candidate_entry_copy()
 	test_candidate_opt_outs()
 	test_candidate_errors()
+	test_candidate_policy_result()
+	test_agent_policy_result_failure()
 	test_candidate_model_boundary()
 	test_candidate_stream_boundaries()
 	test_candidate_sink_delivery()

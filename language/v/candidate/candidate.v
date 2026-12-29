@@ -439,7 +439,8 @@ fn (value Candidate) effective() !praxo.AgentOptions {
 		return candidate_error_to_ierror(candidate_error_from('AGENT_MODEL_REQUIRED',
 			'configuration', 'run.validate', 'candidate: model required', none))
 	}
-	has_policy := value.base.policy != none || value.base.policy_action != none
+	has_policy := value.base.policy != none || value.base.policy_action != none ||
+		value.base.policy_result != none
 	if !has_policy && (!controls.allow_no_policy || value.base.require_policy) {
 		return candidate_error_to_ierror(candidate_error_from('AGENT_POLICY_REQUIRED',
 			'configuration', 'run.validate', 'candidate: policy required', none))
@@ -461,6 +462,14 @@ fn (value Candidate) effective() !praxo.AgentOptions {
 		effective.allowed_tools = names.clone()
 	}
 	effective.model = candidate_wrap_model(value.base.model)
+	if hook := value.base.policy_result {
+		effective.policy_result = fn [hook] (action praxo.Action) !praxo.Decision {
+			decision := hook(action) or {
+				return candidate_classified_to_ierror(candidate_classify(err, 'policy.authorize'))
+			}
+			return decision
+		}
+	}
 	if value.base.events != unsafe { nil } {
 		effective.events = candidate_wrap_sink(value.base.events)
 	}

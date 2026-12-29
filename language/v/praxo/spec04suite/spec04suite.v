@@ -806,7 +806,42 @@ fn delegation_suite04() {
 	}
 	check04(overflow_denied && overflow_task.node == unsafe { nil } && effects.value == 2,
 		'exhausted admission no effects')
-	println('SPEC04 delegation root/reservation edges=6 passed')
+
+	deny_policy04 := praxo.Contract04Policy(fn (_action praxo.Action) praxo.Decision {
+		return praxo.decision(false, 'denied')
+	})
+	mut deny_manager := praxo.contract04_new_delegation_config(root, [read_tool],
+		[deny_policy04], 1, 8) or { panic('policy deny manager init failed') }
+	mut deny_task := deny_manager.launch_agent(deny_manager.root(), ['read'], model,
+		praxo.session('policy-deny', []praxo.Message{}), 'go', none, json2.null, none, []) or {
+		panic('policy deny launch failed')
+	}
+	deny_result := deny_task.wait()
+	check04(deny_result.state == 'failed' && deny_result.error_code == 'AGENT_POLICY_DENIED' &&
+		effects.value == 2, 'delegation policy denial code ${deny_result.error_code}')
+
+	error_root := obj04({
+		'tools': json2.Any(['read'])
+		'delegable': json2.Any(['read'])
+		'ceiling': json2.Any(['read'])
+		'limits': obj04({
+			'childRuns': json2.Any(1)
+			'modelCalls': json2.Any(2)
+			'toolCalls': json2.Any(1)
+		})
+		'maxDepth': json2.Any(1)
+		'policyError': json2.Any(true)
+	})
+	mut error_manager := praxo.contract04_new_delegation_config(error_root, [read_tool],
+		[]praxo.Contract04Policy{}, 1, 8) or { panic('policy error manager init failed') }
+	mut error_task := error_manager.launch_agent(error_manager.root(), ['read'], model,
+		praxo.session('policy-error', []praxo.Message{}), 'go', none, json2.null, none, []) or {
+		panic('policy error launch failed')
+	}
+	error_result := error_task.wait()
+	check04(error_result.state == 'failed' && error_result.error_code == 'POLICY_ERROR' &&
+		effects.value == 2, 'delegation policy backend error code ${error_result.error_code}')
+	println('SPEC04 delegation root/reservation edges=8 passed')
 
 	// queued cancellation releases capacity without refunding admission
 	queued_root := obj04({
