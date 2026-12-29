@@ -35,6 +35,7 @@ tasks = containers.Map('KeyType', 'char', 'ValueType', 'any');
 prompts = containers.Map('KeyType', 'char', 'ValueType', 'char');
 queue = {};
 sequence = 0;
+active = 0;
 closed = false;
 manager = struct();
 manager.root = @root_fn;
@@ -270,6 +271,7 @@ manager.usage = @usage;
         prompt = prompts(identifier);
         failure = [];
         output = '';
+        active = active + 1;
         try
             if ~isempty(runner)
                 request = struct('parentSessionId', task.parentSessionId, ...
@@ -295,6 +297,7 @@ manager.usage = @usage;
         catch caught
             failure = caught;
         end
+        active = active - 1;
         cancelled = handle.node.isCancelled() || closed || ...
             strcmp(tasks(identifier).status, 'canceled');
         if ~isempty(failure)
@@ -349,7 +352,7 @@ manager.usage = @usage;
             queue = {};
         end
         root_handle.node.cancel();
-        value = true;
+        value = active == 0;
     end
 
     function task = task_of(handle)

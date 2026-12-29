@@ -2,6 +2,7 @@ function test_contract04_delegation_agent()
 real_agent_shared_budgets();
 policy_inheritance_and_isolation();
 frozen_empty_and_cancel_boundaries();
+cancellation_lifecycle_boundaries();
 disp('test_contract04_delegation_agent passed');
 end
 
@@ -156,13 +157,16 @@ state = containers.Map();
 state('effects') = 0;
 state('model_calls') = 0;
 state('tool_calls') = 0;
+state('cancel_observed') = '';
 root = real_root_cancel(state, 2, 2, 2, 1);
 manager = praxo.delegation04_manager(root, struct('workers', 1, 'capacity', 4));
 state('manager') = manager;
 handle = manager.launch(manager.root(), 'hold', {});
 state('handle') = handle;
 task = manager.wait(handle, 5);
-assert(strcmp(task.status, 'canceled') && isempty(task.output));
+assert(strcmp(task.status, 'canceled') && isempty(task.output) && ...
+    isempty(task.error));
+assert(strcmp(state('cancel_observed'), 'running'));
 assert(root.usage().modelCalls == 1 && state('model_calls') == 1);
 manager.close();
 
@@ -187,6 +191,71 @@ task = manager.wait(handle, 5);
 assert(strcmp(task.status, 'failed'));
 assert(root.usage().toolCalls == 1 && state('effects') == 1);
 manager.close();
+end
+
+function cancellation_lifecycle_boundaries()
+state = containers.Map();
+state('effects') = 0;
+state('model_calls') = 0;
+state('tool_calls') = 0;
+state('entered') = 0;
+root = real_root(state, 'done', 4, 4, 0, 1);
+runner = struct('run', @(request) capacity_runner(state, request));
+manager = praxo.delegation04_manager(root, struct('workers', 1, ...
+    'capacity', 1, 'runner', runner));
+first = manager.launch(manager.root(), 'first', {});
+expect_reason('queue-full', @() manager.launch(manager.root(), 'second', {}));
+assert(manager.cancel(first));
+first_task = manager.wait(first, 5);
+assert(strcmp(first_task.status, 'canceled') && isempty(first_task.output) && ...
+    strcmp(first_task.status, 'canceled'));
+third = manager.launch(manager.root(), 'third', {});
+first_after = manager.wait(first, 5);
+third_task = manager.wait(third, 5);
+assert(strcmp(first_after.status, 'canceled') && isempty(first_after.output));
+assert(strcmp(third_task.status, 'completed') && strcmp(third_task.output, 'ok'));
+assert(state('entered') == 1);
+assert(root.usage().childRuns == 2 && root.usage().modelCalls == 0);
+assert(manager.cancel(third));
+third_after = manager.wait(third, 5);
+assert(strcmp(third_after.status, 'completed') && ...
+    strcmp(third_after.output, 'ok'));
+assert(manager.close());
+
+fail_state = containers.Map();
+fail_state('effects') = 0;
+fail_state('model_calls') = 0;
+fail_state('tool_calls') = 0;
+fail_root = real_root_fail(fail_state, 2, 2, 0, 1);
+fail_manager = praxo.delegation04_manager(fail_root, struct('workers', 1, ...
+    'capacity', 2));
+failed = fail_manager.launch(fail_manager.root(), 'fail', {});
+failed_task = fail_manager.wait(failed, 5);
+assert(strcmp(failed_task.status, 'failed') && ~isempty(failed_task.error));
+assert(fail_manager.cancel(failed));
+failed_after = fail_manager.wait(failed, 5);
+assert(strcmp(failed_after.status, 'failed') && ...
+    strcmp(failed_after.error, failed_task.error));
+assert(fail_manager.close());
+
+close_state = containers.Map();
+close_state('effects') = 0;
+close_state('model_calls') = 0;
+close_state('tool_calls') = 0;
+close_state('close_result') = true;
+close_tool = simple_tool(close_state, 'read');
+close_limits = praxo.delegation04_limits(2, 2, 0, 1);
+close_root = praxo.delegation04_root(@(request) close_model_run(close_state, request), ...
+    {close_tool}, {'read'}, {'read'}, @(action) allow_policy(action), close_limits);
+close_manager = praxo.delegation04_manager(close_root, struct('workers', 1, ...
+    'capacity', 2));
+close_handle = close_manager.launch(close_manager.root(), 'hold', {});
+close_state('close_manager') = close_manager;
+close_state('close_handle') = close_handle;
+close_task = close_manager.wait(close_handle, 5);
+assert(strcmp(close_task.status, 'canceled') && isempty(close_task.output));
+assert(~close_state('close_result'));
+assert(close_manager.close());
 end
 
 function root = real_root(state, model_mode, child_runs, model_calls, tool_calls, depth)
@@ -301,8 +370,20 @@ function response = cancel_model_run(state, request)
 state('model_calls') = state('model_calls') + 1;
 if state.isKey('manager') && state.isKey('handle')
     state('manager').cancel(state('handle'));
+    state('cancel_observed') = state('manager').task(state('handle')).status;
 end
 response = struct('content', 'done');
+end
+
+function response = close_model_run(state, request)
+state('model_calls') = state('model_calls') + 1;
+state('close_result') = state('close_manager').close(0.05);
+response = struct('content', 'done');
+end
+
+function value = capacity_runner(state, request)
+state('entered') = state('entered') + 1;
+value = struct('output', 'ok');
 end
 
 function root = real_root_fail(state, child_runs, model_calls, tool_calls, depth)
