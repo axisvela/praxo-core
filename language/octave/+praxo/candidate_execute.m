@@ -11,7 +11,7 @@ session_id = option(options, 'sessionId', 's1');
 if ~ischar(session_id) || isempty(session_id)
     session_id = 's1';
 end
-run_id = 'run-1';
+run_id = next_run_id();
 tools = option(options, 'tools', {});
 if ~iscell(tools)
     tools = {};
@@ -65,6 +65,22 @@ result = struct('output', '', 'steps', 0, 'inputTokens', 0, 'outputTokens', 0, .
     'runId', run_id, 'sessionId', session_id, 'events', {{}}, ...
     'toolInvocations', 0, 'errorCode', '', 'errorMessage', '', ...
     'secondaryFailures', {{}}, 'messages', {messages});
+global PRAXO_EXECUTION_CORRELATION
+previous_correlation = PRAXO_EXECUTION_CORRELATION;
+if isempty(previous_correlation) || ~isstruct(previous_correlation)
+    root_run_id = run_id;
+    parent_run_id = '';
+else
+    root_run_id = previous_correlation.rootRunId;
+    if isempty(root_run_id)
+        root_run_id = run_id;
+    end
+    parent_run_id = previous_correlation.runId;
+end
+PRAXO_EXECUTION_CORRELATION = struct('runId', run_id, ...
+    'rootRunId', root_run_id, 'parentRunId', parent_run_id, ...
+    'sessionId', session_id);
+correlation_cleanup = onCleanup(@() restore_correlation(previous_correlation));
 mw = praxo.candidate_middleware(options);
 started = false; after_run_done = false; terminal_attempted = false;
 deadline_previous = [];
@@ -650,4 +666,18 @@ for i = 1:numel(output)
         end
     end
 end
+end
+
+function restore_correlation(previous)
+global PRAXO_EXECUTION_CORRELATION
+PRAXO_EXECUTION_CORRELATION = previous;
+end
+
+function run_id = next_run_id()
+persistent sequence
+if isempty(sequence)
+    sequence = 0;
+end
+sequence = sequence + 1;
+run_id = sprintf('run-%.0f-%d', datenum(clock) * 86400000 * 1000, sequence);
 end
