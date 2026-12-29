@@ -1,6 +1,7 @@
 const std = @import("std");
 const agent = @import("agent.zig");
 const contract = @import("contract.zig");
+const correlation = @import("correlation.zig");
 const execution = @import("execution.zig");
 const ids = @import("ids.zig");
 const json = @import("json.zig");
@@ -263,6 +264,8 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
     }
     defer deadline_scope.deinit();
     const run_id = try std.fmt.allocPrint(allocator, "run-{d}", .{ids.next()});
+    var correlation_scope = correlation.init(run_id, session.id);
+    defer correlation_scope.deinit();
     const outcome = try executeInner(allocator, effective, session, prompt, run_id);
     return recordTerminalOutcome(allocator, effective, session.id, run_id, outcome);
 }
