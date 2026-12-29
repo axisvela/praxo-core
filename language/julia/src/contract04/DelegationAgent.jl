@@ -164,18 +164,20 @@ function _worker_finish!(manager::DelegationManager, handle::NodeHandle,
     end
     lock(manager.lock) do
         node = manager.nodes[handle.id]
-        if node.cancelled
-            node.status = :cancelled
-            node.result = nothing
-            node.error = nothing
-        elseif failure === nothing
-            node.status = :completed
-            node.result = result
-            node.error = nothing
-        else
-            node.status = :failed
-            node.result = nothing
-            node.error = failure
+        if !(node.status in (:completed, :failed))
+            if node.cancelled
+                node.status = :cancelled
+                node.result = nothing
+                node.error = nothing
+            elseif failure === nothing
+                node.status = :completed
+                node.result = result
+                node.error = nothing
+            else
+                node.status = :failed
+                node.result = nothing
+                node.error = failure
+            end
         end
         manager.active -= 1
         _schedule_locked(manager)

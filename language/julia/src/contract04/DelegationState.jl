@@ -412,12 +412,21 @@ function cancel(manager::DelegationManager, handle::NodeHandle)
         for id in cancelled_ids
             node = manager.nodes[id]
             node.cancelled = true
-            if !(node.status in (:completed, :failed))
+            if node.status == :queued
                 node.status = :cancelled
                 node.result = nothing
                 node.error = nothing
             end
         end
+        kept = Any[]
+        for handle in manager.queue
+            node = get(manager.nodes, handle.id, nothing)
+            if node === nothing || node.cancelled
+                continue
+            end
+            push!(kept, handle)
+        end
+        manager.queue = kept
         for (key, entry) in collect(manager.reservations)
             if entry.node_id in cancelled_ids
                 delete!(manager.reservations, key)
