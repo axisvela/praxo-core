@@ -353,8 +353,8 @@ defmodule Praxo.Agent do
               end
             end
 
-          :error ->
-            fail(options, run_id, "AGENT_POLICY_DENIED")
+          {:error, code} ->
+            fail(options, run_id, code)
         end
     end
   end
@@ -482,36 +482,41 @@ defmodule Praxo.Agent do
       not allowed?(options, original_name) ->
         tool_fail(options, run_id, "AGENT_TOOL_NOT_ALLOWED")
 
-      authorize(options, Models.action("tool.invoke", options.session_id, original_name, original_arguments)) != :ok ->
-        tool_fail(options, run_id, "AGENT_POLICY_DENIED")
-
       true ->
-        active =
-          Enum.reduce(options.middleware, call, fn middleware, current ->
-            if middleware[:before_tool], do: middleware.before_tool.(current), else: current
-          end)
-
-        case apply_interrupt(options, active, run_id) do
-          {:error, options, code} ->
+        case authorize(options, Models.action("tool.invoke", options.session_id, original_name, original_arguments)) do
+          {:error, code} ->
             tool_fail(options, run_id, code)
 
-          {:skip, options, call, value} ->
-            {:ok, options, {nil, interrupt_tool(value), call}, limit}
+          :ok ->
+            active =
+              Enum.reduce(options.middleware, call, fn middleware, current ->
+                if middleware[:before_tool], do: middleware.before_tool.(current), else: current
+              end)
 
-          {:continue, options, active} ->
-            cond do
-              not allowed?(options, active.name) ->
-                tool_fail(options, run_id, "AGENT_TOOL_NOT_ALLOWED")
+            case apply_interrupt(options, active, run_id) do
+              {:error, options, code} ->
+                tool_fail(options, run_id, code)
 
-              active.name != original_name or active.arguments != original_arguments ->
-                if authorize(options, Models.action("tool.invoke", options.session_id, active.name, active.arguments)) != :ok do
-                  tool_fail(options, run_id, "AGENT_POLICY_DENIED")
-                else
-                  prepare_selected_tool(options, active, run_id, limit)
+              {:skip, options, call, value} ->
+                {:ok, options, {nil, interrupt_tool(value), call}, limit}
+
+              {:continue, options, active} ->
+                cond do
+                  not allowed?(options, active.name) ->
+                    tool_fail(options, run_id, "AGENT_TOOL_NOT_ALLOWED")
+
+                  active.name != original_name or active.arguments != original_arguments ->
+                    case authorize(options, Models.action("tool.invoke", options.session_id, active.name, active.arguments)) do
+                      {:error, code} ->
+                        tool_fail(options, run_id, code)
+
+                      :ok ->
+                        prepare_selected_tool(options, active, run_id, limit)
+                    end
+
+                  true ->
+                    prepare_selected_tool(options, active, run_id, limit)
                 end
-
-              true ->
-                prepare_selected_tool(options, active, run_id, limit)
             end
         end
     end
@@ -693,11 +698,44 @@ defmodule Praxo.Agent do
 
   defp authorize(%AgentOptions{policy: nil}, _action), do: :ok
   defp authorize(options, action) do
-    case options.policy.(action) do
-      %{allowed: true} -> :ok
-      _ -> :error
+    result =
+      try do
+        options.policy.(action)
+      rescue
+        _ -> :invalid
+      catch
+        _, _ -> :invalid
+      end
+
+    case policy_decision(result) do
+      :allow -> :ok
+      :deny -> {:error, "AGENT_POLICY_DENIED"}
+      :invalid -> {:error, "AGENT_POLICY_FAILED"}
     end
   end
+
+  defp policy_decision(%Praxo.Decision{allowed: allowed, reason: reason})
+       when is_boolean(allowed) and is_binary(reason) do
+    if allowed, do: :allow, else: :deny
+  end
+
+  defp policy_decision(%Praxo.Decision{}), do: :invalid
+
+  defp policy_decision(decision) when is_map(decision) and not is_struct(decision) do
+    case Map.fetch(decision, :allowed) do
+      {:ok, allowed} when is_boolean(allowed) ->
+        case Map.fetch(decision, :reason) do
+          :error -> if allowed, do: :allow, else: :deny
+          {:ok, reason} when is_binary(reason) -> if allowed, do: :allow, else: :deny
+          _ -> :invalid
+        end
+
+      _ ->
+        :invalid
+    end
+  end
+
+  defp policy_decision(_), do: :invalid
 
   defp check_model_limit(nil), do: {:ok, nil}
   defp check_model_limit(limit), do: Middleware.model_call(limit)

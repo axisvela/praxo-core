@@ -174,18 +174,45 @@ defmodule Praxo.Contract04.DelegationState do
       )
 
     Enum.reduce_while(chain, nil, fn policy, _ ->
-      try do
-        case policy.(action) do
-          %{allowed: true} -> {:cont, nil}
-          _ -> {:halt, "policy-denied"}
+      result =
+        try do
+          policy.(action)
+        rescue
+          _ -> :invalid
+        catch
+          _, _ -> :invalid
         end
-      rescue
-        _ -> {:halt, "policy-error"}
-      catch
-        _, _ -> {:halt, "policy-error"}
+
+      case policy_decision(result) do
+        :allow -> {:cont, nil}
+        :deny -> {:halt, "policy-denied"}
+        :invalid -> {:halt, "policy-error"}
       end
     end)
   end
+
+  defp policy_decision(%Praxo.Decision{allowed: allowed, reason: reason})
+       when is_boolean(allowed) and is_binary(reason) do
+    if allowed, do: :allow, else: :deny
+  end
+
+  defp policy_decision(%Praxo.Decision{}), do: :invalid
+
+  defp policy_decision(decision) when is_map(decision) and not is_struct(decision) do
+    case Map.fetch(decision, :allowed) do
+      {:ok, allowed} when is_boolean(allowed) ->
+        case Map.fetch(decision, :reason) do
+          :error -> if allowed, do: :allow, else: :deny
+          {:ok, reason} when is_binary(reason) -> if allowed, do: :allow, else: :deny
+          _ -> :invalid
+        end
+
+      _ ->
+        :invalid
+    end
+  end
+
+  defp policy_decision(_), do: :invalid
 
   defp available?(s, unit) do
     reserved = Enum.count(s.reservations, fn {_, r} -> r.unit == unit end)

@@ -59,6 +59,7 @@ defmodule Praxo.Tests do
     test_agent_capacity()
     test_agent_authorization()
     test_agent_model_authorization()
+    test_agent_strict_policy()
     test_agent_lifecycle()
     test_agent_cancellation()
     test_agent_stream()
@@ -2593,6 +2594,97 @@ defmodule Praxo.Tests do
       end
 
     check(not called, "denied model is not called")
+  end
+
+  defp test_agent_strict_policy do
+    malformed = [
+      nil,
+      false,
+      true,
+      1,
+      "false",
+      [],
+      %{},
+      %{allowed: "false"},
+      %{allowed: "true"},
+      %{allowed: 1},
+      %{allowed: 0},
+      %{allowed: nil},
+      %{allowed: true, reason: 7},
+      RuntimeError.exception("not a decision")
+    ]
+
+    for decision <- malformed, kind <- ["model.generate", "tool.invoke"] do
+      options =
+        %{Agent.new_agent_options(tool_model()) |
+          tools: [Agent.new_tool("echo", "Echo", fn args -> args end)],
+          allowed_tools: ["echo"],
+          policy: fn action ->
+            if action.kind == kind, do: decision, else: Models.decision(true)
+          end}
+
+      {:error, "AGENT_POLICY_FAILED", returned} =
+        Agent.run_agent(options, Models.session("strict"), "go")
+
+      check(hd(returned.tools).calls == 0, "malformed policy zero tool effects")
+
+      if kind == "model.generate" do
+        check(returned.model.index == 0, "malformed model policy zero model calls")
+      else
+        check(returned.model.index == 1, "malformed tool policy model called once")
+      end
+    end
+
+    options =
+      %{Agent.new_agent_options(tool_model()) |
+        tools: [Agent.new_tool("echo", "Echo", fn args -> args end)],
+        allowed_tools: ["echo"],
+        policy: fn _action -> Models.decision(false) end}
+
+    {:error, "AGENT_POLICY_DENIED", returned} =
+      Agent.run_agent(options, Models.session("denied"), "go")
+
+    check(hd(returned.tools).calls == 0, "valid denial zero tool effects")
+
+    options =
+      %{Agent.new_agent_options(tool_model()) |
+        tools: [Agent.new_tool("echo", "Echo", fn args -> args end)],
+        policy: fn _action -> raise("policy unavailable") end}
+
+    {:error, "AGENT_POLICY_FAILED", returned} =
+      Agent.run_agent(options, Models.session("failed"), "go")
+
+    check(returned.model.index == 0, "policy exception zero model effects")
+
+    for edit <- [:middleware, :hitl] do
+      options =
+        %{Agent.new_agent_options(tool_model()) |
+          tools: [Agent.new_tool("echo", "Echo", fn args -> args end)],
+          allowed_tools: ["echo"],
+          policy: fn action ->
+            if action.kind == "tool.invoke" and action.arguments["text"] == "changed" do
+              %{allowed: "false"}
+            else
+              Models.decision(true)
+            end
+          end}
+
+      options =
+        if edit == :middleware do
+          %{options | middleware: [%{before_tool: fn call -> %{call | arguments: %{"text" => "changed"}} end}]}
+        else
+          %{options |
+            interrupt_on: ["echo"],
+            on_interrupt_decision: fn _ ->
+              %Praxo.InterruptDecision{action: "edit", arguments: %{"text" => "changed"}}
+            end}
+        end
+
+      {:error, "AGENT_POLICY_FAILED", returned} =
+        Agent.run_agent(options, Models.session("final"), "go")
+
+      check(hd(returned.tools).calls == 0, "malformed final policy zero effects")
+    end
   end
 
 end

@@ -24,6 +24,7 @@ defmodule Praxo.CandidateTests do
     test_execution_correlation()
     test_trusted_identity()
     test_legacy_default()
+    test_strict_policy_decisions()
     test_catalog_metadata()
     IO.puts("elixir candidate tests passed")
   end
@@ -785,6 +786,106 @@ defmodule Praxo.CandidateTests do
     error = failure(options, "AGENT_MODEL_FAILED")
     check(error.cause == unknown, "unknown remote falls back")
     check(not Map.has_key?(Error.projection(error), "message"), "projection excludes message")
+  end
+
+  defp test_strict_policy_decisions do
+    malformed = [
+      nil,
+      false,
+      true,
+      1,
+      "false",
+      [],
+      %{},
+      %{allowed: "false"},
+      %{allowed: "true"},
+      %{allowed: 1},
+      %{allowed: 0},
+      %{allowed: nil},
+      %{allowed: true, reason: 7},
+      RuntimeError.exception("not a decision")
+    ]
+
+    for decision <- malformed, kind <- ["model.generate", "tool.invoke"] do
+      ref = :atomics.new(1, [])
+      tool_ref = :atomics.new(1, [])
+      tool = Agent.new_tool("echo", "Echo", fn _args ->
+        :atomics.add(tool_ref, 1, 1)
+        "ok"
+      end)
+
+      model = fn _request ->
+        :atomics.add(ref, 1, 1)
+        {:ok, Models.response(Models.message_assistant("", [Models.tool_call("c1", "echo", %{})]))}
+      end
+
+      options = %Options{
+        model: model,
+        policy: fn action ->
+          if action.kind == kind, do: decision, else: Models.decision(true)
+        end,
+        tools: [tool],
+        allowed_tools: ["echo"]
+      }
+
+      failure(options, "AGENT_POLICY_FAILED")
+      check(:atomics.get(tool_ref, 1) == 0, "candidate malformed zero tool effects")
+
+      if kind == "model.generate" do
+        check(:atomics.get(ref, 1) == 0, "candidate malformed model zero calls")
+      else
+        check(:atomics.get(ref, 1) == 1, "candidate malformed tool model once")
+      end
+    end
+
+    options = %Options{
+      model: Agent.static_model("done"),
+      policy: fn _action -> Models.decision(false) end,
+      allowed_tools: []
+    }
+
+    failure(options, "AGENT_POLICY_DENIED")
+
+    for edit <- [:middleware, :hitl] do
+      tool_ref = :atomics.new(1, [])
+      tool = Agent.new_tool("echo", "Echo", fn _args ->
+        :atomics.add(tool_ref, 1, 1)
+        "ok"
+      end)
+
+      policy = fn action ->
+        if action.kind == "tool.invoke" and action.arguments["text"] == "changed" do
+          %{allowed: "false"}
+        else
+          Models.decision(true)
+        end
+      end
+
+      model = fn _request ->
+        {:ok, Models.response(Models.message_assistant("", [Models.tool_call("c1", "echo", %{"text" => "original"})]))}
+      end
+
+      options = %Options{
+        model: model,
+        policy: policy,
+        tools: [tool],
+        allowed_tools: ["echo"],
+        middleware:
+          if(edit == :middleware,
+            do: [%{before_tool: fn call -> %{call | arguments: %{"text" => "changed"}} end}],
+            else: []
+          ),
+        interrupt_on: if(edit == :hitl, do: ["echo"], else: []),
+        on_interrupt_decision:
+          if(edit == :hitl,
+            do: fn _ -> %Praxo.InterruptDecision{action: "edit", arguments: %{"text" => "changed"}} end,
+            else: nil
+          )
+      }
+
+      failure(options, "AGENT_POLICY_FAILED")
+      check(:atomics.get(tool_ref, 1) == 0, "candidate malformed final zero effects")
+    end
   end
 
   defp metadata_read(relative) do
