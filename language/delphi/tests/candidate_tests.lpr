@@ -2,7 +2,7 @@ program candidate_tests;
 {$mode objfpc}{$H+}
 
 uses SysUtils, fpjson, praxo, praxo_agent, praxo_candidate, praxo_candidate_types,
-  praxo_candidate_errors, praxo_candidate_runtime;
+  praxo_candidate_errors, praxo_candidate_runtime, praxo_execution;
 
 type
   TTestHost = class(TPraxoAgentHost)
@@ -59,6 +59,41 @@ type
     function InvokeTool(Instance: TObject; const Name: UTF8String;
       Arguments: TJSONObject): TJSONData; override;
   end;
+
+  TCorrelationHooks = class
+  public
+    Seen: array of TPraxoExecutionCorrelation;
+    procedure Add;
+    procedure BeforeRun(const RunId, SessionId: UTF8String);
+    function AfterRun(const RunId: UTF8String; Failed: Boolean;
+      const PrimaryCode: UTF8String): UTF8String;
+    procedure BeforeTool(Call: TPraxoEffectiveCall);
+    function PolicyMethod(const Kind: UTF8String): Boolean;
+  end;
+
+  TCorrelationHost = class(TTestHost)
+  public
+    Hooks: TCorrelationHooks;
+    Nested: Boolean;
+    NestedChildHost: TCorrelationHost;
+    NestedChildOptions: TPraxoCandidateOptions;
+    NestedBefore, NestedAfter: TPraxoExecutionCorrelation;
+    NestedChildResult: TPraxoAgentResult;
+    NestedError: UTF8String;
+    constructor Create(AHooks: TCorrelationHooks);
+    function Generate(Messages: TJSONArray): TJSONObject; override;
+    function Invoke(const Name: UTF8String; Arguments: TJSONObject): TJSONData; override;
+  end;
+
+var
+  CorrelationPolicyHooks: TCorrelationHooks;
+
+function CorrelationPolicyHook(const Kind: UTF8String): Boolean;
+begin
+  if CorrelationPolicyHooks <> nil then
+    CorrelationPolicyHooks.Add;
+  Result := True;
+end;
 
 constructor TTestHost.Create;
 begin
@@ -163,6 +198,66 @@ begin
   Tool := TBoundTool(Instance);
   Inc(Tool.Calls);
   Result := PraxoParseJSON('"' + Tool.Version + '"');
+end;
+
+procedure TCorrelationHooks.Add;
+begin
+  SetLength(Seen, Length(Seen) + 1);
+  Seen[High(Seen)] := PraxoExecutionCorrelationCurrent;
+end;
+
+procedure TCorrelationHooks.BeforeRun(const RunId, SessionId: UTF8String);
+begin
+  Add;
+end;
+
+function TCorrelationHooks.AfterRun(const RunId: UTF8String; Failed: Boolean;
+  const PrimaryCode: UTF8String): UTF8String;
+begin
+  Add;
+  Result := '';
+end;
+
+procedure TCorrelationHooks.BeforeTool(Call: TPraxoEffectiveCall);
+begin
+  Add;
+end;
+
+function TCorrelationHooks.PolicyMethod(const Kind: UTF8String): Boolean;
+begin
+  Add;
+  Result := True;
+end;
+
+constructor TCorrelationHost.Create(AHooks: TCorrelationHooks);
+begin
+  inherited Create;
+  Hooks := AHooks;
+end;
+
+function TCorrelationHost.Generate(Messages: TJSONArray): TJSONObject;
+begin
+  Hooks.Add;
+  if Nested and (GenerateCalls = 0) and (NestedChildHost <> nil) then
+  begin
+    NestedBefore := PraxoExecutionCorrelationCurrent;
+    try
+      NestedChildResult := PraxoCandidateRun(
+        NestedChildHost, 'child', NestedChildOptions);
+    except
+      on E: Exception do
+        NestedError := E.Message;
+    end;
+    NestedAfter := PraxoExecutionCorrelationCurrent;
+  end;
+  Result := inherited Generate(Messages);
+end;
+
+function TCorrelationHost.Invoke(const Name: UTF8String;
+  Arguments: TJSONObject): TJSONData;
+begin
+  Hooks.Add;
+  Result := inherited Invoke(Name, Arguments);
 end;
 
 procedure TDeltaConsumer.Deliver(const Delta: UTF8String);
@@ -914,6 +1009,137 @@ begin
   Writeln('candidate unknown projection passed');
 end;
 
+procedure TestExecutionCorrelation;
+var
+  Hooks: TCorrelationHooks;
+  Host: TCorrelationHost;
+  Options: TPraxoCandidateOptions;
+  R: TPraxoAgentResult;
+  Info: TFailureInfo;
+  I: Integer;
+  ParentRunId, ChildRunId: UTF8String;
+  ChildHooks: TCorrelationHooks;
+  ChildHost: TCorrelationHost;
+  ChildOptions: TPraxoCandidateOptions;
+  Current: TPraxoExecutionCorrelation;
+begin
+  Hooks := TCorrelationHooks.Create;
+  Host := TCorrelationHost.Create(Hooks);
+  Host.Script := TJSONArray(PraxoParseJSON(
+    '[{"content":"","toolCalls":[{"id":"1","name":"echo","arguments":{}}]},{"content":"done"}]'));
+  try
+    Options := PraxoCandidateOptionsNew;
+    Options.SessionId := 'candidate-session';
+    CorrelationPolicyHooks := Hooks;
+    Options.Policy := @CorrelationPolicyHook;
+    Options.HasToolScope := True;
+    SetLength(Options.AllowedTools, 1);
+    Options.AllowedTools[0] := 'echo';
+    SetLength(Options.Middleware, 1);
+    Options.Middleware[0].BeforeRun := @Hooks.BeforeRun;
+    Options.Middleware[0].AfterRun := @Hooks.AfterRun;
+    Options.Middleware[0].BeforeTool := @Hooks.BeforeTool;
+    RunCandidate(Host, Options, R, Info);
+    Check((Info.Code = '') and (R.Output = 'done'),
+      'correlation run success: ' + Info.Code);
+    Check(Host.GenerateCalls = 2, 'correlation model calls');
+    Check(Host.Invocations = 1, 'correlation tool calls');
+    Current := PraxoExecutionCorrelationCurrent;
+    Check(Current.RunId = '', 'correlation inactive after run');
+    Check(Length(Hooks.Seen) >= 6, 'correlation callbacks observed');
+    for I := 0 to High(Hooks.Seen) do
+    begin
+      Check(Hooks.Seen[I].RunId <> '', 'correlation run id present');
+      Check(Hooks.Seen[I].RootRunId = Hooks.Seen[I].RunId,
+        'correlation root run id');
+      Check(Hooks.Seen[I].ParentRunId = '', 'correlation root parent');
+      Check(Hooks.Seen[I].SessionId = 'candidate-session',
+        'correlation session id');
+    end;
+    FreeResult(R);
+
+    ChildHooks := TCorrelationHooks.Create;
+    ChildHost := TCorrelationHost.Create(ChildHooks);
+    ChildHost.Script := TJSONArray(PraxoParseJSON('[{"content":"child"}]'));
+    ChildOptions := PraxoCandidateOptionsNew;
+    ChildOptions.SessionId := 'candidate-child-session';
+    ChildOptions.AllowWithoutPolicy := True;
+    ChildOptions.HasToolScope := True;
+    try
+      SetLength(Hooks.Seen, 0);
+      SetLength(ChildHooks.Seen, 0);
+      SetScript(Host, '[{"content":"parent"}]');
+      Host.Nested := True;
+      Host.NestedChildHost := ChildHost;
+      Host.NestedChildOptions := ChildOptions;
+      Options := PraxoCandidateOptionsNew;
+      Options.SessionId := 'candidate-parent-session';
+      Options.AllowWithoutPolicy := True;
+      Options.HasToolScope := True;
+      RunCandidate(Host, Options, R, Info);
+      Check((Info.Code = '') and (R.Output = 'parent'),
+        'nested correlation run success: ' + Info.Code);
+      Check(Host.NestedError = '',
+        'nested correlation child error: ' + Host.NestedError);
+      Current := PraxoExecutionCorrelationCurrent;
+      Check(Current.RunId = '', 'nested correlation inactive after run');
+      Check(Length(Hooks.Seen) >= 1, 'nested parent callbacks observed');
+      ParentRunId := Hooks.Seen[0].RunId;
+      for I := 0 to High(Hooks.Seen) do
+      begin
+        Check(Hooks.Seen[I].RunId = ParentRunId, 'nested parent run id');
+        Check(Hooks.Seen[I].RootRunId = ParentRunId, 'nested parent root');
+        Check(Hooks.Seen[I].ParentRunId = '', 'nested parent parent');
+        Check(Hooks.Seen[I].SessionId = 'candidate-parent-session',
+          'nested parent session');
+      end;
+      Check(Host.NestedBefore.RunId = ParentRunId, 'nested before parent');
+      Check(Host.NestedAfter.RunId = ParentRunId, 'nested after parent');
+      Check(Length(ChildHooks.Seen) >= 1, 'nested child callbacks observed');
+      ChildRunId := ChildHooks.Seen[0].RunId;
+      Check(ChildRunId <> '', 'nested child run id present');
+      Check(ChildRunId <> ParentRunId, 'nested child distinct run id');
+      for I := 0 to High(ChildHooks.Seen) do
+      begin
+        Check(ChildHooks.Seen[I].RunId = ChildRunId, 'nested child run id');
+        Check(ChildHooks.Seen[I].RootRunId = ParentRunId, 'nested child root');
+        Check(ChildHooks.Seen[I].ParentRunId = ParentRunId,
+          'nested child parent');
+        Check(ChildHooks.Seen[I].SessionId = 'candidate-child-session',
+          'nested child session');
+      end;
+      FreeResult(Host.NestedChildResult);
+      FreeResult(R);
+
+      SetLength(Hooks.Seen, 0);
+      SetScript(Host, '[{"content":"ignored"}]');
+      Host.Nested := False;
+      Host.ModelErrorCode := 'MODEL_ERROR';
+      Options := PraxoCandidateOptionsNew;
+      Options.SessionId := 'candidate-error-session';
+      Options.AllowWithoutPolicy := True;
+      Options.HasToolScope := True;
+      RunCandidate(Host, Options, R, Info);
+      FreeResult(R);
+      Check(Info.Code = 'AGENT_MODEL_FAILED',
+        'error correlation code: ' + Info.Code);
+      Check(Length(Hooks.Seen) >= 1, 'error correlation callback observed');
+      Check(Hooks.Seen[0].SessionId = 'candidate-error-session',
+        'error correlation session');
+      Current := PraxoExecutionCorrelationCurrent;
+      Check(Current.RunId = '', 'error correlation inactive after run');
+    finally
+      ChildHost.Free;
+      ChildHooks.Free;
+    end;
+  finally
+    CorrelationPolicyHooks := nil;
+    Host.Free;
+    Hooks.Free;
+  end;
+  Writeln('candidate execution correlation passed');
+end;
+
 begin
   TestMissingPolicy;
   TestEmptyScopeAllowed;
@@ -935,5 +1161,6 @@ begin
   TestFailedSinkPrecedence;
   TestToolBinding;
   TestProjectionUnknown;
+  TestExecutionCorrelation;
   Writeln('Delphi candidate tests passed');
 end.
