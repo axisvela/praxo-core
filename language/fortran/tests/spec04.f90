@@ -50,6 +50,16 @@ module praxo_spec04_tests
     procedure :: emit => recording_emit
   end type
 
+  type, extends(model) :: delegation_cancel_model
+    type(contract04_delegation_manager), pointer :: manager => null()
+    type(contract04_parent) :: root_parent
+    integer :: calls = 0
+    character(len=32) :: observed_state = ''
+    logical :: observed_done = .true.
+  contains
+    procedure :: generate => delegation_cancel_generate
+  end type
+
   type :: mcp_hook_state
     integer :: tag = 0
     logical :: fail_open = .false.
@@ -87,6 +97,23 @@ contains
       g_failures = g_failures + 1
       write(*,'(a)') 'SPEC04 FAIL '//trim(label)
     end if
+  end subroutine
+
+  subroutine delegation_cancel_generate(self, req, res, error)
+    class(delegation_cancel_model), intent(inout) :: self
+    type(request), intent(in) :: req
+    type(response), intent(out) :: res
+    type(sdk_error), intent(out) :: error
+    character(:), allocatable :: outcome
+    integer :: idx
+    if (.false.) res%message = req%messages(1)
+    error%code = ''
+    self%calls = self%calls + 1
+    outcome = contract04_delegation_cancel(self%manager, self%root_parent)
+    idx = size(self%manager%tasks)
+    self%observed_state = string_value(self%manager%tasks(idx)%state)
+    self%observed_done = self%manager%tasks(idx)%done
+    res%message = text_message('assistant', 'late output')
   end subroutine
 
   subroutine unused_text(value)
@@ -1269,7 +1296,7 @@ contains
   end subroutine
 
   subroutine delegation_agent_suite()
-    type(contract04_delegation_manager) :: manager
+    type(contract04_delegation_manager), target :: manager
     type(registry), target :: reg
     type(registry), pointer :: reg_ptr => null()
     type(recording_tool) :: tool_item
@@ -1424,6 +1451,109 @@ contains
       call check(admission%outcome == 'scope-denied', 'late registration cannot widen delegable scope')
     end block
     agent_tests = agent_tests + 1
+
+    ! 8. Queued cancellation is terminal before resume, skips runner, keeps budget
+    block
+      type(scripted_model), target :: queued_model
+      call contract04_delegation_init(manager, 1, [2_int64, 10_int64, 2_int64], &
+        tools_read, tools_read, tools_read, registry_ptr=reg_ptr, error=err)
+      root_parent = contract04_delegation_root(manager)
+      call contract04_delegation_pause(manager)
+      call prepare_one_tool_script(queued_model, 'read')
+      call contract04_delegation_launch_agent(manager, root_parent, tools_read, &
+        queued_model, state, 'go', task, err)
+      call check(task%valid .and. .not. manager%tasks(task%index)%done, &
+        'paused task queued before cancellation')
+      child_parent = contract04_delegation_task_parent(manager, task)
+      call check(contract04_delegation_cancel(manager, child_parent) == 'cancelled', &
+        'queued cancel accepted')
+      call check(manager%tasks(task%index)%state == 'cancelled' .and. &
+        manager%tasks(task%index)%done .and. &
+        manager%tasks(task%index)%error_code == 'AGENT_CANCELLED' .and. &
+        string_value(manager%tasks(task%index)%result%output) == '', &
+        'queued cancel terminal before runner')
+      call prepare_one_tool_script(queued_model, 'read')
+      call contract04_delegation_launch_agent(manager, root_parent, tools_read, &
+        queued_model, state, 'go', task2, err)
+      call check(task2%valid, 'queued cancel preserves admission budget')
+      call contract04_delegation_resume(manager)
+      call check(manager%tasks(task%index)%state == 'cancelled' .and. &
+        manager%tasks(task%index)%done .and. &
+        string_value(manager%tasks(task%index)%result%output) == '', &
+        'queued cancelled task skipped on resume')
+      call check(manager%tasks(task2%index)%done .and. &
+        manager%tasks(task2%index)%state == 'completed' .and. &
+        queued_model%calls == 2, 'remaining queued task runs after cancel')
+      call check(manager%consumed(1) == 2_int64 .and. &
+        manager%consumed(2) == 2_int64, 'queued cancel keeps shared ledger')
+      agent_tests = agent_tests + 1
+    end block
+
+    ! 9. Running cancellation waits for runner exit and suppresses late output
+    block
+      type(delegation_cancel_model), target :: cancel_provider
+      call contract04_delegation_init(manager, 1, [2_int64, 4_int64, 0_int64], &
+        tools_read, tools_read, tools_read, registry_ptr=reg_ptr, error=err)
+      root_parent = contract04_delegation_root(manager)
+      cancel_provider%calls = 0
+      cancel_provider%manager => manager
+      cancel_provider%root_parent = root_parent
+      cancel_provider%observed_state = ''
+      cancel_provider%observed_done = .true.
+      call contract04_delegation_launch_agent(manager, root_parent, tools_read, &
+        cancel_provider, state, 'go', task, err)
+      call check(task%valid .and. .not. err%failed(), 'running cancel launch')
+      if (task%valid) then
+        call check(manager%tasks(task%index)%state == 'cancelled' .and. &
+          manager%tasks(task%index)%done .and. &
+          manager%tasks(task%index)%error_code == 'AGENT_CANCELLED' .and. &
+          string_value(manager%tasks(task%index)%result%output) == '', &
+          'running cancel terminal suppresses late output')
+      end if
+      call check(cancel_provider%calls == 1 .and. &
+        trim(cancel_provider%observed_state) == 'running' .and. &
+        .not. cancel_provider%observed_done, &
+        'running cancel not terminal before runner exit')
+      call check(manager%consumed(1) == 1_int64 .and. &
+        manager%consumed(2) == 1_int64, &
+        'running cancel keeps admission and inflight debits')
+      agent_tests = agent_tests + 1
+    end block
+
+    ! 10. Completed and failed terminal snapshots are preserved by later cancel
+    block
+      character(:), allocatable :: before_error
+      call contract04_delegation_init(manager, 1, [4_int64, 10_int64, 4_int64], &
+        tools_read, tools_read, tools_read, registry_ptr=reg_ptr, error=err)
+      root_parent = contract04_delegation_root(manager)
+      call prepare_one_tool_script(run_model, 'read')
+      call contract04_delegation_launch_agent(manager, root_parent, tools_read, &
+        run_model, state, 'go', task, err)
+      call check(task%valid .and. manager%tasks(task%index)%done .and. &
+        manager%tasks(task%index)%state == 'completed', 'completed terminal setup')
+      child_parent = contract04_delegation_task_parent(manager, task)
+      call check(contract04_delegation_cancel(manager, child_parent) == 'cancelled', &
+        'post-completion cancel accepted')
+      call check(manager%tasks(task%index)%state == 'completed' .and. &
+        manager%tasks(task%index)%done .and. &
+        manager%tasks(task%index)%error_code == '', &
+        'completed terminal snapshot preserved')
+      call prepare_one_tool_script(run_model, 'read')
+      run_model%fail_at = 1
+      call contract04_delegation_launch_agent(manager, root_parent, tools_read, &
+        run_model, state, 'go', task2, err)
+      call check(task2%valid .and. manager%tasks(task2%index)%done .and. &
+        manager%tasks(task2%index)%state == 'failed', 'failed terminal setup')
+      before_error = manager%tasks(task2%index)%error_code
+      child_parent = contract04_delegation_task_parent(manager, task2)
+      call check(contract04_delegation_cancel(manager, child_parent) == 'cancelled', &
+        'post-failure cancel accepted')
+      call check(manager%tasks(task2%index)%state == 'failed' .and. &
+        manager%tasks(task2%index)%done .and. &
+        manager%tasks(task2%index)%error_code == before_error .and. &
+        len_trim(before_error) > 0, 'failed terminal snapshot preserved')
+      agent_tests = agent_tests + 1
+    end block
 
     call check(g_failures == 0, 'prior suite failures before delegation summary')
     write(*,'(a)') 'SPEC04 real Agent delegation tests='//int_text(agent_tests)//' passed (native serial task execution)'

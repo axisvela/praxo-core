@@ -121,6 +121,9 @@ contains
     if (manager%tasks(index)%done) return
     if (manager%nodes(manager%tasks(index)%parent%node_index)%cancelled) then
       manager%tasks(index)%state = 'cancelled'
+      manager%tasks(index)%error_code = 'AGENT_CANCELLED'
+      manager%tasks(index)%result%output = ''
+      manager%tasks(index)%result%steps = 0
       manager%tasks(index)%done = .true.
       return
     end if
@@ -132,12 +135,16 @@ contains
     if (manager%nodes(manager%tasks(index)%parent%node_index)%cancelled .or. &
         error%code == 'AGENT_CANCELLED') then
       manager%tasks(index)%state = 'cancelled'
+      manager%tasks(index)%error_code = 'AGENT_CANCELLED'
+      manager%tasks(index)%result%output = ''
+      manager%tasks(index)%result%steps = 0
     else if (error%failed()) then
       manager%tasks(index)%state = 'failed'
+      manager%tasks(index)%error_code = string_value(error%code)
     else
       manager%tasks(index)%state = 'completed'
+      manager%tasks(index)%error_code = string_value(error%code)
     end if
-    manager%tasks(index)%error_code = string_value(error%code)
     manager%tasks(index)%done = .true.
   end subroutine
 

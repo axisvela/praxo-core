@@ -406,9 +406,13 @@ contains
     end do
     do i = 1, size(manager%tasks)
       if (.not. manager%tasks(i)%active .or. manager%tasks(i)%done) cycle
+      if (manager%tasks(i)%state /= 'queued') cycle
       if (node_owned(manager, manager%tasks(i)%parent)) then
         if (manager%nodes(manager%tasks(i)%parent%node_index)%cancelled) then
           manager%tasks(i)%state = 'cancelled'
+          manager%tasks(i)%error_code = 'AGENT_CANCELLED'
+          manager%tasks(i)%result%output = ''
+          manager%tasks(i)%result%steps = 0
           manager%tasks(i)%done = .true.
         end if
       end if
