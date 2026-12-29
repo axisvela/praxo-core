@@ -2721,6 +2721,164 @@ let test_execution_correlation () =
     "correlation restored after callback error";
   print_endline "test_execution_correlation passed"
 
+let test_candidate_execution_correlation () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  check (current_correlation () = None)
+    "candidate correlation absent before run";
+  let model_seen = ref None in
+  let policy_seen = ref [] in
+  let model_middleware_seen = ref [] in
+  let tool_middleware_seen = ref [] in
+  let tool_seen = ref [] in
+  let cleanup_seen = ref [] in
+  let step = ref 0 in
+  let inner = {
+    generate = (fun _ ->
+      model_seen := current_correlation ();
+      incr step;
+      if !step = 1 then
+        response_make (assistant_message "" [
+          tool_invocation_make "c1" "echo" Null]) (usage_make 0 0)
+      else
+        response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let tool = tool_make "echo" "Echo" (fun arguments ->
+    tool_seen := current_correlation () :: !tool_seen;
+    arguments) in
+  let base = { (agent_options inner) with
+    agent_tools = [tool];
+    agent_policy = Some (fun _ ->
+      policy_seen := current_correlation () :: !policy_seen;
+      true)
+  } in
+  let middleware = fun next -> {
+    next with
+    generate = (fun request ->
+      model_middleware_seen :=
+        current_correlation () :: !model_middleware_seen;
+      next.generate request)
+  } in
+  let candidate = {
+    (options inner) with
+    base;
+    scope = Some ["echo"];
+    model_middleware = [middleware];
+    tool_middleware = [
+      (fun invocation ->
+        tool_middleware_seen :=
+          current_correlation () :: !tool_middleware_seen;
+        invocation)
+    ];
+    cleanups = [
+      (fun _result _error ->
+        cleanup_seen := current_correlation () :: !cleanup_seen)
+    ];
+  } in
+  let result = run candidate (session_make "candidate-parent" []) "go" in
+  check (current_correlation () = None)
+    "candidate correlation cleared after run";
+  let expected = {
+    correlation_run_id = result.result_run_id;
+    correlation_root_run_id = result.result_run_id;
+    correlation_parent_run_id = "";
+    correlation_session_id = "candidate-parent";
+  } in
+  check (!model_seen = Some expected) "candidate model correlation";
+  check (!policy_seen <> [] &&
+    List.for_all (fun item -> item = Some expected) !policy_seen)
+    "candidate policy correlation";
+  check (!model_middleware_seen <> [] &&
+    List.for_all (fun item -> item = Some expected) !model_middleware_seen)
+    "candidate model middleware correlation";
+  check (!tool_middleware_seen <> [] &&
+    List.for_all (fun item -> item = Some expected) !tool_middleware_seen)
+    "candidate tool middleware correlation";
+  check (!tool_seen <> [] &&
+    List.for_all (fun item -> item = Some expected) !tool_seen)
+    "candidate tool correlation";
+  check (!cleanup_seen <> [] &&
+    List.for_all (fun item -> item = Some expected) !cleanup_seen)
+    "candidate cleanup correlation";
+
+  let child_seen = ref None in
+  let child_model = {
+    generate = (fun _ ->
+      child_seen := current_correlation ();
+      response_make (assistant_message "child" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let child_candidate = { (options child_model) with
+    allow_no_policy = true;
+    scope = Some [] } in
+  let parent_before = ref None in
+  let parent_after = ref None in
+  let child_result = ref None in
+  let parent_model = {
+    generate = (fun _ ->
+      parent_before := current_correlation ();
+      child_result := Some (run child_candidate
+        (session_make "child-session" []) "child");
+      parent_after := current_correlation ();
+      response_make (assistant_message "parent" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let parent_candidate = { (options parent_model) with
+    allow_no_policy = true;
+    scope = Some [] } in
+  let parent_result = run parent_candidate
+    (session_make "parent-session" []) "parent" in
+  check (current_correlation () = None)
+    "candidate nested correlation cleared";
+  let parent_expected = {
+    correlation_run_id = parent_result.result_run_id;
+    correlation_root_run_id = parent_result.result_run_id;
+    correlation_parent_run_id = "";
+    correlation_session_id = "parent-session";
+  } in
+  check (!parent_before = Some parent_expected)
+    "candidate nested parent correlation";
+  check (!parent_after = !parent_before)
+    "candidate nested restores parent correlation";
+  (match !child_result, !child_seen with
+   | Some child_result, Some child ->
+       check (child.correlation_run_id = child_result.result_run_id)
+         "candidate child run id";
+       check (child.correlation_run_id <> parent_result.result_run_id)
+         "candidate child distinct run id";
+       check (child.correlation_root_run_id = parent_result.result_run_id)
+         "candidate child root inheritance";
+       check (child.correlation_parent_run_id = parent_result.result_run_id)
+         "candidate child parent linkage";
+       check (child.correlation_session_id = "child-session")
+         "candidate child session"
+   | _ -> check false "candidate nested correlation missing");
+
+  let error_seen = ref None in
+  let failing_model = {
+    generate = (fun _ ->
+      error_seen := current_correlation ();
+      raise (Failure "boom"));
+    generate_stream = None;
+  } in
+  let failing_candidate = { (options failing_model) with
+    allow_no_policy = true;
+    scope = Some [] } in
+  let failure_code =
+    try
+      ignore (run failing_candidate (session_make "error-session" []) "go");
+      fail "failing candidate did not raise"
+    with Execution_failure failure -> failure.failure_code
+  in
+  check (failure_code = "AGENT_MODEL_FAILED")
+    "candidate failing model code";
+  check (!error_seen <> None)
+    "candidate correlation visible during failing callback";
+  check (current_correlation () = None)
+    "candidate correlation restored after callback error";
+  print_endline "test_candidate_execution_correlation passed"
+
 let () =
   let root = if Array.length Sys.argv > 1 then Sys.argv.(1) else "../../spec" in
   let plugin =
@@ -2765,6 +2923,7 @@ let () =
   test_agent_stream_failures ();
   test_p03_execution_deadline_outcome ();
   test_execution_correlation ();
+  test_candidate_execution_correlation ();
   Praxo_adapter_tests.test_openai_adapter ();
   Praxo_adapter_tests.test_anthropic_adapter ();
   Praxo_adapter_tests.test_gemini_adapter ();
