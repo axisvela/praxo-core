@@ -49,6 +49,7 @@ main = do
     correlationTests
     streamTests
     candidateTests
+    candidateCorrelationTests
     candidateToolBindingTest
     executionContractTests
     executionRuntimeTests
@@ -720,6 +721,128 @@ candidateTests = do
     writeIORef accessed 0
     legacyResult <- A.runAgent base [] "go"
     assert "candidate leaves legacy runAgent default unchanged" (case legacyResult of Right result -> A.runOutput result == "done"; _ -> False)
+
+candidateCorrelationTests :: IO ()
+candidateCorrelationTests = do
+    initial <- A.currentCorrelation
+    assert "candidate correlation absent before run"
+        (case initial of Nothing -> True; Just _ -> False)
+    modelSeen <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    policySeen <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    middlewareSeen <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    toolSeen <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    step <- newIORef (0 :: Int)
+    let okSink _ = pure (Right ())
+        record ref = do
+            correlation <- A.currentCorrelation
+            modifyIORef' ref (++ [correlation])
+        model _ = do
+            record modelSeen
+            current <- readIORef step
+            writeIORef step (current + 1)
+            pure (Right (if current == 0
+                then A.Response "" [A.ToolCall "c1" "echo" JNull] 0 0
+                else A.Response "done" [] 0 0))
+        tool _ = do
+            record toolSeen
+            pure (Right JNull)
+        base = (agentBase okSink model tool)
+            { A.runId = "run-candidate"
+            , A.sessionId = "candidate-session"
+            , A.policy = Just (policyCorrelationProbe policySeen)
+            , A.beforeTool = Just (\call -> do
+                record middlewareSeen
+                pure (Right call))
+            }
+        options = (CO.defaultOptions base)
+            { CO.candidateScope = Just ["echo"] }
+    outcome <- CR.runCandidate (CR.newRunner options) [] "go"
+    assert "candidate correlation run succeeds"
+        (case outcome of Right result -> A.runOutput result == "done"; _ -> False)
+    afterRun <- A.currentCorrelation
+    assert "candidate correlation cleared after run"
+        (case afterRun of Nothing -> True; Just _ -> False)
+    let expected = A.ExecutionCorrelation
+            "run-candidate" "run-candidate" "" "candidate-session"
+    models <- readIORef modelSeen
+    policies <- readIORef policySeen
+    middleware <- readIORef middlewareSeen
+    tools <- readIORef toolSeen
+    assert "candidate model correlation" (length models == 2 && all (== Just expected) models)
+    assert "candidate policy correlation" (not (null policies) && all (== Just expected) policies)
+    assert "candidate middleware correlation" (not (null middleware) && all (== Just expected) middleware)
+    assert "candidate tool correlation" (not (null tools) && all (== Just expected) tools)
+
+    childSeen <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    childResultRef <- newIORef Nothing
+    let childBase = (agentBase okSink (\_ -> do
+            record childSeen
+            pure (Right (A.Response "child" [] 0 0))) (\_ -> pure (Right JNull)))
+            { A.runId = "run-child-candidate"
+            , A.sessionId = "child-session"
+            , A.policy = Just (const True)
+            }
+        childOptions = (CO.defaultOptions childBase)
+            { CO.candidateScope = Just [] }
+    parentBefore <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    parentAfter <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    let parentBase = (agentBase okSink (\_ -> do
+            record parentBefore
+            childOutcome <- CR.runCandidate (CR.newRunner childOptions) [] "child"
+            writeIORef childResultRef
+                (either (const Nothing) Just childOutcome)
+            record parentAfter
+            pure (Right (A.Response "parent" [] 0 0))) (\_ -> pure (Right JNull)))
+            { A.runId = "run-parent-candidate"
+            , A.sessionId = "parent-session"
+            , A.policy = Just (const True)
+            }
+        parentOptions = (CO.defaultOptions parentBase)
+            { CO.candidateScope = Just [] }
+    parentOutcome <- CR.runCandidate (CR.newRunner parentOptions) [] "parent"
+    assert "candidate nested run succeeds"
+        (case parentOutcome of Right result -> A.runOutput result == "parent"; _ -> False)
+    afterParent <- A.currentCorrelation
+    assert "candidate nested correlation cleared"
+        (case afterParent of Nothing -> True; Just _ -> False)
+    let parentCorrelation = A.ExecutionCorrelation
+            "run-parent-candidate" "run-parent-candidate" "" "parent-session"
+    beforeValues <- readIORef parentBefore
+    afterValues <- readIORef parentAfter
+    assert "candidate nested parent correlation"
+        (beforeValues == [Just parentCorrelation])
+    assert "candidate nested restores parent correlation"
+        (afterValues == beforeValues)
+    let childCorrelation = A.ExecutionCorrelation
+            "run-child-candidate" "run-parent-candidate" "run-parent-candidate" "child-session"
+    childValues <- readIORef childSeen
+    assert "candidate nested child correlation"
+        (not (null childValues) && all (== Just childCorrelation) childValues)
+    childResult <- readIORef childResultRef
+    assert "candidate nested child result"
+        (case childResult of Just result -> A.runOutput result == "child"; Nothing -> False)
+
+    errorSeen <- newIORef ([] :: [Maybe A.ExecutionCorrelation])
+    let failingBase = (agentBase okSink (\_ -> do
+            record errorSeen
+            pure (Left (A.AgentError "MODEL_ERROR" "boom"))) (\_ -> pure (Right JNull)))
+            { A.runId = "run-candidate-error"
+            , A.sessionId = "candidate-error-session"
+            , A.policy = Just (const True)
+            }
+        failingOptions = (CO.defaultOptions failingBase)
+            { CO.candidateScope = Just [] }
+    failedOutcome <- CR.runCandidate (CR.newRunner failingOptions) [] "go"
+    assert "candidate failing run errors"
+        (case failedOutcome of
+            Left classified -> CE.classifiedCode classified == "AGENT_MODEL_FAILED"
+            Right _ -> False)
+    afterError <- A.currentCorrelation
+    assert "candidate correlation restored after error"
+        (case afterError of Nothing -> True; Just _ -> False)
+    errorValues <- readIORef errorSeen
+    assert "candidate error callback saw correlation"
+        (not (null errorValues) && all (\item -> case item of Just _ -> True; Nothing -> False) errorValues)
 
 candidateToolBindingTest :: IO ()
 candidateToolBindingTest = do
