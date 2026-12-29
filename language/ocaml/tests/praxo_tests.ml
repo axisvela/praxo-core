@@ -738,7 +738,7 @@ let test_agent_hitl () =
       else Praxo_core.decision_make false "only public notes are permitted"
     else Praxo_core.decision_make false "unsupported action"
   in
-  let run ?(echo_tool = false) ?decision ?approval
+  let run ?(echo_tool = false) ?action_policy ?decision ?approval
       ?(interrupt_on = ["write_note"]) () =
     let effects = ref 0 in
     let actions = ref [] in
@@ -765,7 +765,10 @@ let test_agent_hitl () =
     let options = { (Praxo_core.agent_options model) with
       Praxo_core.agent_tools = [tool];
       agent_allowed_tools = ["write_note"];
-      agent_action_policy = Some (allow_public actions);
+      agent_action_policy =
+        (match action_policy with
+         | Some policy -> Some policy
+         | None -> Some (allow_public actions));
       agent_interrupt_on = interrupt_on;
       agent_on_interrupt_decision = decision;
       agent_on_interrupt = approval;
@@ -812,6 +815,28 @@ let test_agent_hitl () =
    | (_, _, value) -> check (value = "public") "hitl edit initial authorization");
   (match List.nth tool_actions 1 with
    | (_, _, value) -> check (value = "private") "hitl edit reauthorization");
+
+  let final_calls = ref 0 in
+  let failing_final_policy action =
+    if action.Praxo_core.action_kind = "tool.invoke" then begin
+      incr final_calls;
+      if visibility action.action_arguments = "private" then
+        raise (Failure "backend unavailable")
+    end;
+    Praxo_core.decision_make true ""
+  in
+  let outcome, effects, _, _ = run ~action_policy:failing_final_policy
+      ~decision:(fun _ ->
+        Praxo_core.interrupt_decision_make
+          ~arguments:(Praxo_core.Object [
+            ("text", Praxo_core.String "hello");
+            ("visibility", Praxo_core.String "private")])
+          Praxo_core.interrupt_edit) () in
+  (match outcome with
+   | Error ("POLICY_ERROR", _) -> ()
+   | _ -> fail "hitl edit should classify policy backend failure");
+  check (effects = 0 && !final_calls = 2)
+    "hitl edit policy backend failure zero effects";
 
   let outcome, effects, _, _ = run ~decision:(fun _ ->
       Praxo_core.interrupt_decision_make ~reason:"denied by reviewer"
@@ -918,6 +943,26 @@ let test_agent_safe_defaults () =
     Praxo_core.agent_require_policy = true } in
   let result = Praxo_core.run_agent allowed_policy (Praxo_core.session_make "s1" []) "hello" in
   check (result.Praxo_core.result_output = "ok") "require policy accepted";
+  let policy_calls = ref 0 in
+  let counted_model = {
+    Praxo_core.generate = (fun _ ->
+      incr policy_calls;
+      Praxo_core.response_make
+        (Praxo_core.assistant_message "done" []) (Praxo_core.usage_make 0 0));
+    generate_stream = None;
+  } in
+  let failing_policy = { (Praxo_core.agent_options counted_model) with
+    Praxo_core.agent_policy = Some (fun _ -> raise (Failure "backend unavailable")) } in
+  expect_code "POLICY_ERROR" (fun () ->
+    ignore (Praxo_core.run_agent failing_policy
+      (Praxo_core.session_make "s1" []) "hello"));
+  check (!policy_calls = 0) "bool policy failure zero model calls";
+  let failing_action_policy = { (Praxo_core.agent_options counted_model) with
+    Praxo_core.agent_action_policy = Some (fun _ -> raise (Failure "backend unavailable")) } in
+  expect_code "POLICY_ERROR" (fun () ->
+    ignore (Praxo_core.run_agent failing_action_policy
+      (Praxo_core.session_make "s1" []) "hello"));
+  check (!policy_calls = 0) "action policy failure zero model calls";
   expect_code "AGENT_INVALID_OPTIONS" (fun () ->
     ignore (Praxo_core.run_agent
       { (Praxo_core.agent_options model) with Praxo_core.agent_require_tool_scope = true }

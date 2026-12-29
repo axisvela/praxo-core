@@ -124,8 +124,20 @@ let run_agent_impl options session prompt =
   let emit_failed message =
     emit_event "run.failed" (Object [("error", String message)])
   in
+  let policy_exception error =
+    match error with
+    | Core_error (code, _) when
+        List.mem code
+          ["POLICY_ERROR"; "AGENT_POLICY_FAILED"; "AGENT_POLICY_DENIED";
+           "AGENT_CANCELLED"; "AGENT_DEADLINE_EXCEEDED"] ->
+        error
+    | _ -> Core_error ("POLICY_ERROR", "agent: policy backend failed")
+  in
   let apply_decision kind tool_name arguments policy =
-    let result = policy (agent_action_make kind session.session_id tool_name arguments) in
+    let result =
+      try policy (agent_action_make kind session.session_id tool_name arguments)
+      with error -> raise (policy_exception error)
+    in
     if not result.decision_allowed then
       raise_core "AGENT_POLICY_DENIED"
         ("agent: " ^ kind ^ " denied" ^
@@ -138,7 +150,10 @@ let run_agent_impl options session prompt =
         match options.agent_policy with
         | None -> ()
         | Some policy ->
-            if not (policy kind) then
+            let allowed =
+              try policy kind with error -> raise (policy_exception error)
+            in
+            if not allowed then
               raise_core "AGENT_POLICY_DENIED" ("agent: " ^ kind ^ " denied")
   in
   let authorize kind = authorize_action kind "" Null in
