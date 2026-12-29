@@ -508,9 +508,22 @@ function after_run!(agent::Agent, result, error)
     end
 end
 
+function validate_decision(decision)
+    decision isa Decision ||
+        throw(PraxoError("AGENT_POLICY_FAILED",
+            "policy: invalid authorization decision"))
+    decision.allowed isa Bool ||
+        throw(PraxoError("AGENT_POLICY_FAILED",
+            "policy: invalid authorization decision"))
+    decision.reason isa String ||
+        throw(PraxoError("AGENT_POLICY_FAILED",
+            "policy: invalid authorization decision"))
+    decision
+end
+
 function authorize(agent::Agent, action::Action)
     agent.options.policy === nothing && return
-    decision = authorize(agent.options.policy, action)
+    decision = validate_decision(authorize(agent.options.policy, action))
     decision.allowed || throw(PraxoError("AGENT_POLICY_DENIED",
         "agent: $(action.kind) denied: $(decision.reason)"))
 end

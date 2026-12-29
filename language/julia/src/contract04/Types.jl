@@ -151,7 +151,7 @@ end
 function authorize(policy::FunctionPolicy, action::Action)
     decision = policy.func(action)
     decision isa Decision ||
-        throw(PraxoError("POLICY_ERROR", "policy: invalid decision"))
+        throw(PraxoError("AGENT_POLICY_FAILED", "policy: invalid decision"))
     decision
 end
 
