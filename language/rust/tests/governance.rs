@@ -192,6 +192,84 @@ fn policy_conflict() {
     assert!(Agent::new(options).is_err());
 }
 
+struct FailingPolicy;
+
+impl Hook for FailingPolicy {
+    fn authorize(&self, _action: &Action) -> Result<Decision> {
+        Err(PraxoError::new("TEST", "policy backend unavailable"))
+    }
+}
+
+#[test]
+fn policy_backend_failure_classified_and_zero_model_calls() {
+    let calls = Arc::new(Mutex::new(0usize));
+    let calls_clone = calls.clone();
+    struct CountingModel {
+        calls: Arc<Mutex<usize>>,
+    }
+    impl Model for CountingModel {
+        fn generate(&self, _request: &Request) -> Result<Response> {
+            *self.calls.lock().expect("calls") += 1;
+            Ok(content("done"))
+        }
+    }
+    let mut options = AgentOptions::legacy(Arc::new(CountingModel { calls: calls_clone }));
+    options.policy = Some(Arc::new(FailingPolicy));
+    let agent = Agent::new(options).expect("agent");
+    let error = agent.run(&Session::new("policy-error"), "go").expect_err("error");
+    assert_eq!(error.code, "POLICY_ERROR");
+    assert_eq!(*calls.lock().expect("calls"), 0);
+}
+
+#[test]
+fn policy_edit_reauthorization_failure_classified_and_zero_effects() {
+    let (tools, tracked) = registry(&["echo"]);
+    let calls = Arc::new(Mutex::new(0usize));
+    let calls_clone = calls.clone();
+    struct FailingEditedPolicy {
+        calls: Arc<Mutex<usize>>,
+    }
+    impl Hook for FailingEditedPolicy {
+        fn authorize(&self, action: &Action) -> Result<Decision> {
+            if action.kind == "tool.invoke" {
+                let mut calls = self.calls.lock().expect("calls");
+                *calls += 1;
+                let value = action
+                    .arguments
+                    .as_ref()
+                    .and_then(|args| args.get("value"))
+                    .and_then(Value::as_str);
+                if matches!(value, Some("edited")) {
+                    return Err(PraxoError::new("TEST", "policy backend unavailable"));
+                }
+            }
+            Ok(Decision::allow("ok"))
+        }
+    }
+    struct EditMiddleware;
+    impl praxo_core::middleware::Middleware for EditMiddleware {
+        fn before_tool(&self, call: &mut praxo_core::middleware::MiddlewareToolCall) -> Result<()> {
+            call.call.arguments.insert("value".to_string(), Value::String("edited".to_string()));
+            Ok(())
+        }
+    }
+    let mut options = governed_options(
+        model(vec![tool_call("echo"), content("final")]),
+        ToolScope {
+            mode: ToolScopeMode::Named,
+            names: vec!["echo".to_string()],
+        },
+    );
+    options.tools = Some(Arc::new(tools));
+    options.policy = Some(Arc::new(FailingEditedPolicy { calls: calls_clone }));
+    options.middleware = vec![Box::new(EditMiddleware)];
+    let agent = Agent::new(options).expect("agent");
+    let error = agent.run(&Session::new("policy-edit"), "go").expect_err("error");
+    assert_eq!(error.code, "POLICY_ERROR");
+    assert_eq!(*calls.lock().expect("calls"), 2);
+    assert_eq!(*tracked["echo"].lock().expect("calls"), 0);
+}
+
 #[test]
 fn legacy_constructor_is_permissive() {
     let agent = Agent::new(AgentOptions::legacy(model(vec![content("ok")]))).expect("agent");

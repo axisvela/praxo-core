@@ -289,6 +289,87 @@ fn policy_inheritance_and_argument_isolation() {
 }
 
 #[test]
+fn policy_backend_error_classified_and_zero_effects() {
+    let tool_calls = Arc::new(AtomicUsize::new(0));
+    let failing: Arc<dyn Hook> = Arc::new(DelegatePolicy {
+        handler: Box::new(|_| Err(PraxoError::new("TEST", "policy backend unavailable"))),
+    });
+    let node = root(
+        tool_model(),
+        vec![Arc::new(CountingTool { calls: tool_calls.clone(), fail: false })],
+        4,
+        8,
+        4,
+        2,
+        Some(failing),
+    );
+    let error = node.run(&Session::new("policy-error"), "read").expect_err("policy error");
+    assert_eq!(error.code, "POLICY_ERROR");
+    assert_eq!(tool_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(node.usage(), [0, 0, 0]);
+
+    let inherited_calls = Arc::new(AtomicUsize::new(0));
+    let root_node = root(
+        tool_model(),
+        vec![Arc::new(CountingTool { calls: inherited_calls.clone(), fail: false })],
+        4,
+        8,
+        4,
+        2,
+        Some(allow_policy()),
+    );
+    let child_failing: Arc<dyn Hook> = Arc::new(DelegatePolicy {
+        handler: Box::new(|action| {
+            if action.kind == "tool.invoke" {
+                Err(PraxoError::new("TEST", "policy backend unavailable"))
+            } else {
+                Ok(Decision::allow("ok"))
+            }
+        }),
+    });
+    let child = root_node
+        .child(&["read".to_string()], Some(child_failing))
+        .expect("child");
+    let error = child.run(&Session::new("inherited-policy-error"), "read").expect_err("policy error");
+    assert_eq!(error.code, "POLICY_ERROR");
+    assert_eq!(inherited_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(root_node.usage()[2], 0);
+}
+
+#[test]
+fn policy_final_reauthorization_error_zero_effects() {
+    let tool_calls = Arc::new(AtomicUsize::new(0));
+    let allowed = Arc::new(AtomicUsize::new(0));
+    let allowed_clone = allowed.clone();
+    let policy: Arc<dyn Hook> = Arc::new(DelegatePolicy {
+        handler: Box::new(move |action| {
+            if action.kind == "tool.invoke" {
+                if allowed_clone.fetch_add(1, Ordering::SeqCst) == 0 {
+                    return Ok(Decision::allow("ok"));
+                }
+                return Err(PraxoError::new("TEST", "policy backend unavailable"));
+            }
+            Ok(Decision::allow("ok"))
+        }),
+    });
+    let node = root(
+        tool_model(),
+        vec![Arc::new(CountingTool { calls: tool_calls.clone(), fail: false })],
+        4,
+        8,
+        4,
+        2,
+        Some(policy),
+    );
+    let prepared = node
+        .prepare_tool("read", Some(Map::new()), "final")
+        .expect("prepared");
+    expect_reason("policy-error", prepared.dispatch());
+    assert_eq!(tool_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(node.usage()[2], 0);
+}
+
+#[test]
 fn governed_queue_cancel_releases_capacity_and_waits_for_inflight_exit() {
     let started = Arc::new((Mutex::new(false), Condvar::new()));
     let release = Arc::new((Mutex::new(false), Condvar::new()));

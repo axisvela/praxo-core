@@ -122,7 +122,21 @@ impl Agent {
         let Some(policy) = &self.options.policy else {
             return Ok(());
         };
-        let decision = policy.authorize(action)?;
+        let decision = match policy.authorize(action) {
+            Ok(decision) => decision,
+            Err(error)
+                if error.code == "AGENT_CANCELLED"
+                    || error.code == "AGENT_DEADLINE_EXCEEDED" =>
+            {
+                return Err(error);
+            }
+            Err(error) => {
+                return Err(PraxoError::policy(format!(
+                    "agent: {} policy backend failed: {}",
+                    action.kind, error.message
+                )))
+            }
+        };
         if !decision.allowed {
             return Err(PraxoError::new(
                 "AGENT_POLICY_DENIED",

@@ -124,6 +124,9 @@ impl DelegationError {
     }
 
     pub(crate) fn to_praxo(&self) -> PraxoError {
+        if self.kind == DelegationErrorKind::PolicyError {
+            return PraxoError::new("POLICY_ERROR", self.message.clone());
+        }
         if let Some(source) = &self.source {
             return source.clone();
         }
