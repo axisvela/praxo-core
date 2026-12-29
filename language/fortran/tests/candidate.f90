@@ -178,6 +178,26 @@ program candidate_tests
   call check(failure%category == 'governance' .and. failure%operation == 'policy.authorize', 'GOV-05 denial classification')
   call check(echo_calls == 0, 'GOV-05 policy denial leaves zero effects')
 
+  call direct_response(provider, 'unused')
+  gate_allow%error_kind = 'model.generate'
+  gate_allow%error_after_calls = 1
+  options = candidate_options()
+  options%base%provider => provider
+  options%base%gate => gate_allow
+  options%scope_provided = .true.
+  allocate(character(len=4) :: options%scope(1))
+  options%scope(1) = 'echo'
+  call candidate_run(options, state, 'go', 'gov05-policy-error', result, failure)
+  call check(failure%code == 'POLICY_ERROR' .and. failure%category == 'governance' .and. &
+    failure%operation == 'policy.authorize', 'GOV-05 policy backend error classified')
+  call check(provider%calls == 0 .and. echo_calls == 0, 'GOV-05 policy backend error zero effects')
+  gate_allow%error_kind = ''
+  gate_allow%error_after_calls = 0
+  options = candidate_options()
+  options%base%provider => provider
+  options%base%tools => tools
+  options%allow_all_tools = .true.
+
   options%base%gate => null()
   options%allow_no_policy = .false.
   call candidate_run(options, state, 'go', 'gov05', result, failure)

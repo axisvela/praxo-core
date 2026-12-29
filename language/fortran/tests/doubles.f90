@@ -49,8 +49,10 @@ module test_doubles
 
   type, extends(policy) :: deny_policy
     character(:), allocatable :: denied_kind
+    character(:), allocatable :: error_kind
     integer :: calls = 0
     integer :: tool_calls = 0
+    integer :: error_after_calls = 0
   contains
     procedure :: check => check_denial
   end type
@@ -148,6 +150,17 @@ contains
     self%calls = self%calls + 1
     if (string_value(item%kind) == 'tool.invoke') self%tool_calls = self%tool_calls + 1
     result%allowed = string_value(item%kind) /= string_value(self%denied_kind)
+    result%reason = ''
+    if (len_trim(string_value(self%error_kind)) > 0) then
+      if (string_value(item%kind) == string_value(self%error_kind)) then
+        if (self%error_after_calls <= 0 .or. &
+            string_value(item%kind) /= 'tool.invoke' .and. self%calls >= self%error_after_calls .or. &
+            string_value(item%kind) == 'tool.invoke' .and. self%tool_calls >= self%error_after_calls) then
+          result%allowed = .false.
+          result%reason = 'POLICY_ERROR'
+        end if
+      end if
+    end if
   end function
   subroutine reset_hooks()
     hook_before_tool_calls = 0

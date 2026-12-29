@@ -44,6 +44,14 @@ module praxo_spec04_tests
     procedure :: check => allow_all_check
   end type
 
+  type, extends(policy) :: argument_gate_policy
+    character(:), allocatable :: deny_token, error_token, error_kind
+    integer :: calls = 0
+    integer :: tool_calls = 0
+  contains
+    procedure :: check => argument_gate_check
+  end type
+
   type, extends(event_sink) :: recording_sink
     integer :: tag = 0
   contains
@@ -370,6 +378,36 @@ contains
     if (len_trim(item%kind) < 0) continue
     verdict%allowed = .true.
     verdict%reason = ''
+  end function
+
+  function argument_gate_check(self, item) result(verdict)
+    class(argument_gate_policy), intent(inout) :: self
+    type(action), intent(in) :: item
+    type(decision) :: verdict
+    verdict%allowed = .true.
+    verdict%reason = ''
+    self%calls = self%calls + 1
+    if (string_value(item%kind) == 'tool.invoke') self%tool_calls = self%tool_calls + 1
+    if (len_trim(string_value(self%error_kind)) > 0) then
+      if (string_value(item%kind) == string_value(self%error_kind)) then
+        verdict%allowed = .false.
+        verdict%reason = 'POLICY_ERROR'
+        return
+      end if
+    end if
+    if (len_trim(string_value(self%error_token)) > 0) then
+      if (index(string_value(item%arguments), string_value(self%error_token)) > 0) then
+        verdict%allowed = .false.
+        verdict%reason = 'POLICY_ERROR'
+        return
+      end if
+    end if
+    if (len_trim(string_value(self%deny_token)) > 0) then
+      if (index(string_value(item%arguments), string_value(self%deny_token)) > 0) then
+        verdict%allowed = .false.
+        verdict%reason = 'denied'
+      end if
+    end if
   end function
 
   subroutine before_tool_cb(ctx, name, arguments, error)
@@ -1552,6 +1590,77 @@ contains
         manager%tasks(task2%index)%done .and. &
         manager%tasks(task2%index)%error_code == before_error .and. &
         len_trim(before_error) > 0, 'failed terminal snapshot preserved')
+      agent_tests = agent_tests + 1
+    end block
+
+    ! 11. Inherited policy backend error fails closed with zero tool effects
+    block
+      type(contract04_policy_ref), allocatable :: pset(:)
+      type(contract04_policy_ref) :: cpol
+      type(argument_gate_policy), target :: policy_gate
+      type(allow_all_policy), target :: child_allow2
+      integer :: before_inv
+      allocate(pset(1))
+      pset(1)%value => policy_gate
+      cpol%value => child_allow2
+      policy_gate%error_kind = 'tool.invoke'
+      call contract04_delegation_init(manager, 1, [4_int64, 8_int64, 8_int64], tools_read, tools_read, &
+        tools_read, registry_ptr=reg_ptr, policies=pset, error=err)
+      root_parent = contract04_delegation_root(manager)
+      call prepare_one_tool_script(run_model, 'read')
+      before_inv = g_inv_count
+      call contract04_delegation_launch_agent(manager, root_parent, tools_read, &
+        run_model, state, 'go', task, err, child_policy=cpol)
+      call check(task%valid .and. task%index >= 1 .and. task%index <= size(manager%tasks) .and. &
+        manager%tasks(task%index)%done .and. manager%tasks(task%index)%state == 'failed' .and. &
+        manager%tasks(task%index)%error_code == 'POLICY_ERROR' .and. &
+        manager%effects == 0_int64 .and. g_inv_count == before_inv, &
+        'inherited policy backend error zero tool effects '//trim(task_info(manager, task)))
+      agent_tests = agent_tests + 1
+    end block
+
+    ! 12. HITL edit final reauthorization denial and backend error zero effects
+    block
+      type(contract04_policy_ref), allocatable :: pset(:)
+      type(argument_gate_policy), target :: policy_gate
+      type(contract04_agent_hooks) :: hooks
+      integer :: before_inv
+      allocate(pset(1))
+      pset(1)%value => policy_gate
+      allocate(character(len=4) :: hooks%interrupt_on(1))
+      hooks%interrupt_on(1) = 'read'
+      hooks%on_interrupt => interrupt_cb
+      g_interrupt_mode = 'edit'
+      g_interrupt_args = '{"text":"blocked"}'
+      policy_gate%deny_token = '"blocked"'
+      call contract04_delegation_init(manager, 1, [4_int64, 8_int64, 8_int64], tools_read, tools_read, &
+        tools_read, registry_ptr=reg_ptr, policies=pset, error=err)
+      root_parent = contract04_delegation_root(manager)
+      call prepare_one_tool_script(run_model, 'read')
+      before_inv = g_inv_count
+      call contract04_delegation_launch_agent(manager, root_parent, tools_read, &
+        run_model, state, 'go', task, err, hooks=hooks)
+      call check(task%valid .and. task%index >= 1 .and. task%index <= size(manager%tasks) .and. &
+        manager%tasks(task%index)%done .and. manager%tasks(task%index)%state == 'failed' .and. &
+        manager%tasks(task%index)%error_code == 'AGENT_POLICY_DENIED' .and. &
+        manager%effects == 0_int64 .and. g_inv_count == before_inv, &
+        'hitl edit final policy denial zero effects '//trim(task_info(manager, task)))
+      policy_gate%deny_token = ''
+      policy_gate%error_token = '"blocked"'
+      call contract04_delegation_init(manager, 1, [4_int64, 8_int64, 8_int64], tools_read, tools_read, &
+        tools_read, registry_ptr=reg_ptr, policies=pset, error=err)
+      root_parent = contract04_delegation_root(manager)
+      call prepare_one_tool_script(run_model, 'read')
+      before_inv = g_inv_count
+      call contract04_delegation_launch_agent(manager, root_parent, tools_read, &
+        run_model, state, 'go', task, err, hooks=hooks)
+      call check(task%valid .and. task%index >= 1 .and. task%index <= size(manager%tasks) .and. &
+        manager%tasks(task%index)%done .and. manager%tasks(task%index)%state == 'failed' .and. &
+        manager%tasks(task%index)%error_code == 'POLICY_ERROR' .and. &
+        manager%effects == 0_int64 .and. g_inv_count == before_inv, &
+        'hitl edit final policy error zero effects '//trim(task_info(manager, task)))
+      g_interrupt_mode = ''
+      g_interrupt_args = ''
       agent_tests = agent_tests + 1
     end block
 

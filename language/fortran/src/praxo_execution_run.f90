@@ -193,7 +193,8 @@ contains
         end if
       end if
       if (.not. execution_authorize(effective, state%id, 'model.generate', '', '', local)) then
-        call execution_ledger_primary(ledger, string_value(local%code), 'model.generate')
+        call execution_ledger_primary(ledger, string_value(local%code), &
+          authorization_boundary(string_value(local%code), 'model.generate'))
         exit
       end if
       call run_model(effective%provider, effective%delta, req, res, local)
@@ -271,7 +272,8 @@ contains
           exit
         end if
         if (local%failed()) then
-          call execution_ledger_primary(ledger, string_value(local%code), 'tool.authorize')
+          call execution_ledger_primary(ledger, string_value(local%code), &
+            authorization_boundary(string_value(local%code), 'tool.authorize'))
           prep_failed = .true.
           exit
         end if
@@ -366,6 +368,16 @@ contains
     end if
     if (deadline_entered) call execution_deadline_leave(deadline_scope)
   end subroutine
+
+  function authorization_boundary(code, fallback) result(boundary)
+    character(*), intent(in) :: code, fallback
+    character(:), allocatable :: boundary
+    boundary = fallback
+    select case (trim(code))
+    case ('POLICY_ERROR', 'AGENT_POLICY_DENIED', 'AGENT_POLICY_FAILED')
+      boundary = 'policy.authorize'
+    end select
+  end function authorization_boundary
 
   subroutine execution_record_terminal(base, run_id, session_id, state, reason, errors)
     type(agent_options), intent(in) :: base

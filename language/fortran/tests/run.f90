@@ -147,6 +147,51 @@ program core_tests
   call check_error('AGENT_POLICY_DENIED', 'tool policy denial')
   call check(invocations == 0 .and. size(sink%items) == 2, 'tool denial before invocation and event')
 
+  call reset()
+  gate%error_kind = 'model.generate'
+  gate%error_after_calls = 1
+  options%gate => gate
+  call run()
+  call check_error('POLICY_ERROR', 'model policy backend error')
+  call check(provider%calls == 0, 'model policy backend error zero model calls')
+
+  call reset()
+  call tool_script()
+  gate%error_kind = 'tool.invoke'
+  gate%error_after_calls = 1
+  options%gate => gate
+  call run()
+  call check_error('POLICY_ERROR', 'tool policy backend error')
+  call check(invocations == 0 .and. size(sink%items) == 2, &
+    'tool policy backend error zero effects')
+
+  call reset()
+  call tool_script()
+  gate%error_kind = 'tool.invoke'
+  gate%error_after_calls = 2
+  options%gate => gate
+  hook_mutate_arguments = .true.
+  allocate(options%middleware(1))
+  options%middleware(1)%before_tool => hook_before_tool
+  call run()
+  call check_error('POLICY_ERROR', 'middleware final reauth backend error')
+  call check(invocations == 0 .and. gate%tool_calls == 2, &
+    'middleware final reauth backend error zero effects')
+
+  call reset()
+  call tool_script()
+  gate%error_kind = 'tool.invoke'
+  gate%error_after_calls = 2
+  options%gate => gate
+  options%interrupt_on = [character(len=4) :: 'echo']
+  options%on_interrupt => hitl_hook
+  hitl_action = 'edit'
+  hitl_arguments = '{"text":"edited"}'
+  call run()
+  call check_error('POLICY_ERROR', 'hitl final reauth backend error')
+  call check(invocations == 0 .and. gate%tool_calls == 2, &
+    'hitl final reauth backend error zero effects')
+
 
   call reset()
   call tool_script()
