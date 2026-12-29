@@ -107,12 +107,19 @@ void delegation_agent() {
         auto ready = gate->get_future().share();
         Middleware mw; mw.before_run = [&](const auto&,const auto&) { ++runner_entries; };
         c.middleware.push_back(mw);
-        DelegationManager m(c,1,64,[ready] { ready.wait(); });
+        DelegationManager m(c,1,1,[ready] { ready.wait(); });
         auto child = m.launch_or_throw(m.root(),"go",{"read"});
-        m.cancel(child);
-        gate->set_value();
+        check(m.cancel(child) == "cancelled", "queued cancel requested");
         DelegationTaskInfo info;
-        check(m.wait(child,5000,info) == "cancelled", "queued cancelled terminal");
+        check(m.wait(child,5000,info) == "cancelled" && info.output.empty() && info.error.empty(),
+              "queued cancelled terminal");
+        check(m.usage().child_runs == 1, "queued cancel keeps admission debit");
+        auto replacement = m.launch(m.root(),"again",{"read"});
+        check(replacement.ok(), "queued cancel releases queue capacity");
+        check(m.usage().child_runs == 2, "queue reuse does not refund admission");
+        check(m.cancel(replacement.handle) == "cancelled", "replacement queued cancel requested");
+        check(m.wait(replacement.handle,5000,info) == "cancelled", "replacement cancelled terminal");
+        gate->set_value();
         m.close();
         check(runner_entries == 0 && model->calls == 0 && effects == 0, "queued cancel zero runner entries");
         ++tests;
@@ -172,12 +179,48 @@ void delegation_agent() {
         entered->get_future().wait();
         auto descendant = m.launch_or_throw(parent,"go",{"read"});
         auto result = m.cancel(parent);
-        resume->set_value();
         DelegationTaskInfo p, d;
-        check(result == "cancelled" && m.wait(parent,5000,p) == "cancelled"
-              && m.wait(descendant,5000,d) == "cancelled", "running cancellation propagates");
+        check(result == "cancelled" && m.wait(parent,20,p) == "timeout",
+              "running cancel not terminal before runner exits");
+        check(m.wait(descendant,5000,d) == "cancelled"
+              && d.output.empty() && d.error.empty(),
+              "queued descendant cancelled immediately");
+        check(m.close(10) == false, "close timeout truthful for uncooperative runner");
+        resume->set_value();
+        check(m.wait(parent,5000,p) == "cancelled"
+              && p.output.empty() && p.error.empty(),
+              "running cancellation suppresses late output/error");
         check(model->calls == 1 && effects == 0 && m.usage().model_calls == 1
               && m.usage().child_runs == 2, "running cancel preserves started debit, queued descendant never enters");
+        check(m.close() == true, "close completes after runner exits");
+        ++tests;
+    }
+    {
+        std::atomic<int> effects{0};
+        auto model = std::make_shared<StatelessModel>();
+        auto c = config(effects,model);
+        DelegationManager m(c,1);
+        auto child = m.launch_or_throw(m.root(),"go",{"read"});
+        DelegationTaskInfo info;
+        check(m.wait(child,5000,info) == "completed" && info.output == "done",
+              "completed baseline");
+        check(m.cancel(child) == "cancelled", "cancel after completion accepted");
+        DelegationTaskInfo after;
+        check(m.wait(child,5000,after) == "completed" && after.output == "done"
+              && after.error.empty(), "completed terminal snapshot preserved");
+        model->fail = true;
+        c.limits.model_calls = 2;
+        DelegationManager failed_m(c,1);
+        auto bad = failed_m.launch_or_throw(failed_m.root(),"go",{"read"});
+        DelegationTaskInfo failed;
+        check(failed_m.wait(bad,5000,failed) == "failed", "failed baseline");
+        DelegationTaskInfo expected = failed;
+        check(failed_m.cancel(bad) == "cancelled", "cancel after failure accepted");
+        DelegationTaskInfo failed_after;
+        check(failed_m.wait(bad,5000,failed_after) == "failed"
+              && failed_after.error == expected.error, "failed terminal snapshot preserved");
+        m.close();
+        failed_m.close();
         ++tests;
     }
     int concurrency = 0;
@@ -316,7 +359,7 @@ void delegation_agent() {
         m.close();
         ++tests;
     }
-    check(tests == 13 && concurrency == 3, "delegation real Agent suite counts");
+    check(tests == 14 && concurrency == 3, "delegation real Agent suite counts");
     std::cout << "delegation real Agent tests=" << tests << " concurrent rounds=" << concurrency
               << " each accepted=7 denied=25 completed=7 model-contention-threads=8\n";
 }

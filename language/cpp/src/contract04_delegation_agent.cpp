@@ -83,20 +83,45 @@ void worker(const std::shared_ptr<DelegationState>& s) {
         try {
             auto r = run_node(s, n, n->prompt);
             std::lock_guard lock(s->mutex);
-            n->status = n->cancelled ? "cancelled" : "completed";
-            n->output = r.output;
+            if (n->cancelled || s->closing) {
+                n->status = "cancelled";
+                n->output.clear();
+                n->error.clear();
+            } else {
+                n->status = "completed";
+                n->output = r.output;
+                n->error.clear();
+            }
         } catch (const PraxoError& e) {
             std::lock_guard lock(s->mutex);
-            n->status = n->cancelled ? "cancelled" : "failed";
-            n->error = e.code() + ": " + e.what();
+            if (n->cancelled || s->closing) {
+                n->status = "cancelled";
+                n->output.clear();
+                n->error.clear();
+            } else {
+                n->status = "failed";
+                n->error = e.code() + ": " + e.what();
+            }
         } catch (const std::exception& e) {
             std::lock_guard lock(s->mutex);
-            n->status = n->cancelled ? "cancelled" : "failed";
-            n->error = e.what();
+            if (n->cancelled || s->closing) {
+                n->status = "cancelled";
+                n->output.clear();
+                n->error.clear();
+            } else {
+                n->status = "failed";
+                n->error = e.what();
+            }
         } catch (...) {
             std::lock_guard lock(s->mutex);
-            n->status = n->cancelled ? "cancelled" : "failed";
-            n->error = "unknown error";
+            if (n->cancelled || s->closing) {
+                n->status = "cancelled";
+                n->output.clear();
+                n->error.clear();
+            } else {
+                n->status = "failed";
+                n->error = "unknown error";
+            }
         }
         s->changed.notify_all();
     }
