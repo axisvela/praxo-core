@@ -21,7 +21,31 @@
                exit paragraph
            end-if
            move 1 to ws-deadline-entered.
+       enter-candidate-correlation.
+           initialize px-correlation-request px-correlation-result
+           move "enter" to px-corr-op
+           move spaces to px-corr-enter-run-id
+           move px-session-id of work-session to px-corr-enter-session-id
+           call "praxo-execution-correlation" using
+               px-correlation-request px-correlation-result
+           end-call
+           if px-corr-status not = spaces
+               move px-corr-status to ws-code
+               move "run.execute" to ws-boundary
+               perform classify-status
+               exit paragraph
+           end-if
+           move 1 to ws-correlation-entered
+           move px-corr-run-id to px-result-run-id.
        leave-candidate-deadline.
+           if ws-correlation-entered = 1
+               initialize px-correlation-request px-correlation-result
+               move "leave" to px-corr-op
+               call "praxo-execution-correlation" using
+                   px-correlation-request px-correlation-result
+               end-call
+               move 0 to ws-correlation-entered
+           end-if
            if ws-deadline-entered = 0 exit paragraph end-if
            initialize px-deadline-request px-deadline-result
            move "leave" to px-dlr-op

@@ -10,8 +10,10 @@ copy "callbacks.cpy".
 copy "candidate-request.cpy".
 copy "effective.cpy".
 copy "execution.cpy".
+copy "correlation.cpy".
 01 ws-runtime-flags.
    05 ws-deadline-entered pic 9.
+   05 ws-correlation-entered pic 9.
    05 ws-outcome-recorded pic 9.
    05 ws-attach-candidate pic x(64).
    05 ws-sec-index binary-long.
@@ -67,7 +69,7 @@ procedure division using px-options px-candidate-controls px-session
     px-prompt px-result px-candidate-failure px-user-data.
     initialize px-result px-candidate-failure
     move 0 to terminal-emitted cleanup-done cancel-accepted
-    move 0 to ws-deadline-entered ws-outcome-recorded
+    move 0 to ws-deadline-entered ws-correlation-entered ws-outcome-recorded
     call "praxo-candidate-validate" using px-options px-candidate-controls
         px-effective-options px-candidate-failure end-call
     if px-cand-code not = spaces move px-cand-code to px-result-error goback end-if
@@ -81,6 +83,8 @@ procedure division using px-options px-candidate-controls px-session
         perform classify-status goback end-if
     perform enter-candidate-deadline
     if px-cand-code not = spaces goback end-if
+    perform enter-candidate-correlation
+    if px-cand-code not = spaces perform leave-candidate-deadline goback end-if
     move px-ef-max-steps to step-limit
     if step-limit <= 0 move 8 to step-limit end-if
     add 1 to px-message-count of work-session
