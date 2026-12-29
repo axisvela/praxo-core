@@ -260,4 +260,30 @@ local({
     list(id = "unsupported-stream", tools = list()), invalid_options, "go"))
   check(error$code == "AGENT_INVALID_OPTIONS", "unsupported stream cannot silently downgrade")
 })
-cat("delegation native: 17 traces + 14 real Agent/queue scenarios passed\n")
+local({
+  state <- new_effects()
+  manager <- governed_delegation(root_settings(), policy = function(action) {
+    if (identical(action$kind, "tool.invoke")) return(list(allowed = "false"))
+    list(allowed = TRUE)
+  })
+  child <- submit_agent(manager, "malformed-policy", state)
+  manager$drain()
+  check(manager$status(child$handle)$result$code == "AGENT_POLICY_FAILED" &&
+        state$tool == 0L, "malformed inherited policy fails closed")
+})
+local({
+  state <- new_effects()
+  policy_calls <- 0L
+  manager <- governed_delegation(root_settings(), policy = function(action) {
+    if (identical(action$kind, "tool.invoke")) {
+      policy_calls <<- policy_calls + 1L
+      if (policy_calls > 1L) return(list(allowed = "false"))
+    }
+    list(allowed = TRUE)
+  })
+  child <- submit_agent(manager, "malformed-final", state)
+  manager$drain()
+  check(manager$status(child$handle)$result$code == "AGENT_POLICY_FAILED" &&
+        state$tool == 0L, "malformed final inherited policy fails closed")
+})
+cat("delegation native: 17 traces + 16 real Agent/queue scenarios passed\n")

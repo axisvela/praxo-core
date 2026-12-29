@@ -479,8 +479,90 @@ lifecycle_failclosed_test <- function() {
   stopifnot(identical(events, c("run.started", "run.failed")))
 }
 
+policy_decision_strict_test <- function() {
+  capture_error <- function(expr) {
+    tryCatch({ force(expr); NULL }, error = function(error) error)
+  }
+  error_decision <- simpleError("not a decision")
+  error_decision$allowed <- TRUE
+  malformed <- list(
+    "false", 1, 0, list(), list(allowed = "false"),
+    list(allowed = "true"), list(allowed = 1), list(allowed = NULL),
+    list(allowed = TRUE, reason = 7), simpleError("not a decision"),
+    error_decision
+  )
+  for (decision in malformed) {
+    for (kind in c("model.generate", "tool.invoke")) {
+      invoked <- new.env(parent = emptyenv())
+      invoked$items <- list()
+      calls <- 0L
+      step <- 0L
+      model <- function(request) {
+        calls <<- calls + 1L
+        step <<- step + 1L
+        if (step == 1L) tool_response("echo", list(text = "original")) else done_response
+      }
+      policy <- function(action) {
+        if (identical(action$kind, kind)) return(decision)
+        list(allowed = TRUE, reason = "ok")
+      }
+      error <- capture_error(agent_run(model, "go", tools = make_echo_tools(invoked),
+                                       policy = policy))
+      stopifnot(inherits(error, "praxo_error"),
+                identical(error$code, "AGENT_POLICY_FAILED"))
+      stopifnot(length(invoked$items) == 0L)
+      stopifnot(calls == if (identical(kind, "model.generate")) 0L else 1L)
+    }
+  }
+  calls <- 0L
+  error <- capture_error(agent_run(function(request) {
+    calls <<- calls + 1L
+    done_response
+  }, "go", policy = function(action) list(allowed = FALSE, reason = "no")))
+  stopifnot(identical(error$code, "AGENT_POLICY_DENIED"), calls == 0L)
+  error <- capture_error(agent_run(function(request) {
+    calls <<- calls + 1L
+    done_response
+  }, "go", policy = function(action) stop("policy backend")))
+  stopifnot(identical(error$code, "AGENT_POLICY_FAILED"), calls == 0L)
+  for (edit in c("middleware", "hitl")) {
+    invoked <- new.env(parent = emptyenv())
+    invoked$items <- list()
+    step <- 0L
+    model <- function(request) {
+      step <<- step + 1L
+      if (step == 1L) tool_response("echo", list(text = "original")) else done_response
+    }
+    policy <- function(action) {
+      if (identical(action$kind, "tool.invoke") &&
+          identical(action$arguments$text, "changed")) {
+        return(list(allowed = "false"))
+      }
+      list(allowed = TRUE)
+    }
+    extra <- if (identical(edit, "middleware")) {
+      list(middleware = list(list(before_tool = function(call) {
+        call$arguments$text <- "changed"
+        call
+      })))
+    } else {
+      list(interrupt_on = "echo",
+           on_interrupt_decision = function(request) {
+             interrupt_decision(interrupt_edit, list(text = "changed"))
+           })
+    }
+    error <- capture_error(do.call(agent_run, c(list(
+      model = model, prompt = "go", tools = make_echo_tools(invoked), policy = policy
+    ), extra)))
+    stopifnot(inherits(error, "praxo_error"),
+              identical(error$code, "AGENT_POLICY_FAILED"),
+              length(invoked$items) == 0L)
+  }
+}
+
 run_id_test()
 correlation_test()
+policy_decision_strict_test()
 arguments_test()
 final_name_test()
 unchanged_test()

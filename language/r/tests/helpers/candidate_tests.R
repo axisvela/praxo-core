@@ -497,6 +497,62 @@ candidate_correlation_test <- function() {
   stopifnot(is.null(current_correlation()))
 }
 
+candidate_policy_decision_test <- function() {
+  malformed <- list(
+    "false", 1, 0, list(), list(allowed = "false"),
+    list(allowed = "true"), list(allowed = 1), list(allowed = NULL),
+    list(allowed = TRUE, reason = 7), simpleError("not a decision")
+  )
+  for (decision in malformed) {
+    for (kind in c("model.generate", "tool.invoke")) {
+      invoked <- new.env(parent = emptyenv())
+      invoked$items <- list()
+      calls <- candidate_counter()
+      model <- candidate_tool_model("echo")
+      policy <- function(action) {
+        if (identical(action$kind, kind)) return(decision)
+        list(allowed = TRUE, reason = "ok")
+      }
+      options <- candidate_options(model, tools = candidate_echo_tools(invoked),
+                                   policy = policy, scope = "echo")
+      candidate_expect(candidate_run(options, "go"),
+                       "AGENT_POLICY_FAILED", "policy.authorize")
+      stopifnot(length(invoked$items) == 0L)
+    }
+  }
+  for (edit in c("middleware", "hitl")) {
+    invoked <- new.env(parent = emptyenv())
+    invoked$items <- list()
+    policy <- function(action) {
+      if (identical(action$kind, "tool.invoke") &&
+          identical(action$arguments$text, "changed")) {
+        return(list(allowed = "false"))
+      }
+      list(allowed = TRUE, reason = "ok")
+    }
+    extra <- if (identical(edit, "middleware")) {
+      list(middleware = list(list(before_tool = function(call) {
+        call$arguments$text <- "changed"
+        call
+      })))
+    } else {
+      list(interrupt_on = "echo",
+           on_interrupt_decision = function(request) {
+             interrupt_decision(interrupt_edit, list(text = "changed"))
+           })
+    }
+    options <- do.call(candidate_options, c(list(
+      model = candidate_tool_model("echo"),
+      tools = candidate_echo_tools(invoked),
+      policy = policy, scope = "echo"
+    ), extra))
+    candidate_expect(candidate_run(options, "go"),
+                     "AGENT_POLICY_FAILED", "policy.authorize")
+    stopifnot(length(invoked$items) == 0L)
+  }
+}
+
 candidate_test()
 candidate_binding_test()
 candidate_correlation_test()
+candidate_policy_decision_test()

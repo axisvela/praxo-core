@@ -93,15 +93,33 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
     }
     invisible(NULL)
   }
+  validate_decision <- function(decision) {
+    if (!is.list(decision) || is.data.frame(decision) ||
+        inherits(decision, "condition") || inherits(decision, "error")) {
+      praxo_error("AGENT_POLICY_FAILED", "policy: invalid authorization decision")
+    }
+    allowed <- decision[["allowed"]]
+    if (!is.logical(allowed) || length(allowed) != 1L || is.na(allowed)) {
+      praxo_error("AGENT_POLICY_FAILED", "policy: invalid authorization decision")
+    }
+    reason <- decision[["reason"]]
+    if (is.null(reason)) {
+      reason <- ""
+    } else if (!is.character(reason) || length(reason) != 1L || is.na(reason)) {
+      praxo_error("AGENT_POLICY_FAILED", "policy: invalid authorization decision")
+    }
+    list(allowed = allowed, reason = reason)
+  }
   authorize <- function(action) {
     if (is.null(policy)) return(invisible(NULL))
     decision <- tryCatch(policy(action), error = function(error) {
       if (nzchar(error_code(error))) stop(error)
       praxo_error("AGENT_POLICY_FAILED", "agent: policy backend failed")
     })
+    decision <- validate_decision(decision)
     if (!isTRUE(decision$allowed)) {
       praxo_error("AGENT_POLICY_DENIED",
-                  paste0("agent: ", action$kind, " denied: ", decision$reason %||% ""))
+                  paste0("agent: ", action$kind, " denied: ", decision$reason))
     }
     invisible(NULL)
   }
