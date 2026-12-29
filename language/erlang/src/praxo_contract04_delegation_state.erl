@@ -222,6 +222,7 @@ cancel(State, Node) ->
                 case maps:get(status, Current) of
                     completed -> Acc;
                     failed -> Acc;
+                    running -> Acc#{Handle => Current#{cancelled => true}};
                     _ -> Acc#{Handle => Current#{cancelled => true,
                         status => cancelled, result => undefined}}
                 end

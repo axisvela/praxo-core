@@ -9,11 +9,12 @@ run() ->
     queued_cancel(),
     concurrent_admission(),
     running_cancel(),
+    terminal_cancel_preserves_snapshot(),
     inherited_final_edit(),
     inherited_policy_error(),
     frozen_child(),
     invalid_roots(),
-    io:format("spec04 real Agent tests=8 concurrency=1 invalid-root checks=9 passed~n").
+    io:format("spec04 real Agent tests=10 concurrency=1 invalid-root checks=9 passed~n").
 
 root() ->
     root(#{<<"childRuns">> => 4, <<"modelCalls">> => 8, <<"toolCalls">> => 2}).
@@ -186,10 +187,19 @@ empty_scope() ->
 
 queued_cancel() ->
     Counter = praxo_spec04_support:counter_new(),
-    {ok, Manager} = praxo_contract04_delegation:start(root(), #{paused => true}),
+    {ok, Manager} = praxo_contract04_delegation:start(
+        root(#{<<"childRuns">> => 1, <<"modelCalls">> => 8, <<"toolCalls">> => 2}),
+        #{paused => true}),
     {<<"admitted">>, Child} = submit(Manager, options(Counter, <<"read">>),
         [<<"read">>]),
     <<"cancelled">> = praxo_contract04_delegation:cancel(Manager, Child),
+    praxo_spec04_support:check(
+        maps:get(queue, sys:get_state(Manager)) =:= [],
+        queued_cancel_queue_released),
+    praxo_spec04_support:check(
+        submit(Manager, options(Counter, <<"read">>), [<<"read">>]) =:=
+            <<"budget-denied">>,
+        cancel_admission_no_refund),
     ok = praxo_contract04_delegation:resume(Manager),
     {cancelled, undefined} = praxo_contract04_delegation:await(Manager, Child),
     praxo_spec04_support:check(
@@ -199,7 +209,7 @@ queued_cancel() ->
     praxo_spec04_support:check(
         maps:get(<<"childRuns">>,
             maps:get(consumed, praxo_contract04_delegation:snapshot(Manager))) =:= 1,
-        cancel_admission_no_refund),
+        cancel_admission_not_refunded),
     praxo_contract04_delegation:stop(Manager).
 
 concurrent_admission() ->
@@ -283,6 +293,10 @@ running_cancel() ->
         Manager, Child, #{<<"tools">> => []}),
     <<"cancelled">> = praxo_contract04_delegation:cancel(Manager, Child),
     praxo_spec04_support:check(
+        praxo_contract04_delegation:status(Manager, Child) =:=
+            {running, undefined},
+        cancel_request_keeps_running_status),
+    praxo_spec04_support:check(
         praxo_contract04_delegation:status(Manager, Grandchild) =:=
             {cancelled, undefined},
         cancel_propagates),
@@ -294,6 +308,37 @@ running_cancel() ->
         maps:get(<<"modelCalls">>,
             maps:get(consumed, praxo_contract04_delegation:snapshot(Manager))) =:= 1,
         inflight_no_refund),
+    praxo_contract04_delegation:stop(Manager).
+
+terminal_cancel_preserves_snapshot() ->
+    Counter = praxo_spec04_support:counter_new(),
+    {ok, Manager} = praxo_contract04_delegation:start(root()),
+    {<<"admitted">>, Completed} = submit(Manager,
+        options(Counter, <<"read">>), [<<"read">>]),
+    CompletedResult = praxo_contract04_delegation:await(Manager, Completed),
+    praxo_spec04_support:check(
+        element(1, CompletedResult) =:= completed,
+        completed_before_cancel),
+    <<"cancelled">> = praxo_contract04_delegation:cancel(Manager, Completed),
+    praxo_spec04_support:check(
+        praxo_contract04_delegation:status(Manager, Completed) =:=
+            CompletedResult,
+        completed_snapshot_preserved),
+    FailOptions = praxo_contract04_agent:set_scope(
+        praxo_contract04_agent:new(
+            fun(Request) -> failing_model(Counter, Request) end,
+            #{tools => [], policy => fun praxo_spec04_support:allow/1}),
+        []),
+    {<<"admitted">>, Failed} = submit(Manager, FailOptions, []),
+    FailedResult = praxo_contract04_delegation:await(Manager, Failed),
+    praxo_spec04_support:check(
+        element(1, FailedResult) =:= failed,
+        failed_before_cancel),
+    <<"cancelled">> = praxo_contract04_delegation:cancel(Manager, Failed),
+    praxo_spec04_support:check(
+        praxo_contract04_delegation:status(Manager, Failed) =:=
+            FailedResult,
+        failed_snapshot_preserved),
     praxo_contract04_delegation:stop(Manager).
 
 inherited_final_edit() ->
