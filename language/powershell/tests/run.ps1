@@ -127,6 +127,14 @@ public sealed class PraxoAllowAllPolicy : IPolicyHook
 {
     public Decision Authorize(Action action) => Decision.Allow("ok");
 }
+public sealed class PraxoNullDecisionPolicy : IPolicyHook
+{
+    public Decision Authorize(Action action) => null!;
+}
+public sealed class PraxoThrowingPolicy : IPolicyHook
+{
+    public Decision Authorize(Action action) => throw new System.InvalidOperationException("backend unavailable");
+}
 '@ -ReferencedAssemblies $assembly -CompilerOptions "/nowarn:1701"
 
 $policyOptions = New-PraxoAgentOptions -Model $model
@@ -136,6 +144,24 @@ $policyAgent = New-PraxoAgent -Options $policyOptions
 $policySession = New-PraxoSession -Id 'guarded-policy'
 $policyResult = Invoke-PraxoAgent -Agent $policyAgent -Session $policySession -Prompt 'hello'
 Assert-True ($policyResult.Output -eq 'hello') 'require policy accepts configured policy'
+
+foreach ($case in @(
+    @{ Name = 'null'; Policy = [PraxoNullDecisionPolicy]::new() },
+    @{ Name = 'throw'; Policy = [PraxoThrowingPolicy]::new() }
+)) {
+    $malformedOptions = New-PraxoAgentOptions -Model $model
+    $malformedOptions.RequirePolicy = $true
+    $malformedOptions.Policy = $case.Policy
+    $malformedAgent = New-PraxoAgent -Options $malformedOptions
+    $malformedCode = ''
+    try {
+        Invoke-PraxoAgent -Agent $malformedAgent -Session (New-PraxoSession -Id "malformed-$($case.Name)") -Prompt 'hello' | Out-Null
+    } catch {
+        $base = $_.Exception.GetBaseException()
+        if ($base -is [Praxo.Core.PraxoException]) { $malformedCode = $base.Code }
+    }
+    Assert-True ($malformedCode -eq 'POLICY_ERROR') "$($case.Name) policy decision classified"
+}
 
 $scopeOptions = New-PraxoAgentOptions -Model $model
 $scopeOptions.RequireToolScope = $true

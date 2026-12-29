@@ -839,7 +839,25 @@ public sealed class Agent
         {
             return;
         }
-        var decision = _options.Policy.Authorize(action);
+        Decision? decision;
+        try
+        {
+            decision = _options.Policy.Authorize(action);
+        }
+        catch (PraxoException)
+        {
+            throw;
+        }
+        catch (Exception error)
+        {
+            var failure = new PraxoException("POLICY_ERROR", "policy backend failed");
+            failure.Data["praxo.cause"] = error;
+            throw failure;
+        }
+        if (decision == null)
+        {
+            throw new PraxoException("POLICY_ERROR", "policy: invalid authorization decision");
+        }
         if (!decision.Allowed)
         {
             throw new PraxoException(

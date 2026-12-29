@@ -447,6 +447,50 @@ public static class Spec04DelegationAgentChecks
         Require(capacityManager.Close(TimeSpan.FromSeconds(3)), "queue capacity close");
         passed++;
 
+        var malformedTool = new CountingTool();
+        Decision? mutableDecision = Decision.Allow("ok");
+        var mutablePolicy = new DelegatePolicy(_ => mutableDecision!);
+        var malformedRoot = DelegationNode04.CreateRoot(
+            ToolModel(), new ITool[] { malformedTool }, new[] { "read" }, new[] { "read" },
+            mutablePolicy, new DelegationLimits04(4, 8, 2, 2));
+        var prepared = malformedRoot.PrepareTool("read", new JsonObject(), "final");
+        mutableDecision = null;
+        try
+        {
+            prepared.Dispatch();
+            Require(false, "malformed final decision accepted");
+        }
+        catch (DelegationException04 error)
+        {
+            Require(error.Reason == "policy-error", "malformed final decision reason");
+        }
+        Require(malformedTool.Calls == 0 && malformedRoot.Usage.ToolCalls == 0,
+            "malformed final decision zero effects");
+        var throwingTool = new CountingTool();
+        var throwBackend = false;
+        var throwingRoot = DelegationNode04.CreateRoot(
+            ToolModel(), new ITool[] { throwingTool }, new[] { "read" }, new[] { "read" },
+            new DelegatePolicy(_ => throwBackend
+                ? throw new InvalidOperationException("backend")
+                : Decision.Allow("ok")),
+            new DelegationLimits04(4, 8, 2, 2));
+        var throwingPrepared = throwingRoot.PrepareTool("read", new JsonObject(), "final");
+        throwBackend = true;
+        try
+        {
+            throwingPrepared.Dispatch();
+            Require(false, "throwing final policy accepted");
+        }
+        catch (DelegationException04 error)
+        {
+            Require(error.Reason == "policy-error", "throwing final policy reason");
+        }
+        Require(throwingTool.Calls == 0 && throwingRoot.Usage.ToolCalls == 0,
+            "throwing final policy zero effects");
+        malformedRoot.Cancel();
+        throwingRoot.Cancel();
+        passed++;
+
         Console.WriteLine($"spec04 delegation agent checks passed ({passed})");
         return passed;
     }
