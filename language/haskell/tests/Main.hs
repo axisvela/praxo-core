@@ -211,6 +211,16 @@ agentTests = do
     writeIORef calls 1
     allowedPolicy <- A.runAgent (options { A.requirePolicy = True, A.policy = Just (const True) }) [] "x"
     assert "require policy accepts configured hook" (case allowedPolicy of Right r -> A.runOutput r == "done"; _ -> False)
+    writeIORef calls 0
+    policyFailed <- A.runAgent (options
+        { A.requirePolicy = True
+        , A.policy = Just (\_ -> error "policy backend unavailable")
+        , A.generate = \_ -> modifyIORef' calls (+ 1) >> pure (Right (A.Response "unexpected" [] 0 0))
+        }) [] "x"
+    policyFailedCalls <- readIORef calls
+    assert "legacy policy backend failure classified"
+        (case policyFailed of Left err -> A.errorCode err == "AGENT_POLICY_FAILED"; _ -> False)
+    assert "legacy policy backend failure zero model calls" (policyFailedCalls == 0)
     writeIORef events []
     missingScope <- A.runAgent (options { A.requireToolScope = True }) [] "x"
     assert "require tool scope rejects empty scope" (case missingScope of Left err -> A.errorCode err == "AGENT_INVALID_OPTIONS" && "require tool scope" `isInfixOf` A.errorMessage err; _ -> False)
@@ -573,6 +583,42 @@ candidateTests = do
             , CO.candidateScope = Just []
             }
     _ <- expectCode "candidate policy denial with opt-outs" "AGENT_POLICY_DENIED" (runC denied)
+
+    policyModelCalls <- newIORef (0 :: Int)
+    let policyFailBase = base
+            { A.policy = Just (\_ -> error "policy backend unavailable")
+            , A.generate = \_ -> modifyIORef' policyModelCalls (+ 1) >> pure (Right guarded)
+            }
+        policyFail = (CO.defaultOptions policyFailBase)
+            { CO.candidateScope = Just []
+            }
+    policyFailure <- expectCode "candidate policy failure" "AGENT_POLICY_FAILED" (runC policyFail)
+    assert "candidate policy failure operation"
+        (CE.classifiedOperation policyFailure == "policy.authorize")
+    policyFailCalls <- readIORef policyModelCalls
+    assert "candidate policy failure zero model calls" (policyFailCalls == 0)
+
+    finalToolCalls <- newIORef (0 :: Int)
+    let finalBase = base
+            { A.policy = Just (\action ->
+                if A.actionKind action == "tool.invoke"
+                    && A.actionArguments action == JObject [("value", JString "edited")]
+                    then error "policy backend unavailable"
+                    else True)
+            , A.generate = \_ -> pure (Right (A.Response ""
+                [A.ToolCall "c1" "echo" (JObject [("value", JString "original")])] 0 0))
+            , A.invoke = \_ -> modifyIORef' finalToolCalls (+ 1) >> pure (Right JNull)
+            , A.beforeTool = Just (\call -> pure (Right call
+                { A.toolCallArguments = JObject [("value", JString "edited")] }))
+            }
+        finalOptions = (CO.defaultOptions finalBase)
+            { CO.candidateScope = Just ["echo"]
+            }
+    finalFailure <- expectCode "candidate final policy failure" "AGENT_POLICY_FAILED" (runC finalOptions)
+    assert "candidate final policy failure operation"
+        (CE.classifiedOperation finalFailure == "policy.authorize")
+    finalCalls <- readIORef finalToolCalls
+    assert "candidate final policy failure zero effects" (finalCalls == 0)
 
     registered <- newIORef (0 :: Int)
     let snapshotBase = base
