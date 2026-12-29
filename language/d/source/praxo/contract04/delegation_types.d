@@ -238,11 +238,19 @@ class Contract04Task {
             failure = error;
         }
         synchronized (lockObj) {
-            resultValue = r;
-            errorValue = failure;
-            stateValue = node.cancelledValue ? "cancelled" : (failure is null ? "completed" : "failed");
-            doneValue = true;
-            if (onCompleteFn !is null) onCompleteFn();
+            if (!doneValue) {
+                if (node.cancelledValue) {
+                    resultValue = RunResult.init;
+                    errorValue = null;
+                    stateValue = "cancelled";
+                } else {
+                    resultValue = r;
+                    errorValue = failure;
+                    stateValue = failure is null ? "completed" : "failed";
+                }
+                doneValue = true;
+                if (onCompleteFn !is null) onCompleteFn();
+            }
         }
     }
 }

@@ -313,7 +313,7 @@ class Contract04Delegation {
                         node.cancelledValue = true;
                         break;
                     }
-                    cur = node.parentNode;
+                    cur = cur.parentNode;
                 }
             }
             string[] toRemove;
@@ -327,6 +327,14 @@ class Contract04Delegation {
                     task.doneValue = true;
                 }
             }
+            Contract04Task[] kept;
+            foreach (task; queue) {
+                if (task.node.cancelledValue && task.stateValue == "cancelled") {
+                    continue;
+                }
+                kept ~= task;
+            }
+            queue = kept;
             return "cancelled";
         }
     }

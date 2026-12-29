@@ -1,5 +1,7 @@
 module spec04.delegation_agent;
 
+import core.sync.condition : Condition;
+import core.sync.mutex : Mutex;
 import std.algorithm : canFind;
 import std.conv : to;
 import std.stdio : writeln;
@@ -29,6 +31,46 @@ private class CallbackModel04 : Model {
     Response generate(Request request) {
         calls++;
         return callback(request);
+    }
+}
+
+private class BlockingModel04 : Model {
+    Mutex mutex;
+    Condition cond;
+    bool entered;
+    bool released;
+    long calls = 0;
+
+    this() {
+        mutex = new Mutex;
+        cond = new Condition(mutex);
+    }
+
+    Response generate(Request request) {
+        mutex.lock();
+        calls++;
+        entered = true;
+        cond.notifyAll();
+        while (!released) {
+            cond.wait();
+        }
+        mutex.unlock();
+        return Response(Message.assistant("late output"), Usage());
+    }
+
+    void awaitEntered() {
+        mutex.lock();
+        while (!entered) {
+            cond.wait();
+        }
+        mutex.unlock();
+    }
+
+    void release() {
+        mutex.lock();
+        released = true;
+        cond.notifyAll();
+        mutex.unlock();
     }
 }
 
@@ -211,7 +253,7 @@ void delegationAgentSuite() {
         edited.consumed["toolCalls"] == 0,
         "final child HITL edit reauthorized");
 
-    // 9. Queued cancellation has zero runner entries.
+    // 9. Queued cancellation releases capacity without refunding admission.
     auto canceled = manager04(registry);
     canceled.pause();
     auto queuedModel = oneTool04("read");
@@ -222,20 +264,92 @@ void delegationAgentSuite() {
     auto queuedResult = queued.wait();
     check04(queuedResult.state == "cancelled" && queuedModel.calls == 0 &&
         canceled.consumed["childRuns"] == 1, "queued cancel has zero runner entries");
+
+    JSONValue[string] capLimits;
+    capLimits["childRuns"] = JSONValue(4L);
+    capLimits["modelCalls"] = JSONValue(4L);
+    capLimits["toolCalls"] = JSONValue(0L);
+    auto capManager = new Contract04Delegation(JSONValue(2L), JSONValue(capLimits),
+        ["read", "write"], ["read"], ["read", "write"], registry, null, null, false, 1, 1);
+    capManager.pause();
+    auto capCalls = new EffectsBox();
+    auto capModel = new CallbackModel04((Request request) {
+        capCalls.inc();
+        return Response(Message.assistant("unexpected"), Usage());
+    });
+    auto capFirst = capManager.launchAgent(capManager.root, ["read"], capModel,
+        Session("cap-1"), "go");
+    auto capSecond = capManager.launchAgent(capManager.root, ["read"], capModel,
+        Session("cap-2"), "go");
+    bool capRejected = false;
+    try {
+        capManager.launchAgent(capManager.root, ["read"], capModel, Session("cap-3"), "go");
+    } catch (PraxoError error) {
+        capRejected = error.code == "AGENT_INVALID_OPTIONS";
+    }
+    check04(capRejected, "queue capacity full before cancel");
+    check04(capManager.cancel(capFirst.parent()) == "cancelled", "cancel queued task");
+    check04(capFirst.wait().state == "cancelled", "queued canceled terminal immediate");
+    checkConsumed(capManager, 2, 0, 0, "queued cancel keeps admission debit");
+    auto capReplacement = capManager.launchAgent(capManager.root, ["read"], capModel,
+        Session("cap-4"), "go");
+    checkConsumed(capManager, 3, 0, 0, "queue capacity reused after cancel");
+    check04(capManager.cancel(capManager.root) == "cancelled", "cancel remaining queued");
+    capManager.resume();
+    check04(capSecond.wait().state == "cancelled" &&
+        capReplacement.wait().state == "cancelled" && capCalls.value == 0 &&
+        capManager.consumed["modelCalls"] == 0, "queue reuse has zero runner entries");
     tests++;
 
-    // 10. Running cancellation keeps dispatch debit and single terminal result.
+    // 10. Running cancellation waits for runner exit and suppresses late result.
     auto running = manager04(registry);
-    auto runningModel = new CallbackModel04((Request request) {
-        running.cancel(running.root);
-        return Response(Message.assistant("remote completed"), Usage());
-    });
-    auto runningTask = running.launchAgent(running.root, [], runningModel,
+    auto blocking = new BlockingModel04();
+    auto runningTask = running.launchAgent(running.root, [], blocking,
         Session("running"), "go");
+    blocking.awaitEntered();
+    running.cancel(running.root);
+    bool runningTimedOut = false;
+    try {
+        runningTask.wait(30);
+    } catch (Exception) {
+        runningTimedOut = true;
+    }
+    check04(runningTimedOut && runningTask.state == "running",
+        "running cancel keeps running state until runner exits");
+    blocking.release();
     auto runningResult = runningTask.wait();
-    check04(runningResult.state == "cancelled" && running.consumed["modelCalls"] == 1,
-        "running cancellation keeps dispatch debit: " ~ runningResult.state);
-    check04(runningTask.wait().state == "cancelled", "single terminal result");
+    check04(runningResult.state == "cancelled" && runningResult.result.output == "" &&
+        runningResult.error is null && blocking.calls == 1 &&
+        running.consumed["modelCalls"] == 1 && running.consumed["childRuns"] == 1,
+        "running cancellation suppresses late output/error: " ~ runningResult.state);
+    check04(runningTask.wait().state == "cancelled" && runningTask.wait().result.output == "",
+        "single terminal result");
+
+    auto terminal = manager04(registry, 2, 4, 2);
+    auto terminalTask = terminal.launchAgent(terminal.root, ["read"], oneTool04("read"),
+        Session("terminal"), "go");
+    auto completedResult = terminalTask.wait();
+    check04(completedResult.state == "completed" && completedResult.result.output == "done",
+        "completed baseline");
+    terminal.cancel(terminalTask.parent());
+    auto preservedCompleted = terminalTask.wait();
+    check04(preservedCompleted.state == "completed" &&
+        preservedCompleted.result.output == completedResult.result.output &&
+        preservedCompleted.error is null, "completed terminal snapshot preserved");
+
+    auto failedTerminal = manager04(registry, 2, 1, 0);
+    auto failedTask = failedTerminal.launchAgent(failedTerminal.root, [],
+        new CallbackModel04((Request request) {
+            throw new Exception("failed terminal");
+            return Response(Message.assistant("unreachable"), Usage());
+        }), Session("failed-terminal"), "go");
+    auto failedResult = failedTask.wait();
+    check04(failedResult.state == "failed" && failedResult.error !is null,
+        "failed baseline");
+    failedTerminal.cancel(failedTask.parent());
+    auto preservedFailed = failedTask.wait();
+    check04(preservedFailed.state == "failed" && preservedFailed.error is failedResult.error,
+        "failed terminal snapshot preserved");
     tests++;
 
     // 11. Concurrent admission exact capacity without oversubscription.
