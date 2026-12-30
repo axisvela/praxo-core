@@ -1,0 +1,18 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-30",
+  "target_spec_version": "0.4.0",
+  "note": "Objective-C CocoaPods payload patch after objc/v0.22.0 pod lint failed on missing praxo_config04.h. Keep objc/v0.22.0 immutable; bundle C Core bridge sources, public headers, internal headers, and .inc fragments required by Contract 0.4.0. CocoaPods Trunk upload requires a configured Trunk token.",
+  "languages": {
+    "Objective-C": {
+      "current": "0.22.0",
+      "target": "0.22.1",
+      "source_tag": "objc/v0.22.1",
+      "mirror_repo": "axisvela/praxo-core-objc",
+      "mirror_tag": "v0.22.1",
+      "registry_workflow": "release-cocoapods.yml",
+      "bump": "patch"
+    }
+  }
+}

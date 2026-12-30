@@ -47,7 +47,7 @@ Ruby、PHP、Elixir、Lua 等语言都有独立发布包。它不是 Go 专用�
 | C# | `Praxo.Core` | `0.25.0` | [C# 实现](docs/zh-CN/languages/csharp/index.md) |
 | R | `praxocore` | `0.27.0` | [R 实现](docs/zh-CN/languages/r/index.md) |
 | Ruby | `praxo-core` | `0.26.0` | [Ruby 独立消费者](docs/zh-CN/getting-started/consumer-ruby.md) |
-| PHP | `axisvela/praxo-core` | `0.26.0` | [PHP 独立消费者](docs/zh-CN/getting-started/consumer-php.md) |
+| PHP | `axisvela/praxo-core` | `0.27.0` | [PHP 独立消费者](docs/zh-CN/getting-started/consumer-php.md) |
 | Elixir | `praxo_core` | `0.26.0` | [Elixir 独立消费者](docs/zh-CN/getting-started/consumer-elixir.md) |
 | Lua | `praxo-core` | `0.23.0-1` | [Lua 独立消费者](docs/zh-CN/getting-started/consumer-lua.md) |
 

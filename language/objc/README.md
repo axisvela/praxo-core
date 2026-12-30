@@ -1,6 +1,6 @@
 # PRAXO-CORE Objective-C Framework Implementation
 
-Objective-C is a native Core implementation with source tag `objc/v0.22.0`. It
+Objective-C is a native Core implementation with source tag `objc/v0.22.1`. It
 binds `SPEC_VERSION` `0.4.0` with public governance, portable configuration/MCP
 and governed delegation entry points, passes all eleven shared vector groups and includes the native
 agent loop, context compaction, memory store, path policy, checkpoint

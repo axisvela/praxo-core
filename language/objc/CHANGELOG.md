@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.22.1 - 2026-12-30
+
+Source tag `objc/v0.22.1`.
+
+- Fix CocoaPods packaging to include the C Core bridge sources, public headers,
+  private headers and `.inc` fragments required by `PraxoContract04*`; keep
+  Objective-C `PraxoPluginProcess` excluded. `objc/v0.22.0` remains immutable.
+
 ## 0.22.0 - 2026-12-28
 
 Source tag `objc/v0.22.0`.

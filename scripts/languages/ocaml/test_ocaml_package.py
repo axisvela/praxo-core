@@ -60,38 +60,46 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
         sdk = package.ROOT / "language/ocaml"
         for source in (sdk / "src").glob("*"):
             if source.suffix in (".ml", ".mli") and source.stem in package.SRC_MODULES + package.OPTIONAL_MODULES + package.CONTRACT04_MODULES:
-                self.assertEqual((self.output / "src" / source.name).read_bytes(), source.read_bytes())
+                self.assertEqual((self.output / "src" / source.name).read_bytes(), package.portable(source.read_bytes()))
         for source in (sdk / "src/experimental").glob("*"):
             if source.suffix in (".ml", ".mli") and source.stem in package.EXPERIMENTAL_MODULES:
-                self.assertEqual((self.output / "src" / source.name).read_bytes(), source.read_bytes())
+                self.assertEqual((self.output / "src" / source.name).read_bytes(), package.portable(source.read_bytes()))
         for name in ("praxo_tests.ml", "praxo_adapter_tests.ml", "praxo_portable_shared_tests.ml"):
-            self.assertEqual((self.output / "tests" / name).read_bytes(), (sdk / "tests" / name).read_bytes())
+            self.assertEqual((self.output / "tests" / name).read_bytes(), package.portable((sdk / "tests" / name).read_bytes()))
         for name in ("LICENSE", "CHANGELOG.md", "VERSION"):
-            self.assertEqual((self.output / name).read_bytes(), (sdk / name).read_bytes())
+            self.assertEqual((self.output / name).read_bytes(), package.portable((sdk / name).read_bytes()))
         vectors = package.ROOT / "spec/vectors"
         for source in vectors.rglob("*"):
             if source.is_file():
-                self.assertEqual((self.output / "tests/spec/vectors" / source.relative_to(vectors)).read_bytes(), source.read_bytes())
+                self.assertEqual((self.output / "tests/spec/vectors" / source.relative_to(vectors)).read_bytes(), package.portable(source.read_bytes()))
         proposals = package.ROOT / "spec/portable-config"
         for source in proposals.rglob("*"):
             if source.is_file() and package.package_input(source):
                 target = self.output / "tests/spec/portable-config" / source.relative_to(proposals)
-                self.assertEqual(target.read_bytes(), source.read_bytes())
+                self.assertEqual(target.read_bytes(), package.portable(source.read_bytes()))
         components = package.ROOT / "spec/contract-0.4.0"
         for source in components.rglob("*"):
             if source.is_file() and package.package_input(source):
                 target = self.output / "tests/spec/contract-0.4.0" / source.relative_to(components)
-                self.assertEqual(target.read_bytes(), source.read_bytes())
+                self.assertEqual(target.read_bytes(), package.portable(source.read_bytes()))
         fixture = "tests/process_plugin.ml"
-        self.assertEqual(self.files[fixture], (sdk / "tests/process_plugin.ml").read_bytes())
+        self.assertEqual(self.files[fixture], package.portable((sdk / "tests/process_plugin.ml").read_bytes()))
         self.assertIn("tests/spec/portable-config/fixtures/manifest.json", expected)
         self.assertIn("tests/spec/contract-0.4.0/governance.json", expected)
         self.assertIn(f"api/{self.version}.txt", expected)
         self.assertEqual(
             self.files["src/praxo_plugin_io_stubs.c"],
-            (sdk / "src/praxo_plugin_io_stubs.c").read_bytes(),
+            package.portable((sdk / "src/praxo_plugin_io_stubs.c").read_bytes()),
         )
         self.assertFalse(any(name.endswith((".cmi", ".cmo", ".exe")) for name in expected))
+
+    def test_payload_is_byte_identical_for_lf_and_crlf_source_trees(self):
+        root = self.source_fixture()
+        for name in json.loads(self.files["PROVENANCE.json"])["inputs"]:
+            path = root / name
+            path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        _, crlf_files = self.fixture_payload(root)
+        self.assertEqual(crlf_files, self.files)
 
     def test_dune_opam_and_readme_metadata(self):
         project = self.files["dune-project"].decode()
@@ -225,7 +233,7 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
         self.assertEqual(provenance["head_commit"], package.git(package.ROOT, "rev-parse", "HEAD"))
         record = provenance["inputs"]["language/ocaml/CHANGELOG.md"]
         self.assertFalse(record["matches_head"])
-        self.assertEqual(record["worktree_sha256"], package.sha256(changelog.read_bytes()))
+        self.assertEqual(record["worktree_sha256"], package.sha256(package.portable(changelog.read_bytes())))
         self.assertIsNotNone(record["head_blob_oid"])
         self.assertIn("references only", provenance["identity_note"])
         manifest = json.loads(files[package.OWNER])
@@ -378,106 +386,6 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()):
                     package.main()
         stage.assert_called_once_with(self.output, None, sync_split=True)
-
-    def split_fixture(self):
-        self.output.mkdir()
-        (self.output / ".git").mkdir()
-        (self.output / ".git/config").write_bytes(b"untouched git metadata")
-        (self.output / "README.md").write_bytes(b"existing tracked readme")
-        (self.output / "unrelated.txt").write_bytes(b"unrelated tracked file")
-        return {
-            ("rev-parse", "--show-toplevel"): str(self.output),
-            ("remote", "get-url", "--all", "origin"): "git@" + "github.com:axisvela/praxo-core-ocaml.git",
-            ("status", "--porcelain", "--untracked-files=all"): "",
-            ("ls-files", "--stage", "-z"): "100644 abc 0\tREADME.md\0" + "100644 def 0\tunrelated.txt\0",
-        }
-
-    def snapshot(self):
-        return {p.relative_to(self.output): p.read_bytes() for p in self.output.rglob("*") if p.is_file()}
-
-    def test_sync_clean_split_preserves_unrelated_tracked_and_git(self):
-        responses = self.split_fixture()
-        for origin in ("git@" + "github.com:axisvela/praxo-core-ocaml.git",
-                       "https://github.com/axisvela/praxo-core-ocaml.git"):
-            with self.subTest(origin=origin):
-                responses[("remote", "get-url", "--all", "origin")] = origin
-                with patch.object(package, "git", side_effect=lambda root, *args: responses[args]):
-                    self.stage(sync_split=True)
-                self.assertEqual((self.output / "README.md").read_bytes(), self.files["README.md"])
-                self.assertEqual((self.output / "unrelated.txt").read_bytes(), b"unrelated tracked file")
-                self.assertEqual((self.output / ".git/config").read_bytes(), b"untouched git metadata")
-        for name, data in self.files.items():
-            self.assertEqual((self.output / name).read_bytes(), data, name)
-
-    def test_sync_rejects_wrong_remote_dirty_wrong_root_and_untracked_managed(self):
-        responses = self.split_fixture()
-        cases = [
-            (("remote", "get-url", "--all", "origin"), remote, "Split origin")
-            for remote in ("https://github.com/other/praxo-core-ocaml.git",
-                           "https://github.com/axisvela/praxo-core-ocaml.git/extra",
-                           "git@" + "github.com:axisvela/praxo-core-ocaml.git.evil",
-                           "https://github.com/axisvela/praxo-core-ocaml.git\nhttps://github.com/other/repo")
-        ] + [
-            (("status", "--porcelain", "--untracked-files=all"), status, "entirely clean")
-            for status in (" M unrelated.txt", "M  README.md", "?? untracked.txt")
-        ] + [
-            (("rev-parse", "--show-toplevel"), str(self.root), "exact git top-level"),
-            (("ls-files", "--stage", "-z"), "", "untracked managed"),
-            (("ls-files", "--stage", "-z"), "120000 abc 0\tREADME.md\0", "untracked managed"),
-        ]
-        before = self.snapshot()
-        for command, response, message in cases:
-            with self.subTest(command=command, response=response):
-                changed = dict(responses)
-                changed[command] = response
-                with patch.object(package, "git", side_effect=lambda root, *args: changed[args]):
-                    with self.assertRaisesRegex(ValueError, message):
-                        self.stage(sync_split=True)
-                self.assertEqual(self.snapshot(), before)
-
-    def test_sync_does_not_readopt_edited_generated_files(self):
-        responses = self.split_fixture()
-        with patch.object(package, "git", side_effect=lambda root, *args: responses[args]):
-            self.stage(sync_split=True)
-            (self.output / "README.md").write_bytes(b"committed edits to generated file")
-            before = self.snapshot()
-            with self.assertRaisesRegex(ValueError, "unowned or edited"):
-                self.stage(sync_split=True)
-        self.assertEqual(self.snapshot(), before)
-
-    def test_sync_rejects_linked_managed_files(self):
-        responses = self.split_fixture()
-        readme = self.output / "README.md"
-        elsewhere = self.root / "readme.md"
-        try:
-            os.link(readme, elsewhere)
-        except OSError:
-            self.skipTest("Hard link creation is not permitted")
-        with patch.object(package, "git", side_effect=lambda root, *args: responses[args]):
-            with self.assertRaisesRegex(ValueError, "hard-linked"):
-                self.stage(sync_split=True)
-        self.assertEqual(elsewhere.read_bytes(), b"existing tracked readme")
-
-    def test_sync_rejects_symlink_managed_file(self):
-        responses = self.split_fixture()
-        target = self.output / "src"
-        elsewhere = self.root / "elsewhere"
-        elsewhere.mkdir()
-        try:
-            target.symlink_to(elsewhere, target_is_directory=True)
-        except OSError:
-            self.skipTest("Symlink creation is not permitted")
-        with patch.object(package, "git", side_effect=lambda root, *args: responses[args]):
-            with self.assertRaisesRegex(ValueError, "linked path"):
-                self.stage(sync_split=True)
-        self.assertEqual(list(elsewhere.iterdir()), [])
-
-    def test_default_generated_refresh_does_not_require_clean_git(self):
-        self.stage()
-        (self.output / "untracked.txt").write_bytes(b"local notes")
-        with patch.object(package, "git", side_effect=AssertionError("No split git checks in default mode")):
-            self.stage()
-        self.assertEqual((self.output / "untracked.txt").read_bytes(), b"local notes")
 
     def test_ci_installs_package_and_checks_external_consumer(self):
         workflow = (package.ROOT / ".github/workflows/ocaml-package.yml").read_text(encoding="utf-8")

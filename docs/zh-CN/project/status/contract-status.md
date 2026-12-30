@@ -102,7 +102,7 @@ OpenCL `0.11.0`、Groovy `0.11.0`。Bridge runtime 现声明 `SPEC_VERSION` `0.4
 
 ## 发布绑定覆盖 {#release-binding-coverage}
 
-2026-12-30 清单核对了当前矩阵发布、源码契约声明、绑定、runner 与能力声明，并保留 36 个历史
+2026-12-30 清单核对了当前矩阵发布、源码契约声明、绑定、runner 与能力声明，并保留 37 个历史
 绑定。此前 31 个 Core 标签与 12 个 Bridge/Sample 标签存在于 origin；31 个新的 minor Core
 源码标签及 C 补丁 `c/v0.30.1` 均已推送。不代表重跑所有运行时或已安装的注册表包。
 PowerShell 是 C# 共享运行时 Core wrapper，不是独立 Agent loop。

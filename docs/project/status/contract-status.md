@@ -118,7 +118,7 @@ separate package-registry release or independent consumer adoption claim.
 ## Release Binding Coverage {#release-binding-coverage}
 
 The 2026-12-30 inventory checks the current matrix release, source contract
-declaration, binding and runner/claim records, including 36 retained historical
+declaration, binding and runner/claim records, including 37 retained historical
 bindings. The prior 31 Core tags and the twelve Bridge/Sample tags exist on
 origin; all 31 new minor Core source tags and C patch `c/v0.30.1` are pushed.
 It does not rerun every runtime or installed registry package.

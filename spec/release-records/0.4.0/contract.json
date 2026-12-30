@@ -1472,6 +1472,21 @@
       ],
       "sourceTagsCreated": true,
       "registryPublicationPerformed": false
+    },
+    {
+      "id": "spec04-patch-objc-cocoapods-0.22.1",
+      "date": "2026-12-30",
+      "languages": [
+        "Objective-C"
+      ],
+      "plannedSourceTags": {
+        "Objective-C": "objc/v0.22.1"
+      },
+      "publicReleaseClaimsAllThree": [
+        "Objective-C"
+      ],
+      "sourceTagsCreated": false,
+      "registryPublicationPerformed": false
     }
   ],
   "publicCapabilityExpansion": {
@@ -1601,7 +1616,7 @@
       "Octave": "octave/v0.23.0",
       "Nim": "nim/v0.22.0",
       "OCaml / Caml": "ocaml/v0.24.0",
-      "Objective-C": "objc/v0.22.0",
+      "Objective-C": "objc/v0.22.1",
       "Swift": "swift/v0.24.0",
       "Delphi": "delphi/v0.23.0",
       "V": "v/v0.22.0",

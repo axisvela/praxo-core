@@ -3,6 +3,7 @@ import io
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -193,6 +194,66 @@ class JuliaPackageTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 package.main()
         self.assertIn("Checked", output.getvalue())
+
+    def split_git_runner(self, toplevel, remote="https://github.com/axisvela/PraxoCore.jl.git", status=""):
+        def run(args, **kwargs):
+            command = tuple(args[4:])
+            values = {
+                ("rev-parse", "--show-toplevel"): str(toplevel),
+                ("remote", "get-url", "origin"): remote,
+                ("status", "--porcelain", "--untracked-files=all", "--ignored"): status,
+            }
+            return subprocess.CompletedProcess(args, 0, stdout=values[command] + "\n", stderr="")
+        return run
+
+    def test_sync_checkout_replaces_managed_payload_and_preserves_root_files_and_git(self):
+        self.stage()
+        (self.output / ".git").mkdir()
+        (self.output / ".git/config").write_bytes(b"split git config")
+        (self.output / "src/removed.jl").write_bytes(b"stale source")
+        (self.output / "spec/removed.json").write_bytes(b"stale fixture")
+        (self.output / "notes.txt").write_bytes(b"unmanaged root note")
+        before_git = (self.output / ".git/config").read_bytes()
+        with patch.object(package.subprocess, "run", side_effect=self.split_git_runner(self.output)):
+            result = package.sync_checkout(self.output)
+        self.assertEqual(result, self.files)
+        package.check_managed(self.output)
+        self.assertFalse((self.output / "src/removed.jl").exists())
+        self.assertFalse((self.output / "spec/removed.json").exists())
+        self.assertEqual((self.output / "notes.txt").read_bytes(), b"unmanaged root note")
+        self.assertEqual((self.output / ".git/config").read_bytes(), before_git)
+
+    def test_sync_checkout_rejects_wrong_remote_dirty_tree_or_wrong_root_without_writes(self):
+        self.stage()
+        (self.output / ".git").mkdir()
+        (self.output / ".git/config").write_bytes(b"split git config")
+        (self.output / "notes.txt").write_bytes(b"before")
+        cases = [
+            (self.split_git_runner(self.output, remote="https://github.com/other/PraxoCore.jl.git"), "unexpected split remote"),
+            (self.split_git_runner(self.output, status=" M Project.toml"), "dirty split checkout"),
+            (self.split_git_runner(self.output, status="?? extra.jl"), "dirty split checkout"),
+            (self.split_git_runner(self.root), "exact git top-level"),
+        ]
+        for runner, message in cases:
+            with self.subTest(message=message):
+                before = {p.relative_to(self.output): p.read_bytes() for p in self.output.rglob("*") if p.is_file()}
+                with patch.object(package.subprocess, "run", side_effect=runner):
+                    with self.assertRaisesRegex(ValueError, message):
+                        package.sync_checkout(self.output)
+                after = {p.relative_to(self.output): p.read_bytes() for p in self.output.rglob("*") if p.is_file()}
+                self.assertEqual(after, before)
+
+    def test_cli_sync_split_requires_explicit_checkout_output(self):
+        with patch.object(sys, "argv", ["builder", "--sync-split"]):
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    package.main()
+        with patch.object(package, "sync_checkout", return_value=self.files) as sync, \
+             patch.object(sys, "argv", ["builder", "--sync-split", "--output", str(self.root / "split")]):
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                package.main()
+        sync.assert_called_once_with(self.root / "split")
+        self.assertIn("Synchronized", output.getvalue())
 
 
 if __name__ == "__main__":

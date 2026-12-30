@@ -10,12 +10,12 @@ current source tags (`go/v2.25.0`, `python/v0.27.0`, `typescript/v0.27.0`,
 `java/v0.27.0`); they remain revision-scoped maintainer evidence, not a new
 immutable-tag CI run or STAB approval.
 
-**Binding reconciliation: 2026-12-30.** The current inventory contains 122
+**Binding reconciliation: 2026-12-30.** The current inventory contains 123
 `(language, releaseTag)` pairs: 12 bound to `0.2.0`, 31 to `0.3.0`, 43 current
-entries bound to `0.4.0` (31 Core and 12 Bridge/Sample snapshots) and 36 retained
+entries bound to `0.4.0` (31 Core and 12 Bridge/Sample snapshots) and 37 retained
 historical `0.4.0` Core bindings. The twelve Bridge/Sample snapshot tags and the
-prior 31 Core tags exist on origin; all 31 new minor Core source tags and the C
-`c/v0.30.1` patch tag are pushed. This metadata/tag check does not refresh the
+prior 31 Core tags exist on origin; all 31 original minor Core source tags and the C
+`c/v0.30.1` patch tag are pushed. Objective-C `objc/v0.22.1` is staged for its CocoaPods fix. This metadata/tag check does not refresh the
 historical runtime or STAB results below.
 
 ## Current-Source Checks (2026-12-27)

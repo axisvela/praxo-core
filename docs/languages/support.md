@@ -141,7 +141,7 @@ The source-tag column below records pushed source tags. Consumer evidence states
 | Erlang | `erlang/v0.25.0` | Hex `praxo_core_erlang==0.25.0` published | source and registry 0.25.0; registry presence verified 2026-12-30 |
 | Ruby | `ruby/v0.26.0` | RubyGems `praxo-core==0.26.0` published | source and registry 0.26.0; registry presence verified 2026-12-30 |
 | Lua | `lua/v0.23.0` | LuaRocks `praxo-core==0.23.0-1` published | source and registry 0.23.0-1; registry presence verified 2026-12-30 |
-| PHP | `php/v0.27.0` | Packagist `axisvela/praxo-core==0.26.0` published | source and split tags pushed, split generator/8 tests passed 2026-12-30; Packagist remains 0.26.0 |
+| PHP | `php/v0.27.0` | Packagist `axisvela/praxo-core==0.27.0` published | source and registry 0.27.0; Packagist API verified 0.27.0 pointing to mirror commit `fe93bff14e3e` on 2026-12-30 |
 | Dart | `dart/v0.22.0` | pub.dev `praxo_core==0.22.0` published | source and registry 0.22.0; registry presence verified 2026-12-30 |
 | D | `d/v0.22.0` | DUB `praxo-core==0.21.0` published | source and DUB 0.21.0; DUB listing verified 2026-12-26; DMD conformance and plugin-process tests pass in CI |
 | Swift | `swift/v0.24.0` | SPI `0.23.0` indexed | SPI page Latest Release verified as `0.23.0` on 2026-12-26; consumer smoke not recorded |
@@ -150,7 +150,7 @@ The source-tag column below records pushed source tags. Consumer evidence states
 | Octave | `octave/v0.23.0` | Octave Packages `praxo-core` published `0.15.0` (verified 2026-12-25); 0.21.0 package PR #913 open | native GNU Octave 11.3.0 tests and isolated `pkg install` verified on 2026-12-25; published consumer install smoke not recorded |
 | R | `r/v0.27.0` | r-universe `praxocore==0.27.0` published; CRAN not published | r-universe 0.27.0 source and platform binaries verified online 2026-12-28; CRAN not published |
 | Perl | `perl/v0.22.0` | CPAN `Praxo-Core==0.22.0` published | source and registry 0.22.0; MetaCPAN release metadata verified 2026-12-30 |
-| PowerShell | `powershell/v0.21.0` | Last independently verified Gallery `praxo-core-ps==0.20.0` | 0.21.0 publication workflow succeeded; Gallery audit returned HTTP 502 on 2026-12-30; version 0.21.0 not independently confirmed |
+| PowerShell | `powershell/v0.21.0` | PowerShell Gallery `praxo-core-ps==0.21.0` published | user-verified 0.21.0 Gallery page and Publish-Module workflow passed 2026-12-30; local Save-Module source resolution failed |
 | Nim | `nim/v0.22.0` | Split tag `v0.22.0`; nimpkgs recrawl pending | Consumer installation not recorded |
 | OCaml | `ocaml/v0.24.0` | Not published to opam; replacement submission pending | Split synchronization blocked by generator file-ownership check; not bypassed; registry acceptance pending |
 | Haskell | `haskell/v0.23.0` | Hackage `praxo-core==0.23.0` published | source and Hackage 0.23.0; versioned Cabal metadata verified 2026-12-30 |
@@ -184,10 +184,10 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | MATLAB | `0.23.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |
 | Nim | `0.22.0` | no recorded publication | availability not inferred |
 | OCaml | `0.24.0` | no recorded publication | availability not inferred |
-| Objective-C | `0.22.0` | no recorded publication | availability not inferred |
-| PHP | `0.27.0` | [Packagist `0.26.0`](https://packagist.org/packages/axisvela/praxo-core) | recorded versions differ |
+| Objective-C | `0.22.1` | no recorded publication | availability not inferred |
+| PHP | `0.27.0` | [Packagist `0.27.0`](https://packagist.org/packages/axisvela/praxo-core) | recorded versions equal |
 | Perl | `0.22.0` | [CPAN (MetaCPAN index) `0.22.0`](https://metacpan.org/dist/Praxo-Core) | recorded versions equal |
-| PowerShell | `0.21.0` | [PowerShell Gallery `0.20.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions differ |
+| PowerShell | `0.21.0` | [PowerShell Gallery `0.21.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions equal |
 | Python | `0.28.0` | [PyPI `0.28.0`](https://pypi.org/project/praxo-core/) | recorded versions equal |
 | R | `0.27.0` | [r-universe `0.27.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions equal |
 | Ruby | `0.26.0` | [RubyGems `0.26.0`](https://rubygems.org/gems/praxo-core) | recorded versions equal |

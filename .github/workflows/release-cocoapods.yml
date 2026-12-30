@@ -41,6 +41,8 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             test "objc/v${version}" = "${GITHUB_REF_NAME}"
           fi
+      - name: Verify podspec bridge inputs
+        run: python3 language/objc/tests/test_cocoapods_podspec.py
       - name: Lint podspec
         run: pod spec lint language/objc/PraxoCore.podspec --allow-warnings
 

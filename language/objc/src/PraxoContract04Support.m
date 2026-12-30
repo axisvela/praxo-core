@@ -1,7 +1,7 @@
 #import "PraxoContract04Internal.h"
 
 NSString *const PXRContract04SpecVersion = @"0.4.0";
-NSString *const PXRContract04SDKVersion = @"0.22.0";
+NSString *const PXRContract04SDKVersion = @"0.22.1";
 NSString *const PXRContract04DelegationOutcomeKey = @"io.axisvela.praxo.delegation04.outcome";
 NSString *const PXRContract04SourceFileKey = @"io.axisvela.praxo.contract04.sourceFile";
 
