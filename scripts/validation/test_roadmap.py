@@ -318,7 +318,7 @@ class CurrentStatusTests(unittest.TestCase):
                     "| Configuration/MCP public release claims | `0.4.0` | 31 |",
                     "| Configuration/MCP public release claims | `0.4.0` | 27 |")
         self.mutate(root, "docs/zh-CN/project/evaluation/maintenance-baseline.md",
-                    "当前清单共 121 个", "当前清单共 74 个")
+                    "当前清单共 122 个", "当前清单共 74 个")
         errors = check_current_status.validate(root)
         self.assertTrue(any("stale binding coverage row" in e for e in errors))
         self.assertTrue(any("binding pair count differs" in e for e in errors))

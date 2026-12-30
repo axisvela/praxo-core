@@ -42,7 +42,7 @@ class Spec04Tests(unittest.TestCase):
         initial04 = {
             "Go": "go/v2.26.0", "Python": "python/v0.28.0",
             "TypeScript": "typescript/v0.28.0", "Java": "java/v0.28.0",
-            "Rust": "rust/v0.27.0", "C#": "csharp/v0.25.0", "C": "c/v0.30.0",
+            "Rust": "rust/v0.27.0", "C#": "csharp/v0.25.0", "C": "c/v0.30.1",
             "PHP": "php/v0.27.0", "Ruby": "ruby/v0.26.0", "Lua": "lua/v0.23.0",
         }
         for language, tag in initial04.items():

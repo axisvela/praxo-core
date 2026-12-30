@@ -7,9 +7,9 @@
 当前源码标签（`go/v2.25.0`、`python/v0.27.0`、`typescript/v0.27.0`、`java/v0.27.0`）
 一致；仍是限定 revision 的维护者证据，不是新不可变标签 CI 或 STAB 批准。
 
-**绑定核对：2026-12-28。** 当前清单共 121 个 `(language, releaseTag)` 对：
+**绑定核对：2026-12-30。** 当前清单共 122 个 `(language, releaseTag)` 对：
 12 个绑定 `0.2.0`、31 个绑定 `0.3.0`、43 个当前条目绑定 `0.4.0`
-（31 个 Core 与 12 个 Bridge/Sample 快照），另有 35 个保留的历史 `0.4.0` Core 绑定。
+（31 个 Core 与 12 个 Bridge/Sample 快照），另有 36 个保留的历史 `0.4.0` Core 绑定。
 12 个 Bridge/Sample 快照标签与此前 31 个 Core 标签存在于 origin；31 个新的 minor Core
 源码标签已在源码元数据中暂存，尚未创建。
 本次元数据/标签核对不刷新下述历史运行或 STAB 结果。
