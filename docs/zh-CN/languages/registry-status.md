@@ -1,7 +1,7 @@
 # 注册表发布状态
 
 公开审计：2026-11-29。以下版本化 URL 记录发布可用性，不代表包介绍验收或消费者安装验证。
-当前状态核对：2026-12-30；全部 31 个原始 Core minor 源码标签及 C 补丁 `c/v0.30.1` 均已推送；Objective-C 补丁 `objc/v0.22.1` 已在源码元数据中暂存，尚未创建。Go `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已通过公开包消费者检查；Java `java/v0.28.0` 仅构建 JAR/Release，Maven Central 仍为 `0.20.0`。注册表各行保留各自记录证据；不是全面在线页面或消费者安装复审。
+当前状态核对：2026-12-30；全部 31 个原始 Core minor 源码标签、C 补丁 `c/v0.30.1` 与 Objective-C 补丁 `objc/v0.22.1` 均已推送。Go `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已通过公开包消费者检查；Java `java/v0.28.0` 仅构建 JAR/Release，Maven Central 仍为 `0.20.0`。注册表各行保留各自记录证据；不是全面在线页面或消费者安装复审。
 Go `v2.26.0` 是最新已发布源码/模块版本。
 未更新的待处理行保留较早证据。
 
@@ -91,7 +91,7 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Julia | Julia General Registry | not registered | https://github.com/axisvela/PraxoCore.jl/releases/tag/0.23.0 | 源码标签 `julia/v0.24.0` 已推送；split tag `0.23.0` 已在 PraxoCore.jl；General 注册申请已撤回（上游政策评审）；mirror tag 不等于 General 可用 |
+| Julia | Julia General Registry | not registered | https://github.com/axisvela/PraxoCore.jl/releases/tag/0.24.0 | 源码标签 `julia/v0.24.0` 与 split tag `0.24.0` 已发布；2026-12-30 下载 tag 压缩包并通过 instantiate、conformance 与原生测试套件；General 仍不可用 |
 | V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | 已记录注册表 0.11.0；源码标签 `v/v0.22.0` 与 split 标签 `v0.22.0` 已推送；VPM 索引未复核 |
 | Delphi / Free Pascal | OPM / GitHub release | `0.15.0` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.23.0 | OPM 已收录 0.15.0（VersionAsString 0.15.0.0）；源码标签及 Release `delphi/v0.23.0` 已发布；不代表 OPM 或 DPM 新版本发布；Lazarus IDE/widgetsets 未验证 |
 
@@ -101,8 +101,8 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 | --- | --- | --- |
 | Fortran | `fortran/v0.24.0`（源码标签已推送） | fpm registry 上游暂停 |
 | COBOL | `cobol/v0.21.0`（源码标签已推送） | 无主流注册表 |
-| OCaml | `ocaml/v0.24.0`（源码标签已推送） | 未发布到 opam；split 同步被生成器的文件所有权校验阻止；未绕过校验；见[发布状态](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
-| Objective-C | `objc/v0.22.1`（已暂存，尚未创建；`objc/v0.22.0` 源码 Release 已发布） | `objc/v0.22.0` pod lint 因缺少 C 头文件失败；`0.22.1` 分支 pod lint 已通过（run `52701354390`）；未配置 Trunk token |
+| OCaml | `ocaml/v0.24.0`（源码与 split tag `v0.24.0` 已发布） | 未发布到 opam；下载的 tag 压缩包与全部 140 个生成文件逐字节一致；规范包 CI 在 OCaml 4.14.2 与 5.5.0 下通过 opam 安装测试 |
+| Objective-C | `objc/v0.22.1`（源码 Release 与镜像 `v0.22.1` 已发布） | 不可变标签上的 pod lint 已通过（run `52714175408`）；保留 `objc/v0.22.0` 不变；未配置 `COCOAPODS_TRUNK_TOKEN`，未上传 Trunk |
 | Zig | `zig/v0.23.0`（源码标签已推送） | 无中央注册表 |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`、`lisp/v0.1.0`、`prolog/v0.1.1` | 桥接包；注册表发布待完成 |
 

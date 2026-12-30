@@ -98,14 +98,14 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Dart | `dart/v0.22.0` | pub.dev `praxo_core==0.22.0` 已发布 | 源码与注册表均为 0.22.0；2026-12-30 核验注册表收录 |
 | D | `d/v0.22.0` | DUB `praxo-core==0.21.0` 已发布 | 源码与 DUB 均为 0.21.0；2026-12-26 已核对 DUB 收录；DMD conformance 与 plugin-process CI 通过 |
 | Swift | `swift/v0.24.0` | SPI 收录 `0.23.0` | 2026-12-26 已核对 SPI 页面 Latest Release 为 `0.23.0`；消费者 smoke 未记录 |
-| Julia | `julia/v0.24.0` | General 未收录（已撤回）；split tag `0.23.0` | PraxoCore.jl 已打 `0.23.0` split release tag；General 注册在政策评审后撤回；不可从 General 安装 |
+| Julia | `julia/v0.24.0` | General 未收录（已撤回）；split tag `0.24.0` | PraxoCore.jl split tag `0.24.0` 已发布；2026-12-30 下载压缩包并通过 instantiate、conformance 与原生测试；General 不可安装 |
 | MATLAB | `matlab/v0.23.0` | MATLAB File Exchange `185166` 已发布（`0.10.0`） | 共享核心与隔离 MATLAB 源码包已于 2026-12-25 在 GNU Octave 11.3.0 下验证；原生 MATLAB 执行未验证；注册表 0.10.0 |
 | Octave | `octave/v0.23.0` | Octave Packages `praxo-core` 已发布 `0.15.0`（2026-12-25 核验）；0.21.0 包 PR #913 待合并 | 原生 GNU Octave 11.3.0 测试与隔离 `pkg install` 已于 2026-12-25 验证；未记录已发布消费者安装 smoke |
 | R | `r/v0.27.0` | r-universe `praxocore==0.27.0` 已发布；CRAN 未发布 | 2026-12-28 在线核对 r-universe 0.27.0 源码与平台二进制；CRAN 未发布 |
 | Perl | `perl/v0.22.0` | CPAN `Praxo-Core==0.22.0` 已发布 | 源码与注册表均为 0.22.0；2026-12-30 核验 MetaCPAN release 元数据 |
 | PowerShell | `powershell/v0.21.0` | PowerShell Gallery `praxo-core-ps==0.21.0` 已发布 | 用户已核验 0.21.0 Gallery 页面且 Publish-Module 工作流于 2026-12-30 通过；本地 Save-Module 源解析失败 |
 | Nim | `nim/v0.22.0` | split 标签 `v0.22.0`；nimpkgs 待重新抓取 | 未记录消费者安装 |
-| OCaml | `ocaml/v0.24.0` | 未发布到 opam；替代提交待审核 | split 同步被生成器文件所有权校验阻止，未绕过；等待 registry 接受 |
+| OCaml | `ocaml/v0.24.0` | 未发布到 opam；split tag `v0.24.0` 已发布 | 修复生成器 LF/CRLF 所有权核验后按生成器同步；下载 tag 压缩包与 140 个生成文件逐字节一致；包 CI 通过 |
 | Haskell | `haskell/v0.23.0` | Hackage `praxo-core==0.23.0` 已发布 | 源码与 Hackage 均为 0.23.0；2026-12-30 核验版本化 Cabal 元数据 |
 | Delphi / Free Pascal | `delphi/v0.23.0` | 源码 Release `v0.23.0` 已发布；OPM 收录 `0.15.0` | 2026-12-30 发布源码 notes Release；未尝试 DPM；OPM 仍为 0.15.0；Lazarus IDE/widgetsets 未验证 |
 
