@@ -115,7 +115,7 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 | Fortran | `fortran/v0.24.0` | fpm registry upstream paused |
 | COBOL | `cobol/v0.21.0` | no mainstream registry |
 | OCaml | `ocaml/v0.24.0` | source tag `ocaml/v0.24.0` and split tag `v0.24.0` published; downloaded tag archive matches all 140 generated files; canonical package CI passed opam install on 4.14.2 and 5.5.0; opam not published |
-| Objective-C | `objc/v0.22.1` (source Release and mirror `v0.22.1` published) | tagged pod lint passed (run `52714175408`); `objc/v0.22.0` kept immutable; CocoaPods Trunk upload not run because `COCOAPODS_TRUNK_TOKEN` is unconfigured |
+| Objective-C | `objc/v0.22.1` (source Release and mirror `v0.22.1` published) | tagged pod lint passed (run `52714175408`); `objc/v0.22.0` kept immutable; CocoaPods Trunk retired as a release target (no maintainer macOS/iOS release environment) |
 | Zig | `zig/v0.23.0` | no central registry |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`, `lisp/v0.1.0`, `prolog/v0.1.1` | bridge packages; registry publication pending |
 
