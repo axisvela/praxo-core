@@ -1143,7 +1143,7 @@ void runSpec04Tests(NSString *specRoot, void (*check)(BOOL, NSString *)) {
            [PXRContract04Config sourceFileOrigin].UTF8String ?: "", specRoot.UTF8String ?: "");
     NSString *version = PXRContract04SpecVersion;
     check([version isEqualToString:@"0.4.0"], @"contract04 spec version");
-    check([PXRContract04SDKVersion isEqualToString:@"0.22.0"], @"contract04 sdk version");
+    check([PXRContract04SDKVersion isEqualToString:@"0.22.1"], @"contract04 sdk version");
     NSUInteger governance = 0, skipped = 0, manifest = 0, scenarios = 0;
     NSUInteger lifecycle = 0, traces = 0, steps = 0, agentTests = 0;
     runGovernanceSuite(specRoot, check, &governance, &skipped);

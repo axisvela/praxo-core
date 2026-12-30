@@ -1366,6 +1366,27 @@
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",
       "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Objective-C",
+      "releaseTag": "objc/v0.22.1",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
       "spec04Action": "bound-0.4.0",
       "spec04TargetGroup": "0.4.0",
       "spec04Claims": {
@@ -1378,7 +1399,7 @@
         "portable-configuration": true,
         "governed-delegation": true
       },
-      "sourceTagStatus": "pushed-source-tag"
+      "sourceTagStatus": "planned-source-tag-not-created"
     },
     {
       "language": "Zig",

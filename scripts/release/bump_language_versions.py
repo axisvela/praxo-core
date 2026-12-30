@@ -230,6 +230,8 @@ def version_ops(entry: ReleaseEntry) -> list[Op]:
             Op("language/objc/VERSION", old, new, "exact"),
             Op("language/objc/PraxoCore.podspec", f's.version          = {q}{old}{q}', f's.version          = {q}{new}{q}'),
             Op("language/objc/src/PraxoWire.m", f'PXRSDKVersion = @{q}{old}{q}', f'PXRSDKVersion = @{q}{new}{q}'),
+            Op("language/objc/src/PraxoContract04Support.m", f'PXRContract04SDKVersion = @{q}{old}{q}', f'PXRContract04SDKVersion = @{q}{new}{q}'),
+            Op("language/objc/tests/spec04.m", f'isEqualToString:@{q}{old}{q}', f'isEqualToString:@{q}{new}{q}'),
         ]
     if name == "Swift":
         return [

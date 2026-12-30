@@ -391,7 +391,7 @@
       }
     },
     "Objective-C": {
-      "releaseTag": "objc/v0.22.0",
+      "releaseTag": "objc/v0.22.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,

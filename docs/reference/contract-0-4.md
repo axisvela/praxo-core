@@ -272,8 +272,9 @@ Packaged-artifact acceptance runs in owner CI:
 ### Release Tags And Registry Publication (Not Created By Activation)
 
 The twelve Bridge/Sample tags and the prior 31 Core source tags were verified
-on origin on 2026-12-27. The 31 new minor Core source tags in the table below
-are pushed; C also has portability patch `c/v0.30.1`. The table records source bindings
+on origin on 2026-12-27. All 31 original minor Core tags are pushed, C patch
+`c/v0.30.1` is pushed, and Objective-C patch `objc/v0.22.1` is staged and not
+created on origin. The table records source bindings
 only; current distribution versions have one maintained
 [Language Release Index](../languages/registry-status.md), not a duplicate
 registry snapshot here.
@@ -313,7 +314,7 @@ plus twelve Bridge/Sample snapshots. Superseded Core tags are retained under
 | MATLAB | `0.23.0` | `matlab/v0.23.0` | `0.4.0` |
 | Nim | `0.22.0` | `nim/v0.22.0` | `0.4.0` |
 | OCaml / Caml | `0.24.0` | `ocaml/v0.24.0` | `0.4.0` |
-| Objective-C | `0.22.0` | `objc/v0.22.0` | `0.4.0` |
+| Objective-C | `0.22.1` | `objc/v0.22.1` | `0.4.0` |
 | Octave | `0.23.0` | `octave/v0.23.0` | `0.4.0` |
 | Perl | `0.22.0` | `perl/v0.22.0` | `0.4.0` |
 | PowerShell | `0.21.0` | `powershell/v0.21.0` | `0.4.0` |
@@ -324,7 +325,8 @@ plus twelve Bridge/Sample snapshots. Superseded Core tags are retained under
 
 SDK manifests, `SPEC_VERSION` constants, API snapshots, `spec/languages.md`,
 `registry-metadata.json` and `runners.json` reference these source tags. All 31
-new Core tags and the twelve snapshot tags are pushed. Go module `v2.26.0`, PyPI
+original minor Core tags and the twelve snapshot tags are pushed; C `c/v0.30.1`
+is pushed while Objective-C `objc/v0.22.1` is staged and not created on origin. Go module `v2.26.0`, PyPI
 `0.28.0` and npm `0.28.0` passed published-package checks; Java `java/v0.28.0`
 has JAR/Release assets while Maven Central remains at `0.20.0`. Registry publication, retrieved-payload acceptance
 and optional capability scope remain separate claims. The `0.3.0` group (31 tags,

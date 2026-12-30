@@ -2,7 +2,7 @@
 
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
-Current-state reconciliation: 2026-12-30. All 31 new minor Core source tags and C patch `c/v0.30.1` are pushed. Go `v2.26.0`, PyPI `0.28.0` and npm `0.28.0` passed published-package consumer checks. Java `java/v0.28.0` has JAR/Release assets only; Maven Central remains `0.20.0`. Registry rows retain their individually recorded evidence; this is not a full live registry-page or consumer-install audit.
+Current-state reconciliation: 2026-12-30. All 31 original minor Core source tags and C patch `c/v0.30.1` are pushed; Objective-C patch tags are staged in source metadata and not created (`objc/v0.22.1` is pending tag creation). Go `v2.26.0`, PyPI `0.28.0` and npm `0.28.0` passed published-package consumer checks. Java `java/v0.28.0` has JAR/Release assets only; Maven Central remains `0.20.0`. Registry rows retain their individually recorded evidence; this is not a full live registry-page or consumer-install audit.
 Go `v2.26.0` is the latest published source/module release.
 Unchanged pending rows retain their earlier evidence.
 
@@ -30,7 +30,7 @@ Rust `0.27.0`, C# `0.25.0`, C `0.30.1`, PHP `0.27.0`, Ruby `0.26.0`, and Lua
 `0.23.0-1` are batch-2 source versions bound to contract `0.4.0`; their source tags
 are pushed. Recorded registry metadata contains
 crates.io `0.27.0`, NuGet `0.25.0`, RubyGems `0.26.0`, LuaRocks `0.23.0-1` and
-Packagist `0.26.0` (C xmake remains at its recorded `0.16.0`). Haskell's path-policy
+Packagist `0.27.0` (C xmake remains at its recorded `0.16.0`). Haskell's path-policy
 `IO` migration is part of this release; see each implementation's changelog.
 
 All 31 released Core Framework Implementations are bound to `0.4.0` in current
@@ -38,7 +38,7 @@ source metadata: all 31 new minor Core source tags are pushed,
 while the prior Core tags remain historical bindings. The 12
 Bridge/Sample snapshots carry `0.4.0` tags while their old `0.2.0` tags remain
 historical. Recorded published versions include Dart `0.22.0`, Elixir `0.26.0`,
-Perl `0.22.0`, R `0.27.0`, Erlang `0.25.0`, PowerShell `0.20.0`, Swift `0.23.0`
+Perl `0.22.0`, R `0.27.0`, Erlang `0.25.0`, PowerShell `0.21.0`, Swift `0.23.0`
 and Haskell `0.23.0`. Julia remains unregistered on General; MATLAB File Exchange
 stays at `0.10.0` and Octave Packages at `0.15.0`. The tables below distinguish
 source tags from distribution versions. Runtime verification for the shared
@@ -74,13 +74,13 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | Erlang | Hex | `0.25.0` | https://hex.pm/packages/praxo_core_erlang/0.25.0 | published 0.25.0; source tag `erlang/v0.25.0`; registry presence verified |
 | Ruby | RubyGems | `0.26.0` | https://rubygems.org/gems/praxo-core/versions/0.26.0 | published 0.26.0; source tag `ruby/v0.26.0` |
 | Lua | LuaRocks | `0.23.0-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.23.0-1 | published 0.23.0-1; source tag `lua/v0.23.0` |
-| PHP | Packagist | `0.26.0` | https://packagist.org/packages/axisvela/praxo-core#v0.26.0 | published 0.26.0; source tag `php/v0.27.0`; portable configuration |
+| PHP | Packagist | `0.27.0` | https://packagist.org/packages/axisvela/praxo-core#v0.27.0 | published 0.27.0; source tag `php/v0.27.0`; Packagist API source/dist commit matches PHP mirror commit `fe93bff14e3e` |
 | Dart | pub.dev | `0.22.0` | https://pub.dev/packages/praxo_core/versions/0.22.0 | published 0.22.0; source tag `dart/v0.22.0`; public API has dartdoc coverage |
 | D | DUB | `0.21.0` | https://code.dlang.org/packages/praxo-core | recorded registry 0.21.0; source and split tags `d/v0.22.0` / `v0.22.0` pushed; DMD plugin-process tests pass |
 | Swift | SPM / Swift Package Index | `0.23.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | recorded index 0.23.0; source and split tags `swift/v0.24.0` / `v0.24.0` pushed; consumer smoke not recorded |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | published 2026-12-01; source tag `matlab/v0.23.0` pushed; citation `0.10.0`; MATLAB compatibility unverified |
 | Octave | Octave Packages | `0.15.0` | https://gnu-octave.github.io/packages/praxo-core/ | indexed 2026-12-25 (package 0.15.0); source tag `octave/v0.23.0` pushed; 0.21.0 package PR #913 open; consumer install smoke not recorded |
-| PowerShell Core | PowerShell Gallery | `0.20.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.20.0 | last independently verified registry 0.20.0; source tag `powershell/v0.21.0` pushed; 0.21.0 publication workflow succeeded but Gallery audit returned HTTP 502 |
+| PowerShell Core | PowerShell Gallery | `0.21.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.21.0 | published 0.21.0 (user-verified package page and completed Publish-Module workflow); source tag `powershell/v0.21.0`; local Save-Module endpoint check could not resolve source |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | published |
 | Perl | CPAN | `0.22.0` | https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.22.0 | published 0.22.0; source tag `perl/v0.22.0`; MetaCPAN release metadata verified |
 | Haskell | Hackage | `0.23.0` | https://hackage.haskell.org/package/praxo-core-0.23.0 | published 0.23.0; source tag `haskell/v0.23.0`; versioned Cabal metadata verified |
@@ -115,7 +115,7 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 | Fortran | `fortran/v0.24.0` | fpm registry upstream paused |
 | COBOL | `cobol/v0.21.0` | no mainstream registry |
 | OCaml | `ocaml/v0.24.0` | not published to opam; split synchronization blocked by generator file-ownership checks, not bypassed; see [publication status](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
-| Objective-C | `objc/v0.22.0` | source Release published; CocoaPods lint fails because the pod payload omits `praxo_config04.h`; no Trunk upload |
+| Objective-C | `objc/v0.22.1` (staged, not created; `objc/v0.22.0` source Release published) | `objc/v0.22.0` pod lint failed on missing C headers; `0.22.1` branch pod lint passed (run `52701354390`); Trunk token is not configured |
 | Zig | `zig/v0.23.0` | no central registry |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`, `lisp/v0.1.0`, `prolog/v0.1.1` | bridge packages; registry publication pending |
 

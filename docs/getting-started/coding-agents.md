@@ -14,7 +14,7 @@ language and run the verification commands.
 | TypeScript | `@axisvela/praxo-core` | `0.28.0` | `0.28.0` | [TypeScript consumer](consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | `0.20.0` | `0.28.0` | [Java consumer](consumer-java.md) |
 | Ruby | `praxo-core` | `0.26.0` | `0.26.0` | [Ruby starter](https://github.com/axisvela/praxo-core/tree/main/language/ruby/examples/consumer) |
-| PHP | `axisvela/praxo-core` | `0.26.0` | `0.27.0` | [PHP starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
+| PHP | `axisvela/praxo-core` | `0.27.0` | `0.27.0` | [PHP starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
 | Elixir | `praxo_core` | `0.26.0` | `0.26.0` | [Elixir starter](https://github.com/axisvela/praxo-core/tree/main/language/elixir/examples/consumer) |
 | Lua | `praxo-core` | `0.23.0-1` | `0.23.0-1` | [Lua starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
 | C# | `Praxo.Core` | `0.25.0` | `0.25.0` | [C# starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |

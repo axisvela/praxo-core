@@ -51,6 +51,21 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def portable(data):
+    return data.replace(b"\r\n", b"\n")
+
+
+def checkout_sha256(path):
+    return sha256(portable(path.read_bytes()))
+
+
+def checkout_hash_matches(path, expected):
+    raw = path.read_bytes()
+    normalized = portable(raw)
+    crlf = normalized.replace(b"\n", b"\r\n")
+    return expected in {sha256(raw), sha256(normalized), sha256(crlf)}
+
+
 def json_bytes(value):
     return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
 
@@ -92,7 +107,7 @@ def payload(root=ROOT):
         safe_path(source_path)
         if source_path.is_symlink() or not source_path.is_file():
             raise ValueError(f"Not a regular source file: {source_path}")
-        data = source_path.read_bytes()
+        data = portable(source_path.read_bytes())
         files[destination] = data
         inputs[source_path.relative_to(root).as_posix()] = data
 
@@ -138,7 +153,7 @@ def payload(root=ROOT):
     for path in sorted(components.rglob("*")):
         if package_input(path):
             copy(path, "tests/spec/contract-0.4.0/" + path.relative_to(components).as_posix())
-    inputs[GENERATOR] = (root / GENERATOR).read_bytes()
+    inputs[GENERATOR] = portable((root / GENERATOR).read_bytes())
 
     metadata = f'''PRAXO-CORE (also written praxocore) is an embeddable, MIT-licensed OCaml AI agent framework.
 
@@ -397,10 +412,10 @@ def check_output(output, files, sync_split=False):
             if adopt:
                 if name not in tracked:
                     raise ValueError(f"Refusing untracked managed file: {target}")
-                owned[name] = sha256(target.read_bytes())
+                owned[name] = checkout_sha256(target)
             if name == OWNER:
                 continue
-            if name not in owned or sha256(target.read_bytes()) != owned[name]:
+            if name not in owned or not checkout_hash_matches(target, owned[name]):
                 raise ValueError(f"Refusing unowned or edited file: {target}")
 
 

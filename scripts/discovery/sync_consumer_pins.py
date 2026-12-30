@@ -43,6 +43,18 @@ def _targets(root):
     yield "Ruby", "language/ruby/examples/consumer/README.md", re.compile(
         r"installs published `praxo-core` `([^`]+)`"
     )
+    yield "PHP", "language/php/examples/README.md", re.compile(
+        r"axisvela/praxo-core:([0-9.]+)"
+    )
+    yield "PHP", "language/php/examples/consumer/README.md", re.compile(
+        r"installs published `axisvela/praxo-core` `([^`]+)`"
+    )
+    yield "PHP", "language/php/examples/consumer/README.md", re.compile(
+        r"current Packagist release is `([^`]+)`"
+    )
+    yield "PHP", "language/php/examples/consumer/composer.json", re.compile(
+        r'"axisvela/praxo-core":\s*"([^"]+)"'
+    )
     yield "Elixir", "language/elixir/examples/consumer/mix.exs", pins.ELIXIR_DEP
     yield "Lua", "language/lua/examples/consumer/README.md", pins.LUA_README
     for language, directory, manifest, pattern, readme in (

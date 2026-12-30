@@ -1,4 +1,4 @@
-"""Build a fresh standalone Julia package; never synchronize or publish a split."""
+"""Build or synchronize a standalone Julia package; never publish tags."""
 
 import argparse
 import hashlib
@@ -6,7 +6,9 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import subprocess
 import tomllib
+from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -15,6 +17,12 @@ ROOT_LOOKUP = b'joinpath(@__DIR__, "..", "..", "..")'
 RELOCATED = ("test/candidate_errors.jl", "test/portable_config.jl", "conformance/run.jl")
 IGNORED_PARTS = {"__pycache__", ".pytest_cache"}
 IGNORED_SUFFIXES = {".pyc", ".pyo"}
+MANAGED_DIRS = ("src", "test", "conformance", "tool", "spec")
+MANAGED_FILES = {
+    "Project.toml", "VERSION", "LICENSE", "CHANGELOG.md", "README.md",
+    "README.zh-CN.md", "PROVENANCE.json",
+}
+SPLIT_REMOTE = "axisvela/PraxoCore.jl"
 
 
 def package_input(path):
@@ -123,7 +131,7 @@ def check_managed(output, root=ROOT):
             differences.append("missing: " + name)
         elif portable(target.read_bytes()) != data:
             differences.append("modified: " + name)
-    for directory in ("src", "test", "conformance", "tool", "spec"):
+    for directory in MANAGED_DIRS:
         for path in sorted((output / directory).rglob("*")):
             safe_path(path)
             name = path.relative_to(output).as_posix()
@@ -152,16 +160,80 @@ def stage(output, root=ROOT):
     return files
 
 
+def sync_checkout(output, root=ROOT):
+    output = Path(os.path.abspath(output))
+    safe_path(output)
+    if not (output / ".git").is_dir():
+        raise ValueError("Split synchronization requires a standalone Git checkout")
+
+    def git(*arguments):
+        result = subprocess.run(
+            ["git", "--no-optional-locks", "-C", str(output), *arguments],
+            capture_output=True, text=True, encoding="utf-8", check=False,
+            stdin=subprocess.DEVNULL, timeout=30,
+        )
+        if result.returncode != 0:
+            raise ValueError(result.stderr.strip() or f"git {arguments[0]} failed")
+        return result.stdout.strip()
+
+    if Path(git("rev-parse", "--show-toplevel")).resolve() != output:
+        raise ValueError("Split output must be the exact git top-level")
+    remote = git("remote", "get-url", "origin")
+    if "://" in remote:
+        parsed = urlsplit(remote)
+        host, path = parsed.hostname or "", parsed.path
+    else:
+        prefix, _, path = remote.partition(":")
+        host = prefix.rsplit("@", 1)[-1]
+    if host != "github.com" or path.strip("/").removesuffix(".git") != SPLIT_REMOTE:
+        raise ValueError("Refusing to synchronize an unexpected split remote")
+    if git("status", "--porcelain", "--untracked-files=all", "--ignored"):
+        raise ValueError("Refusing to synchronize a dirty split checkout")
+
+    _, files = payload(root)
+    managed = set(files) | MANAGED_FILES
+    managed_dirs = set(MANAGED_DIRS)
+    for path in sorted(output.rglob("*"), key=lambda item: len(item.parts), reverse=True):
+        relative = path.relative_to(output)
+        if relative.parts[0] == ".git":
+            continue
+        safe_path(path)
+        if relative.as_posix() in managed or relative.parts[0] in managed_dirs:
+            if path.is_dir():
+                try:
+                    path.rmdir()
+                except OSError:
+                    pass
+            else:
+                path.unlink()
+    for name, data in sorted(files.items()):
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(portable(data))
+        target.chmod(0o644)
+    return check_managed(output, root)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "build/julia-package")
-    parser.add_argument("--check-managed", action="store_true", help="read-only comparison with canonical inputs")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check-managed", action="store_true", help="read-only comparison with canonical inputs")
+    mode.add_argument("--sync-split", action="store_true", help="synchronize an explicit clean PraxoCore.jl checkout")
     args = parser.parse_args()
+    if args.sync_split and args.output == ROOT / "build/julia-package":
+        parser.error("--sync-split requires an explicit --output checkout")
     try:
-        files = (check_managed if args.check_managed else stage)(args.output)
-    except (ValueError, OSError, KeyError) as error:
+        if args.check_managed:
+            files = check_managed(args.output)
+        elif args.sync_split:
+            files = sync_checkout(args.output)
+        else:
+            files = stage(args.output)
+    except (ValueError, OSError, KeyError, subprocess.SubprocessError) as error:
         parser.error(str(error))
-    print(f"{'Checked' if args.check_managed else 'Staged'} {len(files)} files in {args.output}; no publication performed")
+    action = "Checked" if args.check_managed else ("Synchronized" if args.sync_split else "Staged")
+    print(f"{action} {len(files)} files in {args.output}; no tags or registry publication performed")
 
 
 if __name__ == "__main__":

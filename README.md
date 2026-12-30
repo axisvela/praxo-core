@@ -47,7 +47,7 @@ before your first run.
 | C# | `Praxo.Core` | `0.25.0` | [C# implementation](docs/languages/csharp/index.md) |
 | R | `praxocore` | `0.27.0` | [R implementation](docs/languages/r/index.md) |
 | Ruby | `praxo-core` | `0.26.0` | [Ruby consumer](docs/getting-started/consumer-ruby.md) |
-| PHP | `axisvela/praxo-core` | `0.26.0` | [PHP consumer](docs/getting-started/consumer-php.md) |
+| PHP | `axisvela/praxo-core` | `0.27.0` | [PHP consumer](docs/getting-started/consumer-php.md) |
 | Elixir | `praxo_core` | `0.26.0` | [Elixir consumer](docs/getting-started/consumer-elixir.md) |
 | Lua | `praxo-core` | `0.23.0-1` | [Lua consumer](docs/getting-started/consumer-lua.md) |
 
