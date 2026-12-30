@@ -67,6 +67,42 @@ class X1RiskAuditTests(unittest.TestCase):
         self.assertIn("policy_hitl", audit.CLASSES)
         self.assertIn("artifact_ci_license", audit.CLASSES)
 
+    def test_risky_network_and_read_patterns_fail(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "language" / "python" / "praxo" / "adapter.py"
+            source.parent.mkdir(parents=True)
+            source.write_text("response.read()\nctx = ssl._create_unverified_context()\n", encoding="utf-8")
+            report = audit.audit(root, ["python"])
+            self.assertEqual(report["matrix"]["python"]["path_ssrf_leak"]["status"], "FAIL")
+            confirmed = [f for f in report["findings"] if f["severity"] == "confirmed" and f["class"] == "path_ssrf_leak"]
+            self.assertTrue(any("TLS certificate verification disabled" in f["message"] for f in confirmed))
+            self.assertTrue(any("unbounded HTTP response read site" in f["message"] for f in confirmed))
+
+    def test_missing_manifest_file_and_forbidden_license_fail(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "language" / "typescript" / "package.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({"files": ["missing.js"], "license": "AGPL-3.0"}), encoding="utf-8")
+            report = audit.audit(root, ["typescript"])
+            self.assertEqual(report["matrix"]["typescript"]["artifact_ci_license"]["status"], "FAIL")
+            rules = {r["id"]: r["status"] for r in report["matrix"]["typescript"]["artifact_ci_license"]["rules"]}
+            self.assertEqual(rules["artifact.manifest_paths"], "FAIL")
+            self.assertEqual(rules["artifact.license_declaration"], "FAIL")
+            confirmed = [f for f in report["findings"] if f["severity"] == "confirmed"]
+            self.assertTrue(any(f["path"] == "language/typescript/package.json" for f in confirmed))
+
+    def test_missing_required_runtime_manifest_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "language" / "go" / "pkg" / "agent" / "agent.go"
+            source.parent.mkdir(parents=True)
+            source.write_text("package agent\n", encoding="utf-8")
+            report = audit.audit(root, ["go"])
+            rules = {r["id"]: r["status"] for r in report["matrix"]["go"]["artifact_ci_license"]["rules"]}
+            self.assertEqual(rules["artifact.runtime_files_secrets"], "FAIL")
+
 
 if __name__ == "__main__":
     unittest.main()
