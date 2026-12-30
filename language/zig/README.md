@@ -183,7 +183,10 @@ const task = try delegation.subagentRun(
 `completed` or `failed` status, and a failed task preserves the runner error
 code. Empty parent session or agent IDs return
 `SubagentError.SubagentInvalid` (`SUBAGENT_INVALID`). This seam does not provide
-an asynchronous manager, queues, cancellation, or durable workers.
+an asynchronous manager, queues, cancellation, or durable workers. No legacy
+ungoverned `SubagentManager` public symbol is exposed; the synchronous
+`delegation.subagentRun` helper seam remains as documented, and governed
+delegation is available through `src/contract04/delegation.zig`.
 
 ## Build and test
 

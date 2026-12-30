@@ -65,7 +65,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | MCP client | native | `praxo.mcp.McpClient`; stdio, plus `HttpMcpTransport` for Streamable HTTP 2025-03-26 |
 | Harmovela sink | native | `HarmovelaSink` |
 | OpenTelemetry sink | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
-| Subagent delegation | native (synchronous seam) | `SubagentManager.run` in `praxo.delegation`; no asynchronous manager |
+| Subagent delegation | native (governed) | `praxo.contract04.delegation.Contract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `SubagentManager` removed |
 | Retriever | native | `Document`, `Retriever`, `FuncRetriever`, `retrieveDocuments` |
 
 ## Boundaries

@@ -347,13 +347,6 @@ agent.ToolScope.names
 agent.ToolScope.none
 agent.delegation.ControllableRunner
 agent.delegation.ControllableRunner.update
-agent.delegation.SubagentManager
-agent.delegation.SubagentManager.cancel
-agent.delegation.SubagentManager.check
-agent.delegation.SubagentManager.launch
-agent.delegation.SubagentManager.prune
-agent.delegation.SubagentManager.update
-agent.delegation.SubagentManager.wait
 agent.delegation.SubagentMode
 agent.delegation.SubagentMode.FORK
 agent.delegation.SubagentMode.ISOLATED

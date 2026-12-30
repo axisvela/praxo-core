@@ -228,7 +228,10 @@ task = praxo.subagent_run( ...
 returns a task in the terminal `completed` or `failed` state. A failed task
 preserves the runner's error code. An empty parent session or agent ID raises
 `praxo:delegation` with `SUBAGENT_INVALID`. The seam provides no asynchronous
-queue, remote worker, cancellation, update, or exactly-once guarantee.
+queue, remote worker, cancellation, update, or exactly-once guarantee. No legacy
+ungoverned `SubagentManager` public symbol is exposed; the synchronous
+`praxo.subagent_run` helper seam remains as documented, and governed delegation
+is available through `delegation04_manager`.
 
 ## Current Limits
 

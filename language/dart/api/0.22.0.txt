@@ -99,7 +99,6 @@ class StdioMcpTransport
 class StreamPart
 class StreamingModel
 class StructuredOutput
-class SubagentManager
 class SubagentRequest
 class SubagentResult
 class SubagentTask

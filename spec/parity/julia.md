@@ -198,8 +198,7 @@ Evidence and boundaries:
   MCP or production interoperability evidence.
 - Legacy `tool/portable_config.jl` accepts only exact `0.3.0` documents and
   rejects `0.4.0`; historical `Candidate.TARGET_SPEC_VERSION` /
-  `RELEASED_SPEC_VERSION` stay `0.3.0`. Generic `SubagentManager` /
-  `subagent_run` remains ungoverned. Only Windows Julia 1.13.2 was executed
+  `RELEASED_SPEC_VERSION` stay `0.3.0`. The synchronous `subagent_run` seam remains ungoverned; Julia exposes no legacy `SubagentManager` symbol. Only Windows Julia 1.13.2 was executed
   locally; Linux/macOS and other Julia versions are unverified.
 
 ## Execution 0.3.0 Release

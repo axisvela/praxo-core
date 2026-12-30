@@ -69,7 +69,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | MCP client | native | `Praxo::Adapters::MCPClient`; stdio, plus `HttpMCPTransport` for Streamable HTTP 2025-03-26; loopback coverage includes session/protocol headers, SSE, DELETE, redirect refusal, empty non-2xx rejection and timeout mapping |
 | Harmovela sink | native | `Praxo::Adapters::HarmovelaSink` |
 | OpenTelemetry sink | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
-| Subagent delegation | native | `Delegation::SubagentManager` |
+| Subagent delegation | native (governed) | `Praxo::Contract04::DelegationManager`; shared delegation DTOs; legacy `Delegation::SubagentManager` removed |
 | Retriever | native | `Document`, `FuncRetriever` |
 
 ## Boundaries

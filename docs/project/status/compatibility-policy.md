@@ -127,6 +127,20 @@ after this change require migration to the governed engine. This named removal
 does not relax additive-only rules for any other `pkg/...` API and makes no
 shared-wire change.
 
+### Non-Go Legacy Manager Removal Migration (2026-12-30)
+
+For the `0.x` Core implementations that exposed legacy ungoverned named
+`SubagentManager` symbols (Python, TypeScript, Java, Rust, C#, PowerShell, PHP,
+Swift, D, Dart, Delphi, Elixir, Ruby, and V), the 2026-12-30 migration removes
+those named manager symbols and migrates in-repo callers, tests, examples, and
+documentation to the versioned `contract04` governed delegation engine. Shared
+`Subagent*` DTO/runner types and update-unsupported error contracts remain.
+This is a breaking source change for those `0.x` lines and requires a minor
+source release and migration note before publication; previously published
+packages retain their earlier APIs. The 16 implementations without a named
+legacy manager expose only synchronous helper seams, which remain documented
+and are not governed delegation. No shared wire format changed.
+
 ### Governed-Default Migration Exception
 
 On 2026-12-04 the project owner explicitly selected the existing Go v2 module

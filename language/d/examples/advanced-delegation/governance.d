@@ -3,47 +3,13 @@ module governance;
 import std.json : JSONValue;
 import std.stdio : writeln;
 
-import praxo.agent;
-import praxo.delegation;
-import praxo.errors : PraxoError;
-import praxo.hitl : INTERRUPT_EDIT, Interrupt, InterruptDecision;
+import praxo.contract04.config_types : Contract04Policy;
+import praxo.contract04.delegation : Contract04Delegation;
 import praxo.json : getString;
-import praxo.models;
+import praxo.models : Action, Decision;
 
-class GovState {
-    int[string] effects;
-    long budget;
-    long children;
-}
-
-struct RunConfig {
-    string[] allowed;
-    Decision delegate(Action) policy;
-    Tool[] tools;
-    long depth;
-    long maxDepth = -1;
-    long maxChildren = -1;
-    bool useBudget;
-    bool useChildren;
-    bool cancelled;
-    bool editToBlocked;
-}
-
-class GovModel : Model {
-    Response[] steps;
-
-    this(Response[] steps) {
-        this.steps = steps;
-    }
-
-    override Response generate(Request request) {
-        if (steps.length > 0) {
-            auto step = steps[0];
-            steps = steps[1 .. $];
-            return step;
-        }
-        return Response(Message.assistant("done"), Usage());
-    }
+void check(bool condition, string message) {
+    if (!condition) throw new Exception("governance: " ~ message);
 }
 
 JSONValue objectWith(string key, string value) {
@@ -74,149 +40,100 @@ Decision parentBlocked(Action action) {
     return Decision(true, "");
 }
 
-Decision composedPolicy(Action action) {
-    auto parent = parentBlocked(action);
-    if (!parent.allowed) return parent;
-    return permissiveRecord(action);
+Decision parentDeniesTools(Action action) {
+    if (action.kind == "model.generate") return Decision(true, "");
+    return Decision(false, "parent denies tools");
 }
 
-SubagentTask deniedTask(string status, string code) {
-    SubagentTask task;
-    task.id = "subagent";
-    task.parentSessionId = "governance-parent";
-    task.agentId = "governance-child";
-    task.mode = "isolated";
-    task.status = status;
-    task.error = code;
-    return task;
+Action recordAction(string target) {
+    Action action;
+    action.kind = "tool.invoke";
+    action.sessionId = "governance-child";
+    action.toolName = "record";
+    action.arguments = objectWith("target", target);
+    return action;
 }
 
-Tool[] makeTools(GovState state) {
-    auto record = new FuncTool("record", "record", (JSONValue args) {
-        auto target = getString(args, "target");
-        if (target is null) target = "";
-        state.effects[target] = (target in state.effects ? state.effects[target] : 0) + 1;
-        return JSONValue("ok");
-    });
-    auto write = new FuncTool("write", "write", (JSONValue args) {
-        auto target = getString(args, "target");
-        if (target is null) target = "";
-        state.effects[target] = (target in state.effects ? state.effects[target] : 0) + 1;
-        return JSONValue("ok");
-    });
-    return [cast(Tool) record, cast(Tool) write];
-}
-
-GovModel modelFor(string tool, string target) {
-    return new GovModel([
-        Response(Message.assistant("", [
-            ToolCall("call-1", tool, objectWith("target", target)),
-        ]), Usage()),
-        Response(Message.assistant("done"), Usage()),
-    ]);
-}
-
-SubagentTask runChild(GovState state, Model model, RunConfig config) {
-    if (config.cancelled) return deniedTask("cancelled", "CANCELLED");
-    if (config.maxDepth >= 0 && config.depth > config.maxDepth) {
-        return deniedTask("denied", "DEPTH_LIMIT");
-    }
-    if (config.maxChildren >= 0 && state.children >= config.maxChildren) {
-        return deniedTask("denied", "CHILD_LIMIT");
-    }
-    if (config.useBudget && state.budget <= 0) {
-        return deniedTask("denied", "BUDGET_EXHAUSTED");
-    }
-    if (config.useChildren) ++state.children;
-
-    auto registry = new Registry();
-    foreach (tool; config.tools) registry.register(tool);
-    auto options = new AgentOptions(model);
-    options.tools = registry;
-    options.maxSteps = 3;
-    options.allowedTools = config.allowed;
-    options.policy = config.policy;
-    options.requirePolicy = true;
-    options.requireToolScope = true;
-    if (config.editToBlocked) {
-        options.interruptOn = ["record"];
-        options.onInterruptDecision = (Interrupt interrupt) {
-            return InterruptDecision(INTERRUPT_EDIT, objectWith("target", "blocked"));
-        };
-    }
-    auto manager = new SubagentManager((SubagentRequest request) {
-        auto result = (new Agent(options)).run(Session("governance-child"), "run child");
-        return SubagentResult(result.output, "child", "child");
-    });
-    auto task = manager.run(SubagentRequest("governance-parent", "governance-child", "run child"));
-    if (config.useBudget && task.status == "completed") --state.budget;
-    return task;
+Contract04Delegation makeManager(long children = 4, long models = 4,
+        long tools = 4, Contract04Policy[] policies = null) {
+    JSONValue[string] limits;
+    limits["childRuns"] = JSONValue(children);
+    limits["modelCalls"] = JSONValue(models);
+    limits["toolCalls"] = JSONValue(tools);
+    return new Contract04Delegation(JSONValue(1L), JSONValue(limits),
+        ["record", "write"], ["record"], ["record", "write"],
+        null, policies);
 }
 
 void main() {
-    auto scopeState = new GovState();
-    auto scopeResult = runChild(scopeState, modelFor("write", "escape"), RunConfig(
-        ["record"], (Action action) { return permissiveRecord(action); },
-        makeTools(scopeState)));
-    assert(scopeResult.status == "failed");
-    assert(("escape" in scopeState.effects ? scopeState.effects["escape"] : 0) == 0);
+    Contract04Policy permissive = (Action action) { return permissiveRecord(action); };
+    Contract04Policy denyAll = (Action action) { return parentDeniesTools(action); };
+    Contract04Policy blockedParent = (Action action) { return parentBlocked(action); };
+    auto scopeManager = makeManager(2, 2, 2);
+    check(scopeManager.admit(scopeManager.root, ["write"], "escape").outcome ==
+        "scope-denied", "child scope narrowing");
+    auto scopeChild = scopeManager.admit(scopeManager.root, ["record"], "child");
+    check(scopeChild.outcome == "admitted" && scopeChild.parent !is null,
+        "child admission");
+    check(scopeManager.effects == 0, "scope denial has zero effects");
 
-    auto policyState = new GovState();
-    auto composed = runChild(policyState, modelFor("record", "blocked"), RunConfig(
-        ["record"], (Action action) { return composedPolicy(action); },
-        makeTools(policyState)));
-    assert(composed.status == "failed");
-    assert(("blocked" in policyState.effects ? policyState.effects["blocked"] : 0) == 0);
+    auto composed = makeManager(4, 4, 4, [denyAll]);
+    auto composedChild = composed.admit(
+        composed.root, ["record"], "child", null, permissive);
+    check(composedChild.outcome == "admitted" && composedChild.parent !is null,
+        "composed child admission");
+    check(composed.call(composedChild.parent, "toolCalls", "record",
+        recordAction("sibling"), true) == "policy-denied",
+        "parent/child policy composition");
+    check(composed.effects == 0, "policy composition has zero effects");
 
-    auto budgetState = new GovState();
-    budgetState.budget = 1;
-    RunConfig budgetConfig;
-    budgetConfig.allowed = ["record"];
-    budgetConfig.policy = (Action action) { return permissiveRecord(action); };
-    budgetConfig.tools = makeTools(budgetState);
-    budgetConfig.useBudget = true;
-    auto first = runChild(budgetState, modelFor("record", "sibling"), budgetConfig);
-    auto second = runChild(budgetState, modelFor("record", "sibling"), budgetConfig);
-    assert(first.status == "completed");
-    assert(second.status == "denied");
-    assert(second.error == "BUDGET_EXHAUSTED");
-    assert(("sibling" in budgetState.effects ? budgetState.effects["sibling"] : 0) == 1);
+    auto budget = makeManager(2, 2, 1);
+    auto first = budget.admit(budget.root, ["record"], "first");
+    auto second = budget.admit(budget.root, ["record"], "second");
+    check(first.outcome == "admitted" && second.outcome == "admitted",
+        "sibling admissions");
+    check(budget.call(first.parent, "toolCalls", "record",
+        recordAction("sibling"), true) == "dispatched",
+        "first sibling dispatch");
+    check(budget.call(second.parent, "toolCalls", "record",
+        recordAction("sibling"), true) == "budget-denied",
+        "shared sibling budget");
+    check(budget.effects == 1 && budget.consumed["toolCalls"] == 1,
+        "sibling budget preserves single effect");
 
-    auto limitState = new GovState();
-    RunConfig limitConfig;
-    limitConfig.allowed = ["record"];
-    limitConfig.policy = (Action action) { return permissiveRecord(action); };
-    limitConfig.tools = makeTools(limitState);
-    limitConfig.maxChildren = 1;
-    limitConfig.useChildren = true;
-    auto firstLimit = runChild(limitState, modelFor("record", "limit"), limitConfig);
-    auto secondLimit = runChild(limitState, modelFor("record", "limit"), limitConfig);
-    auto deepConfig = limitConfig;
-    deepConfig.depth = 2;
-    deepConfig.maxDepth = 1;
-    auto deep = runChild(limitState, modelFor("record", "limit"), deepConfig);
-    assert(firstLimit.status == "completed");
-    assert(secondLimit.error == "CHILD_LIMIT");
-    assert(deep.error == "DEPTH_LIMIT");
-    assert(("limit" in limitState.effects ? limitState.effects["limit"] : 0) == 1);
+    auto limited = makeManager(1, 2, 2);
+    check(limited.admit(limited.root, ["record"], "first").outcome == "admitted",
+        "first child");
+    check(limited.admit(limited.root, ["record"], "second").outcome ==
+        "budget-denied", "child count limit");
 
-    auto cancelState = new GovState();
-    auto cancelConfig = limitConfig;
-    cancelConfig.tools = makeTools(cancelState);
-    cancelConfig.cancelled = true;
-    auto cancelled = runChild(cancelState, modelFor("record", "cancel"), cancelConfig);
-    assert(cancelled.status == "cancelled");
-    assert(("cancel" in cancelState.effects ? cancelState.effects["cancel"] : 0) == 0);
+    auto depth = makeManager(4, 2, 2);
+    auto depthChild = depth.admit(depth.root, ["record"], "child");
+    check(depthChild.outcome == "admitted" && depthChild.parent !is null,
+        "depth child");
+    check(depth.admit(depthChild.parent, ["record"], "grandchild").outcome ==
+        "depth-denied", "depth limit");
 
-    auto editState = new GovState();
-    auto editConfig = limitConfig;
-    editConfig.tools = makeTools(editState);
-    editConfig.policy = (Action action) { return parentBlocked(action); };
-    editConfig.editToBlocked = true;
-    auto edited = runChild(editState, modelFor("record", "edit-me"), editConfig);
-    assert(edited.status == "failed");
-    assert(("edit-me" in editState.effects ? editState.effects["edit-me"] : 0) == 0);
-    assert(("blocked" in editState.effects ? editState.effects["blocked"] : 0) == 0);
+    auto cancel = makeManager(2, 2, 2);
+    auto cancelChild = cancel.admit(cancel.root, ["record"], "child");
+    check(cancelChild.outcome == "admitted" && cancelChild.parent !is null,
+        "cancel child");
+    check(cancel.cancel(cancelChild.parent) == "cancelled", "cancellation");
+    check(cancel.call(cancelChild.parent, "toolCalls", "record",
+        recordAction("cancel"), true) == "cancelled",
+        "cancellation blocks later calls");
+    check(cancel.effects == 0, "cancellation has zero effects");
+
+    auto edited = makeManager(4, 4, 4, [blockedParent]);
+    auto editChild = edited.admit(
+        edited.root, ["record"], "edit", null, permissive);
+    check(editChild.outcome == "admitted" && editChild.parent !is null,
+        "edit child");
+    check(edited.call(editChild.parent, "toolCalls", "record",
+        recordAction("blocked"), true) == "policy-denied",
+        "final-argument reauthorization");
+    check(edited.effects == 0,
+        "final-argument reauthorization has zero effects");
 
     writeln("D advanced delegation governance: 6/6 passed");
 }

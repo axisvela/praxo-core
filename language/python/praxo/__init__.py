@@ -13,7 +13,6 @@ from .context import (
 )
 from .delegation import (
     ControllableRunner,
-    SubagentManager,
     SubagentMode,
     SubagentRequest,
     SubagentResult,
@@ -193,7 +192,6 @@ __all__ = [
     "Sink",
     "StreamPart",
     "StructuredOutput",
-    "SubagentManager",
     "SubagentMode",
     "SubagentRequest",
     "SubagentResult",

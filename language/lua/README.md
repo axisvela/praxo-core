@@ -128,6 +128,10 @@ The execution acceptance for EXEC-01 through EXEC-06, ERR-03 effect certainty,
 and OBS-01 bounded metric labels is exercised by named native tests in
 `tests/execution.lua`; `praxo.candidate` is part of the released API.
 
+No legacy ungoverned `SubagentManager` public symbol is exposed. The synchronous
+`subagent_run` helper seam remains as documented, and governed delegation is
+available through `praxo.contract04.delegation`.
+
 Optional agent options add cancellation, stream callbacks, and caller-provided
 batch tool dispatch. `batch_invoke` receives the prepared calls and the maximum
 parallelism and returns results in order; the Core itself does not create

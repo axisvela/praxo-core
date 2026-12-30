@@ -124,7 +124,9 @@ approved call. Explicit HITL edits remain reauthorized. Policy backend exception
 fail closed with `AGENT_POLICY_FAILED`. The experimental legacy loader in
 `src/portable_shared.hpp` remains contract `0.3.0` only, and
 `candidate::kTargetSpecVersion` retains its version-specific historical value.
-The generic `SubagentManager` does not acquire governed delegation.
+No legacy ungoverned `SubagentManager` public symbol is exposed. The synchronous
+`subagent_run` helper seam remains as documented; governed delegation is
+available through `contract04::DelegationManager`.
 
 C++ MCP uses a caller-supplied transport, not bundled HTTP sockets or a process
 transport. Tests exercise the real `McpClient` through a threaded JSON-RPC

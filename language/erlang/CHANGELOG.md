@@ -45,8 +45,11 @@ Source tag `erlang/v0.24.0`.
   oversubscribe.
 - Migration: select `praxo_contract04_config` for exact `0.4.0` documents and
   compose governed delegation explicitly. Legacy `praxo_portable_config:load/2,3`
-  accepts only `0.3.0` and rejects `0.4.0`; generic
-  `praxo_delegation:subagent_run/2` remains unchanged. Historical
+  accepts only `0.3.0` and rejects `0.4.0`; no legacy ungoverned
+  `SubagentManager` public symbol is exposed, the synchronous
+  `praxo_delegation:subagent_run/2` helper seam remains as documented, and
+  governed delegation is available through `praxo_contract04_delegation`.
+  Historical
   `praxo_candidate:target_spec_version/0` stays `0.3.0`, while
   `praxo_models:spec_version/0` and `praxo_candidate:released_spec_version/0`
   report `0.4.0`.

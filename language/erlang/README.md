@@ -187,8 +187,9 @@ failed operations and canceled admissions do not refund budget.
 
 Migration: use `praxo_contract04_config` for exact `0.4.0` documents. The legacy
 `praxo_portable_config:load/2,3` loader accepts only `0.3.0` and rejects
-`0.4.0`. The generic `praxo_delegation:subagent_run/2` adapter remains
-ungoverned.
+`0.4.0`. No legacy ungoverned `SubagentManager` public symbol is exposed; the
+synchronous `praxo_delegation:subagent_run/2` helper seam remains as documented,
+and governed delegation is available through `praxo_contract04_delegation`.
 
 Verification on Windows Erlang/OTP 29 only; other operating systems and runtime
 versions are unverified. All builds produce `.beam` files and no new `.exe`:

@@ -150,7 +150,6 @@ Source and license (MIT):
         'Invoke-PraxoRetrieve',
         'New-PraxoFuncSubagentRunner',
         'New-PraxoSubagentRequest',
-        'New-PraxoSubagentManager',
         'Invoke-PraxoSubagent',
         'New-PraxoKelivelaConfig',
         'Open-PraxoKelivelaSession',

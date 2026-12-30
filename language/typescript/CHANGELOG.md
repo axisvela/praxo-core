@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Remove the ungoverned legacy `SubagentManager`. Use
+  `contract04.DelegationManager` for governed child delegation; shared DTO
+  types and `SubagentUpdateUnsupported` remain in `src/delegation.ts`.
+
 ## 0.28.0 - 2026-12-28
 
 Source tag `typescript/v0.28.0`.

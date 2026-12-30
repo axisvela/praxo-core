@@ -20,7 +20,7 @@
   等待 preflight。
 - **DELEG4：** 显式受控委派 manager 执行继承策略、收窄冻结范围、共享
   `childRuns`/`modelCalls`/`toolCalls` 预算、不可改深度与取消不退还已开始工作。
-  它与通用 `SubagentManager` 分开，后者不会自动获得受控委派。
+  旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go 及 14 个语言实现移除；共享 DTO 与其余 16 个仅含同步 helper 的实现按文档保留，不会自动获得受治理委派。
 - **分发：** 全部 31 个当前 Core 源码标签与 12 个 Bridge/Sample 快照标签均存在于 origin。
   Go 模块 `v2.25.0`、PyPI `0.27.0` 与 npm `0.27.0` 已发布；Java 源码标签 `java/v0.27.0`
   已构建而 Maven Central 仍为 `0.20.0`。历史标签与发布说明保留各自记录版本；尚无发布绑定的

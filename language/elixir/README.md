@@ -142,8 +142,11 @@ Migration: change only new configuration documents to `"contractVersion":
 "0.4.0"` and select `Contract04.Config`; the experimental legacy loader stays
 bound to `0.3.0` and rejects `0.4.0`. `Praxo.Candidate.target_spec_version/0`
 continues to identify that historical `0.3.0` surface, while
-`Praxo.spec_version/0` reports `0.4.0`. The generic `Praxo.SubagentManager`
-is unchanged and does not acquire governed delegation.
+`Praxo.spec_version/0` reports `0.4.0`. The legacy ungoverned
+`Praxo.SubagentManager` was removed on 2026-12-30 under the named compatibility
+exception; use `Praxo.Contract04.Delegation` for governed delegation. Shared
+`Praxo.SubagentRequest`, `Praxo.SubagentResult`, and `Praxo.SubagentTask`
+structs remain public.
 
 Verification (existing Elixir/OTP runtime only; no new `.exe`):
 

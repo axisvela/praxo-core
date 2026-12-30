@@ -440,9 +440,6 @@ StructuredOutput.init
 StructuredOutput.maxRepairs let
 StructuredOutput.repairer var
 StructuredOutput.schema let
-SubagentManager.clock var
-SubagentManager.init
-SubagentManager.runner var
 SubagentRequest.agentID var
 SubagentRequest.init
 SubagentRequest.mode var
@@ -562,7 +559,6 @@ class Scope
 class StaticModel
 class StdioMcpTransport
 class StructuredOutput
-class SubagentManager
 class ToolRegistry
 class ToolSelection
 class URLSessionHarmovelaTransport

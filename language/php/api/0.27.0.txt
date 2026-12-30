@@ -695,9 +695,6 @@ string name()
 void afterRun(?Praxo\Core\RunResult $result, ?Praxo\Core\PraxoException $error)
 void apply(Praxo\Core\RunResult $result)
 void beforeModel(Praxo\Core\ModelCall $call)
-### Praxo\Core\SubagentManager
-Praxo\Core\SubagentTask run(Praxo\Core\SubagentRequest $request)
-SubagentManager(Praxo\Core\SubagentRunner $runner)
 ### Praxo\Core\SubagentRequest
 SubagentRequest(string $parentSessionId, string $agentId, string $prompt, array $context, string $mode, array $history)
 array $context

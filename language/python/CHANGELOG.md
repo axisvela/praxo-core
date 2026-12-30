@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Remove the ungoverned legacy `SubagentManager` from `praxo` and
+  `praxo.delegation`. Use `praxo.contract04.DelegationManager` for governed
+  child delegation; shared `Subagent*` DTO and runner contracts remain.
+
 ## 0.28.0 - 2026-12-28
 
 Source tag `python/v0.28.0`.

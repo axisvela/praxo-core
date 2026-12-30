@@ -1,14 +1,19 @@
 package com.axisvela.praxo.agent.delegation;
 
-import java.time.Duration;
-import java.util.ArrayList;
+import com.axisvela.praxo.model.Message;
+import com.axisvela.praxo.model.Model;
+import com.axisvela.praxo.model.Response;
+import com.axisvela.praxo.policy.Decision;
+import com.axisvela.praxo.portableconfig.Contract04;
+import com.axisvela.praxo.portableconfig.Contract04Manager;
+import com.axisvela.praxo.portableconfig.Contract04Node;
+
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class DelegationSelfTest {
@@ -16,245 +21,199 @@ public final class DelegationSelfTest {
     }
 
     public static void main(String[] args) throws Exception {
-        SubagentManager manager = new SubagentManager(
-                request -> new SubagentResult("", "", "done", null));
-        SubagentTask task = manager.launch(request());
-        check("parent".equals(task.parentSessionId()), "parent session");
-        check("child".equals(task.agentId()), "agent id");
-        check(task.mode() == SubagentMode.FORK, "mode");
-        SubagentTask completed = manager.wait(task.id(), Duration.ofSeconds(2));
-        check(completed.status() == SubagentStatus.COMPLETED, "completed");
-        check("done".equals(completed.output()), "output");
-
-        SubagentManager failing = new SubagentManager(request -> {
-            throw new IllegalStateException("boom");
-        });
-        SubagentTask failed = failing.wait(
-                failing.launch(request()).id(),
-                Duration.ofSeconds(2));
-        check(failed.status() == SubagentStatus.FAILED, "failed");
-        check(failed.error().contains("boom"), "failure detail");
-
-        CountDownLatch release = new CountDownLatch(1);
-        SubagentManager blocking = new SubagentManager(request -> {
-            release.await();
-            return new SubagentResult("", "", "released", null);
-        });
-        SubagentTask running = blocking.launch(request());
-        awaitStatus(blocking, running.id(), SubagentStatus.RUNNING);
-        blocking.cancel(running.id());
-        check(blocking.check(running.id()).status() == SubagentStatus.RUNNING,
-                "cancel request completed before the runner exited");
-        try {
-            blocking.wait(running.id(), Duration.ofMillis(100));
-            throw new AssertionError("wait returned before runner exit");
-        } catch (TimeoutException expected) {
-        }
-        release.countDown();
-        SubagentTask canceled = blocking.wait(running.id(), Duration.ofSeconds(2));
-        check(canceled.status() == SubagentStatus.CANCELED, "canceled");
-        check(canceled.output().isEmpty(), "late success output was published");
-        check(canceled.error().isEmpty(), "late success produced an error");
-
-        CountDownLatch cooperativeStarted = new CountDownLatch(1);
-        CountDownLatch cooperativeObserved = new CountDownLatch(1);
-        SubagentManager cooperative = new SubagentManager(new SubagentRunner() {
-            @Override
-            public SubagentResult run(SubagentRequest request) throws Exception {
-                return run(request, () -> false);
-            }
-
-            @Override
-            public SubagentResult run(
-                    SubagentRequest request,
-                    java.util.function.BooleanSupplier cancelled) throws Exception {
-                cooperativeStarted.countDown();
-                while (!cancelled.getAsBoolean()) {
-                    Thread.sleep(5);
-                }
-                cooperativeObserved.countDown();
-                throw new InterruptedException("cancelled");
-            }
-        });
-        SubagentTask cooperativeTask = cooperative.launch(request());
-        check(cooperativeStarted.await(2, java.util.concurrent.TimeUnit.SECONDS),
-                "cooperative runner started");
-        cooperative.cancel(cooperativeTask.id());
-        check(cooperativeObserved.await(2, java.util.concurrent.TimeUnit.SECONDS),
-                "cooperative cancellation observed");
-        check(cooperative.wait(cooperativeTask.id(), Duration.ofSeconds(2)).status()
-                == SubagentStatus.CANCELED, "cooperative canceled");
-
-        List<String> updates = new ArrayList<>();
-        CountDownLatch updateRelease = new CountDownLatch(1);
-        SubagentManager controllable = new SubagentManager(new ControllableRunner() {
-            @Override
-            public SubagentResult run(SubagentRequest request) throws Exception {
-                updateRelease.await();
-                return new SubagentResult("", "", "released", null);
-            }
-
-            @Override
-            public void update(String taskId, String prompt) {
-                updates.add(taskId + ":" + prompt);
-            }
-        });
-        SubagentTask controlled = controllable.launch(request());
-        awaitStatus(controllable, controlled.id(), SubagentStatus.RUNNING);
-        controllable.update(controlled.id(), "steer");
-        check(updates.equals(List.of(controlled.id() + ":steer")), "update");
-        updateRelease.countDown();
-        check(
-                controllable.wait(controlled.id(), Duration.ofSeconds(2)).status()
-                        == SubagentStatus.COMPLETED,
-                "controlled completion");
-
-        try {
-            controllable.update("missing", "steer");
-            throw new AssertionError("expected unknown task");
-        } catch (IllegalArgumentException expected) {
-        }
-        cancelRequestRejectsUpdate();
-        queuedCancelSkipsRunner();
-        lateFailureAfterCancelIsSuppressed();
-        terminalTaskPreservesSnapshot();
+        sharedDtos();
+        governedDelegationCompletes();
+        governedFailureAndPolicyDenial();
+        governedCancellationAndClose();
         System.out.println("delegation ok");
     }
 
-    private static void cancelRequestRejectsUpdate() throws Exception {
-        CountDownLatch release = new CountDownLatch(1);
-        SubagentManager manager = new SubagentManager(new ControllableRunner() {
+    private static void sharedDtos() throws Exception {
+        SubagentRequest defaults = new SubagentRequest(
+                "parent", "child", "do work", null, null, null);
+        check(defaults.mode() == SubagentMode.ISOLATED, "default mode");
+        check(defaults.context().isEmpty(), "default context");
+        check(defaults.history().isEmpty(), "default history");
+        check(SubagentMode.ISOLATED.wire().equals("isolated"), "isolated wire");
+        check(SubagentMode.FORK.wire().equals("fork"), "fork wire");
+        for (SubagentStatus status : SubagentStatus.values()) {
+            check(status.wire().equals(status.name().toLowerCase()), "status wire");
+            check(status.terminal() == (status == SubagentStatus.COMPLETED
+                    || status == SubagentStatus.FAILED
+                    || status == SubagentStatus.CANCELED), "status terminal");
+        }
+        SubagentRequest request = new SubagentRequest(
+                "parent", "child", "do work", Map.of("k", "v"),
+                SubagentMode.FORK, List.of(Message.of(Message.USER, "hi")));
+        check(request.mode() == SubagentMode.FORK, "request mode");
+        check(request.context().get("k").equals("v"), "request context");
+        check(request.history().size() == 1, "request history");
+
+        SubagentResult result = new SubagentResult("task", "child", "done", null);
+        check(result.output().equals("done"), "result output");
+        Instant now = Instant.now();
+        SubagentTask task = new SubagentTask(
+                "task", "parent", "child", SubagentMode.FORK,
+                SubagentStatus.COMPLETED, null, null, now, now);
+        check(task.output().isEmpty() && task.error().isEmpty(), "task defaults");
+        check(new SubagentUpdateUnsupportedException().getMessage()
+                .equals("agent: subagent update unsupported"),
+                "update unsupported message");
+
+        AtomicBoolean cancelledSeen = new AtomicBoolean();
+        SubagentRunner runner = new SubagentRunner() {
             @Override
-            public SubagentResult run(SubagentRequest request)
-                    throws Exception {
-                release.await();
-                return new SubagentResult("", "", "late", null);
+            public SubagentResult run(SubagentRequest input) {
+                return new SubagentResult(input.parentSessionId(), input.agentId(), "ok", null);
+            }
+
+            @Override
+            public SubagentResult run(SubagentRequest input,
+                    java.util.function.BooleanSupplier cancelled) {
+                cancelledSeen.set(cancelled.getAsBoolean());
+                return run(input);
+            }
+        };
+        check(runner.run(request, () -> true).output().equals("ok"), "runner default");
+        check(cancelledSeen.get(), "runner cancellation supplier");
+        AtomicInteger updates = new AtomicInteger();
+        ControllableRunner controllable = new ControllableRunner() {
+            @Override
+            public SubagentResult run(SubagentRequest input) {
+                return new SubagentResult("task", "child", "ok", null);
             }
 
             @Override
             public void update(String taskId, String prompt) {
+                updates.incrementAndGet();
             }
-        });
-        SubagentTask task = manager.launch(request());
-        awaitStatus(manager, task.id(), SubagentStatus.RUNNING);
-        manager.cancel(task.id());
-        try {
-            manager.update(task.id(), "steer");
-            throw new AssertionError("update accepted after cancel request");
-        } catch (IllegalStateException expected) {
-        }
-        release.countDown();
-        check(manager.wait(task.id(), Duration.ofSeconds(2)).status()
-                == SubagentStatus.CANCELED, "canceled after rejected update");
+        };
+        controllable.update("task", "steer");
+        check(updates.get() == 1, "controllable update");
     }
 
-    private static void queuedCancelSkipsRunner() throws Exception {
-        ExecutorService executor = Executors.newSingleThreadExecutor();
+    private static void governedDelegationCompletes() throws Exception {
+        Model model = request -> Response.of(Message.of(Message.ASSISTANT, "done"));
+        Contract04Node root = Contract04Node.newRoot(
+                model, List.of(), List.of(), List.of(),
+                action -> Decision.allow(""), new Contract04.Limits(2, 2, 0, 1));
+        Contract04Manager manager = new Contract04Manager(root, 1, 2);
         try {
-            AtomicInteger secondCalls = new AtomicInteger();
-            CountDownLatch firstStarted = new CountDownLatch(1);
-            CountDownLatch releaseFirst = new CountDownLatch(1);
-            SubagentManager manager = new SubagentManager(request -> {
-                if ("second".equals(request.prompt())) {
-                    secondCalls.incrementAndGet();
-                    return new SubagentResult("", "", "second", null);
-                }
-                firstStarted.countDown();
-                releaseFirst.await(5, TimeUnit.SECONDS);
-                return new SubagentResult("", "", "first", null);
-            }, executor);
-            SubagentTask first = manager.launch(request());
-            check(firstStarted.await(5, TimeUnit.SECONDS),
-                    "first task did not start");
-            SubagentTask second = manager.launch(new SubagentRequest(
-                    "parent", "child", "second", Map.of(),
-                    SubagentMode.FORK, List.of()));
-            check(manager.check(second.id()).status()
-                    == SubagentStatus.QUEUED, "second task not queued");
-            manager.cancel(second.id());
-            SubagentTask canceled = manager.wait(
-                    second.id(), Duration.ofSeconds(2));
-            check(canceled.status() == SubagentStatus.CANCELED,
-                    "queued task not canceled");
-            releaseFirst.countDown();
-            check(manager.wait(first.id(), Duration.ofSeconds(2)).status()
-                    == SubagentStatus.COMPLETED, "first task did not finish");
-            check(secondCalls.get() == 0,
-                    "queued cancel entered the runner");
+            try {
+                manager.launch(manager.root(), "narrow", List.of("write"), null);
+                throw new AssertionError("scope widening accepted");
+            } catch (Contract04.DelegationError error) {
+                check("scope-denied".equals(error.reason()), "scope reason");
+            }
+            Contract04Manager.Handle handle = manager.launch(
+                    manager.root(), "run", List.of(), null);
+            check(handle != manager.root(), "child handle");
+            Contract04Manager.Task task = manager.waitFor(handle, 5000);
+            check("completed".equals(task.status()), "completed status");
+            check("done".equals(task.output()), "completed output");
+            check(task.error().isEmpty(), "completed error");
+            check(root.usage().get("childRuns") == 1, "child usage");
+            check(root.usage().get("modelCalls") == 1, "model usage");
         } finally {
-            executor.shutdownNow();
-            executor.awaitTermination(2, TimeUnit.SECONDS);
+            check(manager.close(5000), "manager close");
         }
     }
 
-    private static void lateFailureAfterCancelIsSuppressed()
-            throws Exception {
+    private static void governedFailureAndPolicyDenial() throws Exception {
+        Model failing = request -> {
+            throw new IllegalStateException("boom");
+        };
+        Contract04Node failedRoot = Contract04Node.newRoot(
+                failing, List.of(), List.of(), List.of(),
+                action -> Decision.allow(""), new Contract04.Limits(1, 1, 0, 1));
+        Contract04Manager failedManager = new Contract04Manager(failedRoot, 1, 1);
+        try {
+            Contract04Manager.Handle handle = failedManager.launch(
+                    failedManager.root(), "fail", List.of(), null);
+            Contract04Manager.Task task = failedManager.waitFor(handle, 5000);
+            check("failed".equals(task.status()), "failed status");
+            check(task.output().isEmpty(), "failed output");
+            check(!task.error().isEmpty(), "failed error");
+        } finally {
+            check(failedManager.close(5000), "failed manager close");
+        }
+
+        AtomicInteger modelCalls = new AtomicInteger();
+        Model deniedModel = request -> {
+            modelCalls.incrementAndGet();
+            return Response.of(Message.of(Message.ASSISTANT, "done"));
+        };
+        Contract04Node deniedRoot = Contract04Node.newRoot(
+                deniedModel, List.of(), List.of(), List.of(),
+                action -> Decision.deny("fixture"), new Contract04.Limits(1, 1, 0, 1));
+        Contract04Manager deniedManager = new Contract04Manager(deniedRoot, 1, 1);
+        try {
+            Contract04Manager.Handle handle = deniedManager.launch(
+                    deniedManager.root(), "deny", List.of(), null);
+            Contract04Manager.Task task = deniedManager.waitFor(handle, 5000);
+            check("failed".equals(task.status()), "denied status");
+            check(modelCalls.get() == 0, "denied model effect");
+        } finally {
+            check(deniedManager.close(5000), "denied manager close");
+        }
+    }
+
+    private static void governedCancellationAndClose() throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        SubagentManager manager = new SubagentManager(request -> {
+        Model blocking = request -> {
             started.countDown();
             release.await(5, TimeUnit.SECONDS);
-            throw new IllegalStateException("late failure");
-        });
-        SubagentTask task = manager.launch(request());
-        check(started.await(5, TimeUnit.SECONDS), "runner did not start");
-        manager.cancel(task.id());
-        release.countDown();
-        SubagentTask finished = manager.wait(
-                task.id(), Duration.ofSeconds(2));
-        check(finished.status() == SubagentStatus.CANCELED,
-                "late failure replaced canceled state");
-        check(finished.error().isEmpty(),
-                "late failure was published as error");
-    }
-
-    private static void terminalTaskPreservesSnapshot() throws Exception {
-        SubagentManager manager = new SubagentManager(
-                request -> new SubagentResult("", "", "done", null));
-        SubagentTask completed = manager.launch(request());
-        manager.wait(completed.id(), Duration.ofSeconds(2));
-        manager.cancel(completed.id());
-        SubagentTask preserved = manager.check(completed.id());
-        check(preserved.status() == SubagentStatus.COMPLETED,
-                "cancel changed completed state");
-        check("done".equals(preserved.output()),
-                "cancel cleared completed output");
-
-        SubagentManager failing = new SubagentManager(request -> {
-            throw new IllegalStateException("boom");
-        });
-        SubagentTask failed = failing.launch(request());
-        failing.wait(failed.id(), Duration.ofSeconds(2));
-        failing.cancel(failed.id());
-        SubagentTask failedPreserved = failing.check(failed.id());
-        check(failedPreserved.status() == SubagentStatus.FAILED,
-                "cancel changed failed state");
-        check(failedPreserved.error().contains("boom"),
-                "cancel cleared failure detail");
-    }
-
-    private static SubagentRequest request() {
-        return new SubagentRequest(
-                "parent",
-                "child",
-                "do work",
-                Map.of(),
-                SubagentMode.FORK,
-                List.of());
-    }
-
-    private static void awaitStatus(
-            SubagentManager manager,
-            String taskId,
-            SubagentStatus status) throws Exception {
-        for (int attempt = 0; attempt < 100; attempt++) {
-            SubagentTask task = manager.check(taskId);
-            if (task != null && task.status() == status) {
-                return;
-            }
-            Thread.sleep(10);
+            return Response.of(Message.of(Message.ASSISTANT, "done"));
+        };
+        Contract04Node root = Contract04Node.newRoot(
+                blocking, List.of(), List.of(), List.of(),
+                action -> Decision.allow(""), new Contract04.Limits(3, 3, 0, 1));
+        Contract04Manager manager = new Contract04Manager(root, 1, 1);
+        try {
+            Contract04Manager.Handle first = manager.launch(
+                    manager.root(), "first", List.of(), null);
+            check(started.await(5, TimeUnit.SECONDS), "first task did not start");
+            Contract04Manager.Handle second = manager.launch(
+                    manager.root(), "second", List.of(), null);
+            manager.cancel(second);
+            Contract04Manager.Task canceled = manager.waitFor(second, 2000);
+            check("canceled".equals(canceled.status()), "queued cancel status");
+            check(canceled.output().isEmpty(), "queued cancel output");
+            release.countDown();
+            Contract04Manager.Task completed = manager.waitFor(first, 5000);
+            check("completed".equals(completed.status()), "first completion");
+        } finally {
+            release.countDown();
+            check(manager.close(5000), "manager close");
         }
-        throw new AssertionError("status did not become " + status);
+
+        CountDownLatch closeStarted = new CountDownLatch(1);
+        CountDownLatch closeRelease = new CountDownLatch(1);
+        Model closeBlocking = request -> {
+            closeStarted.countDown();
+            closeRelease.await(5, TimeUnit.SECONDS);
+            return Response.of(Message.of(Message.ASSISTANT, "done"));
+        };
+        Contract04Node closeRoot = Contract04Node.newRoot(
+                closeBlocking, List.of(), List.of(), List.of(),
+                action -> Decision.allow(""), new Contract04.Limits(1, 1, 0, 1));
+        Contract04Manager closing = new Contract04Manager(closeRoot, 1, 1);
+        try {
+            closing.launch(closing.root(), "close", List.of(), null);
+            check(closeStarted.await(5, TimeUnit.SECONDS), "close task did not start");
+            Thread.ofVirtual().start(() -> {
+                try {
+                    Thread.sleep(20);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+                closeRelease.countDown();
+            });
+            check(closing.close(5000), "close waited for running task");
+        } finally {
+            closeRelease.countDown();
+        }
     }
 
     private static void check(boolean condition, String detail) {

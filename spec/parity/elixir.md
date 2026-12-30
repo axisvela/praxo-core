@@ -62,7 +62,7 @@ versions are unverified. No new `.exe` is generated.
 
 The legacy `0.3.0` experimental loader explicitly rejects `0.4.0` documents.
 Its version-specific candidate constant stays `0.3.0`. Generic
-`Praxo.SubagentManager` remains ungoverned. The following original parity table
+The legacy `Praxo.SubagentManager` was removed on 2026-12-30; governed `Praxo.Contract04.Delegation` remains. The following original parity table
 and historical `0.3.0` section continue to describe that compatibility surface.
 
 | Go symbol | Elixir symbol | Status | Phase |

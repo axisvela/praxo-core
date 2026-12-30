@@ -250,6 +250,11 @@ let task = subagentRun(proc(request: SubagentRequest): SubagentResult =
   newSubagentRequest("parent", "child", "prompt"))
 ```
 
+No legacy ungoverned `SubagentManager` public symbol is exposed. The synchronous
+`subagentRun` helper seam remains as documented, and governed delegation is
+available through `praxo.contract04.delegation` and
+`praxo.contract04.delegation_agent`.
+
 ## Current Limits
 
 - Verified with `Nim 2.2.12` and MSYS2 `gcc 15.2.0` on Windows. Other Nim

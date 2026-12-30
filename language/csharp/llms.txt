@@ -64,7 +64,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`Praxo.Core.Adapters.McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26)
 - Harmovela sink: native (`Praxo.Core.HarmovelaSink`)
 - OpenTelemetry sink: native (transport seam) (`Praxo.Core.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport)
-- Subagent delegation: native (`Praxo.Core.Delegation.SubagentManager`)
+- Subagent delegation: native (governed) (`Praxo.Core.Delegation.GovernedDelegation04`; shared request/result/task DTOs; legacy `SubagentManager` removed)
 - Retriever: native (`Praxo.Core.Retriever.Document` and `Retriever`)
 
 # Boundaries

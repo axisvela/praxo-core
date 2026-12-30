@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Remove the legacy ungoverned `Praxo.SubagentManager` symbols under the named
+  2026-12-30 compatibility exception and migrate to `Praxo.Contract04.Delegation`.
+  Shared `Praxo.SubagentRequest`, `Praxo.SubagentResult`, and
+  `Praxo.SubagentTask` structs remain public.
+
 ## 0.26.0 - 2026-12-28
 
 Source tag `elixir/v0.26.0`.

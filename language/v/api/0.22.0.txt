@@ -78,7 +78,6 @@ Session
 Sink
 StreamPart
 StructuredOutput
-SubagentManager
 SubagentRequest
 SubagentResult
 SubagentTask
@@ -279,11 +278,9 @@ stream_part
 strip_tool_call_markup
 structured_output
 subagent_default_clock
-subagent_manager
 subagent_request
 subagent_request_mode
 subagent_result
-subagent_run
 tool_call
 tool_selection
 tool_spec

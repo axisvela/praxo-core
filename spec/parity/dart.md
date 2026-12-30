@@ -83,7 +83,7 @@ Released execution acceptance (not additional Go symbols):
   Windows Dart 3.13.7 only; Linux/macOS and other Dart versions remain unverified.
 - Legacy `tool/portable_config.dart` remains exact `0.3.0` and rejects `0.4.0`;
   the historical candidate entry retains its `0.3.0` binding and generic
-  `SubagentManager` remains ungoverned. MCP tool initiation is synchronous
+  legacy `SubagentManager` was removed on 2026-12-30; governed `Contract04Delegation` remains. MCP tool initiation is synchronous
   with host-awaited asynchronous replies; no asynchronous Agent-loop claim.
   Root accounting is single-isolate, not cross-isolate or distributed.
 - Artifact validation interprets source using the existing `dart.exe`, without

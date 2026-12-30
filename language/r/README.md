@@ -83,9 +83,12 @@ Current source `0.27.0` binds contract `0.4.0` (source tag `r/v0.27.0`); `tests/
   policies; cancellation propagates without refunding admission or started calls.
 
 Migration is explicit: `portable_load` remains a `0.3.0` loader and rejects
-`0.4.0`; `config04_load` only accepts `0.4.0`. The generic `subagent_run` does
-not gain governed delegation. Historical `candidate_target_spec_version`
-continues to describe the old `0.3.0` experiment; `spec_version()` and
+`0.4.0`; `config04_load` only accepts `0.4.0`. No legacy ungoverned
+`SubagentManager` public symbol is exposed; the synchronous `subagent_run`
+helper seam remains as documented and does not gain governed delegation.
+Governed delegation is available through `governed_delegation` and
+`delegation04_submit`. Historical `candidate_target_spec_version` continues to
+describe the old `0.3.0` experiment; `spec_version()` and
 `candidate_released_spec_version` report the current `0.4.0` contract.
 
 Acceptance commands:

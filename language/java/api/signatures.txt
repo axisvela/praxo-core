@@ -455,16 +455,6 @@ com.axisvela.praxo.agent.ToolScope$Mode :: public static final enum com.axisvela
 com.axisvela.praxo.agent.delegation.ControllableRunner :: implements com.axisvela.praxo.agent.delegation.SubagentRunner
 com.axisvela.praxo.agent.delegation.ControllableRunner :: public abstract interface com.axisvela.praxo.agent.delegation.ControllableRunner
 com.axisvela.praxo.agent.delegation.ControllableRunner :: public abstract void com.axisvela.praxo.agent.delegation.ControllableRunner.update(java.lang.String,java.lang.String) throws java.lang.Exception
-com.axisvela.praxo.agent.delegation.SubagentManager :: extends java.lang.Object
-com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentManager(com.axisvela.praxo.agent.delegation.SubagentRunner)
-com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentTask com.axisvela.praxo.agent.delegation.SubagentManager.check(java.lang.String)
-com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentTask com.axisvela.praxo.agent.delegation.SubagentManager.launch(com.axisvela.praxo.agent.delegation.SubagentRequest)
-com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentTask com.axisvela.praxo.agent.delegation.SubagentManager.wait(java.lang.String) throws java.lang.Exception
-com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentTask com.axisvela.praxo.agent.delegation.SubagentManager.wait(java.lang.String,java.time.Duration) throws java.lang.Exception
-com.axisvela.praxo.agent.delegation.SubagentManager :: public final class com.axisvela.praxo.agent.delegation.SubagentManager
-com.axisvela.praxo.agent.delegation.SubagentManager :: public int com.axisvela.praxo.agent.delegation.SubagentManager.prune(java.time.Duration)
-com.axisvela.praxo.agent.delegation.SubagentManager :: public void com.axisvela.praxo.agent.delegation.SubagentManager.cancel(java.lang.String)
-com.axisvela.praxo.agent.delegation.SubagentManager :: public void com.axisvela.praxo.agent.delegation.SubagentManager.update(java.lang.String,java.lang.String) throws java.lang.Exception
 com.axisvela.praxo.agent.delegation.SubagentMode :: extends java.lang.Enum<com.axisvela.praxo.agent.delegation.SubagentMode>
 com.axisvela.praxo.agent.delegation.SubagentMode :: public final enum com.axisvela.praxo.agent.delegation.SubagentMode
 com.axisvela.praxo.agent.delegation.SubagentMode :: public java.lang.String com.axisvela.praxo.agent.delegation.SubagentMode.wire()

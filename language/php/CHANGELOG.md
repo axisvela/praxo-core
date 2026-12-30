@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Remove the legacy ungoverned `SubagentManager`; use the 0.4.0 governed
+  `Contract04\DelegationManager` with the shared `SubagentRequest`,
+  `SubagentResult`, `SubagentTask`, and `SubagentRunner` seam.
+
 ## 0.27.0 - 2026-12-28
 
 Source tag `php/v0.27.0`.

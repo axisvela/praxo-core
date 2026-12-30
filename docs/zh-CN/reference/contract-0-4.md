@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | 全部 31 个 Core 实现在 `0.4.0` 发行组中绑定，并通过各自受支持的公开 Agent 入口验收。各实现均覆盖真实 Agent 路径上的 11 条共同向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明）；新绑定波次以原生 CI 套件与含缺文件负控的隔离打包制品检查为准入门槛。MATLAB 共享核心代码在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。全部 31 个新 minor 源码标签均已推送；注册表验收另行记录 |
 | 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权及宿主绑定声明 | 在全部 31 个当前 Core 源码绑定上激活（已推送 `0.4.0` 标签上的 31 个公开 release claim）：Go、Python、TypeScript、Java 通过公开原生入口（`contract04`、`praxo.contract04`、`dist/contract04`、`portableconfig.Contract04`）声明，其余 27 个当前 Core 实现同样声明 CONFIG4/MCP4；全部 31 个当前 Core 公开 claim 在治理、配置/MCP 与受治理委派三项上均为 true。当前已发布包为 Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0`；Java `java/v0.28.0` 有 GitHub Release JAR 资产而 Maven Central 仍为 `0.20.0`。12 个 Bridge/Sample 快照携带 `0.4.0` 标签，但对 Core 组件不在声明集合内（`notClaimedBy`）。声明方具备 40 条清单、8 个场景、MCP/生命周期、原生与隔离制品检查及缺项负控；legacy `0.3.0` loader 拒绝不兼容的版本声明 |
-| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 全部 31 个 Core 对当前 0.4.0 绑定声明受治理委派（源码标签均已推送）；12 个 Bridge/Sample 快照不声明 Core 能力。声明方具备 17 条原生轨迹、真实 Agent 策略/预算继承、线程并发或如实记录的串行准入与串行任务执行（如 MATLAB/Octave、Fortran、COBOL）、原生/制品与缺文件负控证据。声明的受控委派与通用 `SubagentManager` 分开 |
+| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 全部 31 个 Core 对当前 0.4.0 绑定声明受治理委派（源码标签均已推送）；12 个 Bridge/Sample 快照不声明 Core 能力。声明方具备 17 条原生轨迹、真实 Agent 策略/预算继承、线程并发或如实记录的串行准入与串行任务执行（如 MATLAB/Octave、Fortran、COBOL）、原生/制品与缺文件负控证据。旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go 及 14 个实现移除；共享 DTO 与其余 16 个实现的同步 helper seam 保留，不属于受治理委派 |
 
 ## 已选择的语义
 
@@ -69,7 +69,7 @@ HTTP DELETE 与后续扩展失败后的清理）。专用 `ci-mcp-candidate.yml`
 Python 私有候选位于 `praxo._portable_candidate` 与 `praxo._delegation_candidate`
 （以及 `praxo._candidate_resources`、`praxo._delegation_candidate_input`）。
 它们不进入 Python API 快照，不修改公共 `portable_config.load_with_report`、
-`SubagentManager` 或 `0.3.0` 绑定；旧 loader 仍只接受 `0.3.0` 并拒绝 `0.4.0`。
+`portable_config.load_with_report` 或 `0.3.0` 绑定；旧 loader 仍只接受 `0.3.0` 并拒绝 `0.4.0`。旧版 `SubagentManager` 已随后续 2026-12-30 迁移移除。
 
 两个候选原生回放全部八项配置场景、严格数值夹具、`config-manifest.json` 全部 40 条以及全部
 17 条委派轨迹。Python 委派测试还运行真实 `Agent.run` 实例，覆盖共享预算、父子 Policy 继承、
@@ -81,7 +81,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 运行 Go/Python 原生测试与制品验收，并在 `docs.yml` 运行 `scripts.validation.test_spec04`，
 遵守 CI 资源纪律。
 
-通用 `SubagentManager` 不会因本候选自动获得治理；宿主须显式组合接入受治理委派。
+旧版通用 `SubagentManager` 已于 2026-12-30 移除；受治理委派通过 `contract04` 显式提供，共享 DTO 保留。
 
 ### 第二批公开原生实现（Rust、C#、C、PHP、Ruby、Lua）
 
@@ -142,7 +142,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 （`consumer.owner: "praxo-core"`、`consumer.kind: "first-party-framework-runtime"`）。
 第一方宿主入口 `language/go/internal/praxohost` 与 `language/python/praxo/_candidate_host.py`
 组合 `0.4.0` 配置与受治理委派，并通过原生与打包制品测试。公共 Go `pkg/...` API 与公共
-`SubagentManager` 均未扩张。这不等于独立外部采用：外部采用仍为 `pending`，不阻塞激活。
+均未扩张；后续 2026-12-30 迁移只移除命名旧 `SubagentManager` 声明并保留共享 DTO。这不等于独立外部采用：外部采用仍为 `pending`，不阻塞激活。
 
 为如实满足 `migration.json` 的 `publicSurfaceGate`，`runners.json` 与 `migration.json` 明确区分
 两组声明：

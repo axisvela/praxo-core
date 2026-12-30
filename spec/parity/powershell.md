@@ -79,8 +79,7 @@ governed delegation:
   `GovernedDelegation04` with host-owned root limits, shared atomic ledger,
   immutable depth, inherited policy chain, frozen delegable scope, queued and
   in-flight cancellation, real Agent child runs, and concurrent admission over a
-  bounded worker queue. The generic `SubagentManager`/`Invoke-PraxoSubagent`
-  path remains unchanged and is not governed delegation.
+  bounded worker queue. The legacy `New-PraxoSubagentManager` export was removed on 2026-12-30; the shared request/result/task seam remains and is not governed delegation.
 
 Native tests live in `language/powershell/tests/spec04_governance.ps1`,
 `spec04_config.ps1`, `spec04_config_lifecycle.ps1`, `spec04_mcp_transport.ps1`,

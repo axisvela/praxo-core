@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Remove the legacy ungoverned `SubagentManager`, `subagent_manager`, and
+  `subagent_run` symbols under the named 2026-12-30 compatibility exception and
+  migrate to `contract04` governed delegation. Shared `SubagentRequest`,
+  `SubagentResult`, and `SubagentTask` DTOs and helper constructors remain.
+
 ## 0.22.0 - 2026-12-28
 
 Source tag `v/v0.22.0`.

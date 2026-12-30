@@ -17,8 +17,7 @@ supervisor and sequential composition without durable workflow semantics.
 
 ## Application-Level Delegation Governance
 
-The legacy `SubagentManager` (removed in Go; still present in other language implementations) and `SubagentRunner` do not inherit or narrow authority by
-themselves. Before launching a child, the application must:
+The legacy ungoverned named `SubagentManager` managers were removed on 2026-12-30 from Go and the 14 implementations that exposed them (Python, TypeScript, Java, Rust, C#, PowerShell, PHP, Swift, D, Dart, Delphi, Elixir, Ruby, V); shared `SubagentRunner` contracts and the remaining 16 implementations' synchronous helper seams do not inherit or narrow authority by themselves. Before launching a child on a non-governed seam, the application must:
 
 - compute the child tool scope as a subset of the parent's delegable scope;
 - compose the parent policy with the child policy so both must allow;
@@ -128,7 +127,7 @@ audit, err := runner.Audit(ctx, instance.InstanceID)
 
 | Need | Pattern |
 | --- | --- |
-| Small number of async child tasks | `pkg/agent/governeddelegation` or a language legacy manager |
+| Small number of async child tasks | `contract04` governed delegation (Go: `pkg/agent/governeddelegation`) |
 | Parent history inherited by child | `SubagentFork` |
 | Isolated child context | `SubagentIsolated` |
 | Generic sequential/parallel functions | `flow` |

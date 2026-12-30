@@ -6,7 +6,7 @@ graph、handoff、supervisor、共享状态或 Agent registry 运行时；下文
 
 ## 已内置
 
-- `pkg/agent/governeddelegation`（`Node`、`Manager`、`Handle`）：带策略继承、范围收窄、共享预算与深度限制的受治理 launch、wait、cancel、close；旧版非受治理 `SubagentManager` 已于 2026-12-30 依据命名兼容例外移除；
+- `pkg/agent/governeddelegation`（`Node`、`Manager`、`Handle`）：带策略继承、范围收窄、共享预算与深度限制的受治理 launch、wait、cancel、close；全部 31 个 Core 实现通过版本化 `contract04` 引擎提供受治理委派，旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go 及 14 个暴露它的实现移除；
 - `SubagentIsolated`：子 Agent 仅接收请求上下文
 - `SubagentFork`：子 Agent 继承父消息历史
 - 终态任务不会被 `Cancel` 覆盖；只有运行中的任务接受 `Update`
@@ -16,7 +16,7 @@ graph、handoff、supervisor、共享状态或 Agent registry 运行时；下文
 
 ## 应用级委派治理
 
-Go 旧版 `SubagentManager` 已移除；其他语言的旧管理器与 `SubagentRunner` 本身不会自动继承或收窄权限。应用在启动子
+旧版非受治理命名 `SubagentManager` 已从 Go、Python、TypeScript、Java、Rust、C#、PowerShell、PHP、Swift、D、Dart、Delphi、Elixir、Ruby、V 移除；共享 `SubagentRunner` 契约和其余 16 个实现的同步 helper seam 本身不会自动继承或收窄权限。应用在启动子
 Agent 前必须：
 
 - 将子工具范围计算为父可委派范围的子集；
@@ -127,7 +127,7 @@ audit, err := runner.Audit(ctx, instance.InstanceID)
 
 | 需求 | 模式 |
 | --- | --- |
-| 少量异步子任务 | `pkg/agent/governeddelegation` 或该语言的旧管理器 |
+| 少量异步子任务 | `contract04` 受治理委派（Go：`pkg/agent/governeddelegation`） |
 | 子 Agent 继承父历史 | `SubagentFork` |
 | 子 Agent 隔离上下文 | `SubagentIsolated` |
 | 通用顺序/并行函数 | `flow` |

@@ -41,8 +41,11 @@ Source tag `cpp/v0.24.0`.
   replenish sibling budgets.
 - Migrate by opting into `praxo/contract04.hpp`, supplying explicit policy/scope,
   trusted bindings and delegation limits. Nested non-finite configuration values
-  reject; no contract downgrade occurs. The legacy experimental `0.3.0` loader,
-  historical candidate constant and generic `SubagentManager` remain unchanged.
+  reject; no contract downgrade occurs. The legacy experimental `0.3.0` loader
+  and historical candidate constant remain unchanged; no legacy ungoverned
+  `SubagentManager` public symbol is exposed. The synchronous `subagent_run`
+  helper seam remains as documented, and governed delegation is available
+  through `contract04::DelegationManager`.
 - Add native component and isolated CMake install consumer/omission suites.
   Final runtime and artifact acceptance is `blocked_by_user_no_exe`: after
   earlier native passes, the user prohibited generating new executables.

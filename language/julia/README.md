@@ -302,8 +302,10 @@ has split tag `0.24.0`, but General registration was withdrawn after upstream
 policy review. The package is not registered on General; see
 [PUBLISHING.md](PUBLISHING.md). The legacy
 `tool/portable_config.jl` loader accepts only `0.3.0` and rejects `0.4.0`
-documents; generic `SubagentManager`/`subagent_run` remains ungoverned. Governance,
-portable configuration/MCP and governed delegation are native in
+documents. No legacy ungoverned `SubagentManager` public symbol is exposed; the
+synchronous `subagent_run` helper seam remains as documented, and governed
+delegation is available through `PraxoCore.Contract04.DelegationManager`.
+Governance, portable configuration/MCP and governed delegation are native in
 `PraxoCore.Contract04`; live stdio and loopback HTTP lifecycle tests use the
 existing caller-supplied MCP transport seam with native pipe/socket test
 transports. Windows Julia 1.13.2 only was executed locally; other platforms and

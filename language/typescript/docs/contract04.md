@@ -10,9 +10,11 @@ from `src/contract04.ts`. Source tag `typescript/v0.28.0` is staged in source
 metadata and not created; npm `0.27.0` is published and exposes only the
 `@axisvela/praxo-core/dist/contract04` submodule (use the submodule path until a
 package carrying root `contract04` is published). Existing root exports and the
-legacy `0.3.0` portable loader retain their behavior; `contract04` is added as
-one namespace export so names such as `SPEC_VERSION` inside the namespace do not
-collide with root exports.
+legacy `0.3.0` portable loader retain their behavior; the ungoverned legacy
+`SubagentManager` has been removed in favor of governed `contract04` delegation,
+while shared DTO types and `SubagentUpdateUnsupported` remain in
+`src/delegation.ts`. `contract04` is added as one namespace export so names such
+as `SPEC_VERSION` inside the namespace do not collide with root exports.
 
 ## Configuration and MCP
 

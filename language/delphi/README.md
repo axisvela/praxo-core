@@ -304,14 +304,14 @@ end;
 Documents := PraxoRetrieveDocuments(@Retrieve, 'hello', 3);
 ```
 
-## Subagent Delegation
+## Governed Delegation
 
-The `praxo_delegation` unit provides a synchronous `TPraxoSubagentManager`.
-Assign `Runner` and optionally `Clock`; `Run` validates the parent session and
-agent identifiers (`SUBAGENT_INVALID`) and returns a task in `completed` or
-`failed` state. A runner exception of type `EPraxoDelegation` preserves its
-`Code`; other exceptions map to `SUBAGENT_ERROR`. There is no asynchronous
-manager.
+The `praxo_contract04_delegation` unit provides `TPraxoContract04Delegation` with
+inherited policy, frozen scope, immutable depth, shared budgets, cancellation
+and real child runs. The `praxo_delegation` unit retains the shared
+`TPraxoSubagentRequest`, `TPraxoSubagentResult`, `TPraxoSubagentTask` and
+`TPraxoSubagentRunner` DTOs. The legacy ungoverned `TPraxoSubagentManager` was
+removed; migrate callers to `TPraxoContract04Delegation`.
 
 ## Current Limits
 
@@ -350,9 +350,9 @@ manager.
   does not automatically apply every opt-in helper.
 - Core-local exceptions are not new shared wire error codes. Passing the eleven
   vector groups does not imply full Go feature parity or production readiness.
-- `praxo_otel`, `praxo_retriever`, and `praxo_delegation` are optional seams.
-  They do not add an OpenTelemetry SDK, vector database, asynchronous worker,
-  persistence, or delivery guarantee.
+- `praxo_otel` and `praxo_retriever` are optional seams; `praxo_delegation`
+  retains shared delegation DTOs. They do not add an OpenTelemetry SDK, vector
+  database, asynchronous worker, persistence, or delivery guarantee.
 
 The source is MIT; see [LICENSE](LICENSE). Free Pascal, its RTL, `fpjson`, and
 `RegExpr` are separate toolchain components, not vendored code.

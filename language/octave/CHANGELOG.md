@@ -37,7 +37,9 @@ Source tag `octave/v0.22.0`.
 - Governed delegation adds strict explicit limits, frozen scope, inherited
   parent policy, shared root ledger admission/reservation/dispatch/release/
   cancel semantics, real Agent child runs, 17 trace replays, and native serial
-  admission boundary tests. The generic subagent manager remains unchanged.
+  admission boundary tests. No legacy ungoverned `SubagentManager` public symbol
+  is exposed; the synchronous `praxo.subagent_run` helper seam remains as
+  documented, and governed delegation is available through `delegation04_manager`.
 - Intentional changes: present optional MCP mismatches reject; nested
   non-finite JSON numbers reject; delegation budgets are explicit non-negative
   integers and depth/ledger resets are denied. GNU Octave 11.3.0 verification

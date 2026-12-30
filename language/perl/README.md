@@ -162,6 +162,10 @@ refund of admission or started operations. `task` and `snapshot` return copies.
 `reserve($handle, $unit, $tool, $optional_id)`, `dispatch($id)`, `release($id)`
 and `call($handle, $unit, $tool)` expose the same atomic reservation boundaries.
 
+No legacy ungoverned `SubagentManager` public symbol is exposed; the synchronous
+`subagent_run` helper seam remains as documented, and governed delegation is
+available through `Praxo::Contract04::Delegation`.
+
 Delegation requires Perl ithreads and `threads::shared`. Concurrent admissions
 share a locked root ledger; Agent workers drain synchronously and tool batches
 remain sequential. Policies unavailable in a worker interpreter fail closed.

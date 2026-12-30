@@ -51,7 +51,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`TPraxoMcpClient`; stdio and `TPraxoHttpMcpTransport` for Streamable HTTP 2025-03-26 with redirect refusal, bounded reads, timeout classification (`MCP_TIMEOUT`), and loopback success/redirect/timeout fixtures)
 - Harmovela sink: native (`TPraxoHarmovelaSink`; `fphttpclient` default transport rejects redirects, bounds reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and has loopback fixtures)
 - OpenTelemetry sink: native (`TPraxoOtelSink` and `TPraxoOtelMetrics`; `fphttpclient` default transport rejects redirects, bounds reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and allows caller-supplied `TPraxoOtelTransport`)
-- Subagent delegation: native (synchronous seam) (`TPraxoSubagentManager.Run`; no asynchronous manager)
+- Subagent delegation: native (governed) (`TPraxoContract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `TPraxoSubagentManager` removed)
 - Retriever: native (`TPraxoDocument`, `TPraxoRetriever`, `PraxoRetrieveDocuments`)
 
 ## Boundaries

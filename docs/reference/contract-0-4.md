@@ -13,7 +13,7 @@ activate all three areas below for their declared scopes.
 | --- | --- | --- |
 | Approval and final authorization | GOV4-01 through GOV4-03: final target/arguments, approval snapshot integrity, explicit edit reauthorization and matching history | Active and bound for all 31 Core implementations in the `0.4.0` release group through supported public Agent entry points. Each has 11 common vectors on real Agent paths plus edge coverage (the Go-only `on-tool-call` seam is not claimed by other implementations); newly bound waves were gated on native CI suites and isolated packaged-artifact consumers with omission negative controls and restoration. MATLAB shares core code exercised under GNU Octave 11.3.0; native MATLAB is unverified. All 31 new minor Core source tags are pushed; registry acceptance remains separate |
 | Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Active for all 31 current Core source bindings (31 public release claims on pushed `0.4.0` tags): Go, Python, TypeScript and Java claim through public native entry points (`contract04`, `praxo.contract04`, `dist/contract04`, `portableconfig.Contract04`) and the other 27 current Core implementations also claim CONFIG4/MCP4; all 31 current Core public release claims are true for governance, configuration/MCP and governed delegation. Current published packages are Go module `v2.26.0`, PyPI `0.28.0` and npm `0.28.0`; Java `java/v0.28.0` has GitHub Release JAR assets while Maven Central remains at `0.20.0`. The 12 Bridge/Sample snapshots carry `0.4.0` tags and are `notClaimedBy` for Core components. Claimants have 40-case manifest, 8 scenarios, MCP/lifecycle, native and isolated artifact checks with omission controls; legacy `0.3.0` loaders reject incompatible declared versions |
-| Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Active for all 31 Core implementations claiming governed delegation for current 0.4.0 bindings with pushed source tags; the 12 Bridge/Sample snapshots do not claim Core components. Claimants have 17 native traces, real-Agent policy/budget inheritance, thread concurrency or documented native serial admission/task execution (for example MATLAB/Octave, Fortran and COBOL), native/artifact checks and omission evidence. Declared governed delegation is separate from the generic `SubagentManager` |
+| Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Active for all 31 Core implementations claiming governed delegation for current 0.4.0 bindings with pushed source tags; the 12 Bridge/Sample snapshots do not claim Core components. Claimants have 17 native traces, real-Agent policy/budget inheritance, thread concurrency or documented native serial admission/task execution (for example MATLAB/Octave, Fortran and COBOL), native/artifact checks and omission evidence. Legacy ungoverned named `SubagentManager` managers were removed on 2026-12-30 from Go and 14 implementations; shared DTOs and the remaining 16 synchronous helper seams remain and are not governed delegation |
 
 ## Selected Semantics
 
@@ -91,8 +91,7 @@ failure). The dedicated `ci-mcp-candidate.yml` workflow remains an on-demand gat
 Python provides private candidates in `praxo._portable_candidate` and
 `praxo._delegation_candidate` (plus `praxo._candidate_resources` and
 `praxo._delegation_candidate_input`). None appear in Python API snapshots or
-change public `portable_config.load_with_report`, `SubagentManager` or `0.3.0`
-bindings. The legacy loader still accepts only `0.3.0` and rejects `0.4.0`.
+change public `portable_config.load_with_report` or `0.3.0` bindings; the legacy `SubagentManager` was later removed by the 2026-12-30 migration. The legacy loader still accepts only `0.3.0` and rejects `0.4.0`.
 
 Both candidates replay all eight configuration cases, the strict-numeric
 fixtures, all 40 cases of `config-manifest.json`, and all 17 delegation traces
@@ -109,8 +108,7 @@ cases. CI runs Go and Python native tests and artifact checks in their own owner
 jobs and `scripts.validation.test_spec04` in `docs.yml`, preserving CI resource
 discipline.
 
-The generic `SubagentManager` is not automatically governed by this candidate;
-hosts opt into governed delegation through explicit composition.
+The legacy generic `SubagentManager` was removed on 2026-12-30; governed delegation is explicit through `contract04` while shared DTOs remain.
 
 ### Batch-2 Public Native Implementations (Rust, C#, C, PHP, Ruby, Lua)
 
@@ -209,8 +207,7 @@ The named consumer owner is **`praxo-core`** itself as the first-party framework
 runtime (`consumer.owner: "praxo-core"`, `consumer.kind: "first-party-framework-runtime"`).
 First-party host entry points `language/go/internal/praxohost` and
 `language/python/praxo/_candidate_host.py` compose `0.4.0` configuration with
-governed delegation and pass native and packaged-artifact tests. Public Go
-`pkg/...` APIs and public `SubagentManager` are not widened. This is not
+governed delegation and pass native and packaged-artifact tests. Public Go `pkg/...` APIs were not widened by the 0.4.0 facade; the later 2026-12-30 migration removes only the named legacy `SubagentManager` declarations and keeps shared DTOs. This is not
 independent external adoption: external adoption stays `pending` and is not
 required for activation.
 

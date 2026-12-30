@@ -359,7 +359,10 @@ embedding model, vector store, ranking service, or search-quality claim.
 otherwise it returns `SUBAGENT_INVALID`. The task starts in `running`, then
 becomes `completed` or `failed`. A runner status is preserved in the task error
 field, so callers can distinguish provider or policy failures. There is no
-asynchronous manager, queue, wait, update, or cancel operation.
+asynchronous manager, queue, wait, update, or cancel operation. No legacy
+ungoverned `SubagentManager` public symbol is exposed; `praxo-delegation` remains
+the synchronous helper seam, and governed delegation is available through
+`praxo-contract04-delegation`.
 
 ## Batch Tool Dispatch
 

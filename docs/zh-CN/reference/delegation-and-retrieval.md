@@ -4,68 +4,15 @@
 
 ## 委派
 
-Subagent Manager 管理本地子 run：
+全部 31 个 Core 实现通过带版本号的 `contract04` 引擎提供受治理委派：策略继承、收窄且冻结的工具范围、共享 `childRuns`/`modelCalls`/`toolCalls` 预算、不可重置深度、取消作为请求直到 runner 退出、抑制迟到结果，以及有界 `close`。
 
-- 模式：`isolated` 只带请求启动；`fork` 携带父消息历史。
-- 状态：`queued`、`running`、`completed`、`failed`、`canceled`。
-- 操作：launch、check、wait、可选中途 update 和 cancel。
-- 取消是本地行为，不证明远程工作已停止。
-- 终态对本地任务是最终状态，但不是 exactly-once 或持久执行保证。
-- Manager 不强制父子 Policy、Tool scope、预算或递归深度收窄。Runner 必须从
-  可信父上下文派生 child scope，不能允许 child 放宽。Policy、Tool scope 和
-  最终参数重授权仍由 child agent 配置负责。
+共享的 `SubagentMode`、`SubagentStatus`、`SubagentRequest`、`SubagentResult`、`SubagentTask`、`SubagentRunner`、`ControllableRunner` 与 update-unsupported 契约继续保留，供兼容层和适配器使用。这些 DTO/runner seam 本身不强制父子策略、工具范围、预算或递归深度收窄。
 
-Go 参考为 `pkg/agent/delegation`。Python 提供
-`praxo.delegation.SubagentManager` 和异步 runner seam；TypeScript 提供
-`src/delegation.ts` 的 `SubagentManager`；Java 提供
-`agent.delegation.SubagentManager`；Rust 提供 `delegation::SubagentManager`；
-C# 提供 `Praxo.Core.Delegation.SubagentManager`；R 提供同步 `subagent_run` seam，
-没有异步 manager；Ruby 提供 `Delegation::SubagentManager`；PHP 提供同步
-`SubagentManager::run` seam；Elixir 提供 `Praxo.SubagentManager`；Lua、C、C++、
-Fortran、Haskell、OCaml、Swift、Dart、Perl、D、Delphi/Free Pascal、Objective-C、
-Nim、V、Zig、Julia、MATLAB/Octave、Erlang 和 COBOL 提供同步 seam；PowerShell
-包装 C# manager。其他实现尚无 in-tree delegation manager。
+旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go（`pkg/agent/delegation.SubagentManager`、`NewSubagentManager` 与 `pkg/agent` 别名）依据[兼容性策略](../project/status/compatibility-policy.md#legacy-subagentmanager-removal-exception-2026-12-30)中的窄命名例外移除，并从 Python、TypeScript、Java、Rust、C#、PowerShell、PHP、Swift、D、Dart、Delphi、Elixir、Ruby、V 移除（详见各语言迁移变更日志）。Go 参考实现将共享 DTO 保留在 `pkg/agent/delegation`，将公开受治理引擎放在 `pkg/agent/governeddelegation`（`New`、`NewManager`、`Node`、`Manager`、`Handle`、`Limits`、`ParseLimits`），并由 `contract04` 复用；`adapters/multiagent.Supervisor` 直接管理 runner worker。其余 16 个实现只提供同步 helper seam（例如 `subagent_run`），不存在命名 manager；这些 helper seam 按文档保留，不属于受治理委派。
 
-### TypeScript/Python/Java/Rust/C#/Ruby/Elixir 取消迁移
+### 旧版取消与移除迁移
 
-TypeScript 和 Python 源码实现中，旧 manager 和 `contract04` manager
-共用私有本地生命周期内核。`cancel` 只请求取消，不是退出确认。
-排队任务可以不进入 runner 就结束为 `canceled`；运行中任务在 runner 真正结束前
-保持 `running`，之后提交 `canceled` 并抑制晚到输出。已 completed/failed 的终态不回退。
-
-等待时应显式设置超时。等待超时只表示尚未完成，不证明 runner 已停止；
-依赖旧版 `wait` 在取消后立即返回的调用方必须迁移。
-Python 发出协作式 task 取消，但协程可以吞掉它；TS 旧 runner 没有取消 signal 接口，
-manager 不能强制停止它。
-
-Java `SubagentManager` 对其旧 manager 采用相同请求语义：排队取消不进入 runner；
-运行中取消通过协作式 `BooleanSupplier` 接口发出信号，并在 runner 真正结束前保持
-`running`；晚到输出或错误不会覆盖 `canceled`；终态快照保持；取消请求后 `update`
-拒绝。`CompletableFuture` 取消不会中断 runner 线程，调用方必须为 `wait` 设置超时，
-runner 必须观察取消信号。此本地生命周期修正不改变 Java 受治理 manager 行为，
-也不构成跨语言治理声明。
-
-Rust `SubagentManager` 与 C# `SubagentManager` 采用相同请求语义：排队取消在开始前
-发生时跳过 runner；运行中任务取消后仍保持 `running`，直到 runner 返回后才变为
-`canceled`，并丢弃晚到输出或错误；终态快照保持；取消请求后更新被拒绝。其旧 runner
-接口没有取消信号，manager 不能强制停止 runner；调用方必须为等待设置超时。这些是
-本地生命周期修正，不改变受治理委派或跨语言治理声明。
-
-Ruby `Delegation::SubagentManager` 采用相同请求语义：排队取消跳过 runner；
-运行中取消在 runner 返回前保持 `running`；晚到输出或错误会转为 `canceled` 且不发布；
-终态快照保持；取消请求后更新被拒绝。其旧 runner 同样没有取消信号，不能强制停止。
-
-Elixir `Praxo.SubagentManager` 以 `:kill` 停止 runner 进程，并只在观察到进程退出后
-记录 `canceled`，或在完成与取消请求竞争时抑制晚到输出/错误；若本地 30 秒观察窗口内
-无法确认退出，任务保持非终态，不虚假宣称取消确认。终态快照保持。这些是本地生命周期
-修正，不改变受治理委派或跨语言治理声明。
-
-受治理 manager 取消排队项会释放槽位，但不退还累计 `childRuns`；
-其有界 `close` 在已进入的工作仍活跃时报告未完成。以上仅为本地生命周期证据，
-不证明远端停止、效果回滚、效果确定性或持久审计完整性。
-这些安全修正不新增 wire 字段、状态或公开 API 符号，不改冻结 `0.4.0` 制品；
-发布前仍须实现版本/迁移评审，不能外推为旧发布包或其他语言已经具备。
-旧入口仍不继承治理能力，共用生命周期代码不等于受治理入口。
+已移除的旧管理器在历史版本中修复了本地生命周期语义（排队派发前取消、运行中取消保持 `running` 直到 runner 退出、终态快照保留、丢弃迟到输出）。这些旧类在当前源码中已不存在；调用方必须迁移到 `contract04` 受治理委派，或在仅有同步 helper 的实现中保留文档化的非受治理 seam 并在应用边界提供治理。受治理委派释放已取消的排队槽位但不退还累计 `childRuns`；有进入中的工作时，有界 `close` 报告未完成。这些是本地生命周期边界，不证明远程已停止、回滚、效果确定性或持久审计记录。
 
 ## 检索
 

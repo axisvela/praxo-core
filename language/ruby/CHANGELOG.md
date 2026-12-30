@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Remove the legacy ungoverned `Delegation::SubagentManager` symbols under the
+  named 2026-12-30 compatibility exception and migrate to `Praxo::Contract04`
+  governed delegation. Shared `Praxo::Delegation::SubagentRequest`,
+  `SubagentResult`, and `SubagentTask` DTOs remain public.
+
 ## 0.26.0 - 2026-12-28
 
 Source tag `ruby/v0.26.0`.

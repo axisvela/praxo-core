@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remove legacy ungoverned named `SubagentManager` public symbols from Python, TypeScript, Java, Rust, C#, PowerShell, PHP, Swift, D, Dart, Delphi, Elixir, Ruby, and V, and migrate in-repo callers/tests/examples/docs to versioned `contract04` governed delegation while keeping shared DTO/runner contracts. The remaining 16 Core implementations expose only synchronous helper seams and were audited with no legacy named manager symbols.
+
 ## [2.27.0] - 2026-12-30
 
 Unpublished candidate: adds public execution correlation profile package and public governed delegation engine; removes legacy ungoverned SubagentManager under the named compatibility exception. Source tag `go/v2.27.0` is staged in metadata and not created.

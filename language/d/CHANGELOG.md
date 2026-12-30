@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remove legacy ungoverned `SubagentManager` and `runSubagent` from `praxo.delegation`; migrate tests, examples and documentation to governed `Contract04Delegation`. Shared `SubagentRequest`, `SubagentResult`, `SubagentTask` and `SubagentRunner` DTOs remain.
+
 ## 0.22.0 - 2026-12-28
 
 Source tag `d/v0.22.0`.

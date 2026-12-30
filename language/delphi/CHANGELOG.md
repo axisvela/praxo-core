@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remove legacy ungoverned `TPraxoSubagentManager`; migrate tests, examples and documentation to governed `TPraxoContract04Delegation`. Shared `TPraxoSubagentRequest`, `TPraxoSubagentResult`, `TPraxoSubagentTask` and `TPraxoSubagentRunner` DTOs remain.
+
 ## 0.23.0 - 2026-12-28
 
 Source tag `delphi/v0.23.0`.

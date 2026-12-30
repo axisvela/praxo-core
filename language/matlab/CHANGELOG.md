@@ -37,7 +37,9 @@ Source tag `matlab/v0.22.0`.
 - Governed delegation adds strict explicit root limits, frozen delegable scope,
   inherited parent policy, shared root ledger reservations/dispatch/cancel,
   real Agent child runs, 17 trace replays, and native serial admission tests.
-  The generic subagent manager does not become governed automatically.
+  No legacy ungoverned `SubagentManager` public symbol is exposed; the
+  synchronous `praxo.subagent_run` helper seam remains as documented, and
+  governed delegation is available through `delegation04_manager`.
 - Intentional changes: present optional MCP binding mismatches reject rather
   than skip; nested non-finite JSON numbers reject; delegation limits are
   explicit integers and depth is immutable from trusted parent handles.

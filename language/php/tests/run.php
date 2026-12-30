@@ -1995,32 +1995,32 @@ $retriever = new \Praxo\Core\FuncRetriever(
 $documents = $retriever->retrieve('hello', 3);
 check(count($documents) === 1 && $documents[0]->content === 'hello:3', 'retriever');
 
-$immediate = new class implements \Praxo\Core\SubagentRunner {
-    public function run(\Praxo\Core\SubagentRequest $request): \Praxo\Core\SubagentResult
+$sharedRequest = new \Praxo\Core\SubagentRequest('parent', 'child', 'do', mode: 'fork');
+$sharedResult = new \Praxo\Core\SubagentResult(output: 'done');
+check($sharedRequest->mode === 'fork' && $sharedResult->output === 'done', 'delegation shared seam');
+$governedPolicy = new class implements PolicyHook {
+    public function authorize(Action $action): Decision
     {
-        return new \Praxo\Core\SubagentResult(output: 'done');
+        return Decision::allow('ok');
     }
 };
-$manager = new \Praxo\Core\SubagentManager($immediate);
-$task = $manager->run(new \Praxo\Core\SubagentRequest('parent', 'child', 'do', mode: 'fork'));
-check($task->status === 'completed' && $task->output === 'done', 'delegation completed');
-$failing = new class implements \Praxo\Core\SubagentRunner {
-    public function run(\Praxo\Core\SubagentRequest $request): \Praxo\Core\SubagentResult
-    {
-        throw new \RuntimeException('boom');
-    }
-};
-$failed = (new \Praxo\Core\SubagentManager($failing))
-    ->run(new \Praxo\Core\SubagentRequest('parent', 'child', 'do'));
-check($failed->status === 'failed' && str_contains($failed->error, 'boom'), 'delegation failed');
-$invalid = null;
-try {
-    (new \Praxo\Core\SubagentManager($immediate))
-        ->run(new \Praxo\Core\SubagentRequest('', 'child', 'do'));
-} catch (\Praxo\Core\PraxoException $error) {
-    $invalid = $error;
-}
-check($invalid?->praxoCode === 'SUBAGENT_INVALID', 'delegation invalid');
+$governedRoot = \Praxo\Core\Contract04\DelegationNode::root(
+    new StaticModel('governed'),
+    [],
+    [],
+    [],
+    $governedPolicy,
+    new \Praxo\Core\Contract04\DelegationLimits(1, 1, 0, 1),
+);
+$governedManager = new \Praxo\Core\Contract04\DelegationManager($governedRoot, workers: 1, capacity: 4);
+$governedHandle = $governedManager->launch($governedManager->root(), 'work', []);
+$governedTask = $governedManager->wait($governedHandle, 2.0);
+check(
+    $governedTask->status === \Praxo\Core\Contract04\DelegationStatus::COMPLETED
+        && $governedTask->output === 'governed',
+    'governed delegation completed',
+);
+check($governedManager->close(2.0), 'governed delegation close');
 
 $schemaRegistry = new ToolRegistry();
 $schemaRegistry->register(new SchemaTool());

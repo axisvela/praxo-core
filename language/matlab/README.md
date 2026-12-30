@@ -320,7 +320,10 @@ runner = @(req) praxo.subagent_result('task-1', req.agentId, 'done');
 task = praxo.subagent_run(runner, request);
 ```
 
-No asynchronous manager, remote worker, or durable scheduling is provided.
+No asynchronous manager, remote worker, or durable scheduling is provided. No
+legacy ungoverned `SubagentManager` public symbol is exposed; the synchronous
+`praxo.subagent_run` helper seam remains as documented, and governed delegation
+is available through `delegation04_manager`.
 
 ## Current Limits
 

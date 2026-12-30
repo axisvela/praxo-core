@@ -237,7 +237,10 @@ span identifiers are deterministic for the event and clock value.
 `PXRSubagentRun` runs a caller-supplied `PXRSubagentRunner` synchronously and
 returns a terminal completed or failed `PXRSubagentTask`. A runner failure
 preserves its error code. It does not provide an asynchronous manager, durable
-queue, or cross-process worker.
+queue, or cross-process worker. No legacy ungoverned `SubagentManager` public
+symbol is exposed; the synchronous `PXRSubagentRun` helper seam remains as
+documented, and governed delegation is available through
+`PXRContract04DelegationManager` in `PraxoContract04.h`.
 
 ## Current Limits
 

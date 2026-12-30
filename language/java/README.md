@@ -9,6 +9,10 @@ the OpenAI-compatible, Anthropic, and Gemini adapters, Harmovela sink, stdio MCP
 client, HITL interrupt decisions, the process plugin host, and the agent loop
 are included. VFS and other plugin hosts are not yet implemented.
 
+Governed delegation is available through `portableconfig.Contract04Node` and
+`portableconfig.Contract04Manager`; shared `agent.delegation` request, result,
+task, and runner DTOs remain available.
+
 Current source is `0.28.0` (published source tag `java/v0.28.0`);
 the latest built source release tag is `java/v0.28.0`. The `0.21.0` line adds
 the shared-core

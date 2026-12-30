@@ -59,7 +59,9 @@ not prove the underlying model/tool operation ended. `close` cancels tasks and
 waits for both tasks and started operations, returning `false` on timeout while
 retaining ownership for retry. `Contract04.DelegationError.reason()` distinguishes
 input, scope, budget, depth, policy, reset, ownership, cancellation, and queue
-failures.
+failures. The legacy ungoverned `SubagentManager` is removed; migrate callers
+to `Contract04Node` and `Contract04Manager`, while shared `agent.delegation`
+request/result/task/runner DTOs remain available.
 
 `Contract04Host.build` resolves model/tools/policy once during preflight and
 returns a host with `agent()`, `report()`, `revision()`, `delegation()`,

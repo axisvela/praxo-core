@@ -43,8 +43,10 @@ Source tag `julia/v0.23.0`.
 - Retain the legacy `tool/portable_config.jl` `0.3.0` loader and explicitly
   reject `0.4.0` documents with `CONFIG_CONTRACT_UNSUPPORTED` before model
   resolution; keep historical `Candidate.TARGET_SPEC_VERSION` /
-  `RELEASED_SPEC_VERSION` at `0.3.0`. The generic `SubagentManager` /
-  `subagent_run` delegation path remains ungoverned and unchanged.
+  `RELEASED_SPEC_VERSION` at `0.3.0`. No legacy ungoverned `SubagentManager`
+  public symbol is exposed; the synchronous `subagent_run` helper seam remains
+  as documented, and governed delegation is available through
+  `PraxoCore.Contract04.DelegationManager`.
 - Migration: call `PraxoCore.Contract04.load` / `assemble` for exact `0.4.0`
   definitions and `Contract04.DelegationManager` for governed child work instead
   of injecting parent IDs, depth or budgets. `intentionalChanges`: present

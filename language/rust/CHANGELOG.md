@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Remove the legacy ungoverned `delegation::SubagentManager` public API under
+  the dated compatibility exception; migrate callers to governed
+  `contract04::delegation` (`Node`, `DelegationManager`). Shared `delegation`
+  request/result/task/runner DTOs remain.
+
 ## 0.27.0 - 2026-12-28
 
 Source tag `rust/v0.27.0`.

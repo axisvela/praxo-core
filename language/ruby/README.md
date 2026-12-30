@@ -24,7 +24,8 @@ configuration and governed delegation under `SPEC_VERSION` `0.4.0`.
 - Typed events, memory, context budgets, middleware, checkpoints, and a JSON
   Schema subset.
 - OpenAI-compatible, Anthropic, and Gemini adapters with SSE streaming; stdio
-  MCP, OpenTelemetry, Harmovela, retriever, and synchronous delegation seams.
+  MCP, OpenTelemetry, Harmovela, retriever, and governed delegation under
+  `Praxo::Contract04`.
 - Streaming callbacks, cancellation, bounded parallel tools, and run-scoped call
   limits.
 - An MIT-licensed embedding boundary with no hosted service or provider SDK.

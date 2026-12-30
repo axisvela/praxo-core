@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Remove the legacy ungoverned `agent.delegation.SubagentManager` public API
+  under the dated compatibility exception; migrate callers to governed
+  `portableconfig.Contract04Node` and `Contract04Manager`. Shared
+  `agent.delegation` request/result/task/runner DTOs and update-unsupported
+  types remain.
+
 ## 0.28.0 - 2026-12-28
 
 Source tag `java/v0.28.0`.

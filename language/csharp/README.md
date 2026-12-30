@@ -106,6 +106,10 @@ through `AgentOptions.InterruptOn` and `OnInterruptDecision`. The public API is
 idiomatic C#; wire shapes
 keep the Go casing (`image_url`, `runId`, `plugin_id`).
 
+Governed delegation is provided by `Praxo.Core.Delegation.GovernedDelegation04`
+with the shared `SubagentRequest`, `SubagentResult`, `SubagentTask`, and runner
+contracts. The legacy ungoverned `SubagentManager` was removed.
+
 ## Build and test
 
 ```bash

@@ -247,7 +247,10 @@ Praxo_core.otel_emit sink event
 returns `document` values. `subagent_run` runs a caller-supplied
 `subagent_runner` synchronously and returns a `subagent_task` in a terminal
 state. It does not provide an asynchronous manager, durable queue, or
-cross-process worker.
+cross-process worker. No legacy ungoverned `SubagentManager` public symbol is
+exposed; the synchronous `subagent_run` helper seam remains as documented, and
+governed delegation is available through `Praxo_contract04.Delegation` and
+`Praxo_contract04.Delegation_agent`.
 
 ## Process plugin host
 

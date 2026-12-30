@@ -188,7 +188,6 @@ StreamingModel
 StructuredOutput
 StructuredOutputError
 StructuredOutputOptions
-SubagentManager
 SubagentMode
 SubagentRequest
 SubagentResult

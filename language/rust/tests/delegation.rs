@@ -1,222 +1,181 @@
-use std::sync::{Arc, Barrier, Mutex};
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
 
-use praxo_core::delegation::{
-    SubagentManager, SubagentMode, SubagentRequest, SubagentResult, SubagentRunner, SubagentStatus,
+use praxo_core::contract04::delegation::{
+    DelegationManager, DelegationManagerOptions, Limits, Node, RootOptions,
 };
-use praxo_core::errors::Result;
+use praxo_core::delegation::{
+    SubagentMode, SubagentRequest, SubagentResult, SubagentRunner, SubagentStatus, SubagentTask,
+};
+use praxo_core::errors::{PraxoError, Result as PraxoResult};
+use praxo_core::model::{Message, Model, Request, Response};
 
-struct Immediate;
+struct QuietModel;
 
-impl SubagentRunner for Immediate {
-    fn run(&self, _request: &SubagentRequest) -> Result<SubagentResult> {
-        Ok(SubagentResult::output("done"))
+impl Model for QuietModel {
+    fn generate(&self, _request: &Request) -> PraxoResult<Response> {
+        Ok(Response {
+            message: Message::assistant("done", Vec::new()),
+            usage: Default::default(),
+            finish_reason: None,
+        })
     }
 }
 
-struct Failing;
-
-impl SubagentRunner for Failing {
-    fn run(&self, _request: &SubagentRequest) -> Result<SubagentResult> {
-        Err(praxo_core::errors::PraxoError::new("TEST_FAILURE", "boom"))
-    }
+struct RecordingRunner {
+    requests: Mutex<Vec<SubagentRequest>>,
 }
 
-struct Blocking {
-    started: Arc<Barrier>,
-    release: Arc<Barrier>,
-}
-
-impl SubagentRunner for Blocking {
-    fn run(&self, _request: &SubagentRequest) -> Result<SubagentResult> {
-        self.started.wait();
-        self.release.wait();
-        Ok(SubagentResult::output("released"))
-    }
-}
-
-struct BlockingFailure {
-    started: Arc<Barrier>,
-    release: Arc<Barrier>,
-}
-
-impl SubagentRunner for BlockingFailure {
-    fn run(&self, _request: &SubagentRequest) -> Result<SubagentResult> {
-        self.started.wait();
-        self.release.wait();
-        Err(praxo_core::errors::PraxoError::new(
-            "TEST_FAILURE",
-            "late failure",
-        ))
-    }
-}
-
-struct Controllable {
-    started: Arc<Barrier>,
-    release: Arc<Barrier>,
-    updates: Mutex<Vec<String>>,
-}
-
-impl SubagentRunner for Controllable {
-    fn run(&self, _request: &SubagentRequest) -> Result<SubagentResult> {
-        self.started.wait();
-        self.release.wait();
-        Ok(SubagentResult::output("released"))
-    }
-
-    fn update(&self, task_id: &str, prompt: &str) -> Result<()> {
-        self.updates
+impl SubagentRunner for RecordingRunner {
+    fn run(&self, request: &SubagentRequest) -> PraxoResult<SubagentResult> {
+        self.requests
             .lock()
-            .expect("updates")
-            .push(format!("{task_id}:{prompt}"));
-        Ok(())
+            .expect("requests")
+            .push(request.clone());
+        if request.prompt == "fail" {
+            return Err(PraxoError::new("TEST_FAILURE", "boom"));
+        }
+        Ok(SubagentResult::output(format!(
+            "{}:{}",
+            request.parent_session_id, request.prompt
+        )))
     }
 }
 
-fn request() -> SubagentRequest {
-    SubagentRequest::new("parent", "child", "do work").mode(SubagentMode::Fork)
+fn root() -> Node {
+    let limits = Limits::new(4, 4, 0, 1).expect("limits");
+    Node::new_root(
+        Arc::new(QuietModel),
+        Vec::new(),
+        RootOptions::new(limits),
+        None,
+    )
+    .expect("root")
 }
 
 #[test]
-fn launch_and_wait_complete() {
-    let manager = SubagentManager::new(Arc::new(Immediate));
-    let task = manager.launch(request()).expect("launch");
-    assert_eq!(task.parent_session_id, "parent");
-    assert_eq!(task.agent_id, "child");
-    assert_eq!(task.mode, SubagentMode::Fork);
-    let final_task = manager
-        .wait(&task.id, Some(Duration::from_secs(2)))
-        .expect("wait");
-    assert_eq!(final_task.status, SubagentStatus::Completed);
-    assert_eq!(final_task.output, "done");
+fn mode_and_status_wire_contract() {
+    assert_eq!(SubagentMode::Isolated.wire(), "isolated");
+    assert_eq!(SubagentMode::Fork.wire(), "fork");
+    for (status, wire, terminal) in [
+        (SubagentStatus::Queued, "queued", false),
+        (SubagentStatus::Running, "running", false),
+        (SubagentStatus::Completed, "completed", true),
+        (SubagentStatus::Failed, "failed", true),
+        (SubagentStatus::Canceled, "canceled", true),
+    ] {
+        assert_eq!(status.wire(), wire);
+        assert_eq!(status.terminal(), terminal);
+    }
 }
 
 #[test]
-fn failure_is_reported() {
-    let manager = SubagentManager::new(Arc::new(Failing));
-    let task = manager.launch(request()).expect("launch");
-    let final_task = manager
-        .wait(&task.id, Some(Duration::from_secs(2)))
-        .expect("wait");
-    assert_eq!(final_task.status, SubagentStatus::Failed);
-    assert!(final_task.error.contains("boom"));
+fn request_result_and_task_shared_dtos() {
+    let request = SubagentRequest::new("parent", "child", "do work");
+    assert_eq!(request.parent_session_id, "parent");
+    assert_eq!(request.agent_id, "child");
+    assert_eq!(request.prompt, "do work");
+    assert!(request.context.is_empty());
+    assert_eq!(request.mode, SubagentMode::Isolated);
+    assert!(request.history.is_empty());
+
+    let history = vec![Message::text("user", "earlier")];
+    let request = request.mode(SubagentMode::Fork).history(history.clone());
+    assert_eq!(request.mode, SubagentMode::Fork);
+    assert_eq!(request.history, history);
+
+    let result = SubagentResult::output("done");
+    assert_eq!(result.output, "done");
+    assert!(result.task_id.is_empty());
+    assert!(result.agent_id.is_empty());
+    assert!(result.usage.is_none());
+
+    let now = SystemTime::now();
+    let task = SubagentTask {
+        id: "child-1".into(),
+        parent_session_id: "root".into(),
+        agent_id: "candidate".into(),
+        mode: SubagentMode::Isolated,
+        status: SubagentStatus::Queued,
+        output: String::new(),
+        error: String::new(),
+        created_at: now,
+        updated_at: now,
+    };
+    assert_eq!(task.id, "child-1");
+    assert_eq!(task.status, SubagentStatus::Queued);
 }
 
 #[test]
-fn cancel_marks_running_task() {
-    let started = Arc::new(Barrier::new(2));
-    let release = Arc::new(Barrier::new(2));
-    let manager = SubagentManager::new(Arc::new(Blocking {
-        started: Arc::clone(&started),
-        release: Arc::clone(&release),
-    }));
-    let task = manager.launch(request()).expect("launch");
-    started.wait();
-    assert_eq!(
-        manager.check(&task.id).unwrap().status,
-        SubagentStatus::Running
-    );
-    manager.cancel(&task.id).expect("cancel");
-    assert_eq!(
-        manager.check(&task.id).unwrap().status,
-        SubagentStatus::Running
-    );
-    assert!(manager
-        .wait(&task.id, Some(Duration::from_millis(100)))
-        .is_err());
-    release.wait();
-    let final_task = manager
-        .wait(&task.id, Some(Duration::from_secs(2)))
-        .expect("wait");
-    assert_eq!(final_task.status, SubagentStatus::Canceled);
-    assert!(final_task.output.is_empty());
-    assert!(final_task.error.is_empty());
+fn runner_default_update_unsupported() {
+    struct Echo;
+
+    impl SubagentRunner for Echo {
+        fn run(&self, request: &SubagentRequest) -> PraxoResult<SubagentResult> {
+            Ok(SubagentResult::output(format!("seen:{}", request.prompt)))
+        }
+    }
+
+    let runner = Echo;
+    let request = SubagentRequest::new("parent", "child", "hello");
+    assert_eq!(runner.run(&request).expect("run").output, "seen:hello");
+    let error = runner.update("child-1", "steer").expect_err("update");
+    assert_eq!(error.code, "AGENT_SUBAGENT_UPDATE_UNSUPPORTED");
+    assert_eq!(error.message, "agent: subagent update unsupported");
 }
 
 #[test]
-fn late_failure_after_cancel_is_suppressed() {
-    let started = Arc::new(Barrier::new(2));
-    let release = Arc::new(Barrier::new(2));
-    let manager = SubagentManager::new(Arc::new(BlockingFailure {
-        started: Arc::clone(&started),
-        release: Arc::clone(&release),
-    }));
-    let task = manager.launch(request()).expect("launch");
-    started.wait();
-    manager.cancel(&task.id).expect("cancel");
-    release.wait();
-    let final_task = manager
-        .wait(&task.id, Some(Duration::from_secs(2)))
-        .expect("wait");
-    assert_eq!(final_task.status, SubagentStatus::Canceled);
-    assert!(final_task.error.is_empty());
-}
-
-#[test]
-fn update_rejects_after_cancel_request() {
-    let started = Arc::new(Barrier::new(2));
-    let release = Arc::new(Barrier::new(2));
-    let runner = Arc::new(Controllable {
-        started: Arc::clone(&started),
-        release: Arc::clone(&release),
-        updates: Mutex::new(Vec::new()),
+fn governed_manager_uses_shared_dtos_and_runner() {
+    let runner = Arc::new(RecordingRunner {
+        requests: Mutex::new(Vec::new()),
     });
-    let manager = SubagentManager::new(runner.clone());
-    let task = manager.launch(request()).expect("launch");
-    started.wait();
-    manager.cancel(&task.id).expect("cancel");
-    assert!(manager.update(&task.id, "steer").is_err());
-    assert!(runner.updates.lock().expect("updates").is_empty());
-    release.wait();
-    let final_task = manager
-        .wait(&task.id, Some(Duration::from_secs(2)))
-        .expect("wait");
-    assert_eq!(final_task.status, SubagentStatus::Canceled);
-}
+    let manager = DelegationManager::new(
+        root(),
+        DelegationManagerOptions {
+            workers: 1,
+            capacity: 2,
+            runner: Some(runner.clone()),
+            ..Default::default()
+        },
+    )
+    .expect("manager");
 
-#[test]
-fn cancel_preserves_terminal_snapshot() {
-    let manager = SubagentManager::new(Arc::new(Immediate));
-    let task = manager.launch(request()).expect("launch");
+    let denied = match manager.launch(&manager.root(), "read", &["read".to_string()], None) {
+        Err(error) => error,
+        Ok(_) => panic!("scope widening accepted"),
+    };
+    assert_eq!(denied.reason(), "scope-denied");
+
     let completed = manager
-        .wait(&task.id, Some(Duration::from_secs(2)))
+        .launch(&manager.root(), "hello", &[], None)
+        .expect("launch");
+    let task = manager
+        .wait(&completed, Some(Duration::from_secs(3)))
         .expect("wait");
-    assert_eq!(completed.status, SubagentStatus::Completed);
-    manager.cancel(&task.id).expect("cancel");
-    let preserved = manager.check(&task.id).expect("task");
-    assert_eq!(preserved.status, SubagentStatus::Completed);
-    assert_eq!(preserved.output, "done");
-}
+    assert_eq!(task.status, SubagentStatus::Completed);
+    assert_eq!(task.output, "root:hello");
+    assert_eq!(task.parent_session_id, "root");
+    assert_eq!(task.agent_id, "candidate");
+    assert_eq!(task.mode, SubagentMode::Isolated);
+    assert!(task.error.is_empty());
 
-#[test]
-fn update_forwards_to_controllable_runner() {
-    let started = Arc::new(Barrier::new(2));
-    let release = Arc::new(Barrier::new(2));
-    let runner = Arc::new(Controllable {
-        started: Arc::clone(&started),
-        release: Arc::clone(&release),
-        updates: Mutex::new(Vec::new()),
-    });
-    let manager = SubagentManager::new(runner.clone());
-    let task = manager.launch(request()).expect("launch");
-    started.wait();
-    manager.update(&task.id, "steer").expect("update");
-    assert_eq!(
-        runner.updates.lock().expect("updates").as_slice(),
-        [format!("{}:steer", task.id)]
-    );
-    release.wait();
-    let final_task = manager
-        .wait(&task.id, Some(Duration::from_secs(2)))
-        .expect("wait");
-    assert_eq!(final_task.status, SubagentStatus::Completed);
-}
+    let failed = manager
+        .launch(&manager.root(), "fail", &[], None)
+        .expect("launch failure");
+    let task = manager
+        .wait(&failed, Some(Duration::from_secs(3)))
+        .expect("wait failure");
+    assert_eq!(task.status, SubagentStatus::Failed);
+    assert!(task.error.contains("boom"));
+    assert!(task.output.is_empty());
 
-#[test]
-fn unknown_task_is_rejected() {
-    let manager = SubagentManager::new(Arc::new(Immediate));
-    assert!(manager.check("missing").is_none());
-    assert!(manager
-        .wait("missing", Some(Duration::from_millis(10)))
-        .is_err());
+    let requests = runner.requests.lock().expect("requests");
+    assert_eq!(requests.len(), 2);
+    assert_eq!(requests[0].parent_session_id, "root");
+    assert_eq!(requests[0].agent_id, "candidate");
+    assert_eq!(requests[0].prompt, "hello");
+    assert_eq!(requests[0].mode, SubagentMode::Isolated);
+    assert_eq!(requests[1].prompt, "fail");
+    drop(requests);
+    assert!(manager.close(Duration::from_secs(3)));
 }

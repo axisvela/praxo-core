@@ -28,8 +28,10 @@ design.
 - **DELEG4:** explicit governed delegation managers enforce inherited policy,
   narrowed frozen scopes, shared `childRuns`/`modelCalls`/`toolCalls` budgets,
   immutable depth and cancellation without refunding started work. This is
-  separate from the generic `SubagentManager`, which does not automatically gain
-  governed delegation.
+  the legacy ungoverned named `SubagentManager` managers were removed on
+  2026-12-30 from Go and 14 language implementations; shared DTOs and the 16
+  synchronous-helper-only implementations remain documented and are not
+  automatically governed.
 - **Distribution:** all 31 current Core source tags and the 12 Bridge/Sample
   snapshot tags exist on origin. Go module `v2.25.0`, PyPI `0.27.0` and npm
   `0.27.0` are published; Java source tag `java/v0.27.0` was built while Maven

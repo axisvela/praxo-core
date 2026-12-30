@@ -49,7 +49,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (C# shared runtime) (`Connect-PraxoMcp`, `Get-PraxoMcpTools`, `Invoke-PraxoMcpTool`; wraps the C# MCP client and stdio/Streamable HTTP transports)
 - Harmovela sink: inherited (Uses the C# Core)
 - OpenTelemetry sink: inherited (Uses the C# Core plus `New-PraxoOtelMetricsOptions`, `New-PraxoOtelMetrics`, and `Send-PraxoOtelFailureMetric`)
-- Subagent delegation: native (synchronous wrapper) (Reuses C# request/result/task types; no asynchronous manager)
+- Subagent delegation: native (C# shared runtime) (Governed 0.4.0 `New-PraxoGovernedDelegation` and helpers; shared C# request/result/task seam; legacy `SubagentManager` removed)
 - Retriever: inherited (wrapper) (Wraps C# `Retriever`)
 
 # Boundaries

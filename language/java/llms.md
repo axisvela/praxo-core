@@ -73,7 +73,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`adapters.McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26; loopback self-test covers handshake/list/call/DELETE, SSE, redirect refusal, response budget, pagination limit, header/body timeouts and cleanup)
 - Harmovela sink: native (`adapters.HarmovelaSink`)
 - OpenTelemetry sink: native (transport seam) (`adapters.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport)
-- Subagent delegation: native (`agent.delegation.SubagentManager`)
+- Subagent delegation: native (governed) (`portableconfig.Contract04Node`, `portableconfig.Contract04Manager`; shared `agent.delegation` DTOs; legacy `SubagentManager` removed)
 - Retriever: native (`retriever.Document` and `Retriever`)
 
 ## Boundaries

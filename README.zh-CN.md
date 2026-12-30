@@ -104,7 +104,7 @@ Go 是参考实现；各语言实现分别声明范围与证据。
 | Sandbox Support | 执行契约与适配器 | 契约行为与选定适配器边界 | 真实隔离运行时和部署加固；接口不等于操作系统隔离 |
 | Recoverable | Session/Checkpoint 契约与恢复集成 | 序列化与限定范围的恢复夹具 | 持久存储、效果验证和幂等；Checkpoint 不保证外部事务或 exactly-once |
 | Multilingual | 共享规范与独立语言实现 | 各语言声明的向量和行为覆盖 | 按语言限制选型，不假设完整 Go 功能对齐 |
-| Multi-Agent | 局部 Subagent 委派（Go 中为公开受治理的 `pkg/agent/governeddelegation`；旧版 `SubagentManager` 仅保留在其他语言实现）；另有独立的 `contract04` 受治理委派（DELEG4，契约 `0.4.0`）入口 | 受治理 launch、wait、cancel 与有界 close；声明绑定的 DELEG4 策略继承、范围收窄、共享预算与深度检查 | 受治理调用方获得父子策略/工具范围收窄、共享预算、深度限制与生命周期约束；分布式协调与持久编排仍由消费者负责 |
+| Multi-Agent | 全部 31 个 Core 实现提供受治理 `contract04` 委派（Go 中为 `pkg/agent/governeddelegation`）；旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go 及暴露它的 14 个实现移除；其余 16 个实现保留同步 helper seam；共享 `Subagent*` DTO 保留 | 受治理 launch、wait、cancel 与有界 close；声明绑定的 DELEG4 策略继承、范围收窄、共享预算与深度检查 | 受治理调用方获得父子策略/工具范围收窄、共享预算、深度限制与生命周期约束；同步 helper seam 不是受治理委派；分布式协调与持久编排仍由消费者负责 |
 
 证据层次见[测试分类](docs/zh-CN/project/evaluation/test-and-evidence-taxonomy.md)，发布包验证见
 [消费者 Starter](docs/zh-CN/getting-started/coding-agents.md)。

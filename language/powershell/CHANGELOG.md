@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Remove the legacy ungoverned `New-PraxoSubagentManager` export; use the
+  governed 0.4.0 delegation commands with the shared C# request/result/task seam.
+
 ## 0.21.0 - 2026-12-28
 
 Source tag `powershell/v0.21.0`.

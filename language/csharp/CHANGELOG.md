@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Remove the legacy ungoverned `Delegation.SubagentManager`; use
+  `Praxo.Core.Delegation.GovernedDelegation04` with the shared
+  `SubagentRequest`, `SubagentResult`, `SubagentTask`, and runner contracts.
+
 ## 0.25.0 - 2026-12-28
 
 Source tag `csharp/v0.25.0`.

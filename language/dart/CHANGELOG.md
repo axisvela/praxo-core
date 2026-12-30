@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remove the legacy ungoverned `SubagentManager`; migrate tests, examples and documentation to governed `Contract04Delegation`. Shared `SubagentRequest`, `SubagentResult`, `SubagentTask` and `SubagentRunner` DTOs remain.
+
 ## 0.22.0 - 2026-12-28
 
 Source tag `dart/v0.22.0`.

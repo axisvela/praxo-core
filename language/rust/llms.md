@@ -66,7 +66,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`mcp::McpClient`; stdio, plus `McpClient::connect_http` over a caller-supplied `McpHttpTransport` seam for Streamable HTTP 2025-03-26)
 - Harmovela sink: native (`harmovela::Sink`)
 - OpenTelemetry sink: native (transport seam) (`adapters::otel::Sink` and `Metrics`; caller supplies OTLP/HTTP transport)
-- Subagent delegation: native (`delegation::SubagentManager`)
+- Subagent delegation: native (governed) (`contract04::delegation::DelegationManager`, `contract04::delegation::Node`; shared `delegation` DTOs; legacy `SubagentManager` removed)
 - Retriever: native (`retriever::Document` and `Retriever`)
 
 ## Boundaries

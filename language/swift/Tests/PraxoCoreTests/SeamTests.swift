@@ -190,34 +190,24 @@ final class SeamTests: XCTestCase {
         }
     }
 
-    func testDelegationSeam() throws {
-        let manager = SubagentManager { _ in
-            SubagentResult(taskID: "task-1", agentID: "child", output: "done")
-        }
-        let request = SubagentRequest(
-            parentSessionID: "parent",
-            agentID: "child",
-            prompt: "look up",
-            mode: "fork"
+    func testGovernedDelegationSeam() throws {
+        let manager = try Contract04Delegation(
+            maxDepth: 1,
+            limits: ["childRuns": 2, "modelCalls": 2, "toolCalls": 1],
+            tools: ["record"], delegable: ["record"], ceiling: ["record"]
         )
-        let task = try manager.run(request)
-        XCTAssertEqual(task.status, "completed")
-        XCTAssertEqual(task.mode, "fork")
-        XCTAssertEqual(task.output, "done")
-
-        let failing = SubagentManager { _ in
-            throw PraxoError("BOOM", "boom")
-        }
-        let failed = try failing.run(request)
-        XCTAssertEqual(failed.status, "failed")
-        XCTAssertEqual(failed.error, "BOOM")
-
-        XCTAssertThrowsError(try manager.run(SubagentRequest(
-            parentSessionID: "",
-            agentID: "child",
-            prompt: "look up"
-        ))) { error in
-            XCTAssertEqual((error as? PraxoError)?.code, "SUBAGENT_INVALID")
-        }
+        let admission = manager.admit(
+            parent: manager.root, tools: ["record"], identity: "child")
+        XCTAssertEqual(admission.outcome, "admitted")
+        let child = try XCTUnwrap(admission.parent)
+        XCTAssertEqual(manager.admit(
+            parent: manager.root, tools: ["write"]).outcome, "scope-denied")
+        let reserved = manager.reserve(
+            parent: child, unit: "toolCalls", identity: "reserve-1",
+            tool: "record")
+        XCTAssertEqual(reserved.outcome, "reserved")
+        XCTAssertEqual(manager.dispatch(reserved.reservation), "dispatched")
+        XCTAssertEqual(manager.effects, 1)
+        manager.shutdown()
     }
 }

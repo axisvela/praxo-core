@@ -46,9 +46,12 @@ Source tag `r/v0.26.0`.
   single-thread event-loop queue running real Agents.
 - Migration: pass exact `contractVersion: "0.4.0"` to `config04_load` and
   explicitly compose governed delegation. `portable_load` remains restricted to
-  `0.3.0`; `subagent_run` stays ungoverned. Historical
-  `candidate_target_spec_version` stays `0.3.0`, while `spec_version()` and
-  `candidate_released_spec_version` report the released `0.4.0` binding.
+  `0.3.0`; no legacy ungoverned `SubagentManager` public symbol is exposed, the
+  synchronous `subagent_run` helper seam remains as documented, and governed
+  delegation is available through `governed_delegation` and
+  `delegation04_submit`. Historical `candidate_target_spec_version` stays
+  `0.3.0`, while `spec_version()` and `candidate_released_spec_version` report
+  the released `0.4.0` binding.
 - Intentional changes: present optional MCP identity/capability mismatches reject;
   only absent optional bindings skip. Nested non-finite numbers reject, MCP IDs
   follow the schema grammar, and delegation requires all three integer budgets
