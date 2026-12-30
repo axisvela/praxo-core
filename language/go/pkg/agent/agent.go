@@ -96,6 +96,8 @@ type Agent struct {
 	Deadline time.Duration
 	// OutcomeLedger optionally records a bounded terminal outcome per run.
 	OutcomeLedger OutcomeLedger
+	// Lifecycle receives optional execution lifecycle observations.
+	Lifecycle LifecycleObserver
 
 	governed            bool
 	governedTools       map[string]struct{}
@@ -123,10 +125,16 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 		ctx = deadlineCtx
 	}
 	runID := fmt.Sprintf("run-%d-%d", time.Now().UnixNano(), runSequence.Add(1))
-	ctx, _ = runCorrelation(ctx, runID, session.ID)
+	var corr ExecutionCorrelation
+	ctx, corr = runCorrelation(ctx, runID, session.ID)
 	ctx = runid.With(ctx, runID)
+	ctx = withLifecycleScope(ctx, &lifecycleScope{
+		runID: runID, rootRunID: corr.RootRunID, parentRunID: corr.ParentRunID,
+		sessionID: session.ID, sequence: &atomic.Uint64{},
+	})
 	entered := 0
 	admitted := false
+	lifecycleStarted := false
 	defer func() {
 		if afterErr := a.afterRun(ctx, result, err, entered); afterErr != nil {
 			err = WithSecondary(err, afterErr)
@@ -161,11 +169,16 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 		if ledgerErr := a.recordOutcome(ctx, runID, session.ID, result, err); ledgerErr != nil {
 			err = WithSecondary(err, ledgerErr)
 		}
+		if lifecycleStarted {
+			a.observeLifecycle(ctx, LifecycleRun, LifecycleEnd, err)
+		}
 	}()
 	if err = a.beforeRun(ctx, &RunState{RunID: runID, Session: &session, Prompt: &prompt}, &entered); err != nil {
 		return nil, err
 	}
 	admitted = true
+	lifecycleStarted = true
+	a.observeLifecycle(ctx, LifecycleRun, LifecycleStart, nil)
 
 	if a.Hooks.OnRunStart != nil {
 		if err := a.Hooks.OnRunStart(ctx, runID, session); err != nil {
@@ -269,7 +282,10 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			}
 		}
 
-		if err := a.authorize(ctx, policy.Action{Kind: "model.generate", SessionID: session.ID}); err != nil {
+		modelCtx := withLifecycleIDs(ctx, lifecycleIDs{actionID: fmt.Sprintf("%s:model:%d", runID, step)})
+		a.observeLifecycle(modelCtx, LifecycleModelAction, LifecycleStart, nil)
+		if err := a.authorize(modelCtx, policy.Action{Kind: "model.generate", SessionID: session.ID}); err != nil {
+			a.observeLifecycle(modelCtx, LifecycleModelAction, LifecycleEnd, err)
 			return nil, err
 		}
 
@@ -277,20 +293,23 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			before := len(messages)
 			overBudget := estimateTokens(messages) > a.Context.MaxTokens
 			if a.Compactor != nil && overBudget {
-				compacted, err := a.Compactor.Compact(ctx, messages, *a.Context)
+				compacted, err := a.Compactor.Compact(modelCtx, messages, *a.Context)
 				if err != nil {
+					a.observeLifecycle(modelCtx, LifecycleModelAction, LifecycleEnd, err)
 					return nil, err
 				}
 				messages = compacted
 			}
 			compacted, ok := a.Context.Compact(messages)
 			if !ok {
+				a.observeLifecycle(modelCtx, LifecycleModelAction, LifecycleEnd, ErrContextBudget)
 				return nil, ErrContextBudget
 			}
 			messages = compacted
 			if overBudget {
 				if a.Hooks.OnCompaction != nil {
-					if err := a.Hooks.OnCompaction(ctx, runID, before, len(compacted)); err != nil {
+					if err := a.Hooks.OnCompaction(modelCtx, runID, before, len(compacted)); err != nil {
+						a.observeLifecycle(modelCtx, LifecycleModelAction, LifecycleEnd, err)
 						return nil, err
 					}
 				}
@@ -307,7 +326,8 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			req.CacheHint = a.PromptCache(messages)
 		}
 		mc := &ModelCall{RunID: runID, SessionID: session.ID, Request: &req}
-		resp, err := a.callModel(ctx, mc)
+		resp, err := a.callModel(modelCtx, mc)
+		a.observeLifecycle(modelCtx, LifecycleModelAction, LifecycleEnd, err)
 		if err != nil {
 			return nil, err
 		}
@@ -350,8 +370,10 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			}
 		}
 		prepared := make([]preparedTool, 0, len(resp.Message.ToolCalls))
-		for _, call := range resp.Message.ToolCalls {
+		for index, call := range resp.Message.ToolCalls {
 			call = cloneToolCall(call)
+			toolIDs := lifecycleIDs{actionID: fmt.Sprintf("%s:tool:%d:%d", runID, step, index)}
+			toolCtx := withLifecycleIDs(ctx, toolIDs)
 			if !a.toolAllowed(call.Name) {
 				return nil, fmt.Errorf("agent: tool %s is not allowed", call.Name)
 			}
@@ -363,29 +385,29 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 					return nil, err
 				}
 			}
-			if err := a.authorize(ctx, policy.Action{
+			if err := a.authorize(toolCtx, policy.Action{
 				Kind: "tool.invoke", SessionID: session.ID, ToolName: call.Name, Arguments: cloneArguments(call.Arguments),
 			}); err != nil {
 				return nil, err
 			}
 			tc := &ToolCall{RunID: runID, SessionID: session.ID, Call: &call}
-			if err := a.beforeTool(ctx, tc); err != nil {
+			if err := a.beforeTool(toolCtx, tc); err != nil {
 				return nil, err
 			}
 			call = *tc.Call
 			if tc.Skip {
-				prepared = append(prepared, preparedTool{call: call, skip: true, result: tc.Result, err: tc.Err})
+				prepared = append(prepared, preparedTool{call: call, skip: true, result: tc.Result, err: tc.Err, actionID: toolIDs.actionID})
 				continue
 			}
 			var approved bool
 			var approvedCall []byte
 			if a.InterruptOn[call.Name] {
-				skip, response, err := a.handleInterrupt(ctx, session.ID, runID, &call)
+				skip, response, err := a.handleInterrupt(toolCtx, session.ID, runID, &call)
 				if err != nil {
 					return nil, err
 				}
 				if skip {
-					prepared = append(prepared, preparedTool{call: call, skip: true, result: response})
+					prepared = append(prepared, preparedTool{call: call, skip: true, result: response, actionID: toolIDs.actionID})
 					continue
 				}
 				approved = true
@@ -398,15 +420,18 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			if err != nil {
 				return nil, err
 			}
+			if a.Lifecycle != nil {
+				t = lifecycleTool{next: t, agent: a}
+			}
 			if a.ToolRetry != nil {
 				t = tool.Wrap(t, tool.Retry(*a.ToolRetry))
 			}
 			if a.Hooks.OnToolCall != nil {
-				if err := a.Hooks.OnToolCall(ctx, runID, call); err != nil {
+				if err := a.Hooks.OnToolCall(toolCtx, runID, call); err != nil {
 					return nil, err
 				}
 			}
-			if err := a.emit(ctx, event.Event{
+			if err := a.emit(toolCtx, event.Event{
 				Type: "tool.call", SessionID: session.ID, RunID: runID,
 				Data: map[string]any{"name": call.Name, "arguments": call.Arguments},
 			}); err != nil {
@@ -420,7 +445,7 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 			}
 			prepared = append(prepared, preparedTool{
 				call: call, tool: t, authorizedCall: authorizedCall,
-				approved: approved, approvedCall: approvedCall,
+				approved: approved, approvedCall: approvedCall, actionID: toolIDs.actionID,
 			})
 		}
 		for i := range prepared {
@@ -453,7 +478,8 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 					return nil, err
 				}
 				if !bytes.Equal(item.authorizedCall, finalCall) {
-					if err := a.authorize(ctx, policy.Action{
+					itemCtx := withLifecycleIDs(ctx, lifecycleIDs{actionID: item.actionID})
+					if err := a.authorize(itemCtx, policy.Action{
 						Kind: "tool.invoke", SessionID: session.ID, ToolName: item.call.Name, Arguments: cloneArguments(item.call.Arguments),
 					}); err != nil {
 						return nil, err
@@ -475,8 +501,19 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 		}
 		messages = append(messages, history)
 		var firstErr error
-		outcomes := runTools(ctx, prepared, a.MaxParallelTools)
+		for i := range prepared {
+			if prepared[i].skip {
+				continue
+			}
+			itemCtx := withLifecycleIDs(ctx, lifecycleIDs{actionID: prepared[i].actionID})
+			a.observeLifecycle(itemCtx, LifecycleToolAction, LifecycleStart, nil)
+		}
+		outcomes := a.runTools(ctx, prepared, a.MaxParallelTools)
 		for i, outcome := range outcomes {
+			if !prepared[i].skip {
+				itemCtx := withLifecycleIDs(ctx, lifecycleIDs{actionID: prepared[i].actionID})
+				a.observeLifecycle(itemCtx, LifecycleToolAction, LifecycleEnd, outcome.err)
+			}
 			call := prepared[i].call
 			result := &ToolResult{Value: outcome.value, Err: outcome.err}
 			if result.Err != nil {

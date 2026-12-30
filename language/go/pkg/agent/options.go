@@ -140,6 +140,8 @@ type Options struct {
 	Deadline time.Duration
 	// OutcomeLedger optionally records a bounded terminal outcome per run.
 	OutcomeLedger OutcomeLedger
+	// Lifecycle receives optional execution lifecycle observations.
+	Lifecycle LifecycleObserver
 }
 
 // newLegacy is the legacy permissive constructor. New delegates to NewGoverned;
@@ -239,6 +241,7 @@ func newLegacy(opts Options) (*Agent, error) {
 		OnDelta:               opts.OnDelta,
 		Deadline:              opts.Deadline,
 		OutcomeLedger:         opts.OutcomeLedger,
+		Lifecycle:             opts.Lifecycle,
 	}
 	agent.validated = true
 	return agent, nil

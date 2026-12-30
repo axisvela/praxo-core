@@ -80,6 +80,21 @@ arguments、tool 名称、URL、session ID、run ID 及其他关联标识都会�
 method、URL、headers 和 body。Transport 返回状态码和有界响应 body。2xx 为成功；
 其他状态返回包含状态码和有界 body 的错误。
 
+
+
+## 生命周期观测模式
+
+上述逐事件 span 投影仍是旧事件 sink 契约。0.5.0 profile 另定义显式 `lifecycle-v1` 观测模式。Go 参考实现通过 `adapters/otel.NewLifecycle` 消费 Core 生命周期观测钩子实现；Core 只发出钩子，不导入适配器代码。
+
+- Span：`agent.run`、`policy.evaluate`、`model.generate`、`model.attempt`、`tool.invoke`、`tool.attempt`，具备真实起止时间与嵌套父子拓扑。
+- `LifecycleOptions.Links` 为异步、fan-in、恢复边提供 W3C span links，不伪造单一父节点。
+- Outcome 按 0.5.0 profile 映射：completed 为 `Ok`，policy-denied/unknown 为 `Unset` 并带 `praxo.outcome`，failed/timeout/cancelled 为 `Error` 且只带受限错误码。
+- 生命周期指标为 `praxo.execution.runs`、`praxo.execution.run.duration`、`praxo.execution.attempts`；生命周期模式不重复记录旧 `praxo.execution.failures` 指标。
+- 默认不导出 correlation 标识；不采集 prompt、arguments、output、grant、approval token、凭证或 provider body。
+- `NewW3CPropagator` 处理严格 W3C `traceparent`/`tracestate`；默认忽略 baggage，非法 header 失败关闭。
+- Go 测试包含本地回环 OTLP/HTTP 接收端并解码导出 protobuf，验证 trace/span/parent ID、时长、links、状态与隐私默认值（COR-13 本地范围）；真实外部 collector 未运行。
+- Python、TypeScript、Java、Rust 及其他 Core 实现目前仍只有逐事件投影 sink，其生命周期适配器仍属于待完成的 0.5.0 波次。
+
 ## 基线状态
 
 权威的逐语言列表见 [adapter status](../languages/adapter-status.md)。

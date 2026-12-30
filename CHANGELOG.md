@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the Go reference `lifecycle-v1` OpenTelemetry lifecycle observer with real run/policy/model/tool/attempt spans, W3C propagation, span links, bounded outcomes and lifecycle metrics, plus Go COR-01..24 mapping/concurrency harness coverage and local loopback OTLP payload validation.
 - Remove legacy ungoverned named `SubagentManager` public symbols from Python, TypeScript, Java, Rust, C#, PowerShell, PHP, Swift, D, Dart, Delphi, Elixir, Ruby, and V, and migrate in-repo callers/tests/examples/docs to versioned `contract04` governed delegation while keeping shared DTO/runner contracts. The remaining 16 Core implementations expose only synchronous helper seams and were audited with no legacy named manager symbols.
 
 ## [2.27.0] - 2026-12-30

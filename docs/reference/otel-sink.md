@@ -91,6 +91,36 @@ transport with the HTTP request method, URL, headers, and body. The transport
 returns a status code and a bounded response body. A 2xx status is success; any
 other status is an error containing the status and a bounded body.
 
+
+
+## Lifecycle Observation Mode
+
+The event-per-span projection above remains the legacy event-sink contract. The
+0.5.0 profile also defines an explicit `lifecycle-v1` observation mode. The Go
+reference implements it in `adapters/otel.NewLifecycle` using Core lifecycle
+observation hooks; Core emits hooks without importing adapter code.
+
+- Spans: `agent.run`, `policy.evaluate`, `model.generate`, `model.attempt`,
+  `tool.invoke`, `tool.attempt`, with real start/end times and nested
+  parent-child topology.
+- `LifecycleOptions.Links` supplies W3C span links for async/fan-in/resume
+  edges without fabricating a single parent.
+- Outcomes map as documented in the 0.5.0 profile: completed is `Ok`,
+  policy-denied/unknown are `Unset` with `praxo.outcome`, failed/timeout/
+  cancelled are `Error` with bounded error codes only.
+- Lifecycle metrics are `praxo.execution.runs`,
+  `praxo.execution.run.duration` and `praxo.execution.attempts`; lifecycle mode
+  does not duplicate the legacy `praxo.execution.failures` metric.
+- Correlation identifiers are omitted by default. Prompts, arguments, results,
+  grants, approval tokens, credentials and provider bodies are not collected.
+- `NewW3CPropagator` handles strict W3C `traceparent`/`tracestate`; baggage is
+  excluded by default and invalid headers fail closed.
+- Go tests exercise a local loopback OTLP/HTTP receiver and decode the exported
+  protobuf for COR-13 local evidence. A real external collector is not run.
+- Python, TypeScript, Java, Rust and the other Core Framework Implementations
+  still provide only the event-projection sink; their lifecycle adapters remain
+  a pending 0.5.0 wave item.
+
 ## Baseline Status
 
 The canonical per-language list is the

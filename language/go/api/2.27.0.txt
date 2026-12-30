@@ -123,6 +123,7 @@ type Agent struct {
 	OnDelta func(delta string)
 	Deadline time.Duration
 	OutcomeLedger OutcomeLedger
+	Lifecycle LifecycleObserver
 
 }
 
@@ -219,6 +220,63 @@ type InterruptDecision = agenthitl.InterruptDecision
 
 type InterruptHandler = agenthitl.InterruptHandler
 
+type LifecycleError struct {
+	Code      string
+	Category  string
+	Operation string
+}
+
+type LifecycleEvent struct {
+	Kind        LifecycleKind
+	Phase       LifecyclePhase
+	RunID       string
+	RootRunID   string
+	ParentRunID string
+	ActionID    string
+	AttemptID   string
+	SessionID   string
+	At          time.Time
+	Outcome     LifecycleOutcome
+	Error       *LifecycleError
+}
+
+type LifecycleKind string
+
+const (
+	LifecycleRun          LifecycleKind = "run"
+	LifecyclePolicy       LifecycleKind = "policy"
+	LifecycleModelAction  LifecycleKind = "modelAction"
+	LifecycleModelAttempt LifecycleKind = "modelAttempt"
+	LifecycleToolAction   LifecycleKind = "toolAction"
+	LifecycleToolAttempt  LifecycleKind = "toolAttempt"
+)
+
+type LifecycleObserver interface {
+	ObserveLifecycle(ctx context.Context, event LifecycleEvent)
+}
+
+type LifecycleObserverFunc func(ctx context.Context, event LifecycleEvent)
+
+func (f LifecycleObserverFunc) ObserveLifecycle(ctx context.Context, event LifecycleEvent)
+
+type LifecycleOutcome string
+
+const (
+	LifecycleOutcomeCompleted    LifecycleOutcome = "completed"
+	LifecycleOutcomePolicyDenied LifecycleOutcome = "policy-denied"
+	LifecycleOutcomeFailed       LifecycleOutcome = "failed"
+	LifecycleOutcomeCancelled    LifecycleOutcome = "cancelled"
+	LifecycleOutcomeTimeout      LifecycleOutcome = "timeout"
+	LifecycleOutcomeUnknown      LifecycleOutcome = "unknown"
+)
+
+type LifecyclePhase string
+
+const (
+	LifecycleStart LifecyclePhase = "start"
+	LifecycleEnd   LifecyclePhase = "end"
+)
+
 type MemoryOutcomeLedger struct {
 }
 
@@ -305,6 +363,7 @@ type Options struct {
 	OnDelta   func(delta string)
 	Deadline time.Duration
 	OutcomeLedger OutcomeLedger
+	Lifecycle LifecycleObserver
 }
 
 type OutcomeLedger interface {
