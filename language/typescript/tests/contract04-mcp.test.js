@@ -52,6 +52,8 @@ for (const transport of ["stdio", "http"]) {
             capabilities: ["tools.list", "tools.call"] }],
         };
         result = await api.load(JSON.stringify(doc), {
+          openTimeoutMs: 30000,
+          cleanupTimeoutMs: 5000,
           bindings: {
             model: () => ({ generate: async request => {
               const output = request.messages.find(message => message.role === "tool");
