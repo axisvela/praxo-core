@@ -14,8 +14,8 @@ Source tag `cobol/v0.21.0`.
 
 ## 0.20.0 - 2026-12-26
 
-Source tag `cobol/v0.20.0` (staged source binding; tag not created and registry
-unpublished). Primary `SPEC_VERSION` is now `0.4.0`.
+Source tag `cobol/v0.20.0` (pushed; source-only, no package-registry publication).
+Primary `SPEC_VERSION` is now `0.4.0`.
 
 - Bind SPEC `0.4.0` governance on the native `praxo-run` loop: policy denial and
   backend `POLICY_ERROR` fail closed with zero tool effects, HITL reject and

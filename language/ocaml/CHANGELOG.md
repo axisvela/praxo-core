@@ -14,7 +14,7 @@ Source tag `ocaml/v0.24.0`.
 
 ## 0.23.0 - 2026-12-25
 
-Staged source tag `ocaml/v0.23.0` (tag not created; registry publication unchanged).
+Source tag `ocaml/v0.23.0` (pushed; not published to opam).
 
 - Bind `SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP and governed delegation entry points.
 - Add contract04 modules for strict JSON/SHA256, schema validation, config assembly/lifecycle, extension and MCP preflight, and governed delegation with shared budgets, inherited policy, scope/depth immutability, cancellation and concurrent native threads.

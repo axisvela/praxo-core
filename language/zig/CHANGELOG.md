@@ -14,7 +14,7 @@ Source tag `zig/v0.23.0`.
 
 ## 0.22.0 - 2026-12-26
 
-Source tag `zig/v0.22.0` (planned source tag; not created or published).
+Source tag `zig/v0.22.0` (pushed; source-only, no central package registry).
 
 - Implement SPEC 0.4.0 governance, portable configuration/MCP lifecycle, and
   governed delegation through public `src/contract04.zig` modules:

@@ -23,7 +23,8 @@ Source tag `cpp/v0.24.1`.
 
 Source tag `cpp/v0.24.0`.
 
-- Staged source only; registry publication remains `0.23.0`. No tag was created.
+- Source-only release; source tag `cpp/v0.24.0` is pushed, and xmake registry
+  publication remains `0.12.0`.
 - Declare `SPEC_VERSION` `0.4.0` through `contract04::spec_version` and the
   conformance binding. Add public `contract04::governed_options`,
   `contract04::assemble`/`load`, `ConfigAssembly` and `DelegationManager`.

@@ -13,7 +13,7 @@ Source tag `fortran/v0.24.0`.
 
 ## 0.23.0 - 2026-12-26
 
-Staged source tag `fortran/v0.23.0` (planned source tag, not created; nothing published to registries).
+Source tag `fortran/v0.23.0` (pushed; source-only, not published to package registries).
 
 - Declare primary `PRAXO_SPEC_VERSION` (`praxo_types`) as `0.4.0` and `PRAXO_SDK_VERSION` as `0.23.0`; conformance vectors resolve active catalog `0.4.0` (`spec/vectors`, 65 vectors in 11 groups).
 - Add SPEC 0.4.0 governance on `run_agent`: re-authorize after `before_tool` middleware and HITL edit, enforce approval integrity, propagate policy reason/message including `POLICY_ERROR` fail-closed backend errors, and pass all 11 `governance.json` common vectors (Go-only `on-tool-call` seam skipped with recorded reason).

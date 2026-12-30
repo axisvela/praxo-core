@@ -57,11 +57,12 @@ Source tag `powershell/v0.20.0`.
   instead of being skipped, nested non-finite numbers reject, delegation
   requires explicit non-negative integer limits and trusted parent depth, and
   MCP IDs follow the schema pattern rather than the extension ID grammar.
-- Migration: source version `0.20.0` targets contract `0.4.0`; the staged tag is
-  `powershell/v0.20.0`, and PowerShell Gallery publication remains at the
-  previously published `0.19.0` until the release is published. Consumers of
-  the staged source must build `Praxo.PowerShell.dll` and keep it beside
-  `Praxo.Core.dll` in the module directory.
+- Migration: source version `0.20.0` targets contract `0.4.0`; source tag
+  `powershell/v0.20.0` is pushed to origin (tag created 2026-12-26 after the
+  source bump). PowerShell Gallery publication is tracked separately (current
+  recorded Gallery version is `0.21.0`). Building this source tree requires
+  building `Praxo.PowerShell.dll` and keeping it beside `Praxo.Core.dll` in the
+  module directory.
 
 ## 0.19.0 - 2026-12-23
 

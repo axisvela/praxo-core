@@ -14,7 +14,7 @@ Source tag `d/v0.22.0`.
 
 ## 0.21.0 - 2026-12-25
 
-Staged source tag `d/v0.21.0` (tag not created; registry publication unchanged).
+Source tag `d/v0.21.0` (pushed); DUB publishes `praxo-core==0.21.0`.
 
 - Bind `SPEC_VERSION` `0.4.0` with public native entry points for approval integrity/governance, portable configuration/MCP and governed delegation.
 - Add `praxo.contract04` modules: `meta`, `json_strict`, `config_schema`, `config_validate`, `config_types`, `config_lifecycle`, `config_assembly`, `delegation_types`, `delegation`, `delegation_agent`.

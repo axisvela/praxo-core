@@ -22,7 +22,7 @@ Source tag `objc/v0.22.0`.
 
 ## 0.21.0 - 2026-12-25
 
-Staged source tag `objc/v0.21.0` (tag not created; registry publication unchanged).
+Source tag `objc/v0.21.0` (pushed).
 
 - Bind `SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP and governed delegation entry points.
 - Add `PraxoContract04.h` and supporting bridge modules for strict config validation/assembly, owned/borrowed lifecycle cleanup, extension and MCP preflight, revision pinning, and strict delegation limits.

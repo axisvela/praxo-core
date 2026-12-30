@@ -28,8 +28,9 @@ Source tag `r/v0.26.1`.
 
 Source tag `r/v0.26.0`.
 
-- Stage source version `0.26.0` with public `SPEC_VERSION` `0.4.0`; no tag,
-  registry upload, or publication is performed by this change.
+- Source version `0.26.0` with public `SPEC_VERSION` `0.4.0`; source tag
+  `r/v0.26.0` was subsequently created on 2026-12-26 and pushed (the original
+  staging change itself performed no registry upload or publication).
 - Governance runs through `candidate_options`, `candidate_runner`, and
   `candidate_run`. Approval receives a private deep snapshot and approval-only
   mutations execute the original once. Explicit HITL edits are reauthorized;

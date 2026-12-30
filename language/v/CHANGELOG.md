@@ -14,7 +14,7 @@ Source tag `v/v0.22.0`.
 
 ## 0.21.0 - 2026-12-25
 
-Staged source tag `v/v0.21.0` (tag not created; registry publication unchanged).
+Source tag `v/v0.21.0` (pushed).
 
 - Bind `SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP and governed delegation entry points.
 - Add `praxo.contract04_meta`, `contract04_json`, `contract04_config_schema`, `contract04_lifecycle`, `contract04_config` and `contract04_delegation` modules covering strict JSON/SHA256, schema/semantic validation, config assembly/lifecycle, preflight, approval integrity, and governed delegation with shared budgets, inherited policy, frozen scope, immutable depth, cancellation and concurrency.

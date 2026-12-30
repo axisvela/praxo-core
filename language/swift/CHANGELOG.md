@@ -14,7 +14,7 @@ Source tag `swift/v0.24.0`.
 
 ## 0.23.0 - 2026-12-26
 
-Planned source tag `swift/v0.23.0` (not created or published by this change).
+Source tag `swift/v0.23.0` (pushed; Swift Package Index records `0.23.0`).
 Releases execution contract `SPEC_VERSION` `0.4.0`.
 
 - Add public SPEC 0.4.0 governance on the governed `CandidateRunner` path:
