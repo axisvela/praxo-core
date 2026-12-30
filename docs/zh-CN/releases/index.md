@@ -14,7 +14,7 @@ GitHub **Latest Release** 仅代表根 praxo-core 公共部分发布（`vX.Y.Z`�
 | 核心版本 | 发布说明 |
 | --- | --- |
 | 2.24.0 | **released** [契约 0.4.0 激活与限定范围的治理、配置、委派](2.24.0.md) |
-| 2.26.0 | **staged source** [中文 README 覆盖与下一 minor 源码版本](2.26.0.md) |
+| 2.26.0 | **Go 源码/模块已发布** [中文 README 覆盖与各语言发布](2.26.0.md) |
 | 2.25.0 | **source tagged** [公开配置/MCP 与委派入口；0.4.0 交付快照](2.25.0.md) |
 | 2.23.0 | **released** [治理提案、Skill 信任边界与可移植配置 MCP](2.23.0.md) |
 | 2.22.0 | **released** [有界事件脱敏与 OpenTelemetry 指标投影](2.22.0.md) |

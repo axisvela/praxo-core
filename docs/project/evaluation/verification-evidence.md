@@ -1,7 +1,7 @@
 # Verification Evidence
 
 **Status:** public evidence summary, current-state reconciliation 2026-12-28. Current core release:
-`2.26.0` (staged source; latest published root release `2.24.0`). Earlier records retain
+`2.26.0` (Go source released; latest published root release `2.24.0`). Earlier records retain
 their original revisions and limits.
 
 This page indexes the verification claims PRAXO-CORE can support today. It is a
@@ -82,19 +82,19 @@ Registry links name the current published version; the consumer-smoke rows above
 name the version that was actually installed.
 
 - [Current registry versions and addresses](../../languages/registry-status.md)
-- [praxo-core 0.27.0 on PyPI](https://pypi.org/project/praxo-core/0.27.0/)
-- [@axisvela/praxo-core 0.27.0 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.27.0)
-- [praxo-core 0.26.0 on crates.io](https://crates.io/crates/praxo-core/0.26.0)
-- [praxo_core 0.21.0 on pub.dev](https://pub.dev/packages/praxo_core/versions/0.21.0)
-- [praxo-core 0.25.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.25.0)
-- [praxo-core 0.22.0-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.22.0-1)
-- [praxo_core 0.25.0 on Hex](https://hex.pm/packages/praxo_core/0.25.0)
-- [praxo-core 0.22.1 on Hackage](https://hackage.haskell.org/package/praxo-core-0.22.1)
-- [Praxo.Core 0.24.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.24.0)
+- [praxo-core 0.28.0 on PyPI](https://pypi.org/project/praxo-core/0.28.0/)
+- [@axisvela/praxo-core 0.28.0 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.28.0)
+- [praxo-core 0.27.0 on crates.io](https://crates.io/crates/praxo-core/0.27.0)
+- [praxo_core 0.22.0 on pub.dev](https://pub.dev/packages/praxo_core/versions/0.22.0)
+- [praxo-core 0.26.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.26.0)
+- [praxo-core 0.23.0-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.23.0-1)
+- [praxo_core 0.26.0 on Hex](https://hex.pm/packages/praxo_core/0.26.0)
+- [praxo-core 0.23.0 on Hackage](https://hackage.haskell.org/package/praxo-core-0.23.0)
+- [Praxo.Core 0.25.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.25.0)
 - [axisvela/praxo-core 0.26.0 on Packagist](https://packagist.org/packages/axisvela/praxo-core#v0.26.0)
-- [praxo_core_erlang 0.24.0 on Hex](https://hex.pm/packages/praxo_core_erlang/0.24.0)
+- [praxo_core_erlang 0.25.0 on Hex](https://hex.pm/packages/praxo_core_erlang/0.25.0)
 - [praxo-core-ps 0.20.0 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.20.0)
-- [Praxo-Core 0.21.0 on MetaCPAN](https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.21.0)
+- [Praxo-Core 0.22.0 on MetaCPAN](https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.22.0)
 - [praxo-core 0.21.0 on DUB](https://code.dlang.org/packages/praxo-core)
 - [com.axisvela:praxo-core 0.20.0 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/)
 - [Governed workspace example](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)

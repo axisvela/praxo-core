@@ -9,7 +9,7 @@
 
 ## 当前源码与分发
 
-**状态核对：2026-12-27。** 活动源码契约为 `SPEC_VERSION` `0.4.0`。
+**状态核对：2026-12-30。** 活动源码契约为 `SPEC_VERSION` `0.4.0`。
 Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式设置 `AllowNoPolicy`；`NewLegacy`
 在迁移期间保留旧默认值。参见[治理迁移说明](../release/migration-governance.md)。
 
@@ -20,7 +20,8 @@ Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式
 发布由 `axisvela/praxo-core-go` 仓库发布。全部 31 个已发布 Core 框架实现均绑定 `0.4.0`
 （当前源码元数据）；此前 31 个源码标签存在于 origin（2026-12-27 核验），31 个新的 minor 源码
 标签（Go `2.26.0`、Python `0.28.0`、TypeScript `0.28.0`、Java `0.28.0`、C `0.30.0`、
-C++ `0.25.0`、R `0.27.0` 等）已在源码元数据中暂存，尚未创建。
+C++ `0.25.0`、R `0.27.0` 等）均已推送。C 另有补丁 `c/v0.30.1`，`c/v0.30.0` 保持不可变。
+Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已通过公开包消费者检查。
 MATLAB 共享代码在 GNU Octave 11.3.0 下验证，原生 MATLAB 仍未验证。12 个已发布 Bridge/Sample
 条目携带新 `0.4.0` 标签，旧 `0.2.0` 绑定保留为历史，六个 planned 条目尚无发布绑定。
 全部 31 个 Core 实现对当前 0.4.0 绑定声明公开配置/MCP 与受治理委派；历史标签保留各自记录的
@@ -30,9 +31,8 @@ MATLAB 共享代码在 GNU Octave 11.3.0 下验证，原生 MATLAB 仍未验证�
 版本流相互独立：根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；Go
 源码在本单仓库中使用 `go/vX.Y.Z` 标签；Go 模块发布在 `axisvela/praxo-core-go`
 上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理并记录在
-[语言发布索引](../../languages/registry-status.md)；Java 当前源码暂存为 `0.28.0`（此前 `java/v0.27.0` 源码标签
-由发布工作流构建），Maven Central 已发布 `0.20.0`（2026-12-25 依据
-Maven Central 元数据核对），源码版本与注册表版本仍是独立声明。源码版本、源码标签、
+[语言发布索引](../../languages/registry-status.md)；Java `java/v0.28.0` 已有 JAR/Release 资产，
+本次不发布 Maven Central，后者仍为 `0.20.0`。源码版本与注册表版本仍是独立声明。源码版本、源码标签、
 Release 资产、注册表可获取性和消费者验收是独立声明。
 参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。
 

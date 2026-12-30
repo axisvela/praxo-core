@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Source `0.26.0` (source tag `ruby/v0.26.0` staged tag not created on origin)
+Source `0.26.0` (source tag `ruby/v0.26.0` source tag pushed to origin)
 ships the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
 run-scoped call limits, the released 0.4.0 governance path, and public native

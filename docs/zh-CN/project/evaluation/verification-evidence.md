@@ -1,6 +1,6 @@
 # 验证证据
 
-**状态：** 公开证据摘要，2026-12-28 核对当前状态；当前核心版本 `2.26.0`（暂存源码；最新已发布根版本 `2.24.0`）。历史记录保留原 revision 和限制；除 2026-12-24 记录的 Java 本地发布包运行外，本次更新不新增其他消费者运行或安全验收。
+**状态：** 公开证据摘要，2026-12-30 核对当前状态；当前核心版本 `2.26.0`（Go 源码已发布；最新已发布根版本 `2.24.0`）。历史记录保留原 revision 和限制；新增消费者结果见语言发布索引，不代表安全验收。
 
 本页汇总 PRAXO-CORE 当前可以支持的验证声明。它是公开摘要，不是生产认证、渗透测试，也不表示
 每个语言实现和部署都会继承相同结果。完整运行记录和环境日志保存在受限内部存储；本页只记录
@@ -72,19 +72,19 @@ CI 链接指向已记录的运行；它们只证明该 run 所指的 revision，
 Registry 链接指向当前已发布版本；上表的消费者 smoke 行指明实际安装的版本。
 
 - [Registry 发布状态（当前版本与地址）](../../languages/registry-status.md)
-- [PyPI 上的 praxo-core 0.27.0](https://pypi.org/project/praxo-core/0.27.0/)
-- [npm 上的 @axisvela/praxo-core 0.27.0](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.27.0)
-- [crates.io 上的 praxo-core 0.26.0](https://crates.io/crates/praxo-core/0.26.0)
-- [pub.dev 上的 praxo_core 0.21.0](https://pub.dev/packages/praxo_core/versions/0.21.0)
-- [RubyGems 上的 praxo-core 0.25.0](https://rubygems.org/gems/praxo-core/versions/0.25.0)
-- [LuaRocks 上的 praxo-core 0.22.0-1](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.22.0-1)
-- [Hex 上的 praxo_core 0.25.0](https://hex.pm/packages/praxo_core/0.25.0)
-- [Hackage 上的 praxo-core 0.22.1](https://hackage.haskell.org/package/praxo-core-0.22.1)
-- [NuGet 上的 Praxo.Core 0.24.0](https://www.nuget.org/packages/Praxo.Core/0.24.0)
+- [PyPI 上的 praxo-core 0.28.0](https://pypi.org/project/praxo-core/0.28.0/)
+- [npm 上的 @axisvela/praxo-core 0.28.0](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.28.0)
+- [crates.io 上的 praxo-core 0.27.0](https://crates.io/crates/praxo-core/0.27.0)
+- [pub.dev 上的 praxo_core 0.22.0](https://pub.dev/packages/praxo_core/versions/0.22.0)
+- [RubyGems 上的 praxo-core 0.26.0](https://rubygems.org/gems/praxo-core/versions/0.26.0)
+- [LuaRocks 上的 praxo-core 0.23.0-1](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.23.0-1)
+- [Hex 上的 praxo_core 0.26.0](https://hex.pm/packages/praxo_core/0.26.0)
+- [Hackage 上的 praxo-core 0.23.0](https://hackage.haskell.org/package/praxo-core-0.23.0)
+- [NuGet 上的 Praxo.Core 0.25.0](https://www.nuget.org/packages/Praxo.Core/0.25.0)
 - [Packagist 上的 axisvela/praxo-core 0.26.0](https://packagist.org/packages/axisvela/praxo-core#v0.26.0)
 - [PowerShell Gallery 上的 praxo-core-ps 0.20.0](https://www.powershellgallery.com/packages/praxo-core-ps/0.20.0)
-- [MetaCPAN 上的 Praxo-Core 0.21.0](https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.21.0)
-- [Hex 上的 praxo_core_erlang 0.24.0](https://hex.pm/packages/praxo_core_erlang/0.24.0)
+- [MetaCPAN 上的 Praxo-Core 0.22.0](https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.22.0)
+- [Hex 上的 praxo_core_erlang 0.25.0](https://hex.pm/packages/praxo_core_erlang/0.25.0)
 - [DUB 上的 praxo-core 0.21.0](https://code.dlang.org/packages/praxo-core)
 - [Maven Central 上的 com.axisvela:praxo-core 0.20.0](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/)
 - [受治理工作区示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)

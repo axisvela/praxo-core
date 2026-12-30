@@ -116,7 +116,7 @@ delegation. It does not delegate its behavior to Go or another language Core.
 
 MATLAB and Octave share the implementation in
 `language/matlab-octave-core/+praxo`. The Octave package root lives in
-`language/octave`, also at current source version `0.23.0`; its staged source
+`language/octave`, also at current source version `0.23.0`; its pushed source
 tag is `octave/v0.23.0`. Local validation uses GNU Octave
 11.3.0, including the shared service-auth test; native MATLAB compatibility is a
 target, not yet independently verified. The source tag does not imply production

@@ -180,7 +180,7 @@ class Spec04Tests(unittest.TestCase):
                 })
         self.assertEqual(len(expansion_ids), len(set(expansion_ids)))
         bump = self.contract["minorSourceBump"]
-        self.assertFalse(bump["sourceTagsCreated"])
+        self.assertTrue(bump["sourceTagsCreated"])
         self.assertNotIn(bump["id"], expansion_ids)
         self.assertEqual(set(bump["plannedSourceTags"]), set(bump["languages"]))
         for language, tag in bump["plannedSourceTags"].items():

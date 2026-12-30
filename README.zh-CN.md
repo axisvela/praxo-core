@@ -39,17 +39,17 @@ Ruby、PHP、Elixir、Lua 等语言都有独立发布包。它不是 Go 专用�
 
 | 语言 | 包 | 已记录注册表版本 | 开始 |
 | --- | --- | --- | --- |
-| Go（参考实现） | `github.com/axisvela/praxo-core-go/v2` | `v2.25.0` | [Go 独立消费者](docs/zh-CN/getting-started/consumer-go.md) |
-| Python | `praxo-core` | `0.27.0` | [Python 独立消费者](docs/zh-CN/getting-started/consumer-python.md) |
-| TypeScript | `@axisvela/praxo-core` | `0.27.0` | [TypeScript 独立消费者](docs/zh-CN/getting-started/consumer-typescript.md) |
+| Go（参考实现） | `github.com/axisvela/praxo-core-go/v2` | `v2.26.0` | [Go 独立消费者](docs/zh-CN/getting-started/consumer-go.md) |
+| Python | `praxo-core` | `0.28.0` | [Python 独立消费者](docs/zh-CN/getting-started/consumer-python.md) |
+| TypeScript | `@axisvela/praxo-core` | `0.28.0` | [TypeScript 独立消费者](docs/zh-CN/getting-started/consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | `0.20.0` | [Java 独立消费者](docs/zh-CN/getting-started/consumer-java.md) |
-| Rust | `praxo-core` | `0.26.0` | [Rust 实现](docs/zh-CN/languages/rust/index.md) |
-| C# | `Praxo.Core` | `0.24.0` | [C# 实现](docs/zh-CN/languages/csharp/index.md) |
+| Rust | `praxo-core` | `0.27.0` | [Rust 实现](docs/zh-CN/languages/rust/index.md) |
+| C# | `Praxo.Core` | `0.25.0` | [C# 实现](docs/zh-CN/languages/csharp/index.md) |
 | R | `praxocore` | `0.27.0` | [R 实现](docs/zh-CN/languages/r/index.md) |
-| Ruby | `praxo-core` | `0.25.0` | [Ruby 独立消费者](docs/zh-CN/getting-started/consumer-ruby.md) |
+| Ruby | `praxo-core` | `0.26.0` | [Ruby 独立消费者](docs/zh-CN/getting-started/consumer-ruby.md) |
 | PHP | `axisvela/praxo-core` | `0.26.0` | [PHP 独立消费者](docs/zh-CN/getting-started/consumer-php.md) |
-| Elixir | `praxo_core` | `0.25.0` | [Elixir 独立消费者](docs/zh-CN/getting-started/consumer-elixir.md) |
-| Lua | `praxo-core` | `0.22.0-1` | [Lua 独立消费者](docs/zh-CN/getting-started/consumer-lua.md) |
+| Elixir | `praxo_core` | `0.26.0` | [Elixir 独立消费者](docs/zh-CN/getting-started/consumer-elixir.md) |
+| Lua | `praxo-core` | `0.23.0-1` | [Lua 独立消费者](docs/zh-CN/getting-started/consumer-lua.md) |
 
 完整列表见[语言实现目录](docs/zh-CN/languages/index.md)与
 [独立仓库索引](docs/zh-CN/languages/repositories.md)。
@@ -57,8 +57,7 @@ Ruby、PHP、Elixir、Lua 等语言都有独立发布包。它不是 Go 专用�
 表中“已记录注册表版本”取自 `language/registry-metadata.json` 的
 `published_version`，可能落后于工作区源码版本；详见[注册表发布状态](docs/zh-CN/languages/registry-status.md)。
 Java Maven Central 的 `0.20.0` 早于契约 `0.4.0`；已构建的契约 `0.4.0`
-JAR 见 GitHub Release `java/v0.27.0`，工作区源码 `0.28.0` 尚无标签
-或发布 JAR。PowerShell（PowerShell Gallery 的 `praxo-core-ps`）是 C# Core
+JAR 见 GitHub Release `java/v0.28.0`，Maven Central 发布仍为 `0.20.0`。PowerShell（PowerShell Gallery 的 `praxo-core-ps`）是 C# Core
 的共享运行时封装，并非独立运行时循环。
 
 ## Go 参考实现快速开始

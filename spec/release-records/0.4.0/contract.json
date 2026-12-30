@@ -1643,7 +1643,7 @@
       "COBOL",
       "PowerShell"
     ],
-    "sourceTagsCreated": false,
+    "sourceTagsCreated": true,
     "registryPublicationPerformed": false
   }
 }

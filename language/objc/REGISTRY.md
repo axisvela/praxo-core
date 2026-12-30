@@ -4,7 +4,7 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Objective-C, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** source-only; not published to a registry. Current version `0.22.0`, source
+**Status:** not published to a registry. Current version `0.22.0`, source
 tag `objc/v0.22.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 

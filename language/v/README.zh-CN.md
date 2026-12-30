@@ -13,7 +13,7 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 源码标签 | `v/v0.22.0` |
 | 契约 | `SPEC_VERSION` `0.4.0` |
 | 注册表 | VPM |
-| 发布状态 | 已发布 `0.11.0`；published 0.11.0 on VPM; source tag v/v0.22.0 staged in metadata; split tag 0.21.0 on praxo-core-v; VPM 0.21.0 index pending |
+| 发布状态 | 已发布 `0.11.0`；published 0.11.0 on VPM; source tag v/v0.22.0 pushed; split tag v0.22.0 on praxo-core-v; VPM index not reverified |
 | 许可证 | MIT |
 | 文档 | [中文](https://axisvela.github.io/praxo-core/zh-CN/languages/v/) / [English](https://axisvela.github.io/praxo-core/languages/v/) |
 

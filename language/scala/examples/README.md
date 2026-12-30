@@ -26,10 +26,10 @@ dependencies {
 ```
 
 For `java/v0.28.0` before Maven Central publication, download
-`praxo-core-0.27.0.jar` from the
-[java/v0.27.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0),
+`praxo-core-0.28.0.jar` from the
+[java/v0.28.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0),
 verify `SHA256.json`, and use
-`implementation(files("libs/praxo-core-0.27.0.jar"))`. No separate Scala package
+`implementation(files("libs/praxo-core-0.28.0.jar"))`. No separate Scala package
 is published.
 
 ## Usage
