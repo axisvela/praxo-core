@@ -876,7 +876,7 @@
     "source_install": "See README/SETUP.md",
     "source_version": "0.22.1",
     "spec_version": "0.4.0",
-    "status": "source tag and Release objc/v0.22.1 published; tagged CocoaPods lint passed (run 52714175408); CocoaPods Trunk not uploaded because COCOAPODS_TRUNK_TOKEN is not configured",
+    "status": "source tag and Release objc/v0.22.1 published; tagged CocoaPods lint passed (run 52714175408); CocoaPods Trunk retired as a release target",
     "tag": "objc/v0.22.1",
     "tier": "Core",
     "url": ""

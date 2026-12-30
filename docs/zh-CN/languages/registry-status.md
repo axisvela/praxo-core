@@ -102,7 +102,7 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 | Fortran | `fortran/v0.24.0`（源码标签已推送） | fpm registry 上游暂停 |
 | COBOL | `cobol/v0.21.0`（源码标签已推送） | 无主流注册表 |
 | OCaml | `ocaml/v0.24.0`（源码与 split tag `v0.24.0` 已发布） | 未发布到 opam；下载的 tag 压缩包与全部 140 个生成文件逐字节一致；规范包 CI 在 OCaml 4.14.2 与 5.5.0 下通过 opam 安装测试 |
-| Objective-C | `objc/v0.22.1`（源码 Release 与镜像 `v0.22.1` 已发布） | 不可变标签上的 pod lint 已通过（run `52714175408`）；保留 `objc/v0.22.0` 不变；未配置 `COCOAPODS_TRUNK_TOKEN`，未上传 Trunk |
+| Objective-C | `objc/v0.22.1`（源码 Release 与镜像 `v0.22.1` 已发布） | 不可变标签上的 pod lint 已通过（run `52714175408`）；保留 `objc/v0.22.0` 不变；CocoaPods Trunk 不再作为发布目标（维护者无本地 macOS/iOS 发布环境） |
 | Zig | `zig/v0.23.0`（源码标签已推送） | 无中央注册表 |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`、`lisp/v0.1.0`、`prolog/v0.1.1` | 桥接包；注册表发布待完成 |
 

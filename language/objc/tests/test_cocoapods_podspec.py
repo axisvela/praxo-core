@@ -22,6 +22,10 @@ class CocoaPodsSpecTests(unittest.TestCase):
         pod_sources = re.search(r"c_sources\s*=\s*%w\[([^\]]+)\]", text, re.S).group(1).split()
         self.assertEqual(pod_sources, cmake_sources)
 
+        workflow = (ROOT / ".github/workflows/release-cocoapods.yml").read_text(encoding="utf-8")
+        self.assertIn("if: github.event_name == 'workflow_dispatch' && inputs.target == 'publish'", workflow)
+        self.assertNotIn("if: github.event_name == 'push' ||", workflow)
+
         for required in (
             '"language/c/src/*.h"',
             '"language/c/src/*.inc"',

@@ -2,45 +2,40 @@
 
 ## Status
 
-Source tag `objc/v0.11.0` maps to CocoaPods pod `PraxoCore` version `0.11.0`.
-The pod is not yet published. Publication is deferred until a macOS/Xcode
-environment and a configured CocoaPods Trunk token are available.
+Objective-C releases are distributed as source tags and GitHub Releases in
+`axisvela/praxo-core`. The current source release is `objc/v0.22.1`; its immutable
+tag passed CocoaPods lint on macOS CI.
+
+CocoaPods Trunk (`PraxoCore` on cocoapods.org) is **not** an active release target.
+The project maintainer does not maintain a local macOS/iOS release environment,
+so Trunk upload is retired from the normal release plan. Trunk version numbers
+must not be inferred from Objective-C source tags.
 
 ## CocoaPods
 
-Before the next `pod trunk push`, bump `VERSION` and `s.version` to a new patch
-(for example `0.11.1`), create the matching `objc/vX.Y.Z` tag, and run
-`pod spec lint`. The current `src/` layout must be present in that tag.
-
-CocoaPods Trunk uses email registration, not a web account:
-
-```bash
-pod trunk register han.hhuiwen@gmail.com 'AxisVela' \
-  --description='PRAXO-CORE release maintainer'
-pod trunk push language/objc/PraxoCore.podspec
-```
-
-The podspec uses the main repository tag and includes `Praxo*.{h,m}` from
-`language/objc/src`. Validate it before pushing:
+`PraxoCore.podspec` remains in canonical source for reference and CI podspec
+linting. It includes the Objective-C sources and the C Core bridge sources,
+headers and `.inc` fragments needed by Contract 0.4.0, and excludes
+`PraxoPluginProcess.{h,m}`. Version and tag verification is checked by:
 
 ```bash
-pod spec lint language/objc/PraxoCore.podspec
+python3 language/objc/tests/test_cocoapods_podspec.py
 ```
+
+`.github/workflows/release-cocoapods.yml` runs macOS `pod spec lint` on `objc/v*`
+tag pushes and never starts Trunk publication from a tag push. Its `publish` job
+is retained only for an explicit manual `workflow_dispatch` with
+`target=publish`; it is outside normal releases and would separately require a
+configured environment token and approval.
 
 ## Process Host
 
 `PraxoPluginProcess` wraps the C process host
 (`px_plugin_process_start_simple`, `px_plugin_process_invoke_simple`,
-`px_plugin_process_stop_simple`) which lives in `language/c/src/plugin_process.c`
-and is not part of the Objective-C pod. To keep the pod self-consistent, the
-podspec excludes `PraxoPluginProcess.{h,m}` from `source_files`. Consumers that
-want the process host must supply the PRAXO-CORE C library
-(`libpraxo_core`) separately and add `PraxoPluginProcess.m` to their own build;
-it is not shipped by the `PraxoCore` pod.
-
-CI publication uses `.github/workflows/release-cocoapods.yml`. Configure the
-GitHub environment `cocoapods` and repository secret
-`COCOAPODS_TRUNK_TOKEN`. Do not commit the token.
+`px_plugin_process_stop_simple`). The pod excludes the Objective-C wrapper
+`PraxoPluginProcess.{h,m}` from its source set. Consumers building process-host
+integrations from source must add that wrapper explicitly and follow the
+canonical Objective-C and C build instructions.
 
 ## Swift Package Manager
 
@@ -50,8 +45,6 @@ flow.
 
 ## Verify
 
-```bash
-pod install
-```
-
-or inspect the pod page at <https://cocoapods.org/pods/PraxoCore>.
+Objective-C source verification commands are listed in
+[README](README.md) and [SETUP](SETUP.md). Historical CocoaPods pages, if any, are
+not evidence of current Trunk distribution.
