@@ -18,7 +18,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Install
 
-The split source repository is `axisvela/praxo-core-nim` (tag `0.21.0` pushed).
+The split source repository is `axisvela/praxo-core-nim` (tag `v0.22.0` pushed).
 Registry crawler completion and Nimble publication are unverified. Use the source checkout at
 `language/nim` and the build instructions below rather than assuming a registry
 package is available.
@@ -34,6 +34,15 @@ nim c --path:language/nim/src --hints:off --out:build/praxo-nim-conformance.exe 
 nim c --mm:atomicArc --path:language/nim/src --hints:off --out:build/praxo-nim-tests.exe language/nim/tests/run_tests.nim
 ./build/praxo-nim-tests.exe
 ```
+
+`language/nim/config.nims` selects `--mm:atomicArc` for Nim 2 projects built
+inside this package. Projects outside the package, including applications that
+import an installed `praxo` package and run governed delegation workers, must
+also compile with `--mm:atomicArc`: Nim's default ORC and ARC memory managers use
+non-atomic reference counts that are unsafe for references shared across worker
+threads. The verified compiler for this source is Nim 2.2.12. `closeDelegation04`
+cancels queued tasks, rejects further launches, waits for in-progress workers to
+exit, and is idempotent.
 
 On Linux omit the `.exe` suffix. Add `-d:ssl` to build and run the HTTPS/TLS
 identity tests; the test binary skips those cases without SSL support. HTTPS
