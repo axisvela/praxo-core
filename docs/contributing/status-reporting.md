@@ -39,7 +39,8 @@ python -m scripts.discovery.sync_language_registry_docs
 python -m scripts.discovery.sync_support_status
 python -m scripts.discovery.sync_language_registry_docs --check
 python -m scripts.discovery.sync_support_status --check
-python -m unittest scripts.validation.test_roadmap -v
+python -m scripts.checks.check_current_status
+python -m unittest scripts.validation.test_roadmap scripts.validation.test_current_status -v
 ```
 
 The projection owns only the freshness section in [Support](../languages/support.md).

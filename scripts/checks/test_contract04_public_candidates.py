@@ -46,7 +46,31 @@ class CandidateControlTests(unittest.TestCase):
 
     def test_public_candidate_surfaces_have_parity_inventory(self):
         text = (ROOT / "spec/parity.md").read_text(encoding="utf-8")
-        section = text.split("## Unreleased 0.4.0 Public Facade Inventory\n", 1)[1].split("\n## ", 1)[0]
+        section = re.split(r"\n#{2,3} ", text.split("## 0.4.0 Public Facade Inventory\n", 1)[1], maxsplit=1)[0]
+        self.assertNotIn("staged", section)
+        ts_exports = {
+            line for line in (ROOT / "language/typescript/api/contract04.txt").read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#")
+        }
+        java_names = {
+            line.removeprefix("portableconfig.")
+            for line in (ROOT / "language/java/api/contract04.txt").read_text(encoding="utf-8").splitlines()
+            if line.startswith("portableconfig.")
+        }
+        rows = [
+            line for line in section.splitlines()
+            if line.startswith("| ") and not line.startswith("| ---") and not line.startswith("| Go contract04")
+        ]
+        for row in rows:
+            cells = [cell.strip() for cell in row.strip("|").split("|")]
+            self.assertEqual(len(cells), 4)
+            self.assertEqual(cells[3], "public")
+            ts_part, java_part = cells[2].split("; Java: ", 1)
+            self.assertTrue(ts_part.startswith("TS: "))
+            for name in re.findall(r"`([^`]+)`", ts_part):
+                self.assertIn(name, ts_exports)
+            for name in re.findall(r"`([^`]+)`", java_part):
+                self.assertIn(name, java_names)
         for path in (ROOT / "language/go/contract04").glob("*.go"):
             if path.name.endswith("_test.go"):
                 continue
@@ -64,16 +88,18 @@ class CandidateControlTests(unittest.TestCase):
 
     def test_typescript_candidate_exports_have_staged_parity_rows(self):
         section = (ROOT / "spec/parity.md").read_text(encoding="utf-8")
-        section = section.split("### TypeScript Native Candidate\n", 1)[1].split("\n## ", 1)[0]
+        section = re.split(r"\n#{2,3} ", section.split("### TypeScript Public Facade\n", 1)[1], maxsplit=1)[0]
         snapshot = (ROOT / "language/typescript/api/contract04.txt").read_text(encoding="utf-8")
         exports = [line for line in snapshot.splitlines() if line and not line.startswith("#")]
         self.assertGreater(len(exports), 20)
-        for name in exports:
-            self.assertIn(f"| `{name}` |", section)
+        rows = [line for line in section.splitlines() if line.startswith("| `")]
+        self.assertEqual({row.split("|")[1].strip().strip("`") for row in rows}, set(exports))
+        for row in rows:
+            self.assertTrue(row.endswith("| public |"))
 
     def test_java_candidate_types_and_entrypoints_have_staged_parity_rows(self):
         section = (ROOT / "spec/parity.md").read_text(encoding="utf-8")
-        section = section.split("### Java Native Candidate\n", 1)[1].split("\n## ", 1)[0]
+        section = re.split(r"\n#{2,3} ", section.split("### Java Public Facade\n", 1)[1], maxsplit=1)[0]
         snapshot = (ROOT / "language/java/api/contract04.txt").read_text(encoding="utf-8")
         public = [line.removeprefix("portableconfig.") for line in snapshot.splitlines()
                   if line.startswith("portableconfig.")]
