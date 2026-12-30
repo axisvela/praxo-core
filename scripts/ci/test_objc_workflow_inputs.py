@@ -26,6 +26,11 @@ class ObjcWorkflowInputTests(unittest.TestCase):
                             "language/objc/src/PraxoExecutionCorrelation.m",
                             command,
                         )
+                        if "language/objc/src/PraxoOtel.m" in command:
+                            self.assertIn(
+                                "language/objc/src/PraxoCandidateErrors.m",
+                                command,
+                            )
                     checked += 1
         self.assertEqual(checked, 3)
 

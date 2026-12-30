@@ -99,7 +99,8 @@ jobs:
           language/objc/src/PraxoOpenAI.m
           language/objc/src/PraxoAnthropic.m language/objc/src/PraxoGemini.m
           language/objc/src/PraxoHarmovela.m language/objc/src/PraxoMCP.m
-          language/objc/src/PraxoOtel.m language/objc/src/PraxoRetriever.m
+          language/objc/src/PraxoOtel.m language/objc/src/PraxoCandidateErrors.m
+          language/objc/src/PraxoRetriever.m
           language/objc/src/PraxoDelegation.m language/objc/src/PraxoPluginProcess.m
           -Ilanguage/c/include -Llanguage/c/build -lpraxo_core -framework Foundation
       - run: ./build/objc-privacy --test
