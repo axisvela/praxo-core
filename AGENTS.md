@@ -196,7 +196,7 @@ Record new toolchain findings and workarounds there.
 | Julia | `D:\dev\julia\bin\julia.exe` |
 | GNU Octave | `D:\dev\octave-11.3.0-w64\mingw64\bin\octave-cli.exe` |
 | R | `D:\dev\R\bin\Rscript.exe` (also `D:\dev\R45`) |
-| Nim | `D:\dev\nim-2.2.12_x64\bin\nim.exe` |
+| Nim | `D:\dev\nim-2.2.12_x64\nim-2.2.12\bin\nim.exe` |
 | GHC / runghc | `D:\dev\ghc-9.12.2-x86_64-unknown-mingw32\bin` |
 | OCaml | `D:\dev\dkml\usr\bin` |
 | V | `D:\dev\v\v\v.exe` |
@@ -289,7 +289,7 @@ python language/erlang/api-snapshot.py --check
 python language/nim/api-snapshot.py --check
 nim c --path:language/nim/src --hints:off --out:build/praxo-nim-conformance language/nim/conformance/run.nim
 ./build/praxo-nim-conformance
-nim c --path:language/nim/src --hints:off --out:build/praxo-nim-tests language/nim/tests/run_tests.nim
+nim c --mm:atomicArc --path:language/nim/src --hints:off --out:build/praxo-nim-tests language/nim/tests/run_tests.nim
 nim c --path:language/nim/src --hints:off --passL:language/c/build/libpraxo_core.a --passL:-lm --out:build/praxo-nim-plugin-process language/nim/tests/plugin_process.nim
 ./build/praxo-nim-plugin-process
 ./build/praxo-nim-tests

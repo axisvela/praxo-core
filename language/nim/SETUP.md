@@ -75,11 +75,16 @@ New-Item -ItemType Directory -Force -Path build | Out-Null
 python language/nim/api-snapshot.py --check
 nim c --path:language/nim/src --hints:off --out:build/praxo-nim-conformance.exe language/nim/conformance/run.nim
 .\build\praxo-nim-conformance.exe
-nim c --path:language/nim/src --hints:off --out:build/praxo-nim-tests.exe language/nim/tests/run_tests.nim
+nim c --mm:atomicArc --path:language/nim/src --hints:off --out:build/praxo-nim-tests.exe language/nim/tests/run_tests.nim
 .\build\praxo-nim-tests.exe
 ```
 
-On Linux omit the `.exe` suffix and use `./build/...`. For repository-wide
+`--mm:atomicArc` is required for the governed delegation worker threads;
+`language/nim/config.nims` selects it automatically for Nim 2 projects built
+inside the package, while external consumer projects must pass it explicitly.
+Nim 2.2.12 is the verified compiler; default ORC/ARC memory managers use
+non-atomic reference counts that are not safe for references shared across
+worker threads. On Linux omit the `.exe` suffix and use `./build/...`. For repository-wide
 metadata and parity checks, run `python -m scripts.validation.test_layout` and
 `$env:GOWORK = "off"; go test ./internal/spec/...` separately in PowerShell.
 
@@ -94,7 +99,7 @@ library sockets and enforces a monotonic total deadline plus 16 MiB normal /
 To exercise HTTPS identity verification, rebuild the test binary with `-d:ssl`:
 
 ```powershell
-nim c -d:ssl --path:language/nim/src --hints:off --out:build/praxo-nim-tests.exe language/nim/tests/run_tests.nim
+nim c --mm:atomicArc -d:ssl --path:language/nim/src --hints:off --out:build/praxo-nim-tests.exe language/nim/tests/run_tests.nim
 .\build\praxo-nim-tests.exe
 ```
 

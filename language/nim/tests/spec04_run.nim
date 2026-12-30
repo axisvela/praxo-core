@@ -6,6 +6,7 @@ import ./spec04_configuration
 import ./spec04_lifecycle
 import ./spec04_delegation
 import ./spec04_delegation_agent
+import ./spec04_worker_lifecycle
 
 const spec04ModuleFile = currentSourcePath()
 
@@ -18,6 +19,7 @@ proc runSpec04All*(specRoot: string = ""): int =
   lifecycleSuite04()
   delegationSuite04()
   delegationAgentSuite04()
+  workerLifecycleSuite04()
   echo "SPEC04-NIM-PASS governance=11 manifest=40 scenarios=8 traces=17 realAgent=11 token=spec04-nim-all-suites-passed"
   return 0
 

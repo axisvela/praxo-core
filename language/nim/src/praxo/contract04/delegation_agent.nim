@@ -74,29 +74,28 @@ proc workerLoop04(arg: pointer) {.thread.} =
   let m = cast[DelegationManager04](arg)
   while true:
     var taskIndex = -1
+    var params: TaskParams04
+    var node: DelegationNode04
     locks.acquire(m.lock)
-    if m.closed:
-      locks.release(m.lock)
-      return
-    if m.paused:
-      locks.release(m.lock)
-      sleep(1)
-      continue
-    for i in 0 ..< m.tasks.len:
-      if m.tasks[i].state == TaskQueued04:
-        taskIndex = i
-        break
-    if taskIndex < 0:
-      locks.release(m.lock)
-      sleep(2)
-      continue
-    m.tasks[taskIndex].state = TaskRunning04
-    inc m.activeRunning
-    let params = m.tasks[taskIndex].params
-    let nodeIndex = m.tasks[taskIndex].nodeIndex
-    let node =
-      if nodeIndex >= 0 and nodeIndex < m.nodeHandles.len: m.nodeHandles[nodeIndex]
-      else: nil
+    while true:
+      if m.closed:
+        locks.release(m.lock)
+        return
+      if not m.paused:
+        for i in 0 ..< m.tasks.len:
+          if m.tasks[i].state == TaskQueued04:
+            taskIndex = i
+            break
+        if taskIndex >= 0:
+          m.tasks[taskIndex].state = TaskRunning04
+          inc m.activeRunning
+          params = m.tasks[taskIndex].params
+          let nodeIndex = m.tasks[taskIndex].nodeIndex
+          node =
+            if nodeIndex >= 0 and nodeIndex < m.nodeHandles.len: m.nodeHandles[nodeIndex]
+            else: nil
+          break
+      locks.wait(m.workCond, m.lock)
     locks.release(m.lock)
 
     var output = ""
@@ -133,6 +132,7 @@ proc workerLoop04(arg: pointer) {.thread.} =
         else:
           m.tasks[taskIndex].state = TaskCompleted04
       m.tasks[taskIndex].done = true
+    m.tasks[taskIndex].params = nil
     if m.activeRunning > 0:
       dec m.activeRunning
     locks.release(m.lock)
@@ -144,6 +144,9 @@ proc launchAgent04*(m: DelegationManager04, parent: DelegationNode04,
                     onInterruptDecision: InterruptHandler = nil,
                     interruptOn: seq[string] = @[]): DelegationTask04 =
   locks.acquire(m.lock)
+  if m.closed:
+    locks.release(m.lock)
+    rejectOutcome04("closed", "childRuns")
   var queuedCount = 0
   for item in m.tasks:
     if item.state == TaskQueued04:
@@ -158,6 +161,9 @@ proc launchAgent04*(m: DelegationManager04, parent: DelegationNode04,
     rejectOutcome04(admission.outcome, "childRuns")
   let nodeIndex = admission.node.index
   locks.acquire(m.lock)
+  if m.closed:
+    locks.release(m.lock)
+    rejectOutcome04("closed", "childRuns")
   m.tasks.add(TaskData04(
     nodeIndex: nodeIndex,
     params: TaskParams04(model: model, session: session, prompt: prompt,
@@ -169,8 +175,10 @@ proc launchAgent04*(m: DelegationManager04, parent: DelegationNode04,
   result = DelegationTask04(ownerId: m.ownerId, index: taskIndex)
   if not m.startedWorkers:
     m.startedWorkers = true
+    m.workerCount = m.workers
     for i in 0 ..< m.workers:
       createThread(m.threads[i], workerLoop04, cast[pointer](m))
+  locks.broadcast(m.workCond)
   locks.release(m.lock)
 
 proc taskNode04*(m: DelegationManager04, task: DelegationTask04): DelegationNode04 =
@@ -219,9 +227,28 @@ proc pauseDelegation04*(m: DelegationManager04) =
 proc resumeDelegation04*(m: DelegationManager04) =
   locks.acquire(m.lock)
   m.paused = false
+  locks.broadcast(m.workCond)
   locks.release(m.lock)
 
 proc closeDelegation04*(m: DelegationManager04) =
+  if m.isNil:
+    return
   locks.acquire(m.lock)
   m.closed = true
+  m.paused = false
+  for i in 0 ..< m.tasks.len:
+    if m.tasks[i].state == TaskQueued04:
+      m.tasks[i].state = TaskCancelled04
+      m.tasks[i].done = true
+      m.tasks[i].output = ""
+      m.tasks[i].errorCode = ""
+      m.tasks[i].errorMsg = ""
+    m.tasks[i].params = nil
+  let shouldJoin = m.startedWorkers and not m.workersJoined
+  if shouldJoin:
+    m.workersJoined = true
+  locks.broadcast(m.workCond)
   locks.release(m.lock)
+  if shouldJoin:
+    for i in 0 ..< m.workerCount:
+      joinThread(m.threads[i])

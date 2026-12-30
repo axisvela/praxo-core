@@ -68,6 +68,8 @@ type
     queueCapacity*: int
     threads*: array[64, Thread[pointer]]
     startedWorkers*: bool
+    workerCount*: int
+    workersJoined*: bool
     paused*: bool
     closed*: bool
 
