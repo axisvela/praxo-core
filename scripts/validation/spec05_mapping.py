@@ -100,25 +100,27 @@ def map_eidovela_context(record, profile: str) -> dict:
         subject_id = _text(record, "subjectRef", "EIDOVELA subjectRef")
     else:
         raise types.invalid("EIDOVELA verified context requires subjectRef")
+    if profile == "v3":
+        if "tenant_id" in record:
+            raise types.invalid("EIDOVELA v3 uses namespace, not legacy tenant_id")
+        namespace = _text(record, "namespace", "EIDOVELA v3 namespace")
+    else:
+        namespace = None
+    composite_id = f"{issuer}:{namespace if namespace is not None else '-'}:{subject_id}"
     result = {
         "profile": profile,
         "issuer": issuer,
         "principalRef": map_ref("eidovela", "verifiedContext", {
-            "id": subject_id, "version": profile,
+            "id": composite_id, "version": profile,
             "verified": record.get("verified", False),
         }, trusted=False),
+        "namespace": namespace,
     }
-    if profile == "v3":
-        if "tenant_id" in record:
-            raise types.invalid("EIDOVELA v3 uses namespace, not legacy tenant_id")
-        result["namespace"] = _text(record, "namespace", "EIDOVELA v3 namespace")
-    else:
-        result["namespace"] = None
-        if "tenant_id" in record:
-            raw = record["tenant_id"]
-            if not isinstance(raw, str) or not raw.strip():
-                raise types.invalid("EIDOVELA raw tenant_id invalid")
-            result["rawTenantClaim"] = raw
+    if profile == "v2" and "tenant_id" in record:
+        raw = record["tenant_id"]
+        if not isinstance(raw, str) or not raw.strip():
+            raise types.invalid("EIDOVELA raw tenant_id invalid")
+        result["rawTenantClaim"] = raw
     return result
 
 

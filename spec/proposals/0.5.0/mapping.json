@@ -59,7 +59,7 @@
         "result": {
           "profile": "v3",
           "issuer": "https://idp.example",
-          "principalRef": {"source": "eidovela", "type": "principal", "id": "user-1", "version": "v3", "verified": false},
+          "principalRef": {"source": "eidovela", "type": "principal", "id": "https://idp.example:ns-1:user-1", "version": "v3", "verified": false},
           "namespace": "ns-1"
         }
       }
@@ -92,7 +92,7 @@
         "result": {
           "profile": "v2",
           "issuer": "idp",
-          "principalRef": {"source": "eidovela", "type": "principal", "id": "user-2", "version": "v2", "verified": false},
+          "principalRef": {"source": "eidovela", "type": "principal", "id": "idp:-:user-2", "version": "v2", "verified": false},
           "namespace": null,
           "rawTenantClaim": "legacy-tenant"
         }

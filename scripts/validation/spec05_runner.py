@@ -196,7 +196,7 @@ def run_fixture(fixture: dict, source: str = "<fixture>") -> int:
 
 
 def fixture_paths(directory: Path) -> list[Path]:
-    names = ("correlation.json", "propagation.json", "mapping.json", "cor.json")
+    names = ("correlation.json", "propagation.json", "mapping.json")
     return [directory / name for name in names if (directory / name).is_file()]
 
 

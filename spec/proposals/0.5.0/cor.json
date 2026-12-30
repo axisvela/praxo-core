@@ -1,0 +1,215 @@
+{
+  "specVersion": "0.5.0",
+  "kind": "execution-correlation-cor-model-scenarios",
+  "evidenceLevel": "protocol-neutral-model-only; native adapter and real OTLP/product live evidence are separate gates",
+  "cases": [
+    {
+      "id": "COR-01",
+      "scenario": "concurrent_runs",
+      "input": {
+        "runs": [
+          {"id": "run-a", "session": "s-a", "action": "act-a", "attempt": "att-a"},
+          {"id": "run-b", "session": "s-b", "action": "act-b", "attempt": "att-b"}
+        ]
+      },
+      "expect": {
+        "runIds": ["run-a", "run-b"],
+        "actionIds": ["act-a", "act-b"],
+        "attemptIds": ["att-a", "att-b"],
+        "sessions": ["s-a", "s-b"],
+        "distinct": true
+      }
+    },
+    {
+      "id": "COR-02",
+      "scenario": "same_action",
+      "input": {},
+      "expect": {
+        "actionId": "action-1",
+        "attemptIds": ["att-1", "att-2"],
+        "evaluationIds": ["eval-1", "eval-2"]
+      }
+    },
+    {
+      "id": "COR-03",
+      "scenario": "delegation_fan_in",
+      "input": {"root": "run-root", "children": ["run-c1", "run-c2"]},
+      "expect": {
+        "parentRunIds": ["run-root", "run-root"],
+        "rootRunIds": ["run-root", "run-root"],
+        "joinTargets": ["run-c1", "run-c2"]
+      }
+    },
+    {
+      "id": "COR-04",
+      "scenario": "worker_retry_resume",
+      "input": {},
+      "expect": {
+        "localRun": "run-worker",
+        "localRoot": "run-worker",
+        "attemptIdPreserved": false,
+        "linkTypes": ["links-run"],
+        "resumedRun": "run-worker-resumed",
+        "resumedTypes": ["resume-of", "resume-of"],
+        "oldAttemptVisible": false
+      }
+    },
+    {
+      "id": "COR-05",
+      "scenario": "human_vs_policy",
+      "input": {},
+      "expect": {
+        "linkTypes": ["authorized-by", "approved-by", "human-decided-by"],
+        "targetTypes": ["policyDecision", "approval", "humanDecision"]
+      }
+    },
+    {
+      "id": "COR-06",
+      "scenario": "effect_unknown",
+      "input": {},
+      "expect": {
+        "unknown": {"allowRetry": false, "reason": "unknown-effect-no-idempotency"},
+        "reconciled": {"allowRetry": true, "reason": "reconciled-absent"},
+        "committed": {"allowRetry": false, "reason": "committed-effect"}
+      }
+    },
+    {
+      "id": "COR-07",
+      "scenario": "otel_off",
+      "input": {},
+      "expect": {
+        "missingTrace": "AGENT_CORRELATION_INVALID",
+        "linkCount": 1,
+        "observationRequired": false
+      }
+    },
+    {
+      "id": "COR-08",
+      "scenario": "forged_identity",
+      "input": {},
+      "expect": {
+        "unknownField": "AGENT_CORRELATION_INVALID",
+        "forgedTrace": "AGENT_CORRELATION_INVALID",
+        "verified": false,
+        "baggageDropped": true
+      }
+    },
+    {
+      "id": "COR-09",
+      "scenario": "duplicate_events",
+      "input": {},
+      "expect": {"duplicateLinks": 1, "duplicateRefs": 1, "afterLateLink": 2}
+    },
+    {
+      "id": "COR-10",
+      "scenario": "kelivela_cancel",
+      "input": {},
+      "expect": {"stateKind": "inferred", "effectType": "effect", "reportedStopped": false}
+    },
+    {
+      "id": "COR-11",
+      "scenario": "cross_language_model",
+      "input": {},
+      "expect": {"canonicalStable": true, "projectionStable": true, "nativeParityClaimed": false}
+    },
+    {
+      "id": "COR-12",
+      "scenario": "sampling_unknown",
+      "input": {},
+      "expect": {"unsampledTraceValid": true, "sampled": [false, true], "unknownRetryAllow": false}
+    },
+    {
+      "id": "COR-13",
+      "scenario": "otlp_payload",
+      "input": {},
+      "expect": {"status": "not-run-in-core-model", "requires": "adapter lifecycle OTLP collector harness"}
+    },
+    {
+      "id": "COR-14",
+      "scenario": "missing_context",
+      "input": {},
+      "expect": {
+        "observation": "AGENT_CORRELATION_INVALID",
+        "worker": "AGENT_CORRELATION_INVALID"
+      }
+    },
+    {
+      "id": "COR-15",
+      "scenario": "identity_separation",
+      "input": {},
+      "expect": {
+        "distinct": true,
+        "issuers": ["https://idp-a.example", "https://idp-b.example"]
+      }
+    },
+    {
+      "id": "COR-16",
+      "scenario": "epoch_change",
+      "input": {},
+      "expect": {"distinctEpochRefs": 1, "attempts": ["att-1", "att-2"]}
+    },
+    {
+      "id": "COR-17",
+      "scenario": "nomivela_evidence",
+      "input": {},
+      "expect": {"distinctFacts": 2, "redeliveryCount": 1}
+    },
+    {
+      "id": "COR-18",
+      "scenario": "eidovela_profiles",
+      "input": {},
+      "expect": {
+        "v3Namespace": "ns-1",
+        "v2Namespace": null,
+        "v2RawTenant": "legacy",
+        "v3LegacyRejected": "AGENT_CORRELATION_INVALID"
+      }
+    },
+    {
+      "id": "COR-19",
+      "scenario": "ontovela_twin_agent",
+      "input": {},
+      "expect": {
+        "refsDistinct": true,
+        "unauthorizedObserved": "AGENT_CORRELATION_INVALID"
+      }
+    },
+    {
+      "id": "COR-20",
+      "scenario": "bitemporal_versions",
+      "input": {},
+      "expect": {"distinctVersions": 2, "versions": ["1", "2"]}
+    },
+    {
+      "id": "COR-21",
+      "scenario": "approval_state_change",
+      "input": {},
+      "expect": {
+        "basisStatus": "stale",
+        "linkTypes": ["approved-by", "evaluated-by"]
+      }
+    },
+    {
+      "id": "COR-22",
+      "scenario": "state_kind_effect",
+      "input": {},
+      "expect": {
+        "stateKind": "simulated",
+        "effectType": "effect",
+        "unknownRetryAllow": false
+      }
+    },
+    {
+      "id": "COR-23",
+      "scenario": "world_ingest",
+      "input": {},
+      "expect": {"sameEffectCount": 1, "assertionCount": 2}
+    },
+    {
+      "id": "COR-24",
+      "scenario": "trace_vs_world",
+      "input": {},
+      "expect": {"traceLinks": 0, "causationLinks": 1, "causationType": "triggered-by"}
+    }
+  ]
+}
