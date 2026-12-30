@@ -3,7 +3,7 @@
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
 Current-state reconciliation: 2026-12-30. All 31 original minor Core source tags, C patch `c/v0.30.1` and Objective-C patch `objc/v0.22.1` are pushed. Go `v2.26.0`, PyPI `0.28.0` and npm `0.28.0` passed published-package consumer checks. Java `java/v0.28.0` has JAR/Release assets only; Maven Central remains `0.20.0`. Registry rows retain their individually recorded evidence; this is not a full live registry-page or consumer-install audit.
-Go `v2.26.0` is the latest published source/module release.
+Go `v2.26.0` is the latest published module release; source tag `go/v2.27.0` are staged in source metadata and not created.
 Unchanged pending rows retain their earlier evidence.
 
 This page summarizes where each language implementation is published. Source
@@ -21,8 +21,8 @@ Each language source directory also has a registry-facing `REGISTRY.md`,
 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
 entries, not evidence that a registry page has been refreshed.
 
-Go `2.26.0`, Python `0.28.0`, TypeScript `0.28.0`, and Java `0.28.0` are current
-source versions; their source tags (`go/v2.26.0`, `python/v0.28.0`,
+Go source is `2.27.0` with source tag `go/v2.27.0` staged in source metadata and not created; Python `0.28.0`, TypeScript `0.28.0`, and Java `0.28.0` are current
+source versions; their source tags (`go/v2.27.0`, `python/v0.28.0`,
 `typescript/v0.28.0`, `java/v0.28.0`) are pushed.
 Published packages are Go module proxy `v2.26.0`, PyPI `0.28.0` and npm `0.28.0`;
 Java Maven Central remains at `0.20.0`, with publication excluded from this release.
@@ -62,7 +62,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.26.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.26.0 | published v2.26.0; source tag `go/v2.26.0`; module download and unchanged-consumer upgrade verified 2026-12-30 |
+| Go | Go module proxy / pkg.go.dev | `v2.26.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.26.0 | published v2.26.0; source tag `go/v2.27.0` staged in source metadata and not created; module download and unchanged-consumer upgrade verified 2026-12-30 |
 | Python | PyPI | `0.28.0` | https://pypi.org/project/praxo-core/0.28.0/ | published 0.28.0; source tag `python/v0.28.0`; installed wheel allow/deny and conformance verified 2026-12-30 |
 | TypeScript | npm | `0.28.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.28.0 | published 0.28.0 after staged approval; source tag `typescript/v0.28.0`; registry tarball digest and consumer verified |
 | Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | source tag `java/v0.28.0` and 0.28.0 JAR Release built; no Maven Central publication |

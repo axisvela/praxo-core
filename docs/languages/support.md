@@ -133,7 +133,7 @@ Scope: this first 24-row table lists the 24 Core implementations with dedicated 
 
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |
-| Go | `go/v2.26.0` | Go proxy `v2.26.0` | source and registry 2.26.0; module download, unchanged v2.25.0 consumer upgrade and allow/deny checks passed 2026-12-30 |
+| Go | `go/v2.27.0` | Go proxy `v2.26.0` | source tag staged (not created); source and registry 2.26.0; module download, unchanged v2.25.0 consumer upgrade and allow/deny checks passed 2026-12-30 |
 | Python | `python/v0.28.0` | PyPI `praxo-core==0.28.0` published | source and registry 0.28.0; downloaded wheel digest, isolated install, allow/deny and conformance passed 2026-12-30 |
 | TypeScript | `typescript/v0.28.0` | npm `@axisvela/praxo-core@0.28.0` published as `latest` | source and registry 0.28.0; staged approval, registry tarball digest and isolated consumer passed 2026-12-30 |
 | Java | `java/v0.28.0` | Maven Central `com.axisvela:praxo-core:0.20.0` published | source tag and 0.28.0 GitHub Release JAR/sources/Javadoc built; Maven Central publication excluded; prior 0.20.0 local consumer and service desk evidence retained |
@@ -178,7 +178,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Erlang | `0.25.0` | [Hex `0.25.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions equal |
 | Fortran | `0.24.0` | no recorded publication | availability not inferred |
 | Octave | `0.23.0` | [Octave Packages `0.15.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
-| Go | `2.26.0` | [Go module proxy / pkg.go.dev `v2.26.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions equal |
+| Go | `2.27.0` | [Go module proxy / pkg.go.dev `v2.26.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions differ |
 | Haskell | `0.23.0` | [Hackage `0.23.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions equal |
 | Java | `0.28.0` | [Maven Central `0.20.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
 | Julia | `0.24.0` | no recorded publication | availability not inferred |

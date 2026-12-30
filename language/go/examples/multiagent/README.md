@@ -9,9 +9,9 @@ go run ./examples/multiagent
 
 It demonstrates:
 
-- a router that maps agent IDs to runners
-- `SubagentManager` launch/wait/cancel
-- isolated subagent sessions
+- a governed delegation root built with `pkg/agent/governeddelegation`
+- launch, wait and cancellation through the public governed manager
+- inherited policy, bounded depth and shared budgets
 - result aggregation
 
 Application-level governance tests in `governance_test.go` cover child scope

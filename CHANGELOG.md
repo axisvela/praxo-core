@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [2.27.0] - 2026-12-30
+
+Unpublished candidate: adds public execution correlation profile package and public governed delegation engine; removes legacy ungoverned SubagentManager under the named compatibility exception. Source tag `go/v2.27.0` is staged in metadata and not created.
+
 ## [2.26.0] - 2026-12-28
 
 Scope: Go reference and independent language source minor release batch (version entry dated 2026-12-28; source tags published 2026-12-30).

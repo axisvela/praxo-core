@@ -14,7 +14,7 @@
       "guide": "docs/getting-started/consumer-go.md",
       "verify": "GOWORK=off go test -mod=readonly ./...",
       "governed": "GOWORK=off go test -mod=readonly -run Governed -v ./...",
-      "sourceVersion": "2.26.0"
+      "sourceVersion": "2.27.0"
     },
     {
       "language": "Python",

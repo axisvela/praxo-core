@@ -53,7 +53,7 @@ or provider adapter.
 | `agent/hitl.InterruptDecision` | `InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `AgentOptions::on_interrupt_decision` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions::on_interrupt` | parity | P2 |
-| `agent/delegation.SubagentManager` | `contract04::DelegationManager`, `DelegationHandle`, `DelegationCall` | partial | P2 |
+| `agent/governeddelegation.Manager` | `contract04::DelegationManager`, `DelegationHandle`, `DelegationCall` | partial | P2 |
 
 Core-local utility with no direct Go contract symbol: `parse_sse_stream` parses
 OpenAI-compatible server-sent-event text and throws `MODEL_STREAM` for truncated
@@ -89,7 +89,7 @@ under `language/cpp/tests/execution_contract.cpp` and
 
 Public names are under `praxo::contract04`, included by `praxo/contract04.hpp`.
 The legacy experimental loader and `candidate::kTargetSpecVersion` remain bound
-to `0.3.0`; generic `SubagentManager` semantics are unchanged.
+to `0.3.0`; the Go governed delegation engine is public as `agent/governeddelegation` and the legacy ungoverned manager is removed under the named compatibility exception.
 
 - GOV4-01 / GOV4-02 / GOV4-03: `governed_options`, `Agent::run` and private
   approval copies; explicit edits are reauthorized and history uses the effective

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BLOCK_START = "## Registry and Coding-Agent Entry"
 BLOCK_END = "## "
 LANGUAGES = [
-    {"dir": ".", "name": "Go", "package": "github.com/axisvela/praxo-core-go/v2", "registry": "Go module proxy / pkg.go.dev", "version": "v2.26.0", "source_version": "v2.26.0", "published_version": "v2.26.0", "tag": "go/v2.26.0", "install": "go get github.com/axisvela/praxo-core-go/v2", "source_install": "Source checkout: language/go (see README)", "url": "https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2", "status": "published v2.26.0; source tag go/v2.26.0; portable configuration", "tier": "Core (reference)", "docs": "https://axisvela.github.io/praxo-core/"},
+    {"dir": ".", "name": "Go", "package": "github.com/axisvela/praxo-core-go/v2", "registry": "Go module proxy / pkg.go.dev", "version": "v2.26.0", "source_version": "v2.27.0", "published_version": "v2.26.0", "tag": "go/v2.27.0", "install": "go get github.com/axisvela/praxo-core-go/v2", "source_install": "Source checkout: language/go (see README)", "url": "https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2", "status": "published v2.26.0; source tag go/v2.27.0 staged; portable configuration", "tier": "Core (reference)", "docs": "https://axisvela.github.io/praxo-core/"},
     {"dir": "language/python", "name": "Python", "package": "praxo-core", "registry": "PyPI", "version": "0.28.0", "source_version": "0.28.0", "published_version": "0.28.0", "tag": "python/v0.28.0", "install": "pip install praxo-core", "source_install": "pip install ./language/python", "url": "https://pypi.org/project/praxo-core/", "status": "published 0.28.0; source tag python/v0.28.0; portable configuration", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/python/"},
     {"dir": "language/typescript", "name": "TypeScript", "package": "@axisvela/praxo-core", "registry": "npm", "version": "0.28.0", "source_version": "0.28.0", "published_version": "0.28.0", "tag": "typescript/v0.28.0", "install": "npm install @axisvela/praxo-core", "source_install": "npm install ./language/typescript", "url": "https://www.npmjs.com/package/@axisvela/praxo-core", "status": "published 0.28.0 after staged approval; source tag typescript/v0.28.0; portable configuration", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/typescript/"},
     {"dir": "language/java", "name": "Java", "package": "com.axisvela:praxo-core", "registry": "Maven Central", "version": "0.28.0", "source_version": "0.28.0", "release_jar_version": "0.28.0", "published_version": "0.20.0", "tag": "java/v0.28.0", "install": "Maven: com.axisvela:praxo-core", "source_install": "Maven source build (see README)", "url": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/", "status": "published 0.20.0 on Maven Central; source tag java/v0.28.0 and 0.28.0 JAR built; Maven Central publication excluded", "tier": "Core", "docs": "https://axisvela.github.io/praxo-core/languages/java/"},
@@ -61,6 +61,11 @@ def _tag_spec_versions() -> dict[tuple[str, str], str]:
             if key in pairs and pairs[key] != group["specVersion"]:
                 raise ValueError(f"conflicting spec bindings for {key}")
             pairs[key] = group["specVersion"]
+    for row in data.get("historicalReleaseBindings", []):
+        key = (row["language"], row["releaseTag"])
+        if key in pairs and pairs[key] != row["specVersion"]:
+            raise ValueError(f"conflicting spec bindings for {key}")
+        pairs[key] = row["specVersion"]
     return pairs
 
 

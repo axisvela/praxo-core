@@ -32,7 +32,7 @@ provider adapter. `n/a` marks a Go surface with no R equivalent claim.
 | `agent.Agent` | `agent_run`, `candidate_run` | parity | P1 |
 | `agent.Options` | `candidate_options` / `praxo_candidate_options` | parity | P1 |
 | `agent.New` | `candidate_runner`, `config04_load`, legacy `portable_load` | parity | P1 |
-| `agent/delegation.SubagentManager` | `governed_delegation`, `delegation04_submit` | partial | P2 |
+| `agent/governeddelegation.Manager` | `governed_delegation`, `delegation04_submit` | partial | P2 |
 | `agent/types.Session` | `session` | parity | P1 |
 | `agent/types.SessionStore` | not implemented | planned | P2 |
 | `agent/stream.StreamPart` | `stream_kinds` | partial | P1 |

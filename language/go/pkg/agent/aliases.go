@@ -113,7 +113,6 @@ type (
 	SubagentRunner     = agentdelegation.SubagentRunner
 	ControllableRunner = agentdelegation.ControllableRunner
 	SubagentTask       = agentdelegation.SubagentTask
-	SubagentManager    = agentdelegation.SubagentManager
 )
 
 const (
@@ -128,11 +127,6 @@ const (
 
 // ErrSubagentUpdateUnsupported reports that a runner cannot accept an update.
 var ErrSubagentUpdateUnsupported = agentdelegation.ErrSubagentUpdateUnsupported
-
-// NewSubagentManager returns an asynchronous subagent manager.
-func NewSubagentManager(runner SubagentRunner) *SubagentManager {
-	return agentdelegation.NewSubagentManager(runner)
-}
 
 // Agent middleware contracts.
 type (

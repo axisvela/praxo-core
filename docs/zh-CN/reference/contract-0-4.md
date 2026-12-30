@@ -36,7 +36,7 @@ exactly-once 保证或托管平台。
 
 ### Go
 
-内部包 `language/go/internal/governeddelegation` 封装真实受治理 Agent 运行。
+内部包 `language/go/pkg/agent/governeddelegation` 封装真实受治理 Agent 运行。
 原生测试覆盖父子 Policy 继承、保留数值类型的私有参数、固定和空子范围、根拥有的深度、
 准入与调用预算、预留释放、取消及已开始失败不退款。并发测试使用 64 次准入或子运行，
 验证仅有一个可用模型/工具调用到达实际实现。该包与 `internal/portableconfig`
@@ -147,7 +147,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 为如实满足 `migration.json` 的 `publicSurfaceGate`，`runners.json` 与 `migration.json` 明确区分
 两组声明：
 
-- **外部公共发行声明（`spec04Claims` / `publicReleaseClaims`）**：作为有日期的历史事件，2026-12-27 扩展在当时四个当前标签（`go/v2.25.0`、`python/v0.27.0`、`typescript/v0.27.0`、`java/v0.27.0`，当时均存在于 origin）上为 Go、Python、TypeScript、Java 增加公开原生配置/MCP 与受治理委派入口，从而把公开声明扩展到全部 31 个 Core 绑定。该 2026-12-27 事件属于历史记录；当前绑定以下方绑定表为准（`go/v2.26.0`、`python/v0.28.0`、`typescript/v0.28.0`、`java/v0.28.0` 等），全部已推送到 origin 并绑定 `0.4.0`，且全部 31 个当前 Core 公开 claim 在治理、配置/MCP 与受治理委派三项上均为 true。历史标签保留各自记录的较窄声明。12 个当前 Bridge/Sample 快照携带 `0.4.0` 标签且 Core 能力声明均为 false。当前分发为 Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已发布；Java `java/v0.28.0` 有 GitHub Release JAR 资产而 Maven Central 仍为 `0.20.0`。源码标签发布与注册表验收不由这些能力声明推断。
+- **外部公共发行声明（`spec04Claims` / `publicReleaseClaims`）**：作为有日期的历史事件，2026-12-27 扩展在当时四个当前标签（`go/v2.25.0`、`python/v0.27.0`、`typescript/v0.27.0`、`java/v0.27.0`，当时均存在于 origin）上为 Go、Python、TypeScript、Java 增加公开原生配置/MCP 与受治理委派入口，从而把公开声明扩展到全部 31 个 Core 绑定。该 2026-12-27 事件属于历史记录；当前绑定以下方绑定表为准（`go/v2.27.0`、`python/v0.28.0`、`typescript/v0.28.0`、`java/v0.28.0` 等），全部已推送到 origin 并绑定 `0.4.0`，且全部 31 个当前 Core 公开 claim 在治理、配置/MCP 与受治理委派三项上均为 true。历史标签保留各自记录的较窄声明。12 个当前 Bridge/Sample 快照携带 `0.4.0` 标签且 Core 能力声明均为 false。当前分发为 Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已发布；Java `java/v0.28.0` 有 GitHub Release JAR 资产而 Maven Central 仍为 `0.20.0`。源码标签发布与注册表验收不由这些能力声明推断。
 - **第一方 `praxo-core` 声明（`firstPartyPraxoCoreClaims`）**：全部 31 个 Core 实现对当前源码绑定声明治理、可移植配置与受治理委派；Go 与 Python 另保留 `praxohost` / `_candidate_host.py` 第一方宿主组合路径。Bridge/Sample 快照不声明这些 Core 组件。
 
 打包制品验收在各宿主 CI 运行：
@@ -183,7 +183,7 @@ Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Ja
 
 | 语言 | 源码版本 | 源码 tag（绑定 `0.4.0`） | `SPEC_VERSION` |
 | --- | --- | --- | --- |
-| Go | `v2.26.0` | `go/v2.26.0` | `0.4.0` |
+| Go | `v2.27.0` | `go/v2.27.0` | `0.4.0` |
 | Python | `0.28.0` | `python/v0.28.0` | `0.4.0` |
 | TypeScript | `0.28.0` | `typescript/v0.28.0` | `0.4.0` |
 | Java | `0.28.0` | `java/v0.28.0` | `0.4.0` |

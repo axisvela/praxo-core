@@ -1,6 +1,7 @@
 # Release Overview
 
-Root common part `2.24.0` is the current GitHub Latest Release (tag `v2.24.0`),
+
+Core `2.24.0` is the current framework release. Root common part `2.24.0` is the current GitHub Latest Release (tag `v2.24.0`),
 while Go source and the Go module mirror `axisvela/praxo-core-go` are published at
 `2.26.0` (`go/v2.26.0` in this monorepo and module tag `v2.26.0`). Review the notes
 for the version you are adopting and follow the
@@ -25,9 +26,10 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
+| 2.24.0 | **released** [Contract 0.4.0 activation and scoped governance, config, delegation](2.24.0.md) |
+| 2.27.0 | **prepared** [Prepared source notes: execution correlation package and public governed delegation engine](2.27.0.md) |
 | 2.26.0 | **Go source/module published** [Chinese README rollout and language releases](2.26.0.md) |
 | 2.25.0 | **source tagged** [Public configuration/MCP and delegation facades; 0.4.0 delivery snapshots](2.25.0.md) |
-| 2.24.0 | **released** [Contract 0.4.0 activation and scoped governance, config, delegation](2.24.0.md) |
 | 2.23.0 | **released** [Governance proposal, Skill trust, and portable config MCP](2.23.0.md) |
 | 2.22.0 | **released** [Bounded event redaction and OTel metrics projection](2.22.0.md) |
 | 2.21.1 | **source tagged** [Release artifact path fix and Go source patch](2.21.1.md) |

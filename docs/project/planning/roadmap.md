@@ -1,6 +1,6 @@
 # Public Roadmap
 
-Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25). Go reference source/module release: `2.26.0` (`go/v2.26.0` and Go module proxy `v2.26.0`, verified 2026-12-30). Contract `0.4.0` is active.
+Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` staged in source metadata and not created; latest published module `v2.26.0`) (`go/v2.26.0` and Go module proxy `v2.26.0`, verified 2026-12-30). Contract `0.4.0` is active.
 
 ## Current Source and Distribution
 

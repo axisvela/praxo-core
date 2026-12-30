@@ -1,6 +1,6 @@
 # Contract and Evidence Status
 
-**Status:** public planning reference, source/default and release bindings reconciled 2026-12-30; registry evidence retains its recorded dates. Root common part release: `2.24.0` (root tag `v2.24.0` and GitHub Release Latest). Go reference source/module release: `2.26.0` (monorepo tag `go/v2.26.0`, module tag `v2.26.0`). Historical evidence retains its original revisions and limits. This page defines the
+**Status:** public planning reference, source/default and release bindings reconciled 2026-12-30; registry evidence retains its recorded dates. Root common part release: `2.24.0` (root tag `v2.24.0` and GitHub Release Latest). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` staged in source metadata and not created; published module tag `v2.26.0`). Historical evidence retains its original revisions and limits. This page defines the
 status words used in the roadmap and records the current state of major contract
 areas. It is not a release schedule and does not expand any API or profile.
 

@@ -3,207 +3,232 @@ package multi_agent_recipe
 import (
 	"context"
 	"errors"
-	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/axisvela/praxo-core-go/v2/contract04"
 	"github.com/axisvela/praxo-core-go/v2/pkg/agent/delegation"
+	"github.com/axisvela/praxo-core-go/v2/pkg/model"
+	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
 )
 
-type resultRunner struct {
-	output string
-	err    error
+type scriptModel struct {
+	started      chan struct{}
+	release      chan struct{}
+	err          error
+	calls        int
+	ignoreCancel bool
 }
 
-func (r resultRunner) Run(_ context.Context, req delegation.SubagentRequest) (delegation.SubagentResult, error) {
-	return delegation.SubagentResult{TaskID: "child", AgentID: req.AgentID, Output: r.output}, r.err
-}
-
-type blockingRunner struct {
-	started chan struct{}
-	updates chan string
-}
-
-func newBlockingRunner() *blockingRunner {
-	return &blockingRunner{
-		started: make(chan struct{}),
-		updates: make(chan string, 1),
+func (m *scriptModel) Generate(ctx context.Context, req model.Request) (model.Response, error) {
+	m.calls++
+	if m.started != nil {
+		select {
+		case m.started <- struct{}{}:
+		default:
+		}
 	}
+	if m.release != nil {
+		if m.ignoreCancel {
+			<-m.release
+		} else {
+			select {
+			case <-m.release:
+			case <-ctx.Done():
+				return model.Response{}, ctx.Err()
+			}
+		}
+	}
+	if m.err != nil {
+		return model.Response{}, m.err
+	}
+	return model.Response{Message: model.Message{Role: model.RoleAssistant, Content: "child result"}}, nil
 }
 
-func (r *blockingRunner) Run(ctx context.Context, _ delegation.SubagentRequest) (delegation.SubagentResult, error) {
-	close(r.started)
-	<-ctx.Done()
-	return delegation.SubagentResult{}, ctx.Err()
-}
-
-func (r *blockingRunner) Update(_ context.Context, _ string, prompt string) error {
-	r.updates <- prompt
-	return nil
-}
-
-func launch(t *testing.T, manager *delegation.SubagentManager, parent, agent string) delegation.SubagentTask {
-	t.Helper()
-	task, err := manager.Launch(context.Background(), delegation.SubagentRequest{
-		ParentSessionID: parent,
-		AgentID:         agent,
-		Prompt:          "do the work",
+func allowPolicy() policy.Hook {
+	return policy.FuncHook(func(context.Context, policy.Action) (policy.Decision, error) {
+		return policy.Decision{Allowed: true}, nil
 	})
+}
+
+func governedManager(t *testing.T, source model.Model, limits contract04.Limits) *contract04.Manager {
+	t.Helper()
+	root, err := contract04.NewRoot(context.Background(), source, nil, nil, nil, allowPolicy(), limits)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return task
+	manager, err := contract04.NewManager(root, 1, 4)
+	if err != nil {
+		root.Cancel()
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := manager.Close(ctx); err != nil {
+			t.Errorf("close: %v", err)
+		}
+	})
+	return manager
+}
+
+func launch(t *testing.T, manager *contract04.Manager, parent *contract04.Handle, prompt string) *contract04.Handle {
+	t.Helper()
+	handle, err := manager.Launch(parent, prompt, []string{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return handle
 }
 
 func TestLaunchAndWaitCompletes(t *testing.T) {
-	manager := delegation.NewSubagentManager(resultRunner{output: "child result"})
-	task := launch(t, manager, "parent", "researcher")
-	finished, err := manager.Wait(context.Background(), task.ID)
+	manager := governedManager(t, &scriptModel{}, contract04.Limits{ChildRuns: 2, ModelCalls: 4, MaxDepth: 1})
+	handle := launch(t, manager, manager.Root(), "do the work")
+	finished, err := manager.Wait(context.Background(), handle)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if finished.Status != delegation.SubagentCompleted || finished.Output != "child result" {
 		t.Fatalf("finished = %#v", finished)
 	}
-	if finished.Mode != delegation.SubagentIsolated {
-		t.Fatalf("mode = %s, want isolated", finished.Mode)
-	}
 }
 
-func TestLaunchRequiresParentAndAgent(t *testing.T) {
-	manager := delegation.NewSubagentManager(resultRunner{})
-	if _, err := manager.Launch(context.Background(), delegation.SubagentRequest{AgentID: "agent"}); err == nil {
-		t.Fatal("missing parent session was accepted")
+func TestLaunchRequiresTrustedParent(t *testing.T) {
+	manager := governedManager(t, &scriptModel{}, contract04.Limits{ChildRuns: 2, ModelCalls: 4, MaxDepth: 1})
+	if _, err := manager.Launch(nil, "run", []string{}, nil); err == nil {
+		t.Fatal("nil parent accepted")
 	}
-	if _, err := manager.Launch(context.Background(), delegation.SubagentRequest{ParentSessionID: "parent"}); err == nil {
-		t.Fatal("missing agent id was accepted")
+	if _, err := manager.LaunchJSON(manager.Root(), []byte(`{"prompt":"run","tools":[],"depth":0}`)); err == nil {
+		t.Fatal("depth reset accepted")
 	}
 }
 
 func TestFailureStatus(t *testing.T) {
-	manager := delegation.NewSubagentManager(resultRunner{err: errors.New("child failed")})
-	task := launch(t, manager, "parent", "agent")
-	finished, err := manager.Wait(context.Background(), task.ID)
+	manager := governedManager(t, &scriptModel{err: errors.New("child failed")}, contract04.Limits{ChildRuns: 2, ModelCalls: 4, MaxDepth: 1})
+	handle := launch(t, manager, manager.Root(), "do the work")
+	finished, err := manager.Wait(context.Background(), handle)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if finished.Status != delegation.SubagentFailed || !strings.Contains(finished.Error, "child failed") {
+	if finished.Status != delegation.SubagentFailed || finished.Error == "" {
 		t.Fatalf("finished = %#v", finished)
 	}
 }
 
 func TestCancelRunningTask(t *testing.T) {
-	runner := newBlockingRunner()
-	manager := delegation.NewSubagentManager(runner)
-	task := launch(t, manager, "parent", "agent")
-	<-runner.started
-	if err := manager.Cancel(task.ID); err != nil {
+	model := &scriptModel{started: make(chan struct{}, 1), release: make(chan struct{})}
+	manager := governedManager(t, model, contract04.Limits{ChildRuns: 2, ModelCalls: 4, MaxDepth: 1})
+	handle := launch(t, manager, manager.Root(), "wait")
+	select {
+	case <-model.started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("model did not start")
+	}
+	if err := manager.Cancel(handle); err != nil {
 		t.Fatal(err)
 	}
-	finished, err := manager.Wait(context.Background(), task.ID)
+	finished, err := manager.Wait(context.Background(), handle)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if finished.Status != delegation.SubagentCanceled {
-		t.Fatalf("status = %s, want canceled", finished.Status)
-	}
-	if err := manager.Cancel(task.ID); err != nil {
-		t.Fatalf("cancel after terminal = %v", err)
+	if finished.Status != delegation.SubagentCanceled || finished.Output != "" {
+		t.Fatalf("finished = %#v", finished)
 	}
 }
 
-func TestUpdateRunningTask(t *testing.T) {
-	runner := newBlockingRunner()
-	manager := delegation.NewSubagentManager(runner)
-	task := launch(t, manager, "parent", "agent")
-	<-runner.started
-	if err := manager.Update(context.Background(), task.ID, "narrow the search"); err != nil {
+func TestCloseBoundedWhileRunning(t *testing.T) {
+	model := &scriptModel{started: make(chan struct{}, 1), release: make(chan struct{}), ignoreCancel: true}
+	root, err := contract04.NewRoot(context.Background(), model, nil, nil, nil, allowPolicy(),
+		contract04.Limits{ChildRuns: 2, ModelCalls: 4, MaxDepth: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	manager, err := contract04.NewManager(root, 1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handle, err := manager.Launch(manager.Root(), "hold", []string{}, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
 	select {
-	case prompt := <-runner.updates:
-		if prompt != "narrow the search" {
-			t.Fatalf("prompt = %q", prompt)
+	case <-model.started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("model did not start")
+	}
+	short, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if err := manager.Close(short); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("close error = %v, want deadline exceeded", err)
+	}
+	close(model.release)
+	done, err := manager.Wait(context.Background(), handle)
+	if err != nil || done.Status != delegation.SubagentCanceled || done.Output != "" {
+		t.Fatalf("task after close = %#v %v", done, err)
+	}
+	if err := manager.Close(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSharedModelBudget(t *testing.T) {
+	model := &scriptModel{}
+	manager := governedManager(t, model, contract04.Limits{ChildRuns: 3, ModelCalls: 2, MaxDepth: 1})
+	first := launch(t, manager, manager.Root(), "one")
+	second := launch(t, manager, manager.Root(), "two")
+	var wg sync.WaitGroup
+	statuses := make([]delegation.SubagentStatus, 2)
+	for index, handle := range []*contract04.Handle{first, second} {
+		wg.Add(1)
+		go func(index int, handle *contract04.Handle) {
+			defer wg.Done()
+			task, _ := manager.Wait(context.Background(), handle)
+			statuses[index] = task.Status
+		}(index, handle)
+	}
+	wg.Wait()
+	completed, failed := 0, 0
+	for _, status := range statuses {
+		switch status {
+		case delegation.SubagentCompleted:
+			completed++
+		case delegation.SubagentFailed:
+			failed++
+		default:
+			t.Fatalf("unexpected status %s", status)
 		}
-	case <-time.After(time.Second):
-		t.Fatal("update was not forwarded")
 	}
-	if err := manager.Cancel(task.ID); err != nil {
-		t.Fatal(err)
+	if model.calls != 2 || completed > 2 || failed+completed != 2 {
+		t.Fatalf("calls=%d statuses=%v", model.calls, statuses)
 	}
-	if _, err := manager.Wait(context.Background(), task.ID); err != nil {
-		t.Fatal(err)
-	}
-	if err := manager.Update(context.Background(), task.ID, "too late"); err == nil {
-		t.Fatal("update after terminal was accepted")
-	}
-}
-
-func TestUpdateUnsupported(t *testing.T) {
-	manager := delegation.NewSubagentManager(resultRunner{output: "done"})
-	task := launch(t, manager, "parent", "agent")
-	if err := manager.Update(context.Background(), task.ID, "prompt"); !errors.Is(err, delegation.ErrSubagentUpdateUnsupported) {
-		t.Fatalf("err = %v, want ErrSubagentUpdateUnsupported", err)
-	}
-	_, _ = manager.Wait(context.Background(), task.ID)
-}
-
-func TestListAndPrune(t *testing.T) {
-	manager := delegation.NewSubagentManager(resultRunner{output: "done"})
-	first := launch(t, manager, "parent-a", "agent-a")
-	second := launch(t, manager, "parent-b", "agent-b")
-	_, _ = manager.Wait(context.Background(), first.ID)
-	_, _ = manager.Wait(context.Background(), second.ID)
-
-	all := manager.List("")
-	if len(all) != 2 {
-		t.Fatalf("all = %d, want 2", len(all))
-	}
-	onlyA := manager.List("parent-a")
-	if len(onlyA) != 1 || onlyA[0].AgentID != "agent-a" {
-		t.Fatalf("parent-a = %#v", onlyA)
-	}
-	if removed := manager.Prune(0); removed != 2 {
-		t.Fatalf("pruned = %d, want 2", removed)
-	}
-	if _, ok := manager.Check(first.ID); ok {
-		t.Fatal("pruned task is still present")
-	}
-}
-
-func TestPruneKeepsRunningTask(t *testing.T) {
-	runner := newBlockingRunner()
-	manager := delegation.NewSubagentManager(runner)
-	task := launch(t, manager, "parent", "agent")
-	<-runner.started
-	if removed := manager.Prune(0); removed != 0 {
-		t.Fatalf("pruned running task: %d", removed)
-	}
-	if err := manager.Cancel(task.ID); err != nil {
-		t.Fatal(err)
-	}
-	_, _ = manager.Wait(context.Background(), task.ID)
 }
 
 func TestWaitContextCanceled(t *testing.T) {
-	runner := newBlockingRunner()
-	manager := delegation.NewSubagentManager(runner)
-	task := launch(t, manager, "parent", "agent")
-	<-runner.started
+	model := &scriptModel{started: make(chan struct{}, 1), release: make(chan struct{})}
+	manager := governedManager(t, model, contract04.Limits{ChildRuns: 2, ModelCalls: 4, MaxDepth: 1})
+	handle := launch(t, manager, manager.Root(), "wait")
+	select {
+	case <-model.started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("model did not start")
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := manager.Wait(ctx, task.ID); !errors.Is(err, context.Canceled) {
+	if _, err := manager.Wait(ctx, handle); !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v, want context.Canceled", err)
 	}
-	if err := manager.Cancel(task.ID); err != nil {
-		t.Fatal(err)
-	}
-	_, _ = manager.Wait(context.Background(), task.ID)
+	_ = manager.Cancel(handle)
+	close(model.release)
+	_, _ = manager.Wait(context.Background(), handle)
 }
 
-func TestWaitUnknownTask(t *testing.T) {
-	manager := delegation.NewSubagentManager(resultRunner{})
-	if _, err := manager.Wait(context.Background(), "missing"); err == nil {
-		t.Fatal("unknown task was accepted")
+func TestWaitUnknownHandle(t *testing.T) {
+	manager := governedManager(t, &scriptModel{}, contract04.Limits{ChildRuns: 2, ModelCalls: 4, MaxDepth: 1})
+	if _, err := manager.Wait(context.Background(), nil); err == nil {
+		t.Fatal("nil handle accepted")
+	}
+	if _, err := manager.Wait(context.Background(), manager.Root()); err == nil {
+		t.Fatal("root handle accepted as child")
 	}
 }

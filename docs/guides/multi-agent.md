@@ -7,8 +7,7 @@ supervisor and sequential composition without durable workflow semantics.
 
 ## What Is Built In
 
-- `pkg/agent/delegation.SubagentManager`: launch, check, wait, update, cancel,
-  list, and prune
+- `pkg/agent/governeddelegation` (`Node`, `Manager`, `Handle`): governed launch, wait, cancel and close with policy inheritance, narrowed scope, shared budgets and bounded depth
 - `SubagentIsolated`: child receives only the request context
 - `SubagentFork`: child receives the parent message history
 - Terminal tasks are not changed by `Cancel`; only running tasks accept `Update`
@@ -18,7 +17,7 @@ supervisor and sequential composition without durable workflow semantics.
 
 ## Application-Level Delegation Governance
 
-`SubagentManager` and `SubagentRunner` do not inherit or narrow authority by
+The legacy `SubagentManager` (removed in Go; still present in other language implementations) and `SubagentRunner` do not inherit or narrow authority by
 themselves. Before launching a child, the application must:
 
 - compute the child tool scope as a subset of the parent's delegable scope;
@@ -61,22 +60,16 @@ runs two subagents asynchronously, aggregates their outputs, and cancels a slow
 task.
 
 ```go
-manager := delegation.NewSubagentManager(router{
-    "researcher": agentRunner{agent: researcher},
-    "writer":     agentRunner{agent: writer},
+root, err := governeddelegation.New(ctx, model, tools, delegable, ceiling, policyHook, governeddelegation.Limits{
+    ChildRuns: 4, ModelCalls: 8, ToolCalls: 2, MaxDepth: 1,
 })
-
-task, err := manager.Launch(ctx, delegation.SubagentRequest{
-    ParentSessionID: "session-1",
-    AgentID:         "researcher",
-    Prompt:          "find the status",
-    Mode:            delegation.SubagentIsolated,
-})
-done, err := manager.Wait(ctx, task.ID)
+manager, err := governeddelegation.NewManager(root, 2, 4)
+handle, err := manager.Launch(manager.Root(), "find the status", []string{"research"}, nil)
+done, err := manager.Wait(ctx, handle)
 ```
 
-A product supplies the router and `SubagentRunner`; the framework owns the task
-lifecycle and observable state.
+The framework owns scope narrowing, policy inheritance, shared budgets, depth
+and task state; the product owns the model, tools, policy hook and runner.
 
 [`language/go/examples/representative-chain`](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/representative-chain)
 runs a real local model through an MCP tool, final-argument authorization,
@@ -88,13 +81,13 @@ representative-chain examples or native test suites.
 ## Optional Composition Module
 
 [`adapters/multiagent`](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/multiagent)
-adds a small optional layer over `SubagentManager`:
+manages runner workers without the removed legacy manager:
 
 - `Supervisor.Run` launches workers in parallel and aggregates outputs.
   `MaxConcurrency` caps how many run at once.
 - `Supervisor.Sequential` passes each output to the next worker as
   `Context["previous"]`.
-- Completion is event-driven through `SubagentManager.Wait`; the supervisor
+- Completion is event-driven through worker results; the supervisor
   does not poll.
 - Timeouts cancel outstanding child contexts and return `ErrTimeout`.
 
@@ -129,13 +122,13 @@ audit, err := runner.Audit(ctx, instance.InstanceID)
 - PRAXO-CORE exposes the agent node/session/stream contract only.
 - The product owns task stores, credentials, authorization, and audit retention.
 - Use `adapters/multiagent` only for in-process supervisor/sequential delegation.
-- Do not claim durable execution for `SubagentManager` or `adapters/multiagent`.
+- Do not claim durable execution for legacy delegation managers or `adapters/multiagent`.
 
 ## Choosing a Pattern
 
 | Need | Pattern |
 | --- | --- |
-| Small number of async child tasks | `SubagentManager` |
+| Small number of async child tasks | `pkg/agent/governeddelegation` or a language legacy manager |
 | Parent history inherited by child | `SubagentFork` |
 | Isolated child context | `SubagentIsolated` |
 | Generic sequential/parallel functions | `flow` |

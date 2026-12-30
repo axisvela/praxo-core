@@ -105,7 +105,7 @@
   "activatedSpecVersion": "0.4.0",
   "releaseClaims": {
     "Go": {
-      "releaseTag": "go/v2.26.0",
+      "releaseTag": "go/v2.27.0",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,

@@ -31,8 +31,7 @@ every registry page. Published versions and evidence URLs are in
 [Registry Publication Status](../docs/languages/registry-status.md); immutable
 README/POM defects are in the [page audit](../docs/languages/registry-pages.md).
 Matching versions do not establish page acceptance or consumer installation.
-Current Go source and module release is `2.26.0` (source tag `go/v2.26.0`, Go
-module proxy `v2.26.0`), and active `SPEC_VERSION` is `0.4.0`. The historical Go
+Current Go published module release is `2.26.0` (source tag `go/v2.27.0` staged in source metadata, not created; Go module proxy `v2.26.0`), and active `SPEC_VERSION` is `0.4.0`. The historical Go
 audit's release docs used 2026-11-26 and its proxy timestamp was 2026-11-25 UTC;
 those historical dates describe that earlier audit, not the current `2.26.0`
 Go source/module release.
@@ -88,7 +87,7 @@ for real providers, platforms, and production behavior is reported separately.
 
 | Language | Tier | Status | Tag | Maturity | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Go | Core (reference) | released | `go/v2.26.0` | reference | Reference implementation with safe-default policy/tool-scope guards; OpenAI-compatible, Anthropic, and Gemini adapters with SSE streaming; optional KELIVELA sandbox adapter source; portable configuration; execution contract 0.4.0; source tag `go/v2.26.0`; Go module proxy publishes `v2.26.0` |
+| Go | Core (reference) | released | `go/v2.27.0` | reference | Reference implementation with safe-default policy/tool-scope guards; OpenAI-compatible, Anthropic, and Gemini adapters with SSE streaming; optional KELIVELA sandbox adapter source; portable configuration; execution contract 0.4.0; source tag `go/v2.27.0` staged in source metadata and not created; Go module proxy publishes `v2.26.0` |
 | Python | Core | released | `python/v0.28.0` | complete | 11 vectors, HITL interrupts, safe-default policy/tool-scope guards, OpenAI adapter, Harmovela sink, stdio MCP client, OpenTelemetry transport-seam sink, subagent delegation, retriever seam, and external policy decision service integration; OpenAI-compatible, Anthropic, and Gemini SSE streaming; execution contract 0.4.0; source tag `python/v0.28.0`; PyPI publishes `praxo-core==0.28.0` |
 | TypeScript | Core | released | `typescript/v0.28.0` | complete | 11 vectors, HITL interrupts, safe-default policy/tool-scope guards, OpenAI adapter, Harmovela sink, stdio MCP client, OpenTelemetry transport-seam sink, subagent delegation, retriever seam, and authenticated HTTP service with OIDC/JWKS; OpenAI-compatible, Anthropic, and Gemini SSE streaming; execution contract 0.4.0; source tag `typescript/v0.28.0`; npm publishes `@axisvela/praxo-core@0.28.0`; 0.17.0 adds portable configuration |
 | Java | Core | released | `java/v0.28.0` | complete | 11 vectors, HITL interrupts, safe-default policy/tool-scope guards, OpenAI adapter, Harmovela sink, stdio and Streamable HTTP MCP clients, OpenTelemetry transport-seam sink, subagent delegation, retriever seam, API snapshot, authenticated service example with CI-verified OIDC/JWKS, and OpenAI-compatible, Anthropic, and Gemini SSE streaming; execution contract 0.4.0; source tag `java/v0.28.0`; Maven Central publishes `com.axisvela:praxo-core:0.20.0` (source 0.28.0 build published; Central target tracked in maintenance baseline); 0.17.1 added portable configuration |

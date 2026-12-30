@@ -204,11 +204,19 @@ class CurrentStatusTests(unittest.TestCase):
 
     def test_rejects_stale_pushed_tag_prose_and_staged_phrases(self):
         root = self.copied_root()
-        go_tag = next(e["tag"] for e in check_current_status.inventory(root)["entries"] if e["language"] == "Go")
+        runners = {row["releaseTag"]: row for row in json.loads((root / "spec/release-records/0.4.0/runners.json").read_text(encoding="utf-8"))["runners"]}
+        go_tag = next(e["tag"] for e in check_current_status.inventory(root)["entries"]
+                      if e["status"] == "released" and runners.get(e["tag"], {}).get("sourceTagStatus") == "pushed-source-tag")
         self.append_text(root, "ROADMAP.md", f"Source tag `{go_tag}` has not been created.")
         self.assertTrue(any("ROADMAP.md: stale unpushed-tag statement" in e for e in check_current_status.validate(root)))
 
         readme_root = self.copied_root()
+        runners_path = readme_root / "spec/release-records/0.4.0/runners.json"
+        runners_data = json.loads(runners_path.read_text(encoding="utf-8"))
+        for row in runners_data["runners"]:
+            if row.get("sourceTagStatus") == "planned-source-tag-not-created":
+                row["sourceTagStatus"] = "pushed-source-tag"
+        runners_path.write_text(json.dumps(runners_data), encoding="utf-8")
         self.append_text(readme_root, "README.md", "The current line is a staged source build.")
         self.assertTrue(any("stale staged-source phrase" in e for e in check_current_status.validate(readme_root)))
 

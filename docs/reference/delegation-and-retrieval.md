@@ -19,7 +19,14 @@ A subagent manager owns local child runs:
   parent context and must not let the child widen it. Policy, tool scope, and
   final-argument reauthorization stay in the child agent configuration.
 
-The Go reference is `pkg/agent/delegation`. Python provides
+The Go reference keeps shared delegation DTOs in `pkg/agent/delegation` and
+exposes the public governed delegation engine in
+`pkg/agent/governeddelegation` (`New`, `NewManager`, `Node`, `Manager`,
+`Handle`, `Limits`, `ParseLimits`), also re-exported by `contract04`. The
+legacy ungoverned `SubagentManager` symbols were removed on 2026-12-30 under
+the narrow named exception in
+[compatibility policy](../project/status/compatibility-policy.md#legacy-subagentmanager-removal-exception-2026-12-30);
+`adapters/multiagent.Supervisor` manages its runner workers directly. Python provides
 `praxo.delegation.SubagentManager` with an async runner seam; TypeScript
 provides `src/delegation.ts` `SubagentManager`; Java provides
 `agent.delegation.SubagentManager`; Rust provides

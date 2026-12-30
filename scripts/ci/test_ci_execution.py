@@ -105,8 +105,7 @@ class CiExecutionTests(unittest.TestCase):
                 self.assertIn("mcp-candidate-lifecycle", selected_jobs([file], workflow, "pull_request"))
         for file in ("docs/reference/contract-0-4.md", "spec/portable-config/README.md",
                      "language/go/tests/portable-config/lifecycle/README.md",
-                     "language/go/adapters/anthropic/adapter.go", "language/python/praxo/agent.py",
-                     "language/go/internal/governeddelegation/node.go"):
+                     "language/go/adapters/anthropic/adapter.go", "language/python/praxo/agent.py"):
             with self.subTest(file=file):
                 self.assertFalse(workflow_triggered([file], workflow, "pull_request"))
 

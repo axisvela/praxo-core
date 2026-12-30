@@ -140,6 +140,9 @@ def check_runner_inventory(root: Path) -> None:
         expansion = contract.get(field)
         if isinstance(expansion, dict) and not expansion.get("sourceTagsCreated", False):
             staged_tags.update(expansion.get("plannedSourceTags", {}).values())
+    staged_declared = contract.get("stagedSourceTags", {})
+    if isinstance(staged_declared, dict):
+        staged_tags.update(value for value in staged_declared.values() if isinstance(value, str))
     for key, version in expected.items():
         row = actual[key]
         language = key[0]

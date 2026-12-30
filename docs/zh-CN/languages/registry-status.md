@@ -2,7 +2,7 @@
 
 公开审计：2026-11-29。以下版本化 URL 记录发布可用性，不代表包介绍验收或消费者安装验证。
 当前状态核对：2026-12-30；全部 31 个原始 Core minor 源码标签、C 补丁 `c/v0.30.1` 与 Objective-C 补丁 `objc/v0.22.1` 均已推送。Go `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已通过公开包消费者检查；Java `java/v0.28.0` 仅构建 JAR/Release，Maven Central 仍为 `0.20.0`。注册表各行保留各自记录证据；不是全面在线页面或消费者安装复审。
-Go `v2.26.0` 是最新已发布源码/模块版本。
+Go `v2.26.0` 是最新已发布模块版本；源标签 `go/v2.27.0` 暂存于源码元数据，尚未创建。
 未更新的待处理行保留较早证据。
 
 本页汇总各语言实现当前发布到哪里。源码标签、包注册表版本、一致性测试和生产验证是
@@ -16,7 +16,7 @@ Go `v2.26.0` 是最新已发布源码/模块版本。
 不是 Registry 页面已刷新的证据。
 
 Go `2.26.0`、Python `0.28.0`、TypeScript `0.28.0`、Java `0.28.0` 为当前源码版本，
-对应源码标签（`go/v2.26.0`、`python/v0.28.0`、`typescript/v0.28.0`、`java/v0.28.0`）
+对应源码标签（`go/v2.27.0`、`python/v0.28.0`、`typescript/v0.28.0`、`java/v0.28.0`）
 均已推送。已发布包包括 Go 模块代理 `v2.26.0`、PyPI `0.28.0`
 与 npm `0.28.0`；Java Maven Central 仍为 `0.20.0`，本次不发布。
 Rust `0.27.0`、C# `0.25.0`、C `0.30.1`、PHP `0.27.0`、Ruby `0.26.0` 与 Lua `0.23.0-1`
@@ -50,7 +50,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.26.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.26.0 | 已发布 v2.26.0；源码标签 `go/v2.26.0`；2026-12-30 核验模块下载及不改源码的消费者升级 |
+| Go | Go module proxy / pkg.go.dev | `v2.26.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.26.0 | 已发布 v2.26.0；源标签 `go/v2.27.0` 暂存于源码元数据，尚未创建；2026-12-30 核验模块下载及不改源码的消费者升级 |
 | Python | PyPI | `0.28.0` | https://pypi.org/project/praxo-core/0.28.0/ | 已发布 0.28.0；源码标签 `python/v0.28.0`；2026-12-30 核验已安装 wheel 的允许、拒绝及一致性 |
 | TypeScript | npm | `0.28.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.28.0 | staged 批准后已发布 0.28.0；源码标签 `typescript/v0.28.0`；已核验注册表 tarball 摘要及消费者 |
 | Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | 源码标签 `java/v0.28.0` 与 0.28.0 JAR Release 已构建；未发布 Maven Central |

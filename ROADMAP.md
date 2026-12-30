@@ -2,7 +2,7 @@
 
 Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25; contract `0.4.0` active since 2026-12-24).
 
-Go reference source/module release: `2.26.0` (monorepo tag `go/v2.26.0`, split module tag `v2.26.0` on `axisvela/praxo-core-go` and Go module proxy `v2.26.0`, verified 2026-12-30).
+Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` staged in source metadata and not created; latest published module `2.26.0`) (monorepo tag `go/v2.26.0`, split module tag `v2.26.0` on `axisvela/praxo-core-go` and Go module proxy `v2.26.0`, verified 2026-12-30).
 
 Go source and module releases are published at `2.26.0`: tag `go/v2.26.0` exists
 on origin, and module `v2.26.0` on `axisvela/praxo-core-go` passed published-package

@@ -104,7 +104,7 @@ Go 是参考实现；各语言实现分别声明范围与证据。
 | Sandbox Support | 执行契约与适配器 | 契约行为与选定适配器边界 | 真实隔离运行时和部署加固；接口不等于操作系统隔离 |
 | Recoverable | Session/Checkpoint 契约与恢复集成 | 序列化与限定范围的恢复夹具 | 持久存储、效果验证和幂等；Checkpoint 不保证外部事务或 exactly-once |
 | Multilingual | 共享规范与独立语言实现 | 各语言声明的向量和行为覆盖 | 按语言限制选型，不假设完整 Go 功能对齐 |
-| Multi-Agent | 局部 Subagent 委派（Go 中的 `SubagentManager`）；另有独立的 `contract04` 受治理委派（DELEG4，契约 `0.4.0`）入口 | 启动、状态、取消和可选更新测试；声明绑定的 DELEG4 策略继承、范围收窄、共享预算与深度检查 | 通用 `SubagentManager` 由调用方负责父子策略/工具范围收窄与生命周期约束；分布式协调与持久编排即使在使用显式 `contract04` DELEG4 入口时仍由消费者负责 |
+| Multi-Agent | 局部 Subagent 委派（Go 中为公开受治理的 `pkg/agent/governeddelegation`；旧版 `SubagentManager` 仅保留在其他语言实现）；另有独立的 `contract04` 受治理委派（DELEG4，契约 `0.4.0`）入口 | 受治理 launch、wait、cancel 与有界 close；声明绑定的 DELEG4 策略继承、范围收窄、共享预算与深度检查 | 受治理调用方获得父子策略/工具范围收窄、共享预算、深度限制与生命周期约束；分布式协调与持久编排仍由消费者负责 |
 
 证据层次见[测试分类](docs/zh-CN/project/evaluation/test-and-evidence-taxonomy.md)，发布包验证见
 [消费者 Starter](docs/zh-CN/getting-started/coding-agents.md)。
@@ -246,7 +246,7 @@ Registry 或发布资产仍按各自发布记录处理。可选适配器发布�
 向 1.0 推进，Go 保持 v2。
 
 - [2.24.0 发布说明](docs/zh-CN/releases/2.24.0.md)
-- [2.26.0 源码发布说明](docs/zh-CN/releases/2.26.0.md)
+- [2.26.0 源码发布说明](docs/zh-CN/releases/2.26.0.md) 与 [2.27.0 预备源码说明](docs/zh-CN/releases/2.27.0.md)
 - [2.17.0 发布说明](docs/zh-CN/releases/2.17.0.md)
 - [版本历史](docs/zh-CN/releases/index.md)
 - [兼容政策](docs/zh-CN/project/status/compatibility-policy.md)

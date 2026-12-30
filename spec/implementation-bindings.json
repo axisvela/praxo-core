@@ -57,7 +57,7 @@
     {
       "specVersion": "0.4.0",
       "releases": {
-        "Go": "go/v2.26.0",
+        "Go": "go/v2.27.0",
         "Python": "python/v0.28.0",
         "TypeScript": "typescript/v0.28.0",
         "Java": "java/v0.28.0",
@@ -287,6 +287,11 @@
     {
       "language": "Objective-C",
       "releaseTag": "objc/v0.22.0",
+      "specVersion": "0.4.0"
+    },
+    {
+      "language": "Go",
+      "releaseTag": "go/v2.26.0",
       "specVersion": "0.4.0"
     }
   ]

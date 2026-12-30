@@ -55,7 +55,9 @@ release; the matrix notes and the declared scope decide what the release claims.
 | `pkg/agent/middleware` | call limits, fallback, PII, structured output, tool selection, todos | partial | partial | partial | P1 |
 | `pkg/agent/hitl` | interrupt decisions | parity | parity | parity | P2 |
 | `pkg/agent/evaluation` | rubric evaluation | planned | planned | planned | P2 |
-| `pkg/agent/delegation` | subagent manager | partial | partial | partial | P2 |
+| `pkg/agent/delegation` | shared delegation DTOs | partial | partial | partial | P2 |
+| `pkg/agent/governeddelegation` | unified public governed delegation engine | partial | partial | partial | P2 |
+| `pkg/correlation` | proposed 0.5.0 execution correlation profile | planned | planned | planned | P2 |
 | `pkg/event` | event envelope and sinks | partial | partial | partial | P1 |
 | `pkg/memory` | memory store and context assembler | partial | partial | partial | P1 |
 | `pkg/checkpoint` | checkpoint store and allowlist | partial | partial | partial | P1 |
@@ -167,7 +169,7 @@ These symbols are published public facades for contract `0.4.0`, tracked in
 the separate `api/contract04*` snapshots rather than the immutable Go `2.24.0`,
 Python `0.26.0`, TypeScript `0.26.0`, or Java `0.26.0` main API snapshots. Go
 uses the top-level `contract04` package (introduced in `2.25.0`, current in
-`2.26.0`) without widening `pkg/...`; Python uses `praxo.contract04` (current
+`2.27.0` candidate) without breaking `pkg/...`; Python uses `praxo.contract04` (current
 `0.28.0`); TypeScript exports `contract04` from the package root and
 `dist/contract04` (current `0.28.0`); Java uses the public
 `portableconfig.Contract04` facade and `Contract04Host`, `Contract04Manager`,

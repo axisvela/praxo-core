@@ -40,7 +40,7 @@ class Spec04Tests(unittest.TestCase):
         bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))
         groups = {g["specVersion"]: g["releases"] for g in bindings["releaseGroups"]}
         initial04 = {
-            "Go": "go/v2.26.0", "Python": "python/v0.28.0",
+            "Go": "go/v2.27.0", "Python": "python/v0.28.0",
             "TypeScript": "typescript/v0.28.0", "Java": "java/v0.28.0",
             "Rust": "rust/v0.27.0", "C#": "csharp/v0.25.0", "C": "c/v0.30.1",
             "PHP": "php/v0.27.0", "Ruby": "ruby/v0.26.0", "Lua": "lua/v0.23.0",
@@ -184,7 +184,7 @@ class Spec04Tests(unittest.TestCase):
         self.assertNotIn(bump["id"], expansion_ids)
         self.assertEqual(set(bump["plannedSourceTags"]), set(bump["languages"]))
         for language, tag in bump["plannedSourceTags"].items():
-            self.assertEqual(group04.get(language), tag)
+            self.assertEqual(release_binding(ROOT, language, tag)[0], "0.4.0")
 
     def test_bilingual_docs_keep_candidate_and_evidence_boundaries(self):
         for prefix in ("", "zh-CN/"):

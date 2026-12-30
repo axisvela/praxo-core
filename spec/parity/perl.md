@@ -56,10 +56,10 @@ or provider adapter.
 | `agent/types.ModelMiddleware` | `Praxo::Candidate::Options` `model_middleware` ordered wrappers | parity | P2 |
 | `agent/types.Hooks.OnToolResult` | `Praxo::Candidate::Options` `on_tool_result` | parity | P2 |
 | `agent.Agent.Run` | `Praxo::Candidate::Runner::run`, `Praxo::Candidate::Error`, `Praxo::Candidate::Boundary::classify`, `Praxo::Candidate::Boundary::project`; `Praxo::Contract04::Assembly::run`, `report`, `revision`, `release`, `cleanup_errors` with revision pinning and owned lease cleanup | parity | P2 |
-| `agent/delegation.SubagentManager` | Explicit `Praxo::Contract04::Delegation::new`, `root`, `snapshot`, `reserve`, `dispatch`, `release`, `call`; trusted root ledger and opaque parent handles, separate from generic manager | partial | P2 |
-| `agent/delegation.SubagentManager.Launch` | `Praxo::Contract04::Delegation::launch`, `run_agent`, `run_next`; frozen scope and parent policy chain, shared budgets, bounded queue | partial | P2 |
-| `agent/delegation.SubagentManager.Cancel` | `Praxo::Contract04::Delegation::cancel`; cascading cancellation and pre-dispatch reservation release | parity | P2 |
-| `agent/delegation.SubagentManager.Check` | `Praxo::Contract04::Delegation::task`; copied task status and runner-entry count | partial | P2 |
+| `agent/governeddelegation.Manager` | Explicit `Praxo::Contract04::Delegation::new`, `root`, `snapshot`, `reserve`, `dispatch`, `release`, `call`; trusted root ledger and opaque parent handles | partial | P2 |
+| `agent/governeddelegation.Manager.Launch` | `Praxo::Contract04::Delegation::launch`, `run_agent`, `run_next`; frozen scope and parent policy chain, shared budgets, bounded queue | partial | P2 |
+| `agent/governeddelegation.Manager.Cancel` | `Praxo::Contract04::Delegation::cancel`; cascading cancellation and pre-dispatch reservation release | parity | P2 |
+| `agent/governeddelegation.Manager.Wait` | `Praxo::Contract04::Delegation::task`; copied task status and runner-entry count | partial | P2 |
 
 ## Execution Contract 0.4.0
 

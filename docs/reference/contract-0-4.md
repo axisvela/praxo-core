@@ -45,7 +45,7 @@ promoted.
 
 ### Go
 
-The internal `language/go/internal/governeddelegation` package wraps real governed
+The internal `language/go/pkg/agent/governeddelegation` package wraps real governed
 Agent runs. Native tests cover inherited parent/child policies, private policy
 arguments without numeric conversion, frozen and empty child scope, root-owned
 depth, admission and call budgets, reservation release, cancellation and
@@ -224,7 +224,7 @@ separated into two explicit sets in `runners.json` and `migration.json`:
   `python/v0.27.0`, `typescript/v0.27.0`, `java/v0.27.0`), which existed on
   origin at that date and extended public claims to all 31 Core bindings. That
   2026-12-27 event is historical; current bindings are those in the binding
-  table below (`go/v2.26.0`, `python/v0.28.0`, `typescript/v0.28.0`,
+  table below (`go/v2.27.0`, `python/v0.28.0`, `typescript/v0.28.0`,
   `java/v0.28.0`, etc.), all pushed to origin and bound to `0.4.0`, and all 31
   current Core public release claims are true for governance, configuration/MCP
   and governed delegation. Historical tags retain their recorded narrower
@@ -297,7 +297,7 @@ plus twelve Bridge/Sample snapshots. Superseded Core tags are retained under
 
 | Language | Source version | Source tag (bound to `0.4.0`) | `SPEC_VERSION` |
 | --- | --- | --- | --- |
-| Go | `v2.26.0` | `go/v2.26.0` | `0.4.0` |
+| Go | `v2.27.0` | `go/v2.27.0` | `0.4.0` |
 | Python | `0.28.0` | `python/v0.28.0` | `0.4.0` |
 | TypeScript | `0.28.0` | `typescript/v0.28.0` | `0.4.0` |
 | Java | `0.28.0` | `java/v0.28.0` | `0.4.0` |

@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
-	"github.com/axisvela/praxo-core-go/v2/pkg/agent"
 	"github.com/axisvela/praxo-core-go/v2/pkg/agent/delegation"
+	"github.com/axisvela/praxo-core-go/v2/pkg/agent/governeddelegation"
 	"github.com/axisvela/praxo-core-go/v2/pkg/model"
+	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
 )
 
 func main() {
@@ -29,26 +31,25 @@ type outcome struct {
 }
 
 func runSupervisor(ctx context.Context) (outcome, error) {
-	researcher, err := agent.NewLegacy(agent.Options{
-		Model:    staticModel{label: "research"},
-		MaxSteps: 2,
+	hook := policy.FuncHook(func(context.Context, policy.Action) (policy.Decision, error) {
+		return policy.Decision{Allowed: true}, nil
+	})
+	root, err := governeddelegation.New(ctx, routerModel{}, nil, nil, nil, hook, governeddelegation.Limits{
+		ChildRuns: 4, ModelCalls: 4, MaxDepth: 1,
 	})
 	if err != nil {
 		return outcome{}, err
 	}
-	writer, err := agent.NewLegacy(agent.Options{
-		Model:    staticModel{label: "draft"},
-		MaxSteps: 2,
-	})
+	defer root.Cancel()
+	manager, err := governeddelegation.NewManager(root, 2, 4)
 	if err != nil {
 		return outcome{}, err
 	}
-
-	manager := delegation.NewSubagentManager(router{
-		"researcher": agentRunner{agent: researcher},
-		"writer":     agentRunner{agent: writer},
-		"slow":       slowRunner{},
-	})
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		_ = manager.Close(closeCtx)
+	}()
 
 	type job struct {
 		name   string
@@ -58,67 +59,64 @@ func runSupervisor(ctx context.Context) (outcome, error) {
 		{name: "researcher", prompt: "find the status"},
 		{name: "writer", prompt: "write the report"},
 	}
-	taskIDs := map[string]string{}
-	for _, job := range jobs {
-		task, err := manager.Launch(ctx, delegation.SubagentRequest{
-			ParentSessionID: "session-1",
-			AgentID:         job.name,
-			Prompt:          job.prompt,
-			Mode:            delegation.SubagentIsolated,
-		})
+	handles := map[string]*governeddelegation.Handle{}
+	for _, item := range jobs {
+		handle, err := manager.Launch(manager.Root(), item.prompt, []string{}, nil)
 		if err != nil {
 			return outcome{}, err
 		}
-		taskIDs[job.name] = task.ID
+		handles[item.name] = handle
 	}
 
 	waitCtx, waitCancel := context.WithTimeout(ctx, 2*time.Second)
 	defer waitCancel()
 	outputs := map[string]string{}
-	for _, job := range jobs {
-		task, err := manager.Wait(waitCtx, taskIDs[job.name])
+	for _, item := range jobs {
+		task, err := manager.Wait(waitCtx, handles[item.name])
 		if err != nil {
-			return outcome{}, fmt.Errorf("wait for %s: %w", job.name, err)
+			return outcome{}, fmt.Errorf("wait for %s: %w", item.name, err)
 		}
 		switch task.Status {
 		case delegation.SubagentCompleted:
-			outputs[job.name] = task.Output
+			outputs[item.name] = task.Output
 		case delegation.SubagentFailed:
-			return outcome{}, fmt.Errorf("%s failed: %s", job.name, task.Error)
+			return outcome{}, fmt.Errorf("%s failed: %s", item.name, task.Error)
 		case delegation.SubagentCanceled:
-			return outcome{}, fmt.Errorf("%s was canceled", job.name)
+			return outcome{}, fmt.Errorf("%s was canceled", item.name)
 		default:
-			return outcome{}, fmt.Errorf("%s returned status %s", job.name, task.Status)
+			return outcome{}, fmt.Errorf("%s returned status %s", item.name, task.Status)
 		}
 	}
 
-	slow, err := manager.Launch(ctx, delegation.SubagentRequest{
-		ParentSessionID: "session-1",
-		AgentID:         "slow",
-		Prompt:          "wait forever",
-		Mode:            delegation.SubagentIsolated,
-	})
+	slow, err := manager.Launch(manager.Root(), "wait forever", []string{}, nil)
 	if err != nil {
 		return outcome{}, err
 	}
-	if err := manager.Cancel(slow.ID); err != nil {
+	if err := manager.Cancel(slow); err != nil {
 		return outcome{}, err
 	}
-	task, err := manager.Wait(ctx, slow.ID)
+	task, err := manager.Wait(ctx, slow)
 	if err != nil {
 		return outcome{}, err
 	}
 	return outcome{Outputs: outputs, Canceled: task.Status == delegation.SubagentCanceled}, nil
 }
 
-type staticModel struct {
-	label string
-}
+type routerModel struct{}
 
-func (m staticModel) Generate(_ context.Context, req model.Request) (model.Response, error) {
+func (routerModel) Generate(ctx context.Context, req model.Request) (model.Response, error) {
+	prompt := lastUserMessage(req.Messages)
+	if prompt == "wait forever" {
+		<-ctx.Done()
+		return model.Response{}, ctx.Err()
+	}
+	label := "draft"
+	if strings.Contains(prompt, "status") {
+		label = "research"
+	}
 	return model.Response{Message: model.Message{
 		Role:    model.RoleAssistant,
-		Content: m.label + ": " + lastUserMessage(req.Messages),
+		Content: label + ": " + prompt,
 	}}, nil
 }
 
@@ -129,41 +127,4 @@ func lastUserMessage(messages []model.Message) string {
 		}
 	}
 	return ""
-}
-
-type agentRunner struct {
-	agent *agent.Agent
-}
-
-func (r agentRunner) Run(ctx context.Context, req delegation.SubagentRequest) (delegation.SubagentResult, error) {
-	result, err := r.agent.Run(ctx, agent.Session{
-		ID:       req.ParentSessionID + "/" + req.AgentID,
-		Messages: req.History,
-	}, req.Prompt)
-	if err != nil {
-		return delegation.SubagentResult{}, err
-	}
-	return delegation.SubagentResult{
-		TaskID:  req.ParentSessionID + "/" + req.AgentID,
-		AgentID: req.AgentID,
-		Output:  result.Output,
-		Usage:   result.Usage,
-	}, nil
-}
-
-type slowRunner struct{}
-
-func (slowRunner) Run(ctx context.Context, _ delegation.SubagentRequest) (delegation.SubagentResult, error) {
-	<-ctx.Done()
-	return delegation.SubagentResult{}, ctx.Err()
-}
-
-type router map[string]delegation.SubagentRunner
-
-func (r router) Run(ctx context.Context, req delegation.SubagentRequest) (delegation.SubagentResult, error) {
-	runner, ok := r[req.AgentID]
-	if !ok {
-		return delegation.SubagentResult{}, fmt.Errorf("unknown subagent %q", req.AgentID)
-	}
-	return runner.Run(ctx, req)
 }
