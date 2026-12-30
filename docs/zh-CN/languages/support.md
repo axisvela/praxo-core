@@ -76,11 +76,12 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 ### 源码标签、注册表与消费者 smoke
 
 三者是独立的声明：源码标签记录仓库发布，注册表版本记录包管理器可获取的版本，
-消费者 smoke 记录仓库之外的安装与运行。不能用一个为另一个作证。2026-12-24 依据 Go proxy、Java Maven Central 与 R r-universe 元数据核对当前状态，其余行依据已有发布记录，不是新一轮全面在线 registry 审计；
+消费者 smoke 记录仓库之外的安装与运行。不能用一个为另一个作证。当前状态核对：2026-12-30；Go proxy、PyPI、npm 等行带有 2026-12-30 核验记录，Java Maven Central 及其余行保留各自记录的核验日期，并非新一轮全面在线 registry 审计；
 版本化证据 URL 见[Registry 发布状态](registry-status.md)，不可变 README/POM 缺陷见
 [页面审计](registry-pages.md)。发布不等于页面验收；下表记录 Java 本地 starter 与服务台检查，其余行不声称新增消费者 smoke 或远端修复。
 
 下表源码标签列记录已推送的源码标签。消费者证据标明测试日期与范围；注册表收录不等于包安装 smoke。
+范围说明：第一张 24 行表列出在 consumer-smoke 跟踪清单中有独立行的 24 个 Core 实现（每行单元格如实说明是否实际执行了安装 smoke）；其余 7 个 Core 实现（C、C++、COBOL、Fortran、Objective-C、V 与 Zig）见下方 freshness 表和 [Registry 发布状态](registry-status.md) 中的源码/注册表表。
 
 | 语言 | 源码标签 | 注册表版本 | 消费者安装 smoke |
 | --- | --- | --- | --- |

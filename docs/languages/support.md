@@ -119,15 +119,17 @@ registry availability.
 These are separate claims. A source tag records a repository release; a registry
 version records what a package manager can fetch; a consumer smoke records an
 install and run outside the repository. Do not cite one as evidence for another.
-Current-state reconciliation: 2026-12-24; Go proxy, Java Maven Central, and R
-r-universe publication metadata verified on 2026-12-24, other rows from existing
-publication records, not a full live registry audit. Versioned evidence URLs are in
+Current-state reconciliation: 2026-12-30; Go proxy, PyPI, npm and several other
+rows carry 2026-12-30 verification records, while Java Maven Central and other
+rows retain their individually recorded verification dates below rather than a
+new full live registry audit. Versioned evidence URLs are in
 [Registry Publication Status](registry-status.md); known immutable README/POM
 defects are in the [page audit](registry-pages.md). Publication is not page
 acceptance. Java's local starter and service-desk checks are recorded below;
 other rows do not claim new consumer smoke or remote corrections.
 
 The source-tag column below records pushed source tags. Consumer evidence states its test date and scope; registry presence is not a package-install smoke.
+Scope: this first 24-row table lists the 24 Core implementations with dedicated consumer-smoke tracking rows (each cell states whether an install smoke was actually run or not). The remaining 7 Core implementations (C, C++, COBOL, Fortran, Objective-C, V and Zig) are covered in the freshness table below and in the source/registry tables of [Registry Publication Status](registry-status.md).
 
 | Language | Source tag | Registry version | Consumer install smoke |
 | --- | --- | --- | --- |

@@ -1,9 +1,14 @@
 # PRAXO-CORE Roadmap
 
-Current core release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25; contract `0.4.0` active).
+Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25; contract `0.4.0` active since 2026-12-24).
 
-Go source is staged at `2.26.0` (tag `go/v2.26.0` not created); the latest
-published Go module is `v2.25.0`, and the published root release remains `2.24.0`.
+Go reference source/module release: `2.26.0` (monorepo tag `go/v2.26.0`, split module tag `v2.26.0` on `axisvela/praxo-core-go` and Go module proxy `v2.26.0`, verified 2026-12-30).
+
+Go source and module releases are published at `2.26.0`: tag `go/v2.26.0` exists
+on origin, and module `v2.26.0` on `axisvela/praxo-core-go` passed published-package
+consumer verification on 2026-12-30. The root common part remains at `2.24.0`
+(root tag `v2.24.0`); root `v2.25.0` and `v2.26.0` tags are not part of the
+independent root stream.
 
 **Direction: 2026-12-08.** PRAXO-CORE is maintenance-oriented: prioritize
 security, correctness, compatibility, dependency updates and reliable published
@@ -14,9 +19,7 @@ The active source contract is `SPEC_VERSION` `0.4.0`, including governed
 defaults and explicit migration escapes. This does not upgrade older installed
 packages. See [governance migration](docs/project/release/migration-governance.md).
 
-All 31 released Core Framework Implementations are bound to `0.4.0` in current
-source metadata; the prior 31 source tags exist on origin while the 31 new minor
-source tags are staged in source metadata and not created. All 31 claim
+All 31 released Core Framework Implementations are bound to `0.4.0` in current source metadata; the prior 31 source tags and all 31 new minor source tags exist on origin (pushed), and C patch `c/v0.30.1` and Objective-C patch `objc/v0.22.1` are also pushed. All 31 claim
 governance, configuration/MCP and governed delegation; historical tags retain
 their recorded narrower claims. The 12 Bridge/Sample snapshots carry `0.4.0`
 tags with old `0.2.0` bindings retained. This is not full registry, artifact or adoption acceptance; see

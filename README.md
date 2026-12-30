@@ -83,7 +83,7 @@ implementation is assumed to provide every other implementation's features.
 | Sandbox support | Execution contracts and adapters | Contract behavior and selected adapter boundaries | A real isolated runtime and deployment hardening; an interface is not OS isolation |
 | Checkpoint and session | Session/checkpoint contracts with message-history continuation | Serialization and scoped recovery fixtures | Durable stores, run-step recovery, effect verification and idempotency; checkpoints are not external transactions or exactly-once guarantees |
 | Multilingual | Shared specification and independent implementations | Each language's declared vectors and behavior coverage | Selection against that language's limitations; not assumed Go feature parity |
-| Multi-agent | Local subagent delegation | Launch, status, cancel, and optional update suites | Parent-to-child policy/tool-scope narrowing, distributed coordination, and durable orchestration if needed |
+| Multi-agent | Local subagent delegation (`SubagentManager` in Go); separate explicit `contract04` governed delegation (DELEG4) in contract `0.4.0` | Launch, status, cancel, and optional update suites; DELEG4 policy-inheritance, narrowed-scope, shared-budget and depth checks for claiming bindings | Generic `SubagentManager` callers supply parent-to-child policy/tool-scope narrowing and lifecycle enforcement; distributed coordination and durable orchestration remain consumer-owned even when using the explicit `contract04` DELEG4 entry point |
 
 See the [test taxonomy](docs/project/evaluation/test-and-evidence-taxonomy.md) for evidence levels and
 the [consumer starters](docs/getting-started/coding-agents.md) for package-level checks.
@@ -252,7 +252,7 @@ The Go implementation's module and quickstart are maintained with its
 [Go module repository](https://github.com/axisvela/praxo-core-go). Install with
 `go get github.com/axisvela/praxo-core-go/v2` (omit a version to follow the
 current release); see the [2.24.0 release notes](docs/releases/2.24.0.md) and
-[staged 2.26.0 source notes](docs/releases/2.26.0.md).
+[2.26.0 source release notes](docs/releases/2.26.0.md).
 
 - [Language Release Index](docs/languages/registry-status.md)
 - [Compatibility policy](docs/project/status/compatibility-policy.md)

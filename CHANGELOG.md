@@ -4,7 +4,15 @@
 
 ## [2.26.0] - 2026-12-28
 
-Prepared source version; `go/v2.26.0` has not been created.
+Scope: Go reference and independent language source minor release batch (version entry dated 2026-12-28; source tags published 2026-12-30).
+
+This entry covers the Go and per-language source minor batch, advancing Go to
+`2.26.0` and Python, TypeScript and Java source to `0.28.0`. Source tag
+`go/v2.26.0` and all 31 Core minor source tags were published on 2026-12-30; Go
+module `v2.26.0`, PyPI `0.28.0` and npm `0.28.0` are published and passed
+downloaded-package consumer checks on 2026-12-30. Java `java/v0.28.0` is a
+JAR/GitHub Release build without Maven Central publication. The root common part
+remains at `2.24.0` with root tag `v2.24.0`.
 
 - Add read-only native execution correlation, including candidate runner paths,
   without activating the proposed `0.5.0` profile or changing shared wire shapes.
@@ -70,7 +78,7 @@ Source tags `v2.21.1` and `go/v2.21.1`.
 
 ## [2.21.0] - 2026-12-21
 
-Source tag `go/v2.21.0`.
+Source tags `v2.21.0` and `go/v2.21.0`.
 
 ### Added
 

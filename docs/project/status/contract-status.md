@@ -1,14 +1,14 @@
 # Contract and Evidence Status
 
-**Status:** public planning reference, source/default and release bindings reconciled 2026-12-28; registry evidence retains its recorded dates. Current core release:
-`2.26.0` (Go source released; latest published root release `2.24.0`). Historical evidence retains its original revisions and limits. This page defines the
+**Status:** public planning reference, source/default and release bindings reconciled 2026-12-30; registry evidence retains its recorded dates. Root common part release: `2.24.0` (root tag `v2.24.0` and GitHub Release Latest). Go reference source/module release: `2.26.0` (monorepo tag `go/v2.26.0`, module tag `v2.26.0`). Historical evidence retains its original revisions and limits. This page defines the
 status words used in the roadmap and records the current state of major contract
 areas. It is not a release schedule and does not expand any API or profile.
 
-The `v2.24.0` root tag, matching GitHub Release (Latest), `go/v2.24.0` source
-tag and Release, and the Go module publication release `v2.24.0` on
-`axisvela/praxo-core-go` are published (verified 2026-12-25); `v2.23.0` is the
-preceding published release.
+The `v2.24.0` root tag and matching GitHub Release (Latest) are published
+(verified 2026-12-25); `v2.24.0` is the latest root common-part release (there are
+no root `v2.25.0` or `v2.26.0` tags). Go source and module releases advanced
+independently: `go/v2.26.0`, `axisvela/praxo-core-go` module `v2.26.0` and Go module
+proxy `v2.26.0` are published and passed consumer checks on 2026-12-30.
 Root `VERSION` and root `vX.Y.Z` tags version the praxo-core common part; Go
 source releases use `go/vX.Y.Z` in this monorepo and Go module tags remain
 unprefixed `vX.Y.Z` on `axisvela/praxo-core-go`. Source version, source tag,
@@ -142,7 +142,8 @@ implementations claim governance, configuration/MCP and governed delegation;
 historical tags that predate this expansion retain their recorded narrower
 claims.
 
-Thus all current matrix entries are bound to `0.4.0`, but new source tags and
+Thus all released matrix entries are bound to `0.4.0`; the 6 planned entries have
+no release tag and no contract binding. New source tags and
 published registry packages are not the same claim. A binding is declared-scope
 conformance, not all optional capabilities, native MATLAB verification, stable
 `1.0` acceptance or production readiness.

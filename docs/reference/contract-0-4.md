@@ -12,7 +12,7 @@ activate all three areas below for their declared scopes.
 | Area | Activated scope | Verified evidence boundary |
 | --- | --- | --- |
 | Approval and final authorization | GOV4-01 through GOV4-03: final target/arguments, approval snapshot integrity, explicit edit reauthorization and matching history | Active and bound for all 31 Core implementations in the `0.4.0` release group through supported public Agent entry points. Each has 11 common vectors on real Agent paths plus edge coverage (the Go-only `on-tool-call` seam is not claimed by other implementations); newly bound waves were gated on native CI suites and isolated packaged-artifact consumers with omission negative controls and restoration. MATLAB shares core code exercised under GNU Octave 11.3.0; native MATLAB is unverified. All 31 new minor Core source tags are pushed; registry acceptance remains separate |
-| Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Active for 31 public release claims across current source bindings: Go, Python, TypeScript and Java claim this component for their current 0.4.0 source tags through public native entry points; the other 27 current tags retain their recorded claims. Go module, PyPI and npm published the 2.25.0/0.27.0 lines; Java Maven Central remains at `0.20.0`. Twelve Bridge/Sample snapshots are `notClaimedBy`. Claimants have 40-case manifest, 8 scenarios, MCP/lifecycle, native and isolated artifact checks with omission controls; legacy loaders reject incompatible declared versions |
+| Portable configuration and MCP | CONFIG4-01 through CONFIG4-04 and MCP4-01 through MCP4-03: strict JSON, exact artifact contract binding, frozen tool identities, preflight, revision ownership and host-bound declarations | Active for all 31 current Core source bindings (31 public release claims on pushed `0.4.0` tags): Go, Python, TypeScript and Java claim through public native entry points (`contract04`, `praxo.contract04`, `dist/contract04`, `portableconfig.Contract04`) and the other 27 current Core implementations also claim CONFIG4/MCP4; all 31 current Core public release claims are true for governance, configuration/MCP and governed delegation. Current published packages are Go module `v2.26.0`, PyPI `0.28.0` and npm `0.28.0`; Java `java/v0.28.0` has GitHub Release JAR assets while Maven Central remains at `0.20.0`. The 12 Bridge/Sample snapshots carry `0.4.0` tags and are `notClaimedBy` for Core components. Claimants have 40-case manifest, 8 scenarios, MCP/lifecycle, native and isolated artifact checks with omission controls; legacy `0.3.0` loaders reject incompatible declared versions |
 | Governed delegation | DELEG4-01 through DELEG4-06: inherited policy, tool-scope narrowing, shared count budgets, immutable depth and cancellation | Active for all 31 Core implementations claiming governed delegation for current 0.4.0 bindings with pushed source tags; the 12 Bridge/Sample snapshots do not claim Core components. Claimants have 17 native traces, real-Agent policy/budget inheritance, thread concurrency or documented native serial admission/task execution (for example MATLAB/Octave, Fortran and COBOL), native/artifact checks and omission evidence. Declared governed delegation is separate from the generic `SubagentManager` |
 
 ## Selected Semantics
@@ -218,14 +218,21 @@ To satisfy `migration.json` `publicSurfaceGate` honestly, capability claims are
 separated into two explicit sets in `runners.json` and `migration.json`:
 
 - **External public release claims (`spec04Claims` / `publicReleaseClaims`)**:
-  the 2026-12-27 expansion adds public native configuration/MCP and governed
-  delegation entry points for Go, Python, TypeScript and Java, so all 31 current
-  Core source bindings claim all three capabilities. The four new source tags
-  exist on origin; historical tags retain their recorded narrower claims. Twelve
-  current Bridge/Sample snapshots carry 0.4.0 tags with all Core capability
-  claims false. Go module, PyPI and npm published the new source lines; Java
-  source tag `java/v0.27.0` was built while Maven Central remains at `0.20.0`.
-  Source tag publication and registry acceptance remain separate claims.
+  historically, the dated 2026-12-27 expansion added public native
+  configuration/MCP and governed delegation entry points for Go, Python,
+  TypeScript and Java on their then-current tags (`go/v2.25.0`,
+  `python/v0.27.0`, `typescript/v0.27.0`, `java/v0.27.0`), which existed on
+  origin at that date and extended public claims to all 31 Core bindings. That
+  2026-12-27 event is historical; current bindings are those in the binding
+  table below (`go/v2.26.0`, `python/v0.28.0`, `typescript/v0.28.0`,
+  `java/v0.28.0`, etc.), all pushed to origin and bound to `0.4.0`, and all 31
+  current Core public release claims are true for governance, configuration/MCP
+  and governed delegation. Historical tags retain their recorded narrower
+  claims. The 12 current Bridge/Sample snapshots carry `0.4.0` tags with all
+  Core capability claims false. Current distribution is Go module `v2.26.0`,
+  PyPI `0.28.0` and npm `0.28.0` published; Java `java/v0.28.0` has GitHub
+  Release JAR assets while Maven Central remains at `0.20.0`. Source tag
+  publication and registry acceptance remain separate claims.
 - **First-party `praxo-core` claims (`firstPartyPraxoCoreClaims`)**: all 31 Core
   implementations claim governance, portable configuration and governed
   delegation for their current source bindings; Go and Python retain the

@@ -1,6 +1,6 @@
 # 版本总览
 
-当前框架核心版本为 `2.24.0`。Go 模块发布镜像 `axisvela/praxo-core-go` 带有发布标签 `v2.24.0`。
+根公共部分当前版本为 `2.24.0`（GitHub Latest，根标签 `v2.24.0`）；Go 源码与 Go 模块发布镜像 `axisvela/praxo-core-go` 当前发布版本为 `2.26.0`（单仓库标签 `go/v2.26.0`、模块标签 `v2.26.0`）。
 [兼容政策](../project/status/compatibility-policy.md)。Core 和适配器独立版本化，分别见
 [Core 支持政策](../languages/support.md)和[适配器目录](../integrations/index.md)。
 
@@ -13,9 +13,9 @@ GitHub **Latest Release** 仅代表根 praxo-core 公共部分发布（`vX.Y.Z`�
 
 | 核心版本 | 发布说明 |
 | --- | --- |
-| 2.24.0 | **released** [契约 0.4.0 激活与限定范围的治理、配置、委派](2.24.0.md) |
 | 2.26.0 | **Go 源码/模块已发布** [中文 README 覆盖与各语言发布](2.26.0.md) |
 | 2.25.0 | **source tagged** [公开配置/MCP 与委派入口；0.4.0 交付快照](2.25.0.md) |
+| 2.24.0 | **released** [契约 0.4.0 激活与限定范围的治理、配置、委派](2.24.0.md) |
 | 2.23.0 | **released** [治理提案、Skill 信任边界与可移植配置 MCP](2.23.0.md) |
 | 2.22.0 | **released** [有界事件脱敏与 OpenTelemetry 指标投影](2.22.0.md) |
 | 2.21.1 | **source tagged** [发布制品路径修复与 Go 源码补丁](2.21.1.md) |
@@ -23,8 +23,8 @@ GitHub **Latest Release** 仅代表根 praxo-core 公共部分发布（`vX.Y.Z`�
 | 2.20.0 | **released** [Go 模块迁移与镜像发布](2.20.0.md) |
 | 2.19.1 | **source tagged** [发布对齐与运行时修复](2.19.1.md) |
 | 2.19.0 | **source tagged** [Core 缺口完成与执行证据](2.19.0.md) |
-| 2.18.0 | **prepared** [安全与代码质量加固](2.18.0.md) |
-| 2.17.0 | [可移植配置加固与发布自动化](2.17.0.md) |
+| 2.18.0 | **source tagged** [安全与代码质量加固](2.18.0.md) |
+| 2.17.0 | **source tagged** [可移植配置加固与发布自动化](2.17.0.md) |
 | 2.16.0 | [可移植配置加载器](2.16.0.md) |
 | 2.15.0 | **source tagged**；[契约 0.3.0 激活与默认治理执行](2.15.0.md) |
 | 2.14.0 | [KELIVELA 边界与根行为修复](2.14.0.md) |
