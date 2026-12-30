@@ -20,7 +20,7 @@ Go `2.26.0`、Python `0.28.0`、TypeScript `0.28.0`、Java `0.28.0` 为当前源
 已在源码元数据中暂存，尚未创建。已发布包仍包括 Go 模块代理 `v2.25.0`、PyPI `0.27.0`
 与 npm `0.27.0`；Java Maven Central 仍为 `0.20.0`（Maven Central 0.27.0 发布延后），
 Java 源码标签 `java/v0.27.0` 已由发布工作流构建。
-Rust `0.27.0`、C# `0.25.0`、C `0.30.0`、PHP `0.27.0`、Ruby `0.26.0` 与 Lua `0.23.0-1`
+Rust `0.27.0`、C# `0.25.0`、C `0.30.1`、PHP `0.27.0`、Ruby `0.26.0` 与 Lua `0.23.0-1`
 是绑定契约 `0.4.0` 的第二批源码版本；这些源码标签已在源码元数据中暂存，尚未创建。
 已记录注册表元数据保留 crates.io `0.26.0`、NuGet `0.24.0`、RubyGems `0.25.0`、
 LuaRocks `0.22.0-1` 与 Packagist `0.26.0`（C 的 xmake 仍为已记录的 `0.16.0`）。
@@ -57,7 +57,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | 已发布 0.20.0；源码标签 `java/v0.28.0`；Maven Central 0.27.0 延后 |
 | Rust | crates.io | `0.26.0` | https://crates.io/crates/praxo-core/0.26.0 | 已发布 0.26.0；源码标签 `rust/v0.27.0`；可移植配置 |
 | C# | NuGet | `0.24.0` | https://www.nuget.org/packages/Praxo.Core/0.24.0 | 已发布 0.24.0；源码标签 `csharp/v0.25.0`；可移植配置；适配器 `Praxo.Core.Kelivela` 0.1.0 |
-| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.30.0`；vcpkg 与 Conan 待完成 |
+| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；源码标签 `c/v0.30.1` 暂存以修正 macOS 源码测试可移植性；`c/v0.30.0` 保持不变；vcpkg 与 Conan 待完成 |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；源码标签 `cpp/v0.25.0`；vcpkg 与 Conan 待完成；源码标签已暂存，尚未创建 |
 | Elixir | Hex / HexDocs | `0.25.0` | https://hex.pm/packages/praxo_core/0.25.0; https://praxo-core.hexdocs.pm/0.25.0/ | 已发布 0.25.0；源码标签 `elixir/v0.26.0`；源码标签已暂存，尚未创建 |
 | Erlang | Hex | `0.24.0` | https://hex.pm/packages/praxo_core_erlang/0.24.0 | 已发布 0.24.0；源码标签 `erlang/v0.25.0`；源码标签已暂存，尚未创建 |

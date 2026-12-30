@@ -673,6 +673,27 @@
       "releaseTag": "c/v0.30.0",
       "boundSpecVersion": "0.4.0",
       "currentVectorDirectory": "vectors",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "C",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "c/v0.30.1",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors",
       "spec04Action": "bound-0.4.0",
       "spec04TargetGroup": "0.4.0",
       "spec04Claims": {

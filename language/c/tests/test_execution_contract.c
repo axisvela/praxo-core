@@ -7,6 +7,7 @@
 #include <windows.h>
 #else
 #include <pthread.h>
+#include "portable_thread_barrier.h"
 #include <time.h>
 #endif
 
@@ -910,7 +911,7 @@ typedef struct {
     PxAgentOptions options;
     PxAgentResult result;
     PxArena arena;
-    pthread_barrier_t *barrier;
+    PxTestThreadBarrier *barrier;
     char run_id[128];
     char root_run_id[128];
     char parent_run_id[128];
@@ -934,7 +935,7 @@ static PxValue *correlation_thread_model(PxArena *arena, PxValue *messages,
     snprintf(state->session_id, sizeof(state->session_id), "%s",
         current->session_id);
     state->captured = 1;
-    pthread_barrier_wait(state->barrier);
+    px_test_barrier_wait(state->barrier);
     PxValue *response = px_obj(arena);
     px_obj_set(arena, response, "content", px_str(arena, "done"));
     return response;
@@ -950,8 +951,8 @@ static void *correlation_thread_run(void *raw) {
 
 static void test_execution_correlation_concurrent(void) {
     assert(px_execution_correlation() == NULL);
-    pthread_barrier_t barrier;
-    assert(pthread_barrier_init(&barrier, NULL, 2) == 0);
+    PxTestThreadBarrier barrier;
+    px_test_barrier_init(&barrier, 2);
     CorrelationThreadState first;
     CorrelationThreadState second;
     memset(&first, 0, sizeof(first));
@@ -972,7 +973,7 @@ static void test_execution_correlation_concurrent(void) {
         &second) == 0);
     assert(pthread_join(thread_a, NULL) == 0);
     assert(pthread_join(thread_b, NULL) == 0);
-    pthread_barrier_destroy(&barrier);
+    px_test_barrier_destroy(&barrier);
     assert(first.error == NULL && second.error == NULL);
     assert(first.captured && second.captured);
     assert(strcmp(first.result.run_id, second.result.run_id) != 0);

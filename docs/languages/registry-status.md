@@ -27,7 +27,7 @@ source versions; their source tags (`go/v2.26.0`, `python/v0.28.0`,
 Published packages remain Go module proxy `v2.25.0`, PyPI `0.27.0` and npm `0.27.0`;
 Java Maven Central remains at `0.20.0` (Maven Central `0.27.0` publication deferred),
 and Java source tag `java/v0.27.0` was built by the release workflow.
-Rust `0.27.0`, C# `0.25.0`, C `0.30.0`, PHP `0.27.0`, Ruby `0.26.0`, and Lua
+Rust `0.27.0`, C# `0.25.0`, C `0.30.1`, PHP `0.27.0`, Ruby `0.26.0`, and Lua
 `0.23.0-1` are batch-2 source versions bound to contract `0.4.0`; their source tags
 are staged in source metadata and not created. Recorded registry metadata retains
 crates.io `0.26.0`, NuGet `0.24.0`, RubyGems `0.25.0`, LuaRocks `0.22.0-1` and
@@ -69,7 +69,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | published 0.20.0; source tag `java/v0.28.0`; Maven Central 0.27.0 deferred |
 | Rust | crates.io | `0.26.0` | https://crates.io/crates/praxo-core/0.26.0 | published 0.26.0; source tag `rust/v0.27.0`; portable configuration |
 | C# | NuGet | `0.24.0` | https://www.nuget.org/packages/Praxo.Core/0.24.0 | published 0.24.0; source tag `csharp/v0.25.0`; portable configuration; adapter `Praxo.Core.Kelivela` 0.1.0 |
-| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.30.0`; vcpkg and Conan pending |
+| C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; source tag `c/v0.30.1` staged for macOS source-test portability; `c/v0.30.0` remains immutable; vcpkg and Conan pending |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | published on xmake 0.12.0; source tag `cpp/v0.25.0`; vcpkg and Conan pending; source tag staged, not created |
 | Elixir | Hex / HexDocs | `0.25.0` | https://hex.pm/packages/praxo_core/0.25.0; https://praxo-core.hexdocs.pm/0.25.0/ | published 0.25.0; source tag `elixir/v0.26.0`; source tag staged, not created |
 | Erlang | Hex | `0.24.0` | https://hex.pm/packages/praxo_core_erlang/0.24.0 | published 0.24.0; source tag `erlang/v0.25.0`; source tag staged, not created |
