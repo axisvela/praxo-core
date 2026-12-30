@@ -11,7 +11,7 @@
 | 领域 | 激活范围 | 已验证证据边界 |
 | --- | --- | --- |
 | 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | 全部 31 个 Core 实现在 `0.4.0` 发行组中绑定，并通过各自受支持的公开 Agent 入口验收。各实现均覆盖真实 Agent 路径上的 11 条共同向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明）；新绑定波次以原生 CI 套件与含缺文件负控的隔离打包制品检查为准入门槛。MATLAB 共享核心代码在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。全部 31 个新 minor 源码标签均已推送；注册表验收另行记录 |
-| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权及宿主绑定声明 | 当前源码绑定共 31 个公开 release claim：Go、Python、TypeScript、Java 为当前 0.4.0 源码标签通过公开原生入口声明该组件；其余 27 个当前标签保留既有记录。Go 模块、PyPI 与 npm 已发布 2.25.0/0.27.0 源码线，Java Maven Central 仍为 `0.20.0`。12 个 Bridge/Sample 快照不在声明集合内（`notClaimedBy`）。声明方具备 40 条清单、8 个场景、MCP/生命周期、原生与隔离制品检查及缺项负控；legacy loader 拒绝不兼容的版本声明 |
+| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权及宿主绑定声明 | 在全部 31 个当前 Core 源码绑定上激活（已推送 `0.4.0` 标签上的 31 个公开 release claim）：Go、Python、TypeScript、Java 通过公开原生入口（`contract04`、`praxo.contract04`、`dist/contract04`、`portableconfig.Contract04`）声明，其余 27 个当前 Core 实现同样声明 CONFIG4/MCP4；全部 31 个当前 Core 公开 claim 在治理、配置/MCP 与受治理委派三项上均为 true。当前已发布包为 Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0`；Java `java/v0.28.0` 有 GitHub Release JAR 资产而 Maven Central 仍为 `0.20.0`。12 个 Bridge/Sample 快照携带 `0.4.0` 标签，但对 Core 组件不在声明集合内（`notClaimedBy`）。声明方具备 40 条清单、8 个场景、MCP/生命周期、原生与隔离制品检查及缺项负控；legacy `0.3.0` loader 拒绝不兼容的版本声明 |
 | 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 全部 31 个 Core 对当前 0.4.0 绑定声明受治理委派（源码标签均已推送）；12 个 Bridge/Sample 快照不声明 Core 能力。声明方具备 17 条原生轨迹、真实 Agent 策略/预算继承、线程并发或如实记录的串行准入与串行任务执行（如 MATLAB/Octave、Fortran、COBOL）、原生/制品与缺文件负控证据。声明的受控委派与通用 `SubagentManager` 分开 |
 
 ## 已选择的语义
@@ -147,7 +147,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 为如实满足 `migration.json` 的 `publicSurfaceGate`，`runners.json` 与 `migration.json` 明确区分
 两组声明：
 
-- **外部公共发行声明（`spec04Claims` / `publicReleaseClaims`）**：2026-12-27 扩展为 Go、Python、TypeScript、Java 增加公开原生配置/MCP 与受治理委派入口，因此全部 31 个当前 Core 源码绑定均声明三组能力。四个新源码标签均存在于 origin；历史标签保留各自记录的较窄声明。12 个当前 Bridge/Sample 快照携带 0.4.0 标签且 Core 能力声明均为 false。Go 模块、PyPI 与 npm 已发布新源码线；Java 源码标签 `java/v0.27.0` 已构建而 Maven Central 仍为 `0.20.0`。源码标签发布与注册表验收不由这些能力声明推断。
+- **外部公共发行声明（`spec04Claims` / `publicReleaseClaims`）**：作为有日期的历史事件，2026-12-27 扩展在当时四个当前标签（`go/v2.25.0`、`python/v0.27.0`、`typescript/v0.27.0`、`java/v0.27.0`，当时均存在于 origin）上为 Go、Python、TypeScript、Java 增加公开原生配置/MCP 与受治理委派入口，从而把公开声明扩展到全部 31 个 Core 绑定。该 2026-12-27 事件属于历史记录；当前绑定以下方绑定表为准（`go/v2.26.0`、`python/v0.28.0`、`typescript/v0.28.0`、`java/v0.28.0` 等），全部已推送到 origin 并绑定 `0.4.0`，且全部 31 个当前 Core 公开 claim 在治理、配置/MCP 与受治理委派三项上均为 true。历史标签保留各自记录的较窄声明。12 个当前 Bridge/Sample 快照携带 `0.4.0` 标签且 Core 能力声明均为 false。当前分发为 Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已发布；Java `java/v0.28.0` 有 GitHub Release JAR 资产而 Maven Central 仍为 `0.20.0`。源码标签发布与注册表验收不由这些能力声明推断。
 - **第一方 `praxo-core` 声明（`firstPartyPraxoCoreClaims`）**：全部 31 个 Core 实现对当前源码绑定声明治理、可移植配置与受治理委派；Go 与 Python 另保留 `praxohost` / `_candidate_host.py` 第一方宿主组合路径。Bridge/Sample 快照不声明这些 Core 组件。
 
 打包制品验收在各宿主 CI 运行：

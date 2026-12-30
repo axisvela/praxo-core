@@ -1,7 +1,8 @@
 # Release Overview
 
-Core `2.24.0` is the current framework release. The Go module publication
-mirror `axisvela/praxo-core-go` carries published tag `v2.24.0`. Review the notes
+Root common part `2.24.0` is the current GitHub Latest Release (tag `v2.24.0`),
+while Go source and the Go module mirror `axisvela/praxo-core-go` are published at
+`2.26.0` (`go/v2.26.0` in this monorepo and module tag `v2.26.0`). Review the notes
 for the version you are adopting and follow the
 [compatibility policy](../project/status/compatibility-policy.md).
 Core and adapter versions are independent; see [Core support](../languages/support.md)
@@ -24,9 +25,9 @@ declared capability scope. Publication order does not imply a shared version.
 
 | Core version | Release notes |
 | --- | --- |
-| 2.24.0 | **released** [Contract 0.4.0 activation and scoped governance, config, delegation](2.24.0.md) |
 | 2.26.0 | **Go source/module published** [Chinese README rollout and language releases](2.26.0.md) |
 | 2.25.0 | **source tagged** [Public configuration/MCP and delegation facades; 0.4.0 delivery snapshots](2.25.0.md) |
+| 2.24.0 | **released** [Contract 0.4.0 activation and scoped governance, config, delegation](2.24.0.md) |
 | 2.23.0 | **released** [Governance proposal, Skill trust, and portable config MCP](2.23.0.md) |
 | 2.22.0 | **released** [Bounded event redaction and OTel metrics projection](2.22.0.md) |
 | 2.21.1 | **source tagged** [Release artifact path fix and Go source patch](2.21.1.md) |
@@ -34,7 +35,7 @@ declared capability scope. Publication order does not imply a shared version.
 | 2.20.0 | **released** [Go module migration and mirror publication](2.20.0.md) |
 | 2.19.1 | **source tagged** [Release alignment and runtime fixes](2.19.1.md) |
 | 2.19.0 | **source tagged** [Core gap completion and execution evidence](2.19.0.md) |
-| 2.18.0 | **prepared** [Security and code-quality hardening](2.18.0.md) |
+| 2.18.0 | **source tagged** [Security and code-quality hardening](2.18.0.md) |
 | 2.17.0 | **source tagged** [Portable configuration hardening and release automation](2.17.0.md) |
 | 2.16.0 | [Portable configuration loader](2.16.0.md) |
 | 2.15.0 | **source tagged**; [Contract 0.3.0 activation and governed execution](2.15.0.md) |

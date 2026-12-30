@@ -1,7 +1,6 @@
 # Verification Evidence
 
-**Status:** public evidence summary, current-state reconciliation 2026-12-28. Current core release:
-`2.26.0` (Go source released; latest published root release `2.24.0`). Earlier records retain
+**Status:** public evidence summary, current-state reconciliation 2026-12-30. Root common part release: `2.24.0` (root tag `v2.24.0`, GitHub Latest). Go reference source/module release: `2.26.0` (monorepo tag `go/v2.26.0`, Go module proxy `v2.26.0`). Earlier records retain
 their original revisions and limits.
 
 This page indexes the verification claims PRAXO-CORE can support today. It is a

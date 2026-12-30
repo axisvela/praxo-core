@@ -463,22 +463,28 @@ would merely reproduce SDK differences in another format.
 ## Entry Audit (2026-12-25)
 
 - Legacy public `praxo.config/v1` loaders (`0.3.0`, including Python
-  `praxo.portable_config` and Go `language/go/internal/portableconfig`) remain
-  `0.3.0`-only experimental/legacy entries and reject `0.4.0` documents. They
-  are not the active `0.4.0` portable-configuration entry.
-- The active `0.4.0` `portable-configuration` component is declared by 17
-  bound implementations: Go and Python claim the first-party internal host path
-  without a public release claim; TypeScript and Java are not claimants; the
-  15 public release claimants include Rust, C#, C, PHP, Ruby, Lua and the nine
-  newly verified implementations (Dart, Elixir, Perl, R, Erlang, Julia,
-  PowerShell, MATLAB and Octave, with MATLAB exercised under GNU Octave). These
-  claimants have native configuration, MCP lifecycle and isolated packaged
-  artifact/omission evidence in their declared scopes.
-- Haskell exposes `Praxo.PortableConfig` and `Praxo.PortableConfig.Assembly` in
-  its Cabal exposed modules but the isolated Cabal consumer remains blocked by
-  the local toolchain. The remaining implementations are still on `0.3.0`
-  pending executable-capable acceptance; starter/artifact allow/deny checks do
-  not substitute for loader consumption.
+  `praxo.portable_config` and Go `language/go/internal/portableconfig`) are a
+  separate legacy entry: they only accept `0.3.0` documents and reject `0.4.0`
+  documents, and are not the active `0.4.0` portable-configuration entry.
+- Reconciled 2026-12-30 (superseding the 2026-12-25 counts): the active `0.4.0`
+  `portable-configuration` (CONFIG4) and MCP4 component is publicly claimed by
+  all 31 current Core source bindings (31 public release claims, bound to
+  `0.4.0` on pushed source tags), alongside governance and governed delegation
+  (DELEG4). Go, Python, TypeScript and Java expose public native entry points
+  (`contract04`, `praxo.contract04`, `dist/contract04`,
+  `portableconfig.Contract04`), and the other 27 current Core implementations
+  also claim CONFIG4/MCP4 and DELEG4 for their current `0.4.0` bindings. The 12
+  Bridge/Sample snapshots carry `0.4.0` tags without Core component claims, and
+  the 6 planned entries have neither release tags nor contract bindings.
+- These 31 `0.4.0` claimants have native configuration, MCP lifecycle and
+  isolated packaged-artifact/omission evidence in their declared scopes.
+  Haskell's legacy `Praxo.PortableConfig` prototype modules are a separate
+  legacy surface from its claimed `0.4.0` component. MATLAB shares code verified
+  under GNU Octave 11.3.0 (native MATLAB is unverified), and declared claims do
+  not establish production acceptance.
+- `cmd/praxo` adds prototype `config validate` and `config check`; a supported
+  `cmd/praxo run` remains unimplemented and must not be treated as an available
+  CLI command.
 - Extension declarations remain proposal-only: no implementation publishes them
   as an accepted component yet.
 

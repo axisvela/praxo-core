@@ -40,7 +40,7 @@ Julia 仍未注册到 General；MATLAB File Exchange 保持 `0.10.0`、Octave Pa
 - [教程计划](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-plan/)：交付标准与参考应用组合。
 - [100 个候选 Agent 场景](https://axisvela.github.io/praxo-core/zh-CN/getting-started/agent-scenarios/)：候选业务目标及已有相关切片。
 - [统一教程目录](https://axisvela.github.io/praxo-core/zh-CN/getting-started/tutorial-catalog/)：跨语言教程、示例与应用路径。
-- [参考应用组合](https://axisvela.github.io/praxo-core/zh-CN/project/planning/roadmap/)：计划中与已有的完整宿主集成。
+- [参考应用组合](../project/status/delivery-history.md#reference-application-portfolio)：计划中与已有的完整宿主集成。
 - 各语言的 `REGISTRY.md` 会链接对应 `Tutorial/` 和 `application/` 源码目录。
 
 ## 已发布版本
@@ -104,7 +104,7 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 | OCaml | `ocaml/v0.24.0`（源码与 split tag `v0.24.0` 已发布） | 未发布到 opam；下载的 tag 压缩包与全部 140 个生成文件逐字节一致；规范包 CI 在 OCaml 4.14.2 与 5.5.0 下通过 opam 安装测试 |
 | Objective-C | `objc/v0.22.1`（源码 Release 与镜像 `v0.22.1` 已发布） | 不可变标签上的 pod lint 已通过（run `52714175408`）；保留 `objc/v0.22.0` 不变；CocoaPods Trunk 不再作为发布目标（维护者无本地 macOS/iOS 发布环境） |
 | Zig | `zig/v0.23.0`（源码标签已推送） | 无中央注册表 |
-| Tcl / Lisp / Prolog | `tcl/v0.1.0`、`lisp/v0.1.0`、`prolog/v0.1.1` | 桥接包；注册表发布待完成 |
+| Tcl / Lisp / Prolog | `tcl/v0.2.0`、`lisp/v0.2.0`、`prolog/v0.2.0` | 桥接源码标签；历史 `0.1.x` 标签（`tcl/v0.1.0`、`lisp/v0.1.0`、`prolog/v0.1.1`）对应的包未发布到包注册表，当前 `0.2.0` 快照同样没有独立 registry 包 |
 
 成熟度、行为证据和 consumer smoke 的区别见[支持政策](support.md)。
 不是生产就绪证据。

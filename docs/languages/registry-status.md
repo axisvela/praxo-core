@@ -51,7 +51,7 @@ establish every optional capability; see
 - [Tutorial plan](https://axisvela.github.io/praxo-core/getting-started/tutorial-plan/): delivery standards and the reference-application portfolio.
 - [100 candidate agent scenarios](https://axisvela.github.io/praxo-core/getting-started/agent-scenarios/): candidate business goals and their existing related slices.
 - [Unified Tutorial Catalog](https://axisvela.github.io/praxo-core/getting-started/tutorial-catalog/): cross-language tutorials, examples, and application paths.
-- [Reference application portfolio](https://axisvela.github.io/praxo-core/project/planning/roadmap/#reference-application-portfolio): planned and existing full host integrations.
+- [Reference application portfolio](../project/status/delivery-history.md#reference-application-portfolio): planned and existing full host integrations.
 - Per-language `REGISTRY.md` entries link their `Tutorial/` and `application/` source directories.
 
 ## Published Versions
@@ -117,7 +117,7 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 | OCaml | `ocaml/v0.24.0` | source tag `ocaml/v0.24.0` and split tag `v0.24.0` published; downloaded tag archive matches all 140 generated files; canonical package CI passed opam install on 4.14.2 and 5.5.0; opam not published |
 | Objective-C | `objc/v0.22.1` (source Release and mirror `v0.22.1` published) | tagged pod lint passed (run `52714175408`); `objc/v0.22.0` kept immutable; CocoaPods Trunk retired as a release target (no maintainer macOS/iOS release environment) |
 | Zig | `zig/v0.23.0` | no central registry |
-| Tcl / Lisp / Prolog | `tcl/v0.1.0`, `lisp/v0.1.0`, `prolog/v0.1.1` | bridge packages; registry publication pending |
+| Tcl / Lisp / Prolog | `tcl/v0.2.0`, `lisp/v0.2.0`, `prolog/v0.2.0` | bridge source tags; packages for the historical `0.1.x` tags (`tcl/v0.1.0`, `lisp/v0.1.0`, `prolog/v0.1.1`) were not published to package registries, and the current `0.2.0` snapshots likewise have no separate registry package |
 
 Use the [support policy](support.md) for maturity, behavior evidence, and
 consumer-smoke distinctions. Package-registry availability is not evidence of production

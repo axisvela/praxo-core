@@ -417,19 +417,26 @@ separate product consumer. Details and acceptance conditions remain in the
 [embodied pilot plan](../planning/embodied-pilot.md); embodied work is not on the normal SDK
 adoption path.
 
-Controlled delegation is proposed, gated by a named consumer and a semantics
-review before public API changes. Distinguish tools a parent can invoke from
-authority it can delegate: a parent may invoke only `delegate` while granting a
-child a separately authorized `read_file` capability. Define non-bypassable
-parent-policy composition, shared cumulative budgets across siblings, child-count
-and depth limits, cancellation/deadline propagation, and final-argument
-reauthorization. Until implemented and versioned, enforcement is application-owned.
-All sixteen wired languages now have application-level negative tests covering
-scope narrowing, parent/child policy composition, shared sibling budgets,
-child/depth limits, cancellation before effects, and final-argument
-reauthorization. Some implementations use native test suites or example
-directories. They do not provide Core-enforced inheritance; public API and
-profile work remain gated.
+Delegation has two distinct scopes. The generic `SubagentManager` provides local
+application-level delegation: it does not automatically inherit parent policy
+or tool-scope narrowing, enforcement remains application-owned, and migrating it
+to the unified governed delegation engine is planned on the roadmap. In
+contrast, the explicit `0.4.0` `contract04` governed delegation component
+(DELEG4) is implemented, versioned and active: it is bound and activated on all
+31 current Core source bindings (31 public release claims, all source tags
+pushed) and enforces non-bypassable parent-policy inheritance, frozen narrowed
+child tool scope, shared cumulative budgets across siblings (`childRuns`,
+`modelCalls`, `toolCalls`), immutable depth and child-count limits,
+cancellation/deadline propagation and final-argument reauthorization.
+
+Separately, all sixteen wired languages have application-level negative tests
+covering scope narrowing, parent/child policy composition, shared sibling
+budgets, child/depth limits, cancellation before effects, and final-argument
+reauthorization (some via native test suites or example directories). Those
+application-level tests do not by themselves provide Core-enforced inheritance;
+Core-enforced inheritance comes from the explicit `contract04` DELEG4 entry
+point for claiming bindings. Distributed coordination and durable remote
+orchestration remain outside DELEG4's declared scope.
 
 Do not prioritize new ROS, workspace-provider, language, or generic asynchronous
 action APIs without a named consumer and a concrete gap.
