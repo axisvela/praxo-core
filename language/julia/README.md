@@ -4,7 +4,7 @@
 
 - `SPEC_VERSION`: `0.4.0`; public governed entries are `PraxoCore.Candidate.Options` / `Runner` and `PraxoCore.Contract04`; legacy `AgentOptions` defaults are separate.
 - Framework version: `0.24.0`; source tag `julia/v0.24.0`
-- Standalone split package: General registration withdrawn after upstream policy review (split tag `0.23.0`); see [PUBLISHING.md](PUBLISHING.md)
+- Standalone split package: General registration withdrawn after upstream policy review (split tag `0.24.0`); see [PUBLISHING.md](PUBLISHING.md)
 - Tier: core
 - License: MIT
 - Dependency: JSON.jl
@@ -16,7 +16,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 General registration is not active: earlier General PRs were withdrawn after
 upstream LLM package policy review. Install from the standalone split repository
-(`axisvela/PraxoCore.jl`, tag `0.23.0`), not from General.
+(`axisvela/PraxoCore.jl`, tag `0.24.0`), not from General.
 For development from the package directory:
 
 ```julia
@@ -298,7 +298,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\julia`.
 
 Monorepo source tag: `julia/v0.24.0`, targeting contract `0.4.0`; the source tag
 is pushed. The standalone publication-source repository `axisvela/PraxoCore.jl`
-has split tag `0.23.0`, but General registration was withdrawn after upstream
+has split tag `0.24.0`, but General registration was withdrawn after upstream
 policy review. The package is not registered on General; see
 [PUBLISHING.md](PUBLISHING.md). The legacy
 `tool/portable_config.jl` loader accepts only `0.3.0` and rejects `0.4.0`

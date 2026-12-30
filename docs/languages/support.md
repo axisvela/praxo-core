@@ -145,14 +145,14 @@ The source-tag column below records pushed source tags. Consumer evidence states
 | Dart | `dart/v0.22.0` | pub.dev `praxo_core==0.22.0` published | source and registry 0.22.0; registry presence verified 2026-12-30 |
 | D | `d/v0.22.0` | DUB `praxo-core==0.21.0` published | source and DUB 0.21.0; DUB listing verified 2026-12-26; DMD conformance and plugin-process tests pass in CI |
 | Swift | `swift/v0.24.0` | SPI `0.23.0` indexed | SPI page Latest Release verified as `0.23.0` on 2026-12-26; consumer smoke not recorded |
-| Julia | `julia/v0.24.0` | Not registered on General (withdrawn); split tag `0.23.0` | Split release tag `0.23.0` on PraxoCore.jl; General registration withdrawn after policy review; registry install not available |
+| Julia | `julia/v0.24.0` | Not registered on General (withdrawn); split tag `0.24.0` | Split tag `0.24.0` on PraxoCore.jl; downloaded archive instantiate, conformance and native test suites passed 2026-12-30; General unavailable |
 | MATLAB | `matlab/v0.23.0` | MATLAB File Exchange `185166` published (`0.10.0`) | shared core and isolated MATLAB source package verified under GNU Octave 11.3.0 on 2026-12-25; native MATLAB execution unverified; registry 0.10.0 |
 | Octave | `octave/v0.23.0` | Octave Packages `praxo-core` published `0.15.0` (verified 2026-12-25); 0.21.0 package PR #913 open | native GNU Octave 11.3.0 tests and isolated `pkg install` verified on 2026-12-25; published consumer install smoke not recorded |
 | R | `r/v0.27.0` | r-universe `praxocore==0.27.0` published; CRAN not published | r-universe 0.27.0 source and platform binaries verified online 2026-12-28; CRAN not published |
 | Perl | `perl/v0.22.0` | CPAN `Praxo-Core==0.22.0` published | source and registry 0.22.0; MetaCPAN release metadata verified 2026-12-30 |
 | PowerShell | `powershell/v0.21.0` | PowerShell Gallery `praxo-core-ps==0.21.0` published | user-verified 0.21.0 Gallery page and Publish-Module workflow passed 2026-12-30; local Save-Module source resolution failed |
 | Nim | `nim/v0.22.0` | Split tag `v0.22.0`; nimpkgs recrawl pending | Consumer installation not recorded |
-| OCaml | `ocaml/v0.24.0` | Not published to opam; replacement submission pending | Split synchronization blocked by generator file-ownership check; not bypassed; registry acceptance pending |
+| OCaml | `ocaml/v0.24.0` | Not published to opam; split tag `v0.24.0` published | Synced via canonical generator after LF/CRLF ownership fix; downloaded tag archive matches all 140 generated files; opam CI package checks passed |
 | Haskell | `haskell/v0.23.0` | Hackage `praxo-core==0.23.0` published | source and Hackage 0.23.0; versioned Cabal metadata verified 2026-12-30 |
 | Delphi / Free Pascal | `delphi/v0.23.0` | Source Release `v0.23.0` published; OPM listed `0.15.0` | source notes Release published 2026-12-30; DPM not attempted; OPM remains 0.15.0; Lazarus IDE/widgetsets unverified |
 

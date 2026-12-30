@@ -2,7 +2,7 @@
 
 Public audit: 2026-11-29. The versioned registry URLs below record published
 availability, not acceptance of package descriptions or consumer installation.
-Current-state reconciliation: 2026-12-30. All 31 original minor Core source tags and C patch `c/v0.30.1` are pushed; Objective-C patch tags are staged in source metadata and not created (`objc/v0.22.1` is pending tag creation). Go `v2.26.0`, PyPI `0.28.0` and npm `0.28.0` passed published-package consumer checks. Java `java/v0.28.0` has JAR/Release assets only; Maven Central remains `0.20.0`. Registry rows retain their individually recorded evidence; this is not a full live registry-page or consumer-install audit.
+Current-state reconciliation: 2026-12-30. All 31 original minor Core source tags, C patch `c/v0.30.1` and Objective-C patch `objc/v0.22.1` are pushed. Go `v2.26.0`, PyPI `0.28.0` and npm `0.28.0` passed published-package consumer checks. Java `java/v0.28.0` has JAR/Release assets only; Maven Central remains `0.20.0`. Registry rows retain their individually recorded evidence; this is not a full live registry-page or consumer-install audit.
 Go `v2.26.0` is the latest published source/module release.
 Unchanged pending rows retain their earlier evidence.
 
@@ -104,7 +104,7 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 
 | Language | Registry | Version | Address | Status |
 | --- | --- | --- | --- | --- |
-| Julia | Julia General Registry | not registered | https://github.com/axisvela/PraxoCore.jl/releases/tag/0.23.0 | source tag `julia/v0.24.0` pushed; split tag `0.23.0` on PraxoCore.jl; General registration withdrawn after upstream review; mirror tag is not General availability |
+| Julia | Julia General Registry | not registered | https://github.com/axisvela/PraxoCore.jl/releases/tag/0.24.0 | source tag `julia/v0.24.0` and split tag `0.24.0` published; downloaded tag archive passed instantiate, conformance and native suites on 2026-12-30; General remains unavailable |
 | V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | recorded registry 0.11.0; source tag `v/v0.22.0` and split tag `v0.22.0` pushed; VPM index not reverified |
 | Delphi / Free Pascal | OPM / GitHub release | `0.15.0` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.23.0 | OPM 0.15.0 (VersionAsString 0.15.0.0); source tag and Release `delphi/v0.23.0` published; not a new OPM or DPM publication; Lazarus IDE/widgetsets unverified |
 
@@ -114,8 +114,8 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 | --- | --- | --- |
 | Fortran | `fortran/v0.24.0` | fpm registry upstream paused |
 | COBOL | `cobol/v0.21.0` | no mainstream registry |
-| OCaml | `ocaml/v0.24.0` | not published to opam; split synchronization blocked by generator file-ownership checks, not bypassed; see [publication status](https://github.com/axisvela/praxo-core/blob/main/language/ocaml/PUBLISHING.md) |
-| Objective-C | `objc/v0.22.1` (staged, not created; `objc/v0.22.0` source Release published) | `objc/v0.22.0` pod lint failed on missing C headers; `0.22.1` branch pod lint passed (run `52701354390`); Trunk token is not configured |
+| OCaml | `ocaml/v0.24.0` | source tag `ocaml/v0.24.0` and split tag `v0.24.0` published; downloaded tag archive matches all 140 generated files; canonical package CI passed opam install on 4.14.2 and 5.5.0; opam not published |
+| Objective-C | `objc/v0.22.1` (source Release and mirror `v0.22.1` published) | tagged pod lint passed (run `52714175408`); `objc/v0.22.0` kept immutable; CocoaPods Trunk upload not run because `COCOAPODS_TRUNK_TOKEN` is unconfigured |
 | Zig | `zig/v0.23.0` | no central registry |
 | Tcl / Lisp / Prolog | `tcl/v0.1.0`, `lisp/v0.1.0`, `prolog/v0.1.1` | bridge packages; registry publication pending |
 

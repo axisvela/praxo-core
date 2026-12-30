@@ -1485,7 +1485,7 @@
       "publicReleaseClaimsAllThree": [
         "Objective-C"
       ],
-      "sourceTagsCreated": false,
+      "sourceTagsCreated": true,
       "registryPublicationPerformed": false
     }
   ],

@@ -179,7 +179,7 @@ Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Ja
 仍在 `0.3.0` 组中并解析到 `vectors-0.3.0`。
 
 当前 `0.4.0` 组包含全部 31 个 Core 实现的源码 tag 绑定与 12 个 Bridge/Sample 快照。被取代的 Core tag 保留在 `historicalReleaseBindings`；下表列出 31 个新的 minor 源码绑定。
-十二个快照 tag 与此前的 31 个 Core 源码 tag 已于 2026-12-27 在 origin 核验；全部 31 个原始 minor Core 标签及 C 补丁 `c/v0.30.1` 均已推送，Objective-C 补丁 `objc/v0.22.1` 已暂存且尚未在 origin 创建。下表仅记录源码绑定；分发版本统一查阅[语言发布索引](../languages/registry-status.md)，不在本页复制易漂移的注册表快照。
+十二个快照 tag 与此前的 31 个 Core 源码 tag 已于 2026-12-27 在 origin 核验；全部 31 个原始 minor Core 标签、C 补丁 `c/v0.30.1` 与 Objective-C 补丁 `objc/v0.22.1` 均已推送到 origin。下表仅记录源码绑定；分发版本统一查阅[语言发布索引](../languages/registry-status.md)，不在本页复制易漂移的注册表快照。
 
 | 语言 | 源码版本 | 源码 tag（绑定 `0.4.0`） | `SPEC_VERSION` |
 | --- | --- | --- | --- |
@@ -215,7 +215,7 @@ Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Ja
 | V | `0.22.0` | `v/v0.22.0` | `0.4.0` |
 | Zig | `0.23.0` | `zig/v0.23.0` | `0.4.0` |
 
-SDK manifest、`SPEC_VERSION` 常量、API 快照、`spec/languages.md`、`registry-metadata.json` 与 `runners.json` 均引用这些源码 tag。31 个原始 minor Core 标签及十二个快照标签均已推送；C `c/v0.30.1` 已推送，Objective-C `objc/v0.22.1` 已暂存且尚未在 origin 创建。Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已通过公开包检查；Java `java/v0.28.0` 已有 JAR/Release 资产而 Maven Central 仍为 `0.20.0`。注册表发布、复取载荷验收与可选能力范围仍是独立声明。`0.3.0` 组（31 个 tag，含各 Core 实现原 `0.3.0` tag）与 `0.2.0` 组（12 个历史 Bridge/Sample tag）保持不变。
+SDK manifest、`SPEC_VERSION` 常量、API 快照、`spec/languages.md`、`registry-metadata.json` 与 `runners.json` 均引用这些源码 tag。31 个原始 minor Core 标签及十二个快照标签均已推送；C `c/v0.30.1` 与 Objective-C `objc/v0.22.1` 均已推送到 origin。Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已通过公开包检查；Java `java/v0.28.0` 已有 JAR/Release 资产而 Maven Central 仍为 `0.20.0`。注册表发布、复取载荷验收与可选能力范围仍是独立声明。`0.3.0` 组（31 个 tag，含各 Core 实现原 `0.3.0` tag）与 `0.2.0` 组（12 个历史 Bridge/Sample tag）保持不变。
 
 `contract.json` 中全部五个 `activation` 门槛（`versionIsolation`、`runnerInventories`、
 `errorMappings`、`releaseBindings`、`migrationReview`）均为 `complete`。契约激活之外仍未完成的

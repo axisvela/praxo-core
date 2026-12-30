@@ -13,7 +13,7 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 源码标签 | `ocaml/v0.24.0` |
 | 契约 | `SPEC_VERSION` `0.4.0` |
 | 注册表 | opam (pending) |
-| 发布状态 | 未发布；not published; split repository tagged v0.13.0; opam replacement submission pending; source tag ocaml/v0.24.0 |
+| 发布状态 | 未发布到 opam；替代提交待审核；split tag `v0.24.0` 与源码标签 `ocaml/v0.24.0` 已发布 |
 | 许可证 | MIT |
 | 文档 | [中文](https://axisvela.github.io/praxo-core/zh-CN/languages/ocaml/) / [English](https://axisvela.github.io/praxo-core/languages/ocaml/) |
 

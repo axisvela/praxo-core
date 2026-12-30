@@ -639,7 +639,7 @@
     "source_install": "Pkg.develop(path=\"language/julia\")",
     "source_version": "0.24.0",
     "spec_version": "0.4.0",
-    "status": "source-only; General Registry submission withdrawn after upstream policy review; not registered; split tag 0.23.0 on PraxoCore.jl; source tag julia/v0.24.0 pushed",
+    "status": "not published to General; registration withdrawn after upstream policy review; source tag julia/v0.24.0 and split tag 0.24.0 published; split tag archive consumer tests passed",
     "tag": "julia/v0.24.0",
     "tier": "Core",
     "url": "https://github.com/axisvela/PraxoCore.jl"
@@ -834,7 +834,7 @@
     "source_install": "Source checkout: language/ocaml (see README build instructions)",
     "source_version": "0.24.0",
     "spec_version": "0.4.0",
-    "status": "not published; split repository tagged v0.13.0; opam replacement submission pending; source tag ocaml/v0.24.0",
+    "status": "not published to opam; opam replacement submission pending; source tag ocaml/v0.24.0 and split tag v0.24.0 published; split tag archive matches generator payload",
     "tag": "ocaml/v0.24.0",
     "tier": "Core",
     "url": "https://github.com/axisvela/praxo-core-ocaml"
@@ -876,7 +876,7 @@
     "source_install": "See README/SETUP.md",
     "source_version": "0.22.1",
     "spec_version": "0.4.0",
-    "status": "source tag objc/v0.22.1 staged for CocoaPods payload patch; objc/v0.22.0 source Release remains published; CocoaPods Trunk requires a configured token",
+    "status": "source tag and Release objc/v0.22.1 published; tagged CocoaPods lint passed (run 52714175408); CocoaPods Trunk not uploaded because COCOAPODS_TRUNK_TOKEN is not configured",
     "tag": "objc/v0.22.1",
     "tier": "Core",
     "url": ""
