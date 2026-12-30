@@ -83,6 +83,15 @@ program candidate_tests
   type(run_result) :: result
   type(sdk_error) :: error
   type(event) :: item
+  type(model_correlation_probe), target :: corr_parent_model, corr_child_model, corr_error_model
+  type(tool_correlation_probe), target :: corr_tool
+  type(policy_correlation_probe), target :: corr_policy
+  type(registry), target :: corr_registry
+  type(agent_options), target :: corr_child_options
+  type(session), target :: corr_parent_state, corr_child_state
+  type(run_result) :: corr_parent_result, corr_error_result
+  type(sdk_error) :: corr_error
+  type(execution_correlation) :: corr_snapshot
   character(:), allocatable :: projection
   integer, target :: echo_calls, later_calls, original_calls, replacement_calls
   integer :: failures, checks
@@ -168,6 +177,26 @@ program candidate_tests
   call check(failure%code == 'AGENT_POLICY_DENIED', 'GOV-05 all-tools opt-out keeps policy denial')
   call check(failure%category == 'governance' .and. failure%operation == 'policy.authorize', 'GOV-05 denial classification')
   call check(echo_calls == 0, 'GOV-05 policy denial leaves zero effects')
+
+  call direct_response(provider, 'unused')
+  gate_allow%error_kind = 'model.generate'
+  gate_allow%error_after_calls = 1
+  options = candidate_options()
+  options%base%provider => provider
+  options%base%gate => gate_allow
+  options%scope_provided = .true.
+  allocate(character(len=4) :: options%scope(1))
+  options%scope(1) = 'echo'
+  call candidate_run(options, state, 'go', 'gov05-policy-error', result, failure)
+  call check(failure%code == 'POLICY_ERROR' .and. failure%category == 'governance' .and. &
+    failure%operation == 'policy.authorize', 'GOV-05 policy backend error classified')
+  call check(provider%calls == 0 .and. echo_calls == 0, 'GOV-05 policy backend error zero effects')
+  gate_allow%error_kind = ''
+  gate_allow%error_after_calls = 0
+  options = candidate_options()
+  options%base%provider => provider
+  options%base%tools => tools
+  options%allow_all_tools = .true.
 
   options%base%gate => null()
   options%allow_no_policy = .false.
@@ -416,6 +445,93 @@ program candidate_tests
   options%base%provider => provider
   call run_agent(options%base, state, 'go', 'legacy', result, error)
   call check(.not. error%failed() .and. result%output == 'legacy', 'legacy permissive default unchanged')
+
+  call reset_hooks()
+  call current_correlation(corr_snapshot)
+  call check(len_trim(corr_snapshot%run_id) == 0, 'candidate correlation absent before run')
+  corr_parent_model = model_correlation_probe()
+  corr_child_model = model_correlation_probe()
+  corr_parent_model%issue_tool = .true.
+  corr_parent_model%child_run_id = 'candidate-child-run'
+  corr_tool = tool_correlation_probe()
+  corr_tool%spec = tool_spec('echo', 'Echo')
+  corr_registry = registry()
+  corr_error%code = ''
+  call corr_registry%register(corr_tool, corr_error)
+  call check(.not. corr_error%failed(), 'candidate correlation tool register')
+  corr_policy = policy_correlation_probe()
+  corr_parent_state%id = 'candidate-parent-session'
+  allocate(corr_parent_state%messages(0))
+  corr_child_state%id = 'child-session'
+  allocate(corr_child_state%messages(0))
+  corr_child_options = agent_options()
+  corr_child_options%provider => corr_child_model
+  corr_child_options%max_steps = 4
+  corr_parent_model%child_options => corr_child_options
+  corr_parent_model%child_state => corr_child_state
+  options = candidate_options()
+  options%base%provider => corr_parent_model
+  options%base%tools => corr_registry
+  options%base%gate => corr_policy
+  options%scope_provided = .true.
+  allocate(character(len=4) :: options%scope(1))
+  options%scope(1) = 'echo'
+  call candidate_run(options, corr_parent_state, 'go', 'candidate-parent-run', &
+    corr_parent_result, failure)
+  call check(.not. failure%failed() .and. corr_parent_result%output == 'done', &
+    'candidate correlation parent run succeeds')
+  call current_correlation(corr_snapshot)
+  call check(len_trim(corr_snapshot%run_id) == 0, 'candidate correlation cleared after run')
+  call check(corr_parent_model%seen_run == 'candidate-parent-run' .and. &
+    corr_parent_model%seen_root == 'candidate-parent-run' .and. &
+    len_trim(corr_parent_model%seen_parent) == 0 .and. &
+    corr_parent_model%seen_session == 'candidate-parent-session', &
+    'candidate model correlation')
+  call check(corr_parent_model%after_run == 'candidate-parent-run' .and. &
+    corr_parent_model%after_root == 'candidate-parent-run' .and. &
+    len_trim(corr_parent_model%after_parent) == 0 .and. &
+    corr_parent_model%after_session == 'candidate-parent-session', &
+    'candidate correlation restored after nested child')
+  call check(corr_policy%calls > 0 .and. &
+    corr_policy%seen_run == 'candidate-parent-run' .and. &
+    corr_policy%seen_root == 'candidate-parent-run' .and. &
+    len_trim(corr_policy%seen_parent) == 0 .and. &
+    corr_policy%seen_session == 'candidate-parent-session', &
+    'candidate policy correlation')
+  call check(correlation_tool_calls == 1 .and. &
+    correlation_tool_run == 'candidate-parent-run' .and. &
+    correlation_tool_root == 'candidate-parent-run' .and. &
+    len_trim(correlation_tool_parent) == 0 .and. &
+    correlation_tool_session == 'candidate-parent-session', &
+    'candidate tool correlation')
+  call check(corr_child_model%seen_run == 'candidate-child-run' .and. &
+    corr_child_model%seen_root == 'candidate-parent-run' .and. &
+    corr_child_model%seen_parent == 'candidate-parent-run' .and. &
+    corr_child_model%seen_session == 'child-session' .and. &
+    corr_child_model%seen_run /= corr_parent_model%seen_run, &
+    'candidate nested child linkage')
+
+  call reset_hooks()
+  corr_error_model = model_correlation_probe()
+  corr_error_model%fail = .true.
+  options = candidate_options()
+  options%base%provider => corr_error_model
+  options%allow_no_policy = .true.
+  options%scope_provided = .true.
+  allocate(character(len=1) :: options%scope(0))
+  call runner%init(options)
+  call runner%run(corr_parent_state, 'go', 'candidate-error-run', &
+    corr_error_result, failure)
+  call check(failure%code == 'AGENT_MODEL_FAILED', &
+    'candidate correlation error run fails')
+  call check(corr_error_model%seen_run == 'candidate-error-run' .and. &
+    corr_error_model%seen_root == 'candidate-error-run' .and. &
+    len_trim(corr_error_model%seen_parent) == 0 .and. &
+    corr_error_model%seen_session == 'candidate-parent-session', &
+    'candidate correlation visible during failing callback')
+  call current_correlation(corr_snapshot)
+  call check(len_trim(corr_snapshot%run_id) == 0, &
+    'candidate correlation restored after callback error')
 
   if (failures == 0) then
     print '(a,i0,a)', 'Fortran candidate: ', checks, ' checks passed'

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib.metadata
+import os
 import sys
 import tomllib
 from pathlib import Path
@@ -21,8 +22,10 @@ from praxo import (
     ToolCall,
     ToolScope,
     ToolScopeMode,
+    current_correlation,
 )
-from praxo.errors import PolicyDeniedError
+from praxo.errors import PolicyDeniedError, PolicyError
+from praxo.delegation import SubagentManager, SubagentRequest, SubagentResult, SubagentStatus
 
 
 class StaticModel:
@@ -133,10 +136,64 @@ async def check_governance() -> None:
     assert seen == [], "None scope produced effects"
 
 
+async def check_malformed_decisions() -> None:
+    for result in (None, Decision("false"), Decision(1)):
+        effects = []
+        tools = Registry()
+        tools.register(FuncTool("echo", "echo", lambda args: effects.append(args)))
+        agent = Agent(AgentOptions(
+            model=ToolModel("echo"), tools=tools,
+            scope=ToolScope(ToolScopeMode.NAMED, ["echo"]),
+            policy=FuncHook(lambda action: result if action.kind == "tool.invoke" else Decision(True)),
+        ))
+        try:
+            await agent.run(Session("malformed"), "go")
+        except PolicyError:
+            pass
+        else:
+            raise AssertionError("malformed authorization decision was accepted")
+        assert effects == []
+
+
+async def check_cancellation_waits_for_exit() -> None:
+    started, release = asyncio.Event(), asyncio.Event()
+
+    class Runner:
+        async def run(self, request):
+            started.set()
+            try:
+                await release.wait()
+            except asyncio.CancelledError:
+                await release.wait()
+            return SubagentResult(output="late")
+
+    manager = SubagentManager(Runner())
+    task = await manager.launch(SubagentRequest("parent", "child", "go"))
+    await started.wait()
+    try:
+        await manager.cancel(task.id)
+        timed_out = False
+        try:
+            await manager.wait(task.id, 0.01)
+        except TimeoutError:
+            timed_out = True
+        release.set()
+        final = await manager.wait(task.id, 1)
+        assert timed_out, "cancel must not claim runner exit"
+        assert final.status is SubagentStatus.CANCELED and final.output == ""
+    finally:
+        release.set()
+        await manager.wait(task.id, 1)
+
+
 async def main() -> None:
     source_dir = Path(__file__).resolve().parents[1]
-    expected_version = tomllib.loads((source_dir / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-    expected_spec = (source_dir.parents[1] / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
+    expected_version = os.environ.get("PRAXO_EXPECTED_VERSION")
+    if expected_version is None:
+        expected_version = tomllib.loads((source_dir / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    expected_spec = os.environ.get("PRAXO_EXPECTED_SPEC")
+    if expected_spec is None:
+        expected_spec = (source_dir.parents[1] / "spec" / "SPEC_VERSION").read_text(encoding="utf-8").strip()
     assert praxo.__version__ == expected_version, (praxo.__version__, expected_version)
     assert praxo.SPEC_VERSION == expected_spec, (praxo.SPEC_VERSION, expected_spec)
     assert importlib.metadata.version("praxo-core") == praxo.__version__
@@ -154,8 +211,11 @@ async def main() -> None:
     )
     assert result.output == "installed"
     assert result.steps == 1
+    assert current_correlation() is None
     await check_governance()
     await check_allow_deny()
+    await check_malformed_decisions()
+    await check_cancellation_waits_for_exit()
     print(f"installed package smoke passed: {location}")
 
 

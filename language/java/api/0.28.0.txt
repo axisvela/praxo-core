@@ -306,6 +306,13 @@ agent.AgentOptions.tools
 agent.CancellationToken
 agent.CancellationToken.cancel
 agent.CancellationToken.isCancelled
+agent.ExecutionCorrelation
+agent.ExecutionCorrelation.current
+agent.ExecutionCorrelation.parentRunId
+agent.ExecutionCorrelation.rootRunId
+agent.ExecutionCorrelation.runId
+agent.ExecutionCorrelation.sessionId
+agent.ExecutionCorrelation.wrap
 agent.ExecutionDeadline
 agent.ExecutionDeadline.Scope
 agent.ExecutionDeadline.Scope.close

@@ -486,6 +486,146 @@ local function queue_capacity_and_close()
   check(manager:close() == true, "manager close returns true")
 end
 
+local function queued_cancel_releases_capacity_without_refund()
+  local entered = {}
+  local runner = {
+    run = function(_self, request)
+      entered[#entered + 1] = request.prompt
+      return { output = "ran:" .. tostring(request.prompt) }
+    end,
+  }
+  local root = node_module.new_root(
+    host_model(function() return text_response("done") end),
+    {}, {}, {}, allow_policy(), default_limits(2, 2, 0, 1)
+  )
+  local manager = manager_module.new(root, {
+    workers = 1, capacity = 1, runner = runner,
+  })
+  local first = manager:launch(manager:root(), "first", {})
+  expect_reason("queue-full", function()
+    manager:launch(manager:root(), "second", {})
+  end)
+  check(js.deep_equal(root:usage(), { 1, 0, 0 }),
+    "queue-full does not charge admission")
+  manager:cancel(first)
+  local canceled = manager:wait(first)
+  check(canceled.status == manager_module.STATUS_CANCELED
+    and canceled.output == "" and canceled.error == "", "queued cancel snapshot")
+  local third = manager:launch(manager:root(), "third", {})
+  local completed = manager:wait(third)
+  check(completed.status == manager_module.STATUS_COMPLETED
+    and completed.output == "ran:third", "queue capacity reused after cancel")
+  check(#entered == 1 and entered[1] == "third",
+    "canceled queued task never entered runner")
+  expect_reason("budget-denied", function()
+    manager:launch(manager:root(), "fourth", {})
+  end)
+  check(js.deep_equal(root:usage(), { 2, 0, 0 }),
+    "queued cancel keeps childRuns debit")
+  manager:close()
+end
+
+local function cancel_child_tree_releases_queued_capacity()
+  local entered = {}
+  local runner = {
+    run = function(_self, request)
+      entered[#entered + 1] = request.prompt
+      return { output = "ran" }
+    end,
+  }
+  local root = node_module.new_root(
+    host_model(function() return text_response("done") end),
+    {}, {}, {}, allow_policy(), default_limits(3, 3, 0, 2)
+  )
+  local manager = manager_module.new(root, {
+    workers = 1, capacity = 2, runner = runner,
+  })
+  local parent = manager:launch(manager:root(), "parent", {})
+  local child = manager:launch(parent, "child", {})
+  expect_reason("queue-full", function()
+    manager:launch(manager:root(), "blocked", {})
+  end)
+  manager:cancel(parent)
+  local parent_task = manager:wait(parent)
+  local child_task = manager:wait(child)
+  check(parent_task.status == manager_module.STATUS_CANCELED
+    and child_task.status == manager_module.STATUS_CANCELED,
+    "child tree cancel propagates")
+  local fresh = manager:launch(manager:root(), "fresh", {})
+  local fresh_task = manager:wait(fresh)
+  check(fresh_task.status == manager_module.STATUS_COMPLETED,
+    "tree cancel releases queue slots")
+  check(#entered == 1 and entered[1] == "fresh",
+    "canceled tree never entered runner")
+  check(js.deep_equal(root:usage(), { 3, 0, 0 }),
+    "tree cancel does not refund childRuns")
+  manager:close()
+end
+
+local function running_cancel_lifecycle_and_terminal_preservation()
+  local manager_ref = {}
+  local hold_handle
+  local observed_status = nil
+  local close_inside = nil
+  local runner = {
+    run = function(_self, request)
+      if request.prompt == "hold" then
+        manager_ref[1]:cancel(hold_handle)
+        observed_status = manager_ref[1].tasks[hold_handle.id].task.status
+        return { output = "late output", error = "late error" }
+      elseif request.prompt == "fail" then
+        error("late failure")
+      elseif request.prompt == "close" then
+        close_inside = manager_ref[1]:close(50)
+        return { output = "ignored after close" }
+      end
+      return { output = "completed:" .. tostring(request.prompt) }
+    end,
+  }
+  local root = node_module.new_root(
+    host_model(function() return text_response("done") end),
+    {}, {}, {}, allow_policy(), default_limits(8, 8, 0, 1)
+  )
+  local manager = manager_module.new(root, {
+    workers = 1, capacity = 4, runner = runner,
+  })
+  manager_ref[1] = manager
+  hold_handle = manager:launch(manager:root(), "hold", {})
+  local canceled = manager:wait(hold_handle)
+  check(observed_status == manager_module.STATUS_RUNNING,
+    "running cancel stays running until runner exits")
+  check(canceled.status == manager_module.STATUS_CANCELED
+    and canceled.output == "" and canceled.error == "",
+    "late output and error suppressed")
+  local completed_handle = manager:launch(manager:root(), "ok", {})
+  local completed_snapshot = manager:wait(completed_handle)
+  check(completed_snapshot.status == manager_module.STATUS_COMPLETED
+    and completed_snapshot.output == "completed:ok", "baseline completed task")
+  manager:cancel(completed_handle)
+  local after_completed_cancel = manager:wait(completed_handle)
+  check(after_completed_cancel.status == manager_module.STATUS_COMPLETED
+    and after_completed_cancel.output == completed_snapshot.output
+    and after_completed_cancel.error == completed_snapshot.error,
+    "cancel does not overwrite completed snapshot")
+  local failed_handle = manager:launch(manager:root(), "fail", {})
+  local failed_snapshot = manager:wait(failed_handle)
+  check(failed_snapshot.status == manager_module.STATUS_FAILED,
+    "baseline failed task")
+  manager:cancel(failed_handle)
+  local after_failed_cancel = manager:wait(failed_handle)
+  check(after_failed_cancel.status == manager_module.STATUS_FAILED
+    and after_failed_cancel.output == failed_snapshot.output
+    and after_failed_cancel.error == failed_snapshot.error,
+    "cancel does not overwrite failed snapshot")
+  local close_handle = manager:launch(manager:root(), "close", {})
+  local closed_task = manager:wait(close_handle)
+  check(close_inside == false, "close reports active runner truthfully")
+  check(closed_task.status == manager_module.STATUS_CANCELED
+    and closed_task.output == "" and closed_task.error == "",
+    "close suppresses late output and error")
+  check(manager:close(50) == true, "close returns true after runner exits")
+end
+
 traces_17()
 strict_limits_and_launch_input()
 named_reservations_and_cancel_semantics()
@@ -495,4 +635,7 @@ policy_inheritance_and_argument_isolation()
 frozen_and_empty_scope_and_cancellation()
 inflight_cancellation_and_no_refund()
 queue_capacity_and_close()
+queued_cancel_releases_capacity_without_refund()
+cancel_child_tree_releases_queued_capacity()
+running_cancel_lifecycle_and_terminal_preservation()
 print("lua contract04 delegation tests passed")

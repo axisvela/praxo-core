@@ -116,21 +116,23 @@ proc workerLoop04(arg: pointer) {.thread.} =
       errMsg = if sep >= 0: error.msg[sep + 1 .. ^1] else: error.msg
     let cancelled = (not node.isNil and nodeCancelled04(m, node)) or
       errCode == "AGENT_CANCELLED"
-    if cancelled:
-      errCode = "AGENT_CANCELLED"
-      errMsg = "governed delegation cancelled"
 
     locks.acquire(m.lock)
-    m.tasks[taskIndex].output = output
-    m.tasks[taskIndex].errorCode = errCode
-    m.tasks[taskIndex].errorMsg = errMsg
-    if cancelled:
-      m.tasks[taskIndex].state = TaskCancelled04
-    elif errCode.len > 0:
-      m.tasks[taskIndex].state = TaskFailed04
-    else:
-      m.tasks[taskIndex].state = TaskCompleted04
-    m.tasks[taskIndex].done = true
+    if not m.tasks[taskIndex].done:
+      if cancelled:
+        m.tasks[taskIndex].output = ""
+        m.tasks[taskIndex].errorCode = ""
+        m.tasks[taskIndex].errorMsg = ""
+        m.tasks[taskIndex].state = TaskCancelled04
+      else:
+        m.tasks[taskIndex].output = output
+        m.tasks[taskIndex].errorCode = errCode
+        m.tasks[taskIndex].errorMsg = errMsg
+        if errCode.len > 0:
+          m.tasks[taskIndex].state = TaskFailed04
+        else:
+          m.tasks[taskIndex].state = TaskCompleted04
+      m.tasks[taskIndex].done = true
     if m.activeRunning > 0:
       dec m.activeRunning
     locks.release(m.lock)

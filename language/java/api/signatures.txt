@@ -401,6 +401,15 @@ com.axisvela.praxo.agent.CancellationToken :: public boolean com.axisvela.praxo.
 com.axisvela.praxo.agent.CancellationToken :: public com.axisvela.praxo.agent.CancellationToken()
 com.axisvela.praxo.agent.CancellationToken :: public final class com.axisvela.praxo.agent.CancellationToken
 com.axisvela.praxo.agent.CancellationToken :: public void com.axisvela.praxo.agent.CancellationToken.cancel()
+com.axisvela.praxo.agent.ExecutionCorrelation :: extends java.lang.Object
+com.axisvela.praxo.agent.ExecutionCorrelation :: public final class com.axisvela.praxo.agent.ExecutionCorrelation
+com.axisvela.praxo.agent.ExecutionCorrelation :: public final java.lang.String com.axisvela.praxo.agent.ExecutionCorrelation.parentRunId
+com.axisvela.praxo.agent.ExecutionCorrelation :: public final java.lang.String com.axisvela.praxo.agent.ExecutionCorrelation.rootRunId
+com.axisvela.praxo.agent.ExecutionCorrelation :: public final java.lang.String com.axisvela.praxo.agent.ExecutionCorrelation.runId
+com.axisvela.praxo.agent.ExecutionCorrelation :: public final java.lang.String com.axisvela.praxo.agent.ExecutionCorrelation.sessionId
+com.axisvela.praxo.agent.ExecutionCorrelation :: public static <T> java.util.concurrent.Callable<T> com.axisvela.praxo.agent.ExecutionCorrelation.wrap(java.util.concurrent.Callable<T>)
+com.axisvela.praxo.agent.ExecutionCorrelation :: public static com.axisvela.praxo.agent.ExecutionCorrelation com.axisvela.praxo.agent.ExecutionCorrelation.current()
+com.axisvela.praxo.agent.ExecutionCorrelation :: public static java.lang.Runnable com.axisvela.praxo.agent.ExecutionCorrelation.wrap(java.lang.Runnable)
 com.axisvela.praxo.agent.ExecutionDeadline :: extends java.lang.Object
 com.axisvela.praxo.agent.ExecutionDeadline :: public final class com.axisvela.praxo.agent.ExecutionDeadline
 com.axisvela.praxo.agent.ExecutionDeadline :: public static boolean com.axisvela.praxo.agent.ExecutionDeadline.active()

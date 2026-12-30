@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Tool } from "../tool";
 import { ToolSpec } from "../model";
+import { attachSecondaryError } from "../errors";
+import { APIError } from "./kelivela-error";
+import { createSdkClient } from "./kelivela-sdk";
+import { closeSandbox } from "./kelivela-lifecycle";
+
+export { APIError } from "./kelivela-error";
 
 export interface Config {
   endpoint: string;
@@ -66,13 +72,6 @@ export interface Sandbox {
   controls?: Controls;
 }
 
-export interface APIError extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly requestId: string;
-  readonly operationId: string;
-}
-
 export interface Operation {
   id: string;
   sandboxId: string;
@@ -108,43 +107,6 @@ export interface Client {
   waitOperation(id: string, timeoutMs: number, pollMs?: number): Promise<Operation>;
 }
 
-interface KelivelaSdkModule {
-  Client: new (endpoint: string, token: string, timeoutMs?: number) => Client;
-  APIError: new (
-    status: number,
-    code: string,
-    message: string,
-    options?: { requestId?: string; operationId?: string }
-  ) => APIError;
-}
-
-let cachedSdk: KelivelaSdkModule | undefined;
-
-function tryLoadSdk(): KelivelaSdkModule | undefined {
-  if (cachedSdk) return cachedSdk;
-  try {
-    cachedSdk = require("@axisvela/kelivela-open") as KelivelaSdkModule;
-    return cachedSdk;
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException | undefined)?.code;
-    const message = error instanceof Error ? error.message : String(error);
-    if (code === "MODULE_NOT_FOUND" && message.includes("@axisvela/kelivela-open")) {
-      return undefined;
-    }
-    throw error;
-  }
-}
-
-function createSdkClient(endpoint: string, token: string, timeoutMs?: number): Client {
-  const sdk = tryLoadSdk();
-  if (!sdk) {
-    throw new Error(
-      "@axisvela/kelivela-open is required for the default KELIVELA client; install it or inject a client/clientFactory"
-    );
-  }
-  return new sdk.Client(endpoint, token, timeoutMs);
-}
-
 type ClientConstructor = new (endpoint: string, token: string, timeoutMs?: number) => Client;
 
 export const Client: ClientConstructor = function ClientConstructor(
@@ -155,45 +117,6 @@ export const Client: ClientConstructor = function ClientConstructor(
 ) {
   return createSdkClient(endpoint, token, timeoutMs);
 } as unknown as ClientConstructor;
-
-class LocalAPIError extends Error implements APIError {
-  readonly status: number;
-  readonly code: string;
-  readonly requestId: string;
-  readonly operationId: string;
-
-  constructor(
-    status: number,
-    code: string,
-    message: string,
-    options: { requestId?: string; operationId?: string } = {}
-  ) {
-    super(`kelivela: ${code}: ${message}`);
-    this.name = "APIError";
-    this.status = status;
-    this.code = code;
-    this.requestId = options.requestId ?? "";
-    this.operationId = options.operationId ?? "";
-  }
-}
-
-type APIErrorConstructor = new (
-  status: number,
-  code: string,
-  message: string,
-  options?: { requestId?: string; operationId?: string }
-) => APIError;
-
-export const APIError: APIErrorConstructor = function APIErrorConstructor(
-  this: unknown,
-  status: number,
-  code: string,
-  message: string,
-  options: { requestId?: string; operationId?: string } = {}
-) {
-  const sdk = tryLoadSdk();
-  return sdk ? new sdk.APIError(status, code, message, options) : new LocalAPIError(status, code, message, options);
-} as unknown as APIErrorConstructor;
 
 function resolveClient(config: Config, injected?: Client): Client {
   if (injected) return injected;
@@ -258,8 +181,7 @@ export class Session {
 
   async close(idempotencyKey = ""): Promise<Sandbox> {
     if (this.cleanup === "detach") return this.sandbox;
-    await this.client.closeSandbox(this.id, idempotencyKey || randomUUID());
-    return this.client.waitSandboxClosed(this.id, 30_000, this.pollMs);
+    return closeSandbox(this.client, this.id, idempotencyKey || randomUUID(), this.pollMs);
   }
 
   tools(): Tool[] {
@@ -295,12 +217,22 @@ export async function openSession(
       isolation: config.isolation ?? "none",
     },
   };
-  let sandbox = await value.createSandbox(idempotencyKey, request);
-  sandbox = await value.waitSandbox(sandbox.id, 30_000, config.pollMs ?? 50);
-  if (sandbox.state !== "ready") {
-    throw new APIError(0, "UNAVAILABLE", `sandbox is ${sandbox.state}`);
+  const created = await value.createSandbox(idempotencyKey, request);
+  const owned = new Session(value, created, config.cleanup ?? "destroy", config.pollMs ?? 50);
+  try {
+    const sandbox = await value.waitSandbox(created.id, 30_000, config.pollMs ?? 50);
+    if (sandbox.id !== created.id || sandbox.state !== "ready") {
+      throw new APIError(0, "UNAVAILABLE", `sandbox is ${sandbox.state}`);
+    }
+    return new Session(value, sandbox, config.cleanup ?? "destroy", config.pollMs ?? 50);
+  } catch (error) {
+    try {
+      await owned.close();
+    } catch (cleanupError) {
+      attachSecondaryError(error, cleanupError);
+    }
+    throw error;
   }
-  return new Session(value, sandbox, config.cleanup ?? "destroy", config.pollMs ?? 50);
 }
 
 export async function attachSession(

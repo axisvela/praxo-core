@@ -140,6 +140,8 @@ Praxo.Execution.states
 Praxo.Execution.validate_outcome!
 Praxo.Execution.with_deadline
 Praxo.Execution.with_deadline_context
+Praxo.ExecutionCorrelation
+Praxo.ExecutionCorrelation.current
 Praxo.FuncRetriever
 Praxo.FuncRetriever.new
 Praxo.FuncRetriever.retrieve
@@ -344,5 +346,6 @@ Praxo.ToolSelection
 Praxo.ToolSpec
 Praxo.Usage
 Praxo.ValidationError
+Praxo.current_correlation
 Praxo.spec_version
 Praxo.version

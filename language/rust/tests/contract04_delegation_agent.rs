@@ -289,6 +289,197 @@ fn policy_inheritance_and_argument_isolation() {
 }
 
 #[test]
+fn policy_backend_error_classified_and_zero_effects() {
+    let tool_calls = Arc::new(AtomicUsize::new(0));
+    let failing: Arc<dyn Hook> = Arc::new(DelegatePolicy {
+        handler: Box::new(|_| Err(PraxoError::new("TEST", "policy backend unavailable"))),
+    });
+    let node = root(
+        tool_model(),
+        vec![Arc::new(CountingTool { calls: tool_calls.clone(), fail: false })],
+        4,
+        8,
+        4,
+        2,
+        Some(failing),
+    );
+    let error = node.run(&Session::new("policy-error"), "read").expect_err("policy error");
+    assert_eq!(error.code, "POLICY_ERROR");
+    assert_eq!(tool_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(node.usage(), [0, 0, 0]);
+
+    let inherited_calls = Arc::new(AtomicUsize::new(0));
+    let root_node = root(
+        tool_model(),
+        vec![Arc::new(CountingTool { calls: inherited_calls.clone(), fail: false })],
+        4,
+        8,
+        4,
+        2,
+        Some(allow_policy()),
+    );
+    let child_failing: Arc<dyn Hook> = Arc::new(DelegatePolicy {
+        handler: Box::new(|action| {
+            if action.kind == "tool.invoke" {
+                Err(PraxoError::new("TEST", "policy backend unavailable"))
+            } else {
+                Ok(Decision::allow("ok"))
+            }
+        }),
+    });
+    let child = root_node
+        .child(&["read".to_string()], Some(child_failing))
+        .expect("child");
+    let error = child.run(&Session::new("inherited-policy-error"), "read").expect_err("policy error");
+    assert_eq!(error.code, "POLICY_ERROR");
+    assert_eq!(inherited_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(root_node.usage()[2], 0);
+}
+
+#[test]
+fn policy_final_reauthorization_error_zero_effects() {
+    let tool_calls = Arc::new(AtomicUsize::new(0));
+    let allowed = Arc::new(AtomicUsize::new(0));
+    let allowed_clone = allowed.clone();
+    let policy: Arc<dyn Hook> = Arc::new(DelegatePolicy {
+        handler: Box::new(move |action| {
+            if action.kind == "tool.invoke" {
+                if allowed_clone.fetch_add(1, Ordering::SeqCst) == 0 {
+                    return Ok(Decision::allow("ok"));
+                }
+                return Err(PraxoError::new("TEST", "policy backend unavailable"));
+            }
+            Ok(Decision::allow("ok"))
+        }),
+    });
+    let node = root(
+        tool_model(),
+        vec![Arc::new(CountingTool { calls: tool_calls.clone(), fail: false })],
+        4,
+        8,
+        4,
+        2,
+        Some(policy),
+    );
+    let prepared = node
+        .prepare_tool("read", Some(Map::new()), "final")
+        .expect("prepared");
+    expect_reason("policy-error", prepared.dispatch());
+    assert_eq!(tool_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(node.usage()[2], 0);
+}
+
+#[test]
+fn governed_queue_cancel_releases_capacity_and_waits_for_inflight_exit() {
+    let started = Arc::new((Mutex::new(false), Condvar::new()));
+    let release = Arc::new((Mutex::new(false), Condvar::new()));
+    let started_model = started.clone();
+    let release_model = release.clone();
+    let model = HostModel::new(move |_, index| {
+        if index == 1 {
+            *started_model.0.lock().unwrap() = true;
+            started_model.1.notify_all();
+            let mut open = release_model.0.lock().unwrap();
+            while !*open {
+                open = release_model.1.wait(open).unwrap();
+            }
+        }
+        text("done")
+    });
+    let node = root(model, Vec::new(), 4, 4, 0, 1, None);
+    let manager = DelegationManager::new(
+        node.clone(),
+        DelegationManagerOptions { workers: 1, capacity: 1, ..Default::default() },
+    )
+    .unwrap();
+    let first = manager.launch(&manager.root(), "first", &[], None).unwrap();
+    {
+        let mut flag = started.0.lock().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !*flag {
+            let now = Instant::now();
+            assert!(now < deadline, "first task did not start");
+            let (next, _) = started.1.wait_timeout(flag, deadline - now).unwrap();
+            flag = next;
+        }
+    }
+    let second = manager.launch(&manager.root(), "second", &[], None).unwrap();
+    manager.cancel(&second).unwrap();
+    assert_eq!(
+        manager.wait(&second, Some(Duration::from_secs(2))).unwrap().status,
+        SubagentStatus::Canceled
+    );
+    let third = manager.launch(&manager.root(), "third", &[], None).unwrap();
+    *release.0.lock().unwrap() = true;
+    release.1.notify_all();
+    assert_eq!(
+        manager.wait(&first, Some(Duration::from_secs(3))).unwrap().status,
+        SubagentStatus::Completed
+    );
+    assert_eq!(
+        manager.wait(&third, Some(Duration::from_secs(3))).unwrap().status,
+        SubagentStatus::Completed
+    );
+    assert_eq!(node.usage(), [3, 2, 0]);
+    close(&manager);
+
+    struct BlockingRunner {
+        started: Arc<(Mutex<bool>, Condvar)>,
+        release: Arc<(Mutex<bool>, Condvar)>,
+    }
+    impl SubagentRunner for BlockingRunner {
+        fn run(&self, _request: &SubagentRequest) -> PraxoResult<SubagentResult> {
+            *self.started.0.lock().unwrap() = true;
+            self.started.1.notify_all();
+            let mut open = self.release.0.lock().unwrap();
+            while !*open {
+                open = self.release.1.wait(open).unwrap();
+            }
+            Ok(SubagentResult::output("late"))
+        }
+    }
+    let runner_started = Arc::new((Mutex::new(false), Condvar::new()));
+    let runner_release = Arc::new((Mutex::new(false), Condvar::new()));
+    let runner = Arc::new(BlockingRunner {
+        started: runner_started.clone(),
+        release: runner_release.clone(),
+    });
+    let runner_root = root(HostModel::new(|_, _| text("done")), Vec::new(), 2, 2, 0, 1, None);
+    let runner_manager = DelegationManager::new(
+        runner_root,
+        DelegationManagerOptions {
+            workers: 1,
+            capacity: 2,
+            runner: Some(runner),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let inflight = runner_manager.launch(&runner_manager.root(), "hold", &[], None).unwrap();
+    {
+        let mut flag = runner_started.0.lock().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !*flag {
+            let now = Instant::now();
+            assert!(now < deadline, "runner did not start");
+            let (next, _) = runner_started.1.wait_timeout(flag, deadline - now).unwrap();
+            flag = next;
+        }
+    }
+    runner_manager.cancel(&inflight).unwrap();
+    assert!(
+        runner_manager.wait(&inflight, Some(Duration::from_millis(100))).is_err(),
+        "running task completed before runner exit"
+    );
+    *runner_release.0.lock().unwrap() = true;
+    runner_release.1.notify_all();
+    let finished = runner_manager.wait(&inflight, Some(Duration::from_secs(2))).unwrap();
+    assert_eq!(finished.status, SubagentStatus::Canceled);
+    assert!(finished.output.is_empty(), "late output published");
+    close(&runner_manager);
+}
+
+#[test]
 fn frozen_and_empty_scope_queued_and_inflight_cancellation() {
     let tool_calls = Arc::new(AtomicUsize::new(0));
     let node = root(

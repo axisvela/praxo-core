@@ -65,6 +65,12 @@ type run_result = {
   result_steps : int;
   result_usage : usage;
 }
+type execution_correlation = {
+  correlation_run_id : string;
+  correlation_root_run_id : string;
+  correlation_parent_run_id : string;
+  correlation_session_id : string;
+}
 type memory_record = {
   record_id : string;
   record_frame : string;

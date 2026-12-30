@@ -14,8 +14,10 @@ run() ->
     revalidation(),
     independent_opt_outs(),
     classification(),
+    policy_decisions(),
     causes_and_projection(),
     streaming(),
+    correlation(),
     io:format("erlang candidate tests passed~n").
 
 check(true, _Label) ->
@@ -472,6 +474,66 @@ classification() ->
     F5 = expect_error(<<"MIDDLEWARE_FAILED">>, <<"middleware.invoke">>, go(MiddlewareFailure)),
     check_cause(F5, middleware_boom, middleware_cause).
 
+policy_decisions() ->
+    Malformed = [
+        undefined, false, true, 1, <<"false">>, [], #{},
+        #{allowed => <<"false">>}, #{allowed => <<"true">>},
+        #{allowed => 1}, #{allowed => 0}, #{allowed => undefined},
+        #{allowed => true, reason => 7}, #{allowed => true, reason => ok}
+    ],
+    lists:foreach(fun(Decision) ->
+        lists:foreach(fun(Kind) ->
+            put(strict_candidate_model_calls, 0),
+            put(strict_candidate_tool_calls, 0),
+            Model = fun Loop(_Request) ->
+                Count = get(strict_candidate_model_calls) + 1,
+                put(strict_candidate_model_calls, Count),
+                Response = case Count of
+                    1 -> tool_request(<<"echo">>);
+                    _ -> done()
+                end,
+                {ok, Response, Loop}
+            end,
+            Tool = praxo_agent:new_tool(<<"echo">>, <<"echo">>, fun(Arguments) ->
+                put(strict_candidate_tool_calls, get(strict_candidate_tool_calls) + 1),
+                Arguments
+            end),
+            Options = praxo_candidate:set_scope(
+                (praxo_candidate:new_options(Model))#{
+                    tools => [Tool],
+                    policy => fun(Action) ->
+                        case maps:get(kind, Action, undefined) of
+                            Kind -> Decision;
+                            _ -> #{allowed => true, reason => <<>>}
+                        end
+                    end
+                },
+                [<<"echo">>]
+            ),
+            expect_error(
+                <<"AGENT_POLICY_FAILED">>,
+                <<"policy.authorize">>,
+                go(Options)
+            ),
+            check(
+                get(strict_candidate_tool_calls) =:= 0,
+                {candidate_malformed_tool_effects, Kind, Decision}
+            ),
+            ExpectedModels = case Kind of <<"model.generate">> -> 0; _ -> 1 end,
+            check(
+                get(strict_candidate_model_calls) =:= ExpectedModels,
+                {candidate_malformed_model_calls, Kind, Decision}
+            )
+        end, [<<"model.generate">>, <<"tool.invoke">>])
+    end, Malformed),
+    erase(strict_candidate_model_calls),
+    erase(strict_candidate_tool_calls),
+    Denied = (governed(praxo_agent:static_model(<<"x">>), [], []))#{
+        policy => fun(_Action) -> #{allowed => false, reason => <<"denied">>} end
+    },
+    expect_error(<<"AGENT_POLICY_DENIED">>, <<"policy.authorize">>, go(Denied)),
+    ok.
+
 causes_and_projection() ->
     Parent = self(),
     Sink = #{
@@ -557,4 +619,181 @@ streaming() ->
     after
         1000 ->
             erlang:error(stream_delta_timeout)
+    end.
+
+correlation() ->
+    Parent = self(),
+    check(
+        praxo_execution_correlation:current() =:= undefined,
+        candidate_correlation_starts_undefined
+    ),
+    Policy = fun(_Action) ->
+        Parent ! {candidate_policy_seen, praxo_execution_correlation:current()},
+        #{allowed => true, reason => <<>>}
+    end,
+    Model = fun Loop(Request) ->
+        Parent ! {candidate_model_seen, praxo_execution_correlation:current()},
+        case length(maps:get(messages, Request)) of
+            1 ->
+                {ok, praxo_models:response(praxo_models:message_assistant(<<>>, [
+                    praxo_models:tool_call(<<"c1">>, <<"echo">>, #{})
+                ])), Loop};
+            _ ->
+                {ok, done(), Loop}
+        end
+    end,
+    Tool = praxo_agent:new_tool(<<"echo">>, <<"Echo">>, fun(Arguments) ->
+        Parent ! {candidate_tool_seen, praxo_execution_correlation:current()},
+        Arguments
+    end),
+    Middleware = #{
+        before_run => fun(_State) ->
+            Parent ! {candidate_middleware_seen, praxo_execution_correlation:current()}
+        end,
+        before_tool => fun(Call) ->
+            Parent ! {candidate_middleware_seen, praxo_execution_correlation:current()},
+            Call
+        end,
+        after_run => fun(_Result, _Error) ->
+            Parent ! {candidate_middleware_seen, praxo_execution_correlation:current()},
+            ok
+        end
+    },
+    Options = (governed(Model, [Tool], [<<"echo">>]))#{
+        policy => Policy,
+        middleware => [Middleware]
+    },
+    {ok, _Result, Returned} = go(Options),
+    RunId = maps:get(run_id, Returned),
+    check(
+        praxo_execution_correlation:current() =:= undefined,
+        candidate_correlation_cleared
+    ),
+    Messages = candidate_correlation_messages(),
+    ModelSeen = [Value || {model, Value} <- Messages],
+    PolicySeen = [Value || {policy, Value} <- Messages],
+    MiddlewareSeen = [Value || {middleware, Value} <- Messages],
+    ToolSeen = [Value || {tool, Value} <- Messages],
+    ParentCorrelation = hd(ModelSeen),
+    check(maps:get(run_id, ParentCorrelation) =:= RunId, candidate_correlation_run_id),
+    check(
+        maps:get(root_run_id, ParentCorrelation) =:= RunId,
+        candidate_correlation_root_run_id
+    ),
+    check(
+        maps:get(parent_run_id, ParentCorrelation) =:= <<>>,
+        candidate_correlation_root_parent
+    ),
+    check(
+        maps:get(session_id, ParentCorrelation) =:= <<"candidate">>,
+        candidate_correlation_session_id
+    ),
+    check(
+        length(ModelSeen) =:= 2 andalso
+            lists:all(fun(Value) -> Value =:= ParentCorrelation end, ModelSeen),
+        candidate_model_correlation
+    ),
+    check(
+        PolicySeen =/= [] andalso
+            lists:all(fun(Value) -> Value =:= ParentCorrelation end, PolicySeen),
+        candidate_policy_correlation
+    ),
+    check(
+        MiddlewareSeen =/= [] andalso
+            lists:all(fun(Value) -> Value =:= ParentCorrelation end, MiddlewareSeen),
+        candidate_middleware_correlation
+    ),
+    check(ToolSeen =:= [ParentCorrelation], candidate_tool_correlation),
+
+    ChildModel = fun Loop(_Request) ->
+        Parent ! {candidate_child_model_seen, praxo_execution_correlation:current()},
+        {ok, done(<<"candidate-child">>), Loop}
+    end,
+    ChildOptions = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(ChildModel))#{policy => fun allow/1},
+        []
+    ),
+    NestedModel = fun Loop(_Request) ->
+        Before = praxo_execution_correlation:current(),
+        {ok, ChildResult, ChildReturned} = praxo_candidate:run(
+            ChildOptions,
+            praxo_models:session(<<"candidate-child-session">>),
+            <<"child">>
+        ),
+        After = praxo_execution_correlation:current(),
+        Parent ! {candidate_nested, Before, After, ChildResult, ChildReturned},
+        {ok, done(<<"candidate-parent">>), Loop}
+    end,
+    NestedOptions = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(NestedModel))#{policy => fun allow/1},
+        []
+    ),
+    {ok, _NestedResult, NestedReturned} = praxo_candidate:run(
+        NestedOptions,
+        praxo_models:session(<<"candidate-parent-session">>),
+        <<"parent">>
+    ),
+    check(
+        praxo_execution_correlation:current() =:= undefined,
+        candidate_correlation_cleared_after_nested
+    ),
+    {Before, After, _ChildResult, ChildReturned} = receive
+        {candidate_nested, BeforeValue, AfterValue, ChildResultValue, ChildReturnedValue} ->
+            {BeforeValue, AfterValue, ChildResultValue, ChildReturnedValue}
+    after
+        1000 -> erlang:error(candidate_nested_correlation_missing)
+    end,
+    ChildCorrelation = receive
+        {candidate_child_model_seen, ChildObserved} -> ChildObserved
+    after
+        1000 -> erlang:error(candidate_child_correlation_missing)
+    end,
+    NestedRunId = maps:get(run_id, NestedReturned),
+    ChildRunId = maps:get(run_id, ChildReturned),
+    check(maps:get(run_id, Before) =:= NestedRunId, candidate_nested_parent_run_id),
+    check(After =:= Before, candidate_nested_restores_parent_correlation),
+    check(maps:get(run_id, ChildCorrelation) =:= ChildRunId, candidate_child_run_id),
+    check(
+        maps:get(run_id, ChildCorrelation) =/= NestedRunId,
+        candidate_child_distinct_run_id
+    ),
+    check(
+        maps:get(root_run_id, ChildCorrelation) =:= NestedRunId,
+        candidate_child_root_run_id
+    ),
+    check(
+        maps:get(parent_run_id, ChildCorrelation) =:= NestedRunId,
+        candidate_child_parent_run_id
+    ),
+    check(
+        maps:get(session_id, ChildCorrelation) =:= <<"candidate-child-session">>,
+        candidate_child_session_id
+    ),
+
+    ErrorModel = fun(_Request) -> erlang:error(candidate_correlation_boom) end,
+    ErrorOptions = praxo_candidate:set_scope(
+        (praxo_candidate:new_options(ErrorModel))#{policy => fun allow/1},
+        []
+    ),
+    {error, _Failure, _ErrorReturned} = go(ErrorOptions),
+    check(
+        praxo_execution_correlation:current() =:= undefined,
+        candidate_correlation_cleared_after_error
+    ).
+
+candidate_correlation_messages() ->
+    candidate_correlation_messages([]).
+
+candidate_correlation_messages(Acc) ->
+    receive
+        {candidate_model_seen, Value} ->
+            candidate_correlation_messages([{model, Value} | Acc]);
+        {candidate_policy_seen, Value} ->
+            candidate_correlation_messages([{policy, Value} | Acc]);
+        {candidate_middleware_seen, Value} ->
+            candidate_correlation_messages([{middleware, Value} | Acc]);
+        {candidate_tool_seen, Value} ->
+            candidate_correlation_messages([{tool, Value} | Acc])
+    after
+        0 -> lists:reverse(Acc)
     end.

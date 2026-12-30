@@ -261,7 +261,7 @@ launchDelegationAgent manager parent spec = do
                                 , schedulerRecords = Map.insert taskKey record (schedulerRecords state)
                                 , schedulerQueue = schedulerQueue state ++ [taskKey]
                                 }
-                            (pumped, startRecords) = pumpPure inserted
+                        (pumped, startRecords) <- pumpLocked inserted
                         pure (pumped, (task, startRecords))
                     startTaskRecords manager lock starts
                     pure (Right task)
@@ -270,39 +270,38 @@ readStatus :: DelegationTask -> String
 readStatus task = unsafePerformIO (readIORef (delegationTaskStatusRef task))
 {-# NOINLINE readStatus #-}
 
-pumpPure :: SchedulerState -> (SchedulerState, [TaskRecord])
-pumpPure state
+pumpLocked :: SchedulerState -> IO (SchedulerState, [TaskRecord])
+pumpLocked state
     | schedulerPaused state || schedulerClosed state || schedulerRunning state >= schedulerWorkers state =
-        (state, [])
+        pure (state, [])
     | otherwise = case schedulerQueue state of
-        [] -> (state, [])
-        key:rest ->
+        [] -> pure (state, [])
+        key:rest -> do
             let queueAfter = state { schedulerQueue = rest }
-            in case Map.lookup key (schedulerRecords state) of
-                Nothing -> pumpPure queueAfter
-                Just record ->
+            case Map.lookup key (schedulerRecords state) of
+                Nothing -> pumpLocked queueAfter
+                Just record -> do
                     let task = taskRecord record
-                        status = readStatus task
-                    in if status /= "queued"
-                        then pumpPure queueAfter
-                        else
+                    status <- readIORef (delegationTaskStatusRef task)
+                    if status /= "queued"
+                        then pumpLocked queueAfter
+                        else do
+                            writeIORef (delegationTaskStatusRef task) "running"
                             let started = queueAfter
                                     { schedulerRunning = schedulerRunning state + 1
                                     }
-                                runningRecord = record { taskRecord = task }
-                            in let (finalState, more) = pumpPure started
-                               in (finalState, runningRecord : more)
+                            (finalState, more) <- pumpLocked started
+                            pure (finalState, record : more)
 
 startTaskRecords :: DelegationManager -> MVar SchedulerState -> [TaskRecord] -> IO ()
 startTaskRecords manager lock records = mapM_ startOne records
   where
     startOne record = do
         let task = taskRecord record
-        writeIORef (delegationTaskStatusRef task) "running"
         _ <- forkIO $ do
             outcome <- try (taskRecordRun record) :: IO (Either SomeException (Either A.AgentError A.RunResult))
             canceled <- delegationNodeIsCancelled manager (delegationTaskNode task)
-            starts <- modifyMVar lock $ \state ->
+            starts <- modifyMVar lock $ \state -> do
                 let resultValue = case outcome of
                         Left exception -> Left (exceptionAgentError "EXECUTION_INTERNAL" exception)
                         Right value -> value
@@ -311,18 +310,23 @@ startTaskRecords manager lock records = mapM_ startOne records
                         else case resultValue of
                             Right _ -> "completed"
                             Left _ -> "failed"
-                    taskResult = DelegationTaskResult
-                        { delegationTaskResultState = finalState
-                        , delegationTaskResultRun = either (const Nothing) Just resultValue
-                        , delegationTaskResultError = either Just (const Nothing) resultValue
-                        }
-                    (pumped, more) = pumpPure state
-                        { schedulerRunning = max 0 (schedulerRunning state - 1) }
-                in do
-                    writeIORef (delegationTaskStatusRef task) finalState
-                    writeIORef (delegationTaskResultRef task) (Just taskResult)
-                    putMVar (delegationTaskDone task) ()
-                    pure (pumped, more)
+                    taskResult = if canceled
+                        then DelegationTaskResult "cancelled" Nothing Nothing
+                        else DelegationTaskResult
+                            { delegationTaskResultState = finalState
+                            , delegationTaskResultRun = either (const Nothing) Just resultValue
+                            , delegationTaskResultError = either Just (const Nothing) resultValue
+                            }
+                (pumped, more) <- pumpLocked state
+                    { schedulerRunning = max 0 (schedulerRunning state - 1) }
+                currentStatus <- readIORef (delegationTaskStatusRef task)
+                if currentStatus == "running"
+                    then do
+                        writeIORef (delegationTaskStatusRef task) finalState
+                        writeIORef (delegationTaskResultRef task) (Just taskResult)
+                        putMVar (delegationTaskDone task) ()
+                        pure (pumped, more)
+                    else pure (pumped, more)
             startTaskRecords manager lock starts
         pure ()
 
@@ -373,8 +377,8 @@ delegationPause manager = do
 delegationResume :: DelegationManager -> IO ()
 delegationResume manager = do
     lock <- schedulerLockFor manager
-    starts <- modifyMVar lock $ \state ->
+    starts <- modifyMVar lock $ \state -> do
         let resumed = state { schedulerPaused = False }
-            (pumped, records) = pumpPure resumed
-        in pure (pumped, records)
+        (pumped, records) <- pumpLocked resumed
+        pure (pumped, records)
     startTaskRecords manager lock starts

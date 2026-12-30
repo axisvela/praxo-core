@@ -32,6 +32,7 @@ test_policy();
 test_context();
 test_middleware();
 test_agent();
+test_correlation();
 test_hitl();
 test_session();
 test_openai();

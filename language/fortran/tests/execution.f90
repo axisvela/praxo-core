@@ -5,7 +5,7 @@ module execution_fixtures
   use praxo_execution
   implicit none
   private
-  public :: noop_delta, edit_echo
+  public :: noop_delta, edit_echo, edit_arguments
   public :: exec_observer, exec_complete, exec_deliver
   public :: set_complete_failure, set_deliver_failure
   public :: reset_observation, observed_start, observed_end, saw_fail, saw_ok, ok_value
@@ -106,6 +106,17 @@ contains
       if (associated(ctx)) error%code = delta
     end if
     if (len(delta) < 0) error%code = delta
+  end subroutine
+
+  subroutine edit_arguments(ctx, name, arguments, error)
+    class(*), pointer, intent(in) :: ctx
+    character(:), allocatable, intent(inout) :: name, arguments
+    type(sdk_error), intent(inout) :: error
+    if (.false.) then
+      if (associated(ctx)) error%code = name
+    end if
+    if (trim(name) == 'echo') arguments = '{"text":"edited"}'
+    error%code = ''
   end subroutine
 
   subroutine edit_echo(ctx, name, arguments, error)
@@ -533,6 +544,50 @@ program execution_tests
   call execution_run(options, state, 'go', 'gov05', result, failure, delivery)
   call check(failure%code == 'AGENT_POLICY_REQUIRED', 'GOV-05 require policy defeats opt-out')
   call check(providers(2)%calls == 0, 'GOV-05 require policy blocks model')
+
+  call direct_response(providers(6), 'unused')
+  gate_allow%denied_kind = ''
+  gate_allow%error_kind = 'model.generate'
+  gate_allow%error_after_calls = 1
+  options = execution_options()
+  options%base%provider => providers(6)
+  options%base%tools => regs(1)
+  options%base%gate => gate_allow
+  options%scope_provided = .true.
+  allocate(character(len=1) :: options%scope(0))
+  call execution_run(options, state, 'go', 'gov05-policy-error', result, failure, delivery)
+  call check(failure%code == 'POLICY_ERROR' .and. failure%category == 'governance' .and. &
+    failure%operation == 'policy.authorize', 'GOV-05 model policy backend error classified')
+  call check(providers(6)%calls == 0, 'GOV-05 model policy backend error zero model calls')
+  gate_allow%error_kind = ''
+  gate_allow%error_after_calls = 0
+
+  providers(6) = scripted_model()
+  allocate(providers(6)%script(2))
+  providers(6)%script(1)%message = text_message('assistant', '')
+  if (allocated(providers(6)%script(1)%message%tool_calls)) &
+    deallocate(providers(6)%script(1)%message%tool_calls)
+  allocate(providers(6)%script(1)%message%tool_calls(1))
+  providers(6)%script(1)%message%tool_calls(1) = &
+    tool_call('c1', 'echo', '{"text":"original"}')
+  providers(6)%script(1)%usage = usage(1_int64, 1_int64)
+  providers(6)%script(2)%message = text_message('assistant', 'done')
+  providers(6)%script(2)%usage = usage(1_int64, 1_int64)
+  call prepare(options, providers(6), regs(1), [character(len=4) :: 'echo'])
+  options%base%gate => gate_allow
+  gate_allow%denied_kind = ''
+  gate_allow%error_kind = 'tool.invoke'
+  gate_allow%error_after_calls = 2
+  allocate(options%base%middleware(1))
+  options%base%middleware(1)%before_tool => edit_arguments
+  index = calls(1)
+  call execution_run(options, state, 'go', 'gov05-final-policy-error', result, failure, delivery)
+  call check(failure%code == 'POLICY_ERROR' .and. failure%category == 'governance' .and. &
+    failure%operation == 'policy.authorize', 'GOV-05 final policy backend error classified')
+  call check(calls(1) == index .and. providers(6)%calls == 1 .and. gate_allow%tool_calls == 2, &
+    'GOV-05 final policy backend error zero tool effects')
+  gate_allow%error_kind = ''
+  gate_allow%error_after_calls = 0
 
   call direct_response(providers(2), 'no tools')
   options = execution_options()

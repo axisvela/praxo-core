@@ -5,6 +5,7 @@ import std/times
 
 import ./errors
 import ./hitl
+import ./internal/correlation as correlationState
 import ./jsonutil
 import ./models
 import ./middleware
@@ -14,6 +15,12 @@ proc echoInvoke(arguments: JsonNode): JsonNode =
   return arguments
 
 type
+  ExecutionCorrelation* = object
+    runId*: string
+    rootRunId*: string
+    parentRunId*: string
+    sessionId*: string
+
   Policy* = proc(action: Action): Decision {.closure.}
 
   ToolMiddleware* = proc(runId: string, sessionId: string, call: var ToolCall) {.closure.}
@@ -254,6 +261,15 @@ proc applyInterrupt(options: AgentOptions, call: var ToolCall, runId: string,
 
 var runSequence = 0
 
+proc currentCorrelation*(): Option[ExecutionCorrelation] =
+  let snapshot = correlationState.currentCorrelationSnapshot()
+  if snapshot.isSome:
+    let value = snapshot.get()
+    return some(ExecutionCorrelation(
+      runId: value.runId, rootRunId: value.rootRunId,
+      parentRunId: value.parentRunId, sessionId: value.sessionId))
+  return none(ExecutionCorrelation)
+
 proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResult =
   if options.requirePolicy and options.policy.isNil:
     raisePraxo("AGENT_INVALID_OPTIONS", "agent: require policy: policy is required")
@@ -264,6 +280,8 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
   let now = getTime()
   inc runSequence
   let runId = "run-" & $now.toUnix() & "-" & $now.nanosecond & "-" & $runSequence
+  let previousCorrelation = correlationState.enterCorrelation(runId, session.id)
+  defer: correlationState.leaveCorrelation(previousCorrelation)
   var messages: seq[Message] = @[]
   messages.add(session.messages)
   if options.systemPrompt.len > 0:

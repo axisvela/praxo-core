@@ -547,7 +547,94 @@ local function error_tests()
   check(spec.version == "0.4.0", "release binding changed")
 end
 
+local function correlation_tests()
+  check(agent.current_correlation() == nil, "candidate correlation starts nil")
+  local model_seen = {}
+  local policy_seen = {}
+  local tool_seen = {}
+  local step = 0
+  local registry = agent.tool_registry()
+  agent.register_tool(registry, agent.func_tool("echo", "Echo", function(arguments)
+    tool_seen[#tool_seen + 1] = agent.current_correlation()
+    return arguments
+  end))
+  local parent = candidate.options({
+    generate = function(_request)
+      model_seen[#model_seen + 1] = agent.current_correlation()
+      step = step + 1
+      if step == 1 then
+        return models.response({ message = models.message_assistant("", {
+          models.tool_call({ id = "c1", name = "echo", arguments = { text = "hi" } }),
+        }) })
+      end
+      return models.response({ message = models.message_assistant("done") })
+    end,
+  })
+  parent.tools = registry
+  parent.allowed_tools = { "echo" }
+  parent.policy = function(_action)
+    policy_seen[#policy_seen + 1] = agent.current_correlation()
+    return models.decision({ allowed = true })
+  end
+  local result = candidate.run(parent, models.session({ id = "candidate-session" }), "go")
+  check(agent.current_correlation() == nil, "candidate correlation cleared after run")
+  local snapshot = model_seen[1]
+  check(snapshot ~= nil and snapshot.run_id == result.run_id, "candidate model correlation")
+  check(snapshot.root_run_id == result.run_id and snapshot.parent_run_id == ""
+    and snapshot.session_id == "candidate-session", "candidate correlation identity")
+  check(#model_seen == 2 and model_seen[2] == snapshot, "candidate model calls correlated")
+  check(#policy_seen > 0, "candidate policy correlation present")
+  for _, value in ipairs(policy_seen) do
+    check(value == snapshot, "candidate policy correlation")
+  end
+  check(#tool_seen == 1 and tool_seen[1] == snapshot, "candidate tool correlation")
+
+  local child_seen = {}
+  local child = options({
+    generate = function(_request)
+      child_seen[#child_seen + 1] = agent.current_correlation()
+      return models.response({ message = models.message_assistant("child") })
+    end,
+  })
+  local parent_before = nil
+  local parent_after = nil
+  local child_result = nil
+  local nested = options({
+    generate = function(_request)
+      parent_before = agent.current_correlation()
+      child_result = candidate.run(child, models.session({ id = "child-session" }), "child")
+      parent_after = agent.current_correlation()
+      return models.response({ message = models.message_assistant("nested") })
+    end,
+  })
+  local nested_result = candidate.run(nested, models.session({ id = "outer-session" }), "go")
+  check(agent.current_correlation() == nil, "candidate correlation cleared after nested run")
+  check(parent_before ~= nil and parent_before.run_id == nested_result.run_id,
+    "candidate nested parent run id")
+  check(parent_after == parent_before, "candidate nested restores parent correlation")
+  local child_snapshot = child_seen[1]
+  check(child_snapshot ~= nil and child_snapshot.run_id == child_result.run_id,
+    "candidate child run id")
+  check(child_snapshot.run_id ~= parent_before.run_id, "candidate child distinct run id")
+  check(child_snapshot.root_run_id == parent_before.run_id, "candidate child root run id")
+  check(child_snapshot.parent_run_id == parent_before.run_id, "candidate child parent run id")
+  check(child_snapshot.session_id == "child-session", "candidate child session id")
+
+  local error_seen = nil
+  local ok_error, error_value = pcall(candidate.run, options({
+    generate = function(_request)
+      error_seen = agent.current_correlation()
+      error("candidate model boom", 0)
+    end,
+  }), models.session({ id = "error-session" }), "go")
+  check(not ok_error and error_value ~= nil, "candidate failing model raised")
+  check(error_seen ~= nil and error_seen.session_id == "error-session",
+    "candidate correlation visible during failing callback")
+  check(agent.current_correlation() == nil, "candidate correlation cleared after error")
+end
+
 metadata_tests()
 governance_tests()
 error_tests()
+correlation_tests()
 print("lua candidate tests passed")

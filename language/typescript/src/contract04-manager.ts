@@ -1,6 +1,7 @@
 import { Node, DelegationError, parseLaunch } from "./contract04-delegation";
 import { Hook } from "./policy";
 import { bounded } from "./contract04-resources";
+import { TaskLifecycle } from "./internal/tasklifecycle";
 
 export interface Handle { readonly id: string; }
 export interface DelegationTask {
@@ -16,8 +17,7 @@ interface Entry {
   handle: Handle;
   prompt: string;
   task: DelegationTask;
-  done: Promise<void>;
-  finish: () => void;
+  lifecycle: TaskLifecycle;
 }
 
 export class DelegationManager {
@@ -50,11 +50,14 @@ export class DelegationManager {
     if (this.#queue.length >= this.capacity) throw new DelegationError("queue-full");
     const node = owner.child(tools, additional);
     const handle: Handle = Object.freeze({ id: `child-${++this.#sequence}` });
-    let finish!: () => void;
-    const done = new Promise<void>(resolve => { finish = resolve; });
+    const task: DelegationTask = {
+      id: handle.id, parentId: parent.id, status: "queued", output: "", error: "",
+    };
     const entry: Entry = {
-      node, handle, prompt, done, finish,
-      task: { id: handle.id, parentId: parent.id, status: "queued", output: "", error: "" },
+      node, handle, prompt, task,
+      lifecycle: new TaskLifecycle((status, output, error) => {
+        Object.assign(task, { status, output, error });
+      }),
     };
     this.#entries.set(handle, entry);
     this.#queue.push(entry);
@@ -65,22 +68,16 @@ export class DelegationManager {
   private pump(): void {
     while (this.#active < this.workers && this.#queue.length) {
       const entry = this.#queue.shift()!;
-      if (entry.task.status !== "queued") continue;
-      if (entry.node.cancelled) {
-        entry.task.status = "canceled";
-        entry.finish();
-        continue;
-      }
-      entry.task.status = "running";
+      if (entry.node.cancelled) entry.lifecycle.requestCancel();
+      if (!entry.lifecycle.start()) continue;
       this.#active++;
       entry.node.run({ id: entry.handle.id, messages: [] }, entry.prompt).then(result => {
-        entry.task.output = result.output;
-        entry.task.status = entry.node.cancelled ? "canceled" : "completed";
+        if (entry.node.cancelled) entry.lifecycle.requestCancel();
+        entry.lifecycle.complete(result.output);
       }, () => {
-        entry.task.status = entry.node.cancelled ? "canceled" : "failed";
-        entry.task.error = entry.node.cancelled ? "delegation cancelled" : "delegation execution failed";
+        if (entry.node.cancelled) entry.lifecycle.requestCancel();
+        entry.lifecycle.fail("delegation execution failed");
       }).finally(() => {
-        entry.finish();
         this.#active--;
         this.pump();
       });
@@ -96,18 +93,18 @@ export class DelegationManager {
   async wait(handle: Handle, timeoutMs = 10000): Promise<DelegationTask> {
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new DelegationError("input-denied");
     const entry = this.entry(handle);
-    await bounded(entry.done, timeoutMs);
+    await bounded(entry.lifecycle.done, timeoutMs);
     return { ...entry.task };
   }
 
   cancel(handle: Handle): void {
     if (handle === this.#root) this.node.cancel();
     else this.entry(handle).node.cancel();
-    for (const entry of this.#queue) {
-      if (entry.node.cancelled && entry.task.status === "queued") {
-        entry.task.status = "canceled";
-        entry.finish();
-      }
+    for (const entry of this.#entries.values()) {
+      if (entry.node.cancelled) entry.lifecycle.requestCancel();
+    }
+    for (let index = this.#queue.length - 1; index >= 0; index--) {
+      if (this.#queue[index].lifecycle.terminal) this.#queue.splice(index, 1);
     }
   }
 
@@ -117,7 +114,7 @@ export class DelegationManager {
     this.cancel(this.#root);
     try {
       await bounded(Promise.all([
-        ...[...this.#entries.values()].map(entry => entry.done), this.node.drain(),
+        ...[...this.#entries.values()].map(entry => entry.lifecycle.done), this.node.drain(),
       ]), timeoutMs);
       return true;
     } catch { return false; }

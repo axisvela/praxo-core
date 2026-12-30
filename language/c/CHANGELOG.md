@@ -6,6 +6,12 @@
 
 Source version `0.30.0`.
 
+- Add read-only execution correlation, including candidate runner visibility.
+- Align governed delegation cancellation, late-result suppression and bounded
+  close reporting; cancellation is not runner-exit or remote-effect confirmation.
+- Cover policy backend failures with zero unauthorized tool effects.
+  Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.29.1 - 2026-12-27
 
 Source version `0.29.1`.

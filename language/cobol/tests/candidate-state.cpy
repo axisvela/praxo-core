@@ -16,3 +16,10 @@
           05 cs-last-tool pic x(64).
           05 cs-options-pointer usage pointer.
           05 cs-controls-pointer usage pointer.
+          05 cs-corr-slot binary-long.
+          05 cs-corr-count occurs 6 times binary-long.
+          05 cs-corr occurs 6 times.
+             10 cs-corr-run pic x(128).
+             10 cs-corr-root pic x(128).
+             10 cs-corr-parent pic x(128).
+             10 cs-corr-session pic x(128).

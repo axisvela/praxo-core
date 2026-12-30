@@ -37,6 +37,17 @@ struct OutcomeRecord {
     bool operator==(const OutcomeRecord&) const = default;
 };
 
+struct ExecutionCorrelation {
+    std::string run_id;
+    std::string root_run_id;
+    std::string parent_run_id;
+    std::string session_id;
+
+    bool operator==(const ExecutionCorrelation&) const = default;
+};
+
+std::optional<ExecutionCorrelation> current_correlation() noexcept;
+
 void validate_outcome_record(const OutcomeRecord& record);
 
 class OutcomeLedger {

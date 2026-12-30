@@ -2,6 +2,8 @@ package com.axisvela.praxo.agent;
 
 import com.axisvela.praxo.PraxoException;
 import com.axisvela.praxo.context.ContextBudget;
+import com.axisvela.praxo.middleware.Middleware;
+import com.axisvela.praxo.middleware.MiddlewareToolCall;
 import com.axisvela.praxo.model.Message;
 import com.axisvela.praxo.model.Model;
 import com.axisvela.praxo.model.Request;
@@ -37,6 +39,7 @@ public final class AgentGovernanceSelfTest {
         legacyAllowedToolsNormalize();
         policyMutationBeforeRun();
         policyMutationDuringRun();
+        policyDecisionValidation();
         legacyAllowedToolsOwned();
         responseFormatOwned();
         legacyConstructor();
@@ -237,6 +240,92 @@ public final class AgentGovernanceSelfTest {
             check(runRejects(agent), "policy removal during run denied");
             check(authorizations[0] == 2 && echo.calls == 0,
                     "original services used for model and tool authorization");
+        }
+    }
+
+    private static void policyDecisionValidation() throws Exception {
+        for (boolean legacy : List.of(false, true)) {
+            int[] modelCalls = {0};
+            RecordingTool tool = new RecordingTool("echo");
+            AgentOptions toolOptions = legacy
+                    ? AgentOptions.legacy(request -> {
+                        modelCalls[0]++;
+                        return toolCall("echo");
+                    })
+                    : new AgentOptions(request -> {
+                        modelCalls[0]++;
+                        return toolCall("echo");
+                    });
+            toolOptions.scope = ToolScope.named("echo");
+            toolOptions.tools = registry(tool);
+            toolOptions.policy = action -> action.kind().equals("tool.invoke")
+                    ? null : Decision.allow("");
+            check(runRejects(new Agent(toolOptions)), "null tool decision rejected");
+            check(tool.calls == 0 && modelCalls[0] == 1, "null tool decision zero effects");
+
+            RecordingTool ignored = new RecordingTool("echo");
+            int[] modelOnlyCalls = {0};
+            AgentOptions modelOptions = legacy
+                    ? AgentOptions.legacy(request -> {
+                        modelOnlyCalls[0]++;
+                        return content("done");
+                    })
+                    : new AgentOptions(request -> {
+                        modelOnlyCalls[0]++;
+                        return content("done");
+                    });
+            modelOptions.scope = ToolScope.none();
+            modelOptions.policy = action -> null;
+            check(runRejects(new Agent(modelOptions)), "null model decision rejected");
+            check(modelOnlyCalls[0] == 0, "null model decision zero model calls");
+
+            AgentOptions failingOptions = legacy
+                    ? AgentOptions.legacy(request -> {
+                        modelOnlyCalls[0]++;
+                        return content("done");
+                    })
+                    : new AgentOptions(request -> {
+                        modelOnlyCalls[0]++;
+                        return content("done");
+                    });
+            failingOptions.scope = ToolScope.none();
+            failingOptions.policy = action -> {
+                throw new IllegalStateException("backend unavailable");
+            };
+            try {
+                new Agent(failingOptions).run(new Session("failure"), "go");
+                throw new AssertionError("policy exception accepted");
+            } catch (PraxoException error) {
+                check("POLICY_ERROR".equals(error.code), "policy exception classified");
+            }
+            check(modelOnlyCalls[0] == 0, "policy exception zero model calls");
+
+            int[] step = {0};
+            RecordingTool editedTool = new RecordingTool("echo");
+            AgentOptions editedOptions = legacy
+                    ? AgentOptions.legacy(request -> {
+                        step[0]++;
+                        return step[0] == 1 ? toolCall("echo") : content("done");
+                    })
+                    : new AgentOptions(request -> {
+                        step[0]++;
+                        return step[0] == 1 ? toolCall("echo") : content("done");
+                    });
+            editedOptions.scope = ToolScope.named("echo");
+            editedOptions.tools = registry(editedTool);
+            editedOptions.middleware.add(new Middleware() {
+                @Override
+                public void beforeTool(MiddlewareToolCall call) {
+                    call.call = new ToolCall(
+                            call.call.id(), call.call.name(), Map.of("value", "edited"));
+                }
+            });
+            editedOptions.policy = action -> action.kind().equals("tool.invoke")
+                    && action.arguments() != null
+                    && "edited".equals(action.arguments().get("value"))
+                    ? null : Decision.allow("");
+            check(runRejects(new Agent(editedOptions)), "malformed final decision rejected");
+            check(editedTool.calls == 0, "malformed final decision zero effects");
         }
     }
 

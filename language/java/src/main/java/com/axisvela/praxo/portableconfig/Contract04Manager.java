@@ -1,5 +1,6 @@
 package com.axisvela.praxo.portableconfig;
 
+import com.axisvela.praxo.agent.ExecutionCorrelation;
 import com.axisvela.praxo.agent.Session;
 import com.axisvela.praxo.policy.Hook;
 
@@ -24,6 +25,7 @@ public final class Contract04Manager {
         final Contract04Node node;
         final Handle handle;
         final CompletableFuture<Task> done = new CompletableFuture<>();
+        Runnable queuedTask;
         Task task;
         Entry(Contract04Node node, Handle handle, String parent) {
             this.node = node; this.handle = handle;
@@ -65,7 +67,10 @@ public final class Contract04Manager {
         Handle handle = new Handle("child-" + ++sequence);
         Entry entry = new Entry(child, handle, parent.id);
         tasks.put(handle, entry);
-        executor.execute(() -> work(entry, prompt));
+        Runnable queuedTask = ExecutionCorrelation.wrap(
+                () -> work(entry, prompt));
+        entry.queuedTask = queuedTask;
+        executor.execute(queuedTask);
         return handle;
     }
 
@@ -81,7 +86,9 @@ public final class Contract04Manager {
         try {
             String output = entry.node.run(new Session(entry.handle.id), prompt).output;
             synchronized (this) {
-                finish(entry, entry.node.isCancelled() ? "canceled" : "completed", output, "");
+                boolean cancelled = entry.node.isCancelled();
+                finish(entry, cancelled ? "canceled" : "completed",
+                        cancelled ? "" : output, "");
             }
         } catch (Throwable error) {
             synchronized (this) {
@@ -113,7 +120,12 @@ public final class Contract04Manager {
             entry.node.cancel();
         }
         for (Entry entry : tasks.values()) {
-            if ("queued".equals(entry.task.status()) && entry.node.isCancelled()) finish(entry, "canceled", "", "");
+            if ("queued".equals(entry.task.status()) && entry.node.isCancelled()) {
+                if (entry.queuedTask != null) {
+                    executor.getQueue().remove(entry.queuedTask);
+                }
+                finish(entry, "canceled", "", "");
+            }
         }
     }
 

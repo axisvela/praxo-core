@@ -5,12 +5,17 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import venv
 import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-REQUIRED_FILES = ("praxo/__init__.py", "praxo/agent.py", "praxo/classify.py", "praxo/plugin_process.py")
+REQUIRED_FILES = (
+    "praxo/__init__.py", "praxo/agent.py", "praxo/classify.py",
+    "praxo/plugin_process.py", "praxo/_policy_decision.py",
+    "praxo/_delegation_lifecycle.py", "praxo/correlation.py",
+)
 
 
 def main(argv=None):
@@ -30,6 +35,10 @@ def main(argv=None):
     env = {key: value for key, value in os.environ.items()
            if key not in {"PYTHONPATH", "PYTHONHOME"} and not key.startswith("PIP_")}
     env["PIP_CONFIG_FILE"] = os.devnull
+    env["PRAXO_EXPECTED_VERSION"] = tomllib.loads(
+        (ROOT / "language/python/pyproject.toml").read_text(encoding="utf-8")
+    )["project"]["version"]
+    env["PRAXO_EXPECTED_SPEC"] = (ROOT / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
     with tempfile.TemporaryDirectory(prefix="praxo-wheel-consumer-") as directory:
         root = Path(directory)
         environment = root / "env"

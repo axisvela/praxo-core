@@ -113,11 +113,10 @@ check-policies.
                 on exception move "POLICY_ERROR" to px-status
             end-call
             if px-status not = spaces
-                if function trim(px-status) = "POLICY_ERROR"
-                    or function trim(px-status) = "POLICY_FAILURE"
-                    move "policy-error" to ws-a-out
-                else
+                if function trim(px-status) = "AGENT_POLICY_DENIED"
                     move "policy-denied" to ws-a-out
+                else
+                    move "policy-error" to ws-a-out
                 end-if
             end-if
         end-if

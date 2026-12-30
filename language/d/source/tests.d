@@ -1,5 +1,6 @@
 module tests;
 
+import core.atomic : atomicLoad, atomicOp;
 import core.thread : Thread;
 import core.time : Duration, msecs;
 import std.conv : to;
@@ -865,6 +866,208 @@ void testExecutionDeadlineOutcome() {
     checkInvalid(invalidRetry, "unknown effect cannot authorize retry");
 }
 
+class CorrelationCaptureTool : Tool {
+    ExecutionCorrelation[] seen;
+    string getName() { return "echo"; }
+    string getDescription() { return "echo"; }
+    JSONValue invoke(JSONValue arguments) {
+        seen ~= currentCorrelation();
+        return arguments;
+    }
+}
+
+class CorrelationAgentModel : Model {
+    ExecutionCorrelation seen;
+    ExecutionCorrelation after;
+    Agent child;
+    bool callTool;
+    bool fail;
+    bool runFirst;
+    long step;
+
+    Response generate(Request request) {
+        seen = currentCorrelation();
+        if (seen is null) throw new Exception("missing correlation");
+        if (fail) throw new Exception("correlation model failed");
+        if (callTool && !runFirst) {
+            runFirst = true;
+            return Response(Message.assistant("", [
+                ToolCall("c1", "echo", parse(`{"text":"hi"}`))]));
+        }
+        if (child !is null) {
+            try {
+                child.run(Session("child-session"), "child");
+            } catch (Exception) {
+            }
+            after = currentCorrelation();
+        }
+        return Response(Message.assistant("done"));
+    }
+}
+
+class CorrelationThreadModel : Model {
+    ExecutionCorrelation seen;
+    shared(int)* ready;
+    string observedSession;
+
+    Response generate(Request request) {
+        seen = currentCorrelation();
+        if (seen is null) throw new Exception("missing thread correlation");
+        atomicOp!"+="(*ready, 1);
+        while (atomicLoad(*ready) < 2) {
+            Thread.sleep(1.msecs);
+        }
+        observedSession = seen.sessionId;
+        return Response(Message.assistant("done"));
+    }
+}
+
+void testExecutionCorrelation() {
+    check(currentCorrelation() is null, "correlation absent before run");
+    auto tool = new CorrelationCaptureTool();
+    auto registry = new Registry();
+    registry.register(tool);
+    auto model = new CorrelationAgentModel();
+    model.callTool = true;
+    ExecutionCorrelation[] policySeen;
+    ExecutionCorrelation[] middlewareSeen;
+    auto options = new AgentOptions(model);
+    options.tools = registry;
+    options.allowedTools = ["echo"];
+    options.policy = delegate Decision(Action action) {
+        policySeen ~= currentCorrelation();
+        return Decision(true, "ok");
+    };
+    options.beforeToolMiddleware = [
+        delegate void(ToolCall call, string runId, string sessionId) {
+            middlewareSeen ~= currentCorrelation();
+        },
+    ];
+    auto result = (new Agent(options)).run(Session("s1"), "go");
+    check(currentCorrelation() is null, "correlation absent after run");
+    check(model.seen !is null && tool.seen.length == 1
+        && policySeen.length > 0 && middlewareSeen.length == 1,
+        "correlation observed across callbacks");
+    check(model.seen.runId == result.runId
+        && model.seen.rootRunId == result.runId
+        && model.seen.parentRunId == ""
+        && model.seen.sessionId == "s1",
+        "correlation root identity");
+    foreach (seen; tool.seen) {
+        check(seen.runId == result.runId && seen.rootRunId == result.runId
+            && seen.parentRunId == "" && seen.sessionId == "s1",
+            "tool correlation");
+    }
+    foreach (seen; policySeen) {
+        check(seen !is null && seen.runId == result.runId
+            && seen.rootRunId == result.runId && seen.parentRunId == ""
+            && seen.sessionId == "s1", "policy correlation");
+    }
+    foreach (seen; middlewareSeen) {
+        check(seen !is null && seen.runId == result.runId
+            && seen.rootRunId == result.runId && seen.parentRunId == ""
+            && seen.sessionId == "s1", "middleware correlation");
+    }
+
+    auto childModel = new CorrelationAgentModel();
+    auto childOptions = new AgentOptions(childModel);
+    auto child = new Agent(childOptions);
+    auto parentModel = new CorrelationAgentModel();
+    parentModel.child = child;
+    auto parentOptions = new AgentOptions(parentModel);
+    auto parentResult = (new Agent(parentOptions)).run(
+        Session("parent-session"), "go");
+    check(parentModel.seen !is null && parentModel.after !is null
+        && childModel.seen !is null, "nested correlations observed");
+    check(parentModel.seen.runId == parentResult.runId
+        && parentModel.seen.rootRunId == parentResult.runId
+        && parentModel.seen.parentRunId == ""
+        && parentModel.seen.sessionId == "parent-session",
+        "parent correlation identity");
+    check(parentModel.after.runId == parentModel.seen.runId
+        && parentModel.after.rootRunId == parentModel.seen.rootRunId
+        && parentModel.after.parentRunId == ""
+        && parentModel.after.sessionId == "parent-session",
+        "parent correlation restored after nested");
+    check(childModel.seen.runId != parentResult.runId
+        && childModel.seen.runId.length > 0
+        && childModel.seen.rootRunId == parentResult.runId
+        && childModel.seen.parentRunId == parentResult.runId
+        && childModel.seen.sessionId == "child-session",
+        "child correlation linkage");
+    check(currentCorrelation() is null,
+        "correlation absent after nested run");
+
+    auto failingModel = new CorrelationAgentModel();
+    failingModel.fail = true;
+    auto failingOptions = new AgentOptions(failingModel);
+    bool failed = false;
+    try {
+        (new Agent(failingOptions)).run(Session("fail-session"), "go");
+    } catch (Exception) {
+        failed = true;
+    }
+    check(failed && currentCorrelation() is null,
+        "correlation restored after model error");
+
+    auto denyChildModel = new CorrelationAgentModel();
+    auto denyChildOptions = new AgentOptions(denyChildModel);
+    denyChildOptions.policy = delegate Decision(Action action) {
+        return Decision(false, "denied");
+    };
+    auto denyChild = new Agent(denyChildOptions);
+    auto denyParentModel = new CorrelationAgentModel();
+    denyParentModel.child = denyChild;
+    auto denyParentResult = (new Agent(new AgentOptions(denyParentModel))).run(
+        Session("deny-parent"), "go");
+    check(denyParentModel.after !is null
+        && denyParentModel.after.runId == denyParentResult.runId
+        && denyParentModel.after.parentRunId == "",
+        "parent correlation restored after nested error");
+
+    shared int ready = 0;
+    auto firstModel = new CorrelationThreadModel();
+    firstModel.ready = &ready;
+    auto secondModel = new CorrelationThreadModel();
+    secondModel.ready = &ready;
+    RunResult firstResult;
+    RunResult secondResult;
+    Exception firstError;
+    Exception secondError;
+    auto firstThread = new Thread(delegate void() {
+        try {
+            firstResult = (new Agent(new AgentOptions(firstModel))).run(
+                Session("a"), "go");
+        } catch (Exception error) {
+            firstError = error;
+        }
+    });
+    auto secondThread = new Thread(delegate void() {
+        try {
+            secondResult = (new Agent(new AgentOptions(secondModel))).run(
+                Session("b"), "go");
+        } catch (Exception error) {
+            secondError = error;
+        }
+    });
+    firstThread.start();
+    secondThread.start();
+    firstThread.join();
+    secondThread.join();
+    check(firstError is null && secondError is null,
+        "concurrent correlation runs completed");
+    check(firstResult.runId != secondResult.runId,
+        "concurrent correlation run ids distinct");
+    check(firstModel.seen !is null && secondModel.seen !is null
+        && firstModel.seen.runId == firstResult.runId
+        && firstModel.observedSession == "a"
+        && firstModel.seen.rootRunId == firstResult.runId
+        && secondModel.seen.runId == secondResult.runId
+        && secondModel.observedSession == "b"
+        && secondModel.seen.rootRunId == secondResult.runId,
+        "concurrent correlation isolated");
+}
+
 void main() {
     auto call = parseToolCall(`{"name":"echo","input":{"text":"hi"}}`);
     check(call !is null && call.name == "echo" && call.input.object["text"].str == "hi", "toolcall");
@@ -1158,6 +1361,7 @@ void main() {
     testErr03EffectCertaintyDistinct();
     testObs01BoundedMetricLabels();
     testExecutionDeadlineOutcome();
+    testExecutionCorrelation();
 
     string providerPath = "";
     JSONValue providerPayload = JSONValue.init;

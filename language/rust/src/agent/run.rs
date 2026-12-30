@@ -52,6 +52,8 @@ impl Agent {
                 .as_nanos(),
             RUN_SEQUENCE.fetch_add(1, Ordering::Relaxed) + 1
         );
+        let _correlation_scope =
+            crate::execution::enter_correlation(&run_id, &session.id);
         let mut messages = session.messages.clone();
         if !self.system_prompt.is_empty() {
             messages.insert(0, Message::text(ROLE_SYSTEM, self.system_prompt.clone()));

@@ -1,5 +1,7 @@
 #import "PraxoCandidateInternal.h"
 
+#include <string.h>
+
 static NSArray *PXRArray(id value) {
     return [value isKindOfClass:[NSArray class]] ? value : @[];
 }
@@ -10,6 +12,31 @@ static NSString *PXRString(id value) {
 
 static NSInteger PXRInteger(id value) {
     return [value isKindOfClass:[NSNumber class]] ? [value integerValue] : 0;
+}
+
+static BOOL PXRDecisionBool(id value, BOOL *allowed) {
+    if (![value isKindOfClass:[NSNumber class]]) return NO;
+    const char *type = [(NSNumber *)value objCType];
+    if (type == NULL) return NO;
+    if (strcmp(type, "c") != 0 && strcmp(type, "B") != 0) {
+        return NO;
+    }
+    if (allowed != NULL) *allowed = [(NSNumber *)value boolValue];
+    return YES;
+}
+
+static BOOL PXRStrictDecision(id value, BOOL *allowed, NSString **reason) {
+    if (![value isKindOfClass:[NSDictionary class]]) return NO;
+    NSDictionary *decision = (NSDictionary *)value;
+    if (!PXRDecisionBool(decision[@"allowed"], allowed)) return NO;
+    id rawReason = decision[@"reason"];
+    if (rawReason != nil) {
+        if (![rawReason isKindOfClass:[NSString class]]) return NO;
+        if (reason != NULL) *reason = (NSString *)rawReason;
+    } else if (reason != NULL) {
+        *reason = @"";
+    }
+    return YES;
 }
 
 static BOOL PXRListContains(NSArray *values, NSString *value) {
@@ -298,17 +325,24 @@ static NSDictionary<NSString *, id> *PXRFrozenTool(NSDictionary<NSString *, id> 
         }
         return NO;
     }
-    if ([decision isKindOfClass:[NSDictionary class]] &&
-        [decision[@"allowed"] boolValue]) {
+    BOOL allowed = NO;
+    NSString *reason = @"";
+    if (!PXRStrictDecision(decision, &allowed, &reason)) {
+        if (error != NULL) {
+            *error = PXRExecutionClassify(
+                PXRCoreError(@"AGENT_POLICY_FAILED",
+                             @"candidate: invalid authorization decision"),
+                @"policy.authorize");
+        }
+        return NO;
+    }
+    if (allowed) {
         return YES;
     }
     NSString *message = [@"candidate: " stringByAppendingFormat:@"%@ denied",
                          PXRString(action[@"kind"])];
-    if ([decision isKindOfClass:[NSDictionary class]]) {
-        NSString *reason = PXRString(decision[@"reason"]);
-        if (reason.length > 0) {
-            message = [message stringByAppendingFormat:@": %@", reason];
-        }
+    if (reason.length > 0) {
+        message = [message stringByAppendingFormat:@": %@", reason];
     }
     if (error != NULL) {
         *error = PXRExecutionClassify(PXRCoreError(@"AGENT_POLICY_DENIED", message),

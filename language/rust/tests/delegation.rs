@@ -35,6 +35,22 @@ impl SubagentRunner for Blocking {
     }
 }
 
+struct BlockingFailure {
+    started: Arc<Barrier>,
+    release: Arc<Barrier>,
+}
+
+impl SubagentRunner for BlockingFailure {
+    fn run(&self, _request: &SubagentRequest) -> Result<SubagentResult> {
+        self.started.wait();
+        self.release.wait();
+        Err(praxo_core::errors::PraxoError::new(
+            "TEST_FAILURE",
+            "late failure",
+        ))
+    }
+}
+
 struct Controllable {
     started: Arc<Barrier>,
     release: Arc<Barrier>,
@@ -101,11 +117,75 @@ fn cancel_marks_running_task() {
         SubagentStatus::Running
     );
     manager.cancel(&task.id).expect("cancel");
+    assert_eq!(
+        manager.check(&task.id).unwrap().status,
+        SubagentStatus::Running
+    );
+    assert!(manager
+        .wait(&task.id, Some(Duration::from_millis(100)))
+        .is_err());
+    release.wait();
     let final_task = manager
         .wait(&task.id, Some(Duration::from_secs(2)))
         .expect("wait");
     assert_eq!(final_task.status, SubagentStatus::Canceled);
+    assert!(final_task.output.is_empty());
+    assert!(final_task.error.is_empty());
+}
+
+#[test]
+fn late_failure_after_cancel_is_suppressed() {
+    let started = Arc::new(Barrier::new(2));
+    let release = Arc::new(Barrier::new(2));
+    let manager = SubagentManager::new(Arc::new(BlockingFailure {
+        started: Arc::clone(&started),
+        release: Arc::clone(&release),
+    }));
+    let task = manager.launch(request()).expect("launch");
+    started.wait();
+    manager.cancel(&task.id).expect("cancel");
     release.wait();
+    let final_task = manager
+        .wait(&task.id, Some(Duration::from_secs(2)))
+        .expect("wait");
+    assert_eq!(final_task.status, SubagentStatus::Canceled);
+    assert!(final_task.error.is_empty());
+}
+
+#[test]
+fn update_rejects_after_cancel_request() {
+    let started = Arc::new(Barrier::new(2));
+    let release = Arc::new(Barrier::new(2));
+    let runner = Arc::new(Controllable {
+        started: Arc::clone(&started),
+        release: Arc::clone(&release),
+        updates: Mutex::new(Vec::new()),
+    });
+    let manager = SubagentManager::new(runner.clone());
+    let task = manager.launch(request()).expect("launch");
+    started.wait();
+    manager.cancel(&task.id).expect("cancel");
+    assert!(manager.update(&task.id, "steer").is_err());
+    assert!(runner.updates.lock().expect("updates").is_empty());
+    release.wait();
+    let final_task = manager
+        .wait(&task.id, Some(Duration::from_secs(2)))
+        .expect("wait");
+    assert_eq!(final_task.status, SubagentStatus::Canceled);
+}
+
+#[test]
+fn cancel_preserves_terminal_snapshot() {
+    let manager = SubagentManager::new(Arc::new(Immediate));
+    let task = manager.launch(request()).expect("launch");
+    let completed = manager
+        .wait(&task.id, Some(Duration::from_secs(2)))
+        .expect("wait");
+    assert_eq!(completed.status, SubagentStatus::Completed);
+    manager.cancel(&task.id).expect("cancel");
+    let preserved = manager.check(&task.id).expect("task");
+    assert_eq!(preserved.status, SubagentStatus::Completed);
+    assert_eq!(preserved.output, "done");
 }
 
 #[test]

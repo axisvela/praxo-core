@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/axisvela/praxo-core-go/v2/pkg/agent/internal/runid"
@@ -16,6 +17,8 @@ import (
 	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
 	"github.com/axisvela/praxo-core-go/v2/pkg/tool"
 )
+
+var runSequence atomic.Uint64
 
 // ErrMaxSteps is returned when the agent exceeds its step budget.
 var ErrMaxSteps = errors.New("agent: max steps exceeded")
@@ -28,6 +31,8 @@ var ErrApprovalDenied = errors.New("agent: tool call denied by approval")
 
 // ErrPolicyDenied is returned when Policy denies an action.
 var ErrPolicyDenied = errors.New("agent: policy denied")
+
+var errPolicyFailed = errors.New("agent: policy authorization failed")
 
 // ErrInterruptUnhandled is returned when a tool requires approval but no
 // handler is configured.
@@ -117,7 +122,8 @@ func (a *Agent) RunWithContext(ctx context.Context, session Session, prompt stri
 		defer cancel()
 		ctx = deadlineCtx
 	}
-	runID := fmt.Sprintf("run-%d", time.Now().UnixNano())
+	runID := fmt.Sprintf("run-%d-%d", time.Now().UnixNano(), runSequence.Add(1))
+	ctx, _ = runCorrelation(ctx, runID, session.ID)
 	ctx = runid.With(ctx, runID)
 	entered := 0
 	admitted := false

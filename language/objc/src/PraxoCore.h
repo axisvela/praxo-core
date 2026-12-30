@@ -158,4 +158,12 @@ NSDictionary<NSString *, id> * _Nullable PXRAgentRun(NSMutableDictionary<NSStrin
                                                      NSString *prompt,
                                                      NSError **error);
 
+@interface PXRExecutionCorrelation : NSObject
+@property (nonatomic, copy, readonly) NSString *runId;
+@property (nonatomic, copy, readonly) NSString *rootRunId;
+@property (nonatomic, copy, readonly) NSString *parentRunId;
+@property (nonatomic, copy, readonly) NSString *sessionId;
+@end
+FOUNDATION_EXPORT PXRExecutionCorrelation * _Nullable PXRExecutionCorrelationCurrent(void);
+
 NS_ASSUME_NONNULL_END

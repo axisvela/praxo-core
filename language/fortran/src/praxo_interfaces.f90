@@ -90,7 +90,7 @@ module praxo_interfaces
     end subroutine
   end interface
 contains
-  subroutine run_model(provider, delta, req, res, error)
+  recursive subroutine run_model(provider, delta, req, res, error)
     class(model), pointer, intent(in) :: provider
     class(model), pointer :: active
     type(delta_handler), intent(in) :: delta

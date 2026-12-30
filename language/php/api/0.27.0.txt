@@ -378,7 +378,7 @@ stdClass decodeObject(string $json)
 StrictJsonException(string $errorCode, string $message)
 string $errorCode
 ### Praxo\Core\Decision
-Decision(bool $allowed, string $reason)
+Decision(mixed $allowed, string $reason)
 Praxo\Core\Decision allow(string $reason)
 Praxo\Core\Decision deny(string $reason)
 bool $allowed
@@ -412,6 +412,12 @@ string $type
 ExecutionControls(?array $toolScope, bool $allowWithoutPolicy, bool $allowAllRegisteredTools)
 bool $allowAllRegisteredTools
 bool $allowWithoutPolicy
+### Praxo\Core\ExecutionCorrelation
+?Praxo\Core\ExecutionCorrelation current()
+string $parentRunId
+string $rootRunId
+string $runId
+string $sessionId
 ### Praxo\Core\ExecutionDeadline
 ?float current()
 ?float remaining()

@@ -330,7 +330,8 @@ final class CandidateTests: XCTestCase {
 
     func testPolicyFailureAndNativeCause() {
         let native = NSError(domain: "policy-credential", code: 1)
-        let opts = CandidateOptions(CandidateCountingModel("done"))
+        let model = CandidateCountingModel("done")
+        let opts = CandidateOptions(model)
         opts.allowedTools = []
         opts.policyHandler = { _ in throw native }
 
@@ -338,6 +339,39 @@ final class CandidateTests: XCTestCase {
         XCTAssertEqual(error?.code, "AGENT_POLICY_FAILED")
         XCTAssertEqual(error?.operation, "policy.authorize")
         XCTAssertEqual((error?.cause as NSError?)?.domain, "policy-credential")
+        XCTAssertEqual(model.count, 0)
+    }
+
+    func testFinalPolicyFailureHasZeroEffects() {
+        let native = NSError(domain: "final-policy-credential", code: 1)
+        let model = CandidateRequestingModel("echo")
+        let registry = ToolRegistry()
+        var toolCalls = 0
+        registry.register(FuncTool("echo", "") { _ in
+            toolCalls += 1
+            return "ok"
+        })
+        let opts = CandidateOptions(model)
+        opts.tools = registry
+        opts.allowedTools = ["echo"]
+        opts.middleware = [ToolMiddleware(beforeTool: { _, _, call in
+            var updated = call
+            updated.arguments["edited"] = true
+            return updated
+        })]
+        opts.policyHandler = { action in
+            if action.kind == "tool.invoke" &&
+                (action.arguments?["edited"] as? Bool) == true {
+                throw native
+            }
+            return Decision(allowed: true)
+        }
+
+        let error = failure(opts)
+        XCTAssertEqual(error?.code, "AGENT_POLICY_FAILED")
+        XCTAssertEqual(error?.operation, "policy.authorize")
+        XCTAssertEqual((error?.cause as NSError?)?.domain, "final-policy-credential")
+        XCTAssertEqual(toolCalls, 0)
     }
 
     func testErrorClassificationPreservesNativeCauseAndProjection() throws {

@@ -1,14 +1,19 @@
 from __future__ import annotations
 
 import asyncio
-import time
 from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Any, Callable
 
 from . import _agent_tools
 from ._agent_options import _copy_options
+from ._policy_decision import authorize as _authorize_action
 from .classify import classify_error
+from .correlation import (
+    _correlation_scope,
+    _new_run_id,
+    _run_correlation,
+)
 from .context import (
     ContextBudget,
     ContextCompactor,
@@ -260,16 +265,19 @@ class Agent:
         self.model_middleware = model_middleware
 
     async def run(self, session: Session, prompt: str) -> Result:
-        timeout = self._execution_options.deadline
-        if timeout is None:
-            return await self._run_impl(session, prompt)
-        if timeout <= 0:
-            raise DeadlineExceededError("agent: execution deadline exceeded")
-        with deadline_scope(timeout):
-            async with asyncio.timeout(timeout):
-                return await self._run_impl(session, prompt)
+        run_id = _new_run_id()
+        correlation = _run_correlation(run_id, session.id)
+        with _correlation_scope(correlation):
+            timeout = self._execution_options.deadline
+            if timeout is None:
+                return await self._run_impl(session, prompt, run_id)
+            if timeout <= 0:
+                raise DeadlineExceededError("agent: execution deadline exceeded")
+            with deadline_scope(timeout):
+                async with asyncio.timeout(timeout):
+                    return await self._run_impl(session, prompt, run_id)
 
-    async def _run_impl(self, session: Session, prompt: str) -> Result:
+    async def _run_impl(self, session: Session, prompt: str, run_id: str) -> Result:
         model = self._execution_options.model
         if model is None:
             raise ValueError("agent: model is required")
@@ -277,7 +285,6 @@ class Agent:
             self._execution_options.max_steps
             if self._execution_options.max_steps > 0 else 8
         )
-        run_id = f"run-{time.time_ns()}"
         messages = list(session.messages)
         if self.system_prompt:
             messages.insert(
@@ -581,13 +588,7 @@ class Agent:
         return first_error
 
     async def _authorize(self, action: Action) -> None:
-        if self._execution_options.policy is None:
-            return
-        decision = await self._execution_options.policy.authorize(action)
-        if not decision.allowed:
-            raise PolicyDeniedError(
-                f"agent: {action.kind} denied: {decision.reason}"
-            )
+        await _authorize_action(self._execution_options.policy, action)
 
     async def _emit(self, event: Event) -> None:
         if self._execution_options.events is None:

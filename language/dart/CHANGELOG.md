@@ -6,6 +6,12 @@
 
 Source tag `dart/v0.22.0`.
 
+- Add read-only execution correlation, including candidate runner visibility.
+- Release canceled governed queue capacity and suppress late canceled results;
+  cancellation is not runner-exit confirmation.
+- Cover legacy and final candidate policy backend failures before tool effects.
+  Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.21.0 - 2026-12-25
 
 Source tag `dart/v0.21.0`.

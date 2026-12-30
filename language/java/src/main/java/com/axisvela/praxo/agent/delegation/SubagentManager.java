@@ -4,21 +4,33 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class SubagentManager {
     private final SubagentRunner runner;
-    private final ConcurrentHashMap<String, TaskState> tasks = new ConcurrentHashMap<>();
+    private final Executor executor;
+    private final ConcurrentHashMap<String, TaskState> tasks =
+            new ConcurrentHashMap<>();
     private final AtomicInteger sequence = new AtomicInteger();
 
     public SubagentManager(SubagentRunner runner) {
+        this(runner, ForkJoinPool.commonPool());
+    }
+
+    SubagentManager(SubagentRunner runner, Executor executor) {
         this.runner = runner;
+        this.executor = executor == null
+                ? ForkJoinPool.commonPool() : executor;
     }
 
     public SubagentTask launch(SubagentRequest request) {
         if (runner == null) {
-            throw new IllegalArgumentException("agent: subagent runner is required");
+            throw new IllegalArgumentException(
+                    "agent: subagent runner is required");
         }
         if (request == null || isBlank(request.parentSessionId())
                 || isBlank(request.agentId())) {
@@ -39,8 +51,9 @@ public final class SubagentManager {
                 now);
         TaskState state = new TaskState(task);
         tasks.put(id, state);
-        state.job = CompletableFuture.runAsync(() -> execute(id, request, state));
-        return task;
+        state.job = CompletableFuture.runAsync(
+                () -> execute(request, state), executor);
+        return state.task;
     }
 
     public SubagentTask check(String taskId) {
@@ -65,77 +78,105 @@ public final class SubagentManager {
             throw new SubagentUpdateUnsupportedException();
         }
         TaskState state = require(taskId);
-        if (state.task.status() != SubagentStatus.RUNNING) {
-            throw new IllegalStateException(
-                    "agent: subagent task \"" + taskId + "\" is not running");
+        synchronized (state) {
+            if (state.task.status() != SubagentStatus.RUNNING
+                    || state.cancelRequested) {
+                throw new IllegalStateException(
+                        "agent: subagent task \"" + taskId
+                                + "\" is not running");
+            }
         }
         controllable.update(taskId, prompt);
     }
 
     public void cancel(String taskId) {
         TaskState state = require(taskId);
-        if (state.task.status().terminal()) {
-            return;
+        CompletableFuture<Void> job;
+        synchronized (state) {
+            if (state.task.status().terminal() || state.cancelRequested) {
+                return;
+            }
+            state.cancelRequested = true;
+            state.cancelled.set(true);
+            job = state.job;
+            if (state.task.status() == SubagentStatus.QUEUED) {
+                state.task = copy(
+                        state.task,
+                        SubagentStatus.CANCELED,
+                        "",
+                        "");
+                state.done.complete(null);
+            }
         }
-        state.cancelled.set(true);
-        state.job.cancel(true);
-        tasks.computeIfPresent(taskId, (key, current) -> {
-            current.task = copy(
-                    current.task,
-                    SubagentStatus.CANCELED,
+        if (job != null) {
+            job.cancel(true);
+        }
+    }
+
+    private void execute(SubagentRequest request, TaskState state) {
+        synchronized (state) {
+            if (state.task.status().terminal()) {
+                state.done.complete(null);
+                return;
+            }
+            if (state.cancelRequested) {
+                state.task = copy(
+                        state.task,
+                        SubagentStatus.CANCELED,
+                        "",
+                        "");
+                state.done.complete(null);
+                return;
+            }
+            state.task = copy(
+                    state.task,
+                    SubagentStatus.RUNNING,
                     "",
                     "");
-            return current;
-        });
-        state.done.complete(null);
-    }
-
-    private void execute(String taskId, SubagentRequest request, TaskState state) {
-        if (state.task.status().terminal()) {
-            state.done.complete(null);
-            return;
         }
-        setTask(taskId, SubagentStatus.RUNNING, "", "");
-        if (state.task.status().terminal()) {
-            state.done.complete(null);
-            return;
-        }
+        SubagentResult result = null;
+        Throwable failure = null;
         try {
-            SubagentResult result = runner.run(request, state.cancelled::get);
+            result = runner.run(request, state.cancelled::get);
+            if (result == null) {
+                failure = new IllegalStateException(
+                        "agent: subagent runner returned null");
+            }
+        } catch (Throwable error) {
+            failure = error;
+        }
+        synchronized (state) {
             if (state.task.status().terminal()) {
                 return;
             }
-            setTask(taskId, SubagentStatus.COMPLETED, result.output(), "");
-        } catch (Exception error) {
-            if (state.task.status().terminal()) {
-                return;
+            if (state.cancelRequested) {
+                state.task = copy(
+                        state.task,
+                        SubagentStatus.CANCELED,
+                        "",
+                        "");
+            } else if (failure != null) {
+                state.task = copy(
+                        state.task,
+                        SubagentStatus.FAILED,
+                        "",
+                        failure.getMessage() == null
+                                ? failure.toString()
+                                : failure.getMessage());
+            } else {
+                state.task = copy(
+                        state.task,
+                        SubagentStatus.COMPLETED,
+                        result.output() == null ? "" : result.output(),
+                        "");
             }
-            setTask(
-                    taskId,
-                    SubagentStatus.FAILED,
-                    "",
-                    error.getMessage() == null ? error.toString() : error.getMessage());
-        } finally {
             state.done.complete(null);
         }
-    }
-
-    private void setTask(
-            String taskId,
-            SubagentStatus status,
-            String output,
-            String error) {
-        tasks.computeIfPresent(taskId, (key, state) -> {
-            if (state.task.status().terminal()) {
-                return state;
-            }
-            state.task = copy(state.task, status, output, error);
-            return state;
-        });
     }
 
     public int prune(Duration olderThan) {
-        Instant cutoff = Instant.now().minus(olderThan == null ? Duration.ZERO : olderThan);
+        Instant cutoff = Instant.now()
+                .minus(olderThan == null ? Duration.ZERO : olderThan);
         int removed = 0;
         for (var entry : tasks.entrySet()) {
             TaskState state = entry.getValue();
@@ -180,10 +221,11 @@ public final class SubagentManager {
 
     private static final class TaskState {
         private volatile SubagentTask task;
-        private final CompletableFuture<Void> done = new CompletableFuture<>();
+        private final CompletableFuture<Void> done =
+                new CompletableFuture<>();
         private volatile CompletableFuture<Void> job;
-        private final java.util.concurrent.atomic.AtomicBoolean cancelled =
-                new java.util.concurrent.atomic.AtomicBoolean();
+        private final AtomicBoolean cancelled = new AtomicBoolean();
+        private boolean cancelRequested;
 
         private TaskState(SubagentTask task) {
             this.task = task;

@@ -127,6 +127,14 @@ public sealed class PraxoAllowAllPolicy : IPolicyHook
 {
     public Decision Authorize(Action action) => Decision.Allow("ok");
 }
+public sealed class PraxoNullDecisionPolicy : IPolicyHook
+{
+    public Decision Authorize(Action action) => null!;
+}
+public sealed class PraxoThrowingPolicy : IPolicyHook
+{
+    public Decision Authorize(Action action) => throw new System.InvalidOperationException("backend unavailable");
+}
 '@ -ReferencedAssemblies $assembly -CompilerOptions "/nowarn:1701"
 
 $policyOptions = New-PraxoAgentOptions -Model $model
@@ -136,6 +144,24 @@ $policyAgent = New-PraxoAgent -Options $policyOptions
 $policySession = New-PraxoSession -Id 'guarded-policy'
 $policyResult = Invoke-PraxoAgent -Agent $policyAgent -Session $policySession -Prompt 'hello'
 Assert-True ($policyResult.Output -eq 'hello') 'require policy accepts configured policy'
+
+foreach ($case in @(
+    @{ Name = 'null'; Policy = [PraxoNullDecisionPolicy]::new() },
+    @{ Name = 'throw'; Policy = [PraxoThrowingPolicy]::new() }
+)) {
+    $malformedOptions = New-PraxoAgentOptions -Model $model
+    $malformedOptions.RequirePolicy = $true
+    $malformedOptions.Policy = $case.Policy
+    $malformedAgent = New-PraxoAgent -Options $malformedOptions
+    $malformedCode = ''
+    try {
+        Invoke-PraxoAgent -Agent $malformedAgent -Session (New-PraxoSession -Id "malformed-$($case.Name)") -Prompt 'hello' | Out-Null
+    } catch {
+        $base = $_.Exception.GetBaseException()
+        if ($base -is [Praxo.Core.PraxoException]) { $malformedCode = $base.Code }
+    }
+    Assert-True ($malformedCode -eq 'POLICY_ERROR') "$($case.Name) policy decision classified"
+}
 
 $scopeOptions = New-PraxoAgentOptions -Model $model
 $scopeOptions.RequireToolScope = $true
@@ -1602,7 +1628,103 @@ Test-Exec05PrimaryErrorPrecedence
 Test-Exec06CompletionDeliveryFailure
 Test-Err03EffectCertaintyBlocked
 Test-Obs01BoundedMetricLabels
+Add-Type -TypeDefinition @'
+#nullable enable
+using System.Text.Json.Nodes;
+using Praxo.Core;
+
+public sealed class PraxoCorrelationModel : IModel
+{
+    private int _step;
+
+    public ExecutionCorrelation? Seen { get; private set; }
+
+    public Response Generate(Request request)
+    {
+        Seen = ExecutionCorrelation.Current;
+        _step++;
+        if (_step == 1)
+        {
+            return new Response
+            {
+                Message = Message.Assistant("", new[]
+                {
+                    new ToolCall { Id = "c1", Name = "echo", Arguments = new JsonObject() },
+                }),
+            };
+        }
+        return new Response { Message = Message.Assistant("done") };
+    }
+}
+
+public sealed class PraxoCorrelationStreamModel : IModel, IStreamingModel
+{
+    public ExecutionCorrelation? Seen { get; private set; }
+
+    public Response Generate(Request request)
+    {
+        Seen = ExecutionCorrelation.Current;
+        return new Response { Message = Message.Assistant("stream-done") };
+    }
+
+    public Response GenerateStream(Request request, System.Action<string> onDelta)
+    {
+        Seen = ExecutionCorrelation.Current;
+        onDelta("delta");
+        return new Response { Message = Message.Assistant("stream-done") };
+    }
+}
+'@ -ReferencedAssemblies @($assembly, [System.Text.Json.Nodes.JsonNode].Assembly.Location) -CompilerOptions "/nowarn:1701"
+
+function Test-ExecutionCorrelation {
+    Assert-True ($null -eq (Get-PraxoExecutionCorrelation)) 'execution correlation absent outside run'
+    $model = [PraxoCorrelationModel]::new()
+    $registry = New-PraxoToolRegistry
+    $script:PraxoCorrelationToolSeen = $null
+    $tool = New-PraxoFuncTool -Name 'echo' -Description 'echo' -Invoke {
+        param($arguments)
+        $script:PraxoCorrelationToolSeen = Get-PraxoExecutionCorrelation
+        return $arguments
+    }
+    Register-PraxoTool -Registry $registry -Tool $tool | Out-Null
+    $options = New-PraxoAgentOptions -Model $model
+    $options.Tools = $registry
+    $result = Invoke-PraxoAgent -Agent (New-PraxoAgent -Options $options) `
+        -Session (New-PraxoSession -Id 'ps-correlation') -Prompt 'go'
+    Assert-True ($result.Output -eq 'done' -and $result.Steps -eq 2) 'execution correlation tool loop'
+    Assert-True ($null -eq (Get-PraxoExecutionCorrelation)) 'execution correlation restored after run'
+    Assert-True ($null -ne $model.Seen) 'execution correlation visible to model'
+    Assert-True ($model.Seen.RunId -eq $result.RunId -and $model.Seen.RootRunId -eq $result.RunId -and
+        $model.Seen.ParentRunId -eq '' -and $model.Seen.SessionId -eq 'ps-correlation') 'execution correlation model fields'
+    $toolCorrelation = $script:PraxoCorrelationToolSeen
+    Assert-True ($null -ne $toolCorrelation -and $toolCorrelation.RunId -eq $result.RunId -and
+        $toolCorrelation.RootRunId -eq $result.RunId -and $toolCorrelation.ParentRunId -eq '' -and
+        $toolCorrelation.SessionId -eq 'ps-correlation') 'execution correlation tool fields'
+    $failed = $false
+    try {
+        $failOptions = New-PraxoAgentOptions -Model ([PraxoFailingModel]::new('RUN_FAILED', 'boom'))
+        Invoke-PraxoAgent -Agent (New-PraxoAgent -Options $failOptions) `
+            -Session (New-PraxoSession -Id 'ps-failure') -Prompt 'go' | Out-Null
+    } catch {
+        $failed = $true
+    }
+    Assert-True ($failed -and $null -eq (Get-PraxoExecutionCorrelation)) 'execution correlation restored after error'
+
+    $streamModel = [PraxoCorrelationStreamModel]::new()
+    $streamDeltas = [System.Collections.Generic.List[string]]::new()
+    $streamOptions = New-PraxoAgentOptions -Model $streamModel
+    $streamResult = Invoke-PraxoAgentStream -Agent (New-PraxoAgent -Options $streamOptions) `
+        -Session (New-PraxoSession -Id 'ps-correlation-stream') -Prompt 'go' `
+        -OnDelta { param($delta) $streamDeltas.Add($delta) }
+    Assert-True ($streamResult.Output -eq 'stream-done' -and $streamDeltas.Count -eq 1) 'stream execution correlation loop'
+    Assert-True ($null -eq (Get-PraxoExecutionCorrelation)) 'stream execution correlation restored'
+    Assert-True ($null -ne $streamModel.Seen -and $streamModel.Seen.RunId -eq $streamResult.RunId -and
+        $streamModel.Seen.RootRunId -eq $streamResult.RunId -and $streamModel.Seen.ParentRunId -eq '' -and
+        $streamModel.Seen.SessionId -eq 'ps-correlation-stream') 'stream execution correlation fields'
+}
+
 Test-ExecutionRuntimeDeadlineOutcome
+Test-ExecutionCorrelation
 Write-Output 'PowerShell execution contract 0.3.0 acceptance tests passed'
 
 & (Join-Path $PSScriptRoot 'delegation.ps1')

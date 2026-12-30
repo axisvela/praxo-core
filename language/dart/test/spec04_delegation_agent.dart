@@ -18,6 +18,8 @@ Future<void> delegation04AgentTests() async {
     Iterable<Decision Function(Action)> policies = const [],
     Iterable<String> denied = const [],
     bool policyError = false,
+    int workers = 1,
+    int queueCapacity = 64,
   }) =>
       Contract04Delegation(
         maxDepth: 2,
@@ -33,6 +35,8 @@ Future<void> delegation04AgentTests() async {
         policies: policies,
         deniedTools: denied,
         policyError: policyError,
+        workers: workers,
+        queueCapacity: queueCapacity,
       );
   var effects = 0;
   final registry = Registry()
@@ -271,21 +275,81 @@ Future<void> delegation04AgentTests() async {
 
   final running = manager(registry);
   late Contract04Task runningTask;
+  var stillRunningDuringCancel = false;
   runningTask = running.launchAgent(
       parent: running.root,
       tools: [],
       model: _CallbackModel04((_) {
         running.cancel(runningTask.parent);
+        stillRunningDuringCancel = runningTask.state == 'running';
         return Response(message: Message.assistant('remote completed'));
       }),
       session: const Session(id: 'running'),
       prompt: 'go');
+  final runningResult = await runningTask.done;
   check04(
-      (await runningTask.done).state == 'cancelled' &&
+      stillRunningDuringCancel &&
+          runningResult.state == 'cancelled' &&
+          runningResult.result == null &&
+          runningResult.error == null &&
           running.consumed['modelCalls'] == 1,
-      'running cancellation keeps dispatch debit');
+      'running cancellation keeps dispatch debit and suppresses late result');
   check04(
       (await runningTask.done).state == 'cancelled', 'single terminal result');
+  tests++;
+
+  final queuedCapacity =
+      manager(registry, children: 4, models: 4, tools: 0, queueCapacity: 1);
+  Contract04Task? queuedSecond;
+  Contract04Task? queuedThird;
+  final firstCapacity = queuedCapacity.launchAgent(
+      parent: queuedCapacity.root,
+      tools: [],
+      model: _CallbackModel04((_) {
+        queuedSecond = queuedCapacity.launchAgent(
+            parent: queuedCapacity.root,
+            tools: [],
+            model: _CallbackModel04((_) {
+              throw StateError('canceled queued task entered runner');
+            }),
+            session: const Session(id: 'queued-second'),
+            prompt: 'go');
+        queuedCapacity.cancel(queuedSecond!.parent);
+        queuedThird = queuedCapacity.launchAgent(
+            parent: queuedCapacity.root,
+            tools: [],
+            model: _CallbackModel04(
+                (_) => Response(message: Message.assistant('third'))),
+            session: const Session(id: 'queued-third'),
+            prompt: 'go');
+        return Response(message: Message.assistant('first'));
+      }),
+      session: const Session(id: 'queued-first'),
+      prompt: 'go');
+  check04(
+      (await firstCapacity.done).state == 'completed' &&
+          (await queuedSecond!.done).state == 'cancelled' &&
+          (await queuedThird!.done).state == 'completed' &&
+          queuedCapacity.consumed['childRuns'] == 3 &&
+          queuedCapacity.consumed['modelCalls'] == 2,
+      'queued cancel releases queue capacity without refunding childRuns');
+  tests++;
+
+  final terminal = manager(registry);
+  final terminalTask = terminal.launchAgent(
+      parent: terminal.root,
+      tools: [],
+      model: StaticModel('kept'),
+      session: const Session(id: 'terminal'),
+      prompt: 'go');
+  final terminalFirst = await terminalTask.done;
+  terminal.cancel(terminalTask.parent);
+  final terminalAgain = await terminalTask.done;
+  check04(
+      terminalFirst.state == 'completed' &&
+          terminalAgain.state == 'completed' &&
+          terminalAgain.result?.output == 'kept',
+      'completed terminal snapshot is preserved after cancel');
   tests++;
 
   final concurrent = manager(registry, children: 4, models: 4, tools: 0);

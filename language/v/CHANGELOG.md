@@ -6,6 +6,12 @@
 
 Source tag `v/v0.22.0`.
 
+- Add read-only execution correlation and accept candidate `policy_result`,
+  distinguishing policy backend failures from explicit deny decisions.
+- Align governed delegation cancellation lifecycle and suppress late canceled
+  results; cancellation is not confirmation that remote effects stopped.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.21.0 - 2026-12-25
 
 Staged source tag `v/v0.21.0` (tag not created; registry publication unchanged).

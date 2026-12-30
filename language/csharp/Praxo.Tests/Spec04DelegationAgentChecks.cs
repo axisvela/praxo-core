@@ -313,6 +313,49 @@ public static class Spec04DelegationAgentChecks
         Require(queuedRoot.Usage == new DelegationUsage04(1, 0, 0), "queued cancel usage changed");
         passed++;
 
+        using var cancelCapacityStarted = new ManualResetEventSlim(false);
+        using var cancelCapacityRelease = new ManualResetEventSlim(false);
+        var cancelCapacityModel = new HostModel(_ =>
+        {
+            cancelCapacityStarted.Set();
+            cancelCapacityRelease.Wait(TimeSpan.FromSeconds(5));
+            return Text("done");
+        });
+        var cancelCapacityRoot = Root(
+            cancelCapacityModel, Array.Empty<ITool>(), 4, 4, 0, 2);
+        var cancelCapacityManager = new GovernedDelegation04(
+            cancelCapacityRoot, workers: 1, capacity: 1);
+        var cancelCapacityFirst = cancelCapacityManager.Launch(
+            cancelCapacityManager.Root, "first", Array.Empty<string>());
+        Require(cancelCapacityStarted.Wait(TimeSpan.FromSeconds(2)),
+            "capacity first task did not start");
+        var cancelCapacitySecond = cancelCapacityManager.Launch(
+            cancelCapacityManager.Root, "second", Array.Empty<string>());
+        cancelCapacityManager.Cancel(cancelCapacitySecond);
+        Require(
+            cancelCapacityManager.Wait(
+                cancelCapacitySecond, TimeSpan.FromSeconds(2)).Status
+                == SubagentStatus.Canceled,
+            "capacity queued cancel status");
+        var cancelCapacityThird = cancelCapacityManager.Launch(
+            cancelCapacityManager.Root, "third", Array.Empty<string>());
+        cancelCapacityRelease.Set();
+        Require(
+            cancelCapacityManager.Wait(
+                cancelCapacityFirst, TimeSpan.FromSeconds(5)).Status
+                == SubagentStatus.Completed,
+            "capacity first task completion");
+        Require(
+            cancelCapacityManager.Wait(
+                cancelCapacityThird, TimeSpan.FromSeconds(5)).Status
+                == SubagentStatus.Completed,
+            "capacity third task completion");
+        Require(cancelCapacityRoot.Usage == new DelegationUsage04(3, 2, 0),
+            "capacity queued cancel usage changed");
+        Require(cancelCapacityManager.Close(TimeSpan.FromSeconds(2)),
+            "capacity close");
+        passed++;
+
         var inFlightManagerRef = new GovernedDelegation04[1];
         DelegationHandle04? inFlightHandle = null;
         using var inFlightReady = new ManualResetEventSlim(false);
@@ -402,6 +445,50 @@ public static class Spec04DelegationAgentChecks
         Require(capacityRoot.Usage == new DelegationUsage04(2, 0, 0), "queue rejection charged admission");
         capacityGate.Set();
         Require(capacityManager.Close(TimeSpan.FromSeconds(3)), "queue capacity close");
+        passed++;
+
+        var malformedTool = new CountingTool();
+        Decision? mutableDecision = Decision.Allow("ok");
+        var mutablePolicy = new DelegatePolicy(_ => mutableDecision!);
+        var malformedRoot = DelegationNode04.CreateRoot(
+            ToolModel(), new ITool[] { malformedTool }, new[] { "read" }, new[] { "read" },
+            mutablePolicy, new DelegationLimits04(4, 8, 2, 2));
+        var prepared = malformedRoot.PrepareTool("read", new JsonObject(), "final");
+        mutableDecision = null;
+        try
+        {
+            prepared.Dispatch();
+            Require(false, "malformed final decision accepted");
+        }
+        catch (DelegationException04 error)
+        {
+            Require(error.Reason == "policy-error", "malformed final decision reason");
+        }
+        Require(malformedTool.Calls == 0 && malformedRoot.Usage.ToolCalls == 0,
+            "malformed final decision zero effects");
+        var throwingTool = new CountingTool();
+        var throwBackend = false;
+        var throwingRoot = DelegationNode04.CreateRoot(
+            ToolModel(), new ITool[] { throwingTool }, new[] { "read" }, new[] { "read" },
+            new DelegatePolicy(_ => throwBackend
+                ? throw new InvalidOperationException("backend")
+                : Decision.Allow("ok")),
+            new DelegationLimits04(4, 8, 2, 2));
+        var throwingPrepared = throwingRoot.PrepareTool("read", new JsonObject(), "final");
+        throwBackend = true;
+        try
+        {
+            throwingPrepared.Dispatch();
+            Require(false, "throwing final policy accepted");
+        }
+        catch (DelegationException04 error)
+        {
+            Require(error.Reason == "policy-error", "throwing final policy reason");
+        }
+        Require(throwingTool.Calls == 0 && throwingRoot.Usage.ToolCalls == 0,
+            "throwing final policy zero effects");
+        malformedRoot.Cancel();
+        throwingRoot.Cancel();
         passed++;
 
         Console.WriteLine($"spec04 delegation agent checks passed ({passed})");

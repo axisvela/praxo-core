@@ -2,6 +2,7 @@ require 'securerandom'
 
 require_relative 'errors'
 require_relative 'execution'
+require_relative 'execution_correlation'
 require_relative 'json'
 require_relative 'models'
 require_relative 'runtime'
@@ -105,12 +106,14 @@ module Praxo
       def run(session, prompt)
         options = @options
         timeout = Execution.validate_deadline(options.deadline)
-        Execution.deadline_scope(timeout) { run_with_deadline(options, session, prompt) }
+        run_id = "run-#{SecureRandom.uuid}"
+        with_run_correlation(run_id, session.id) do
+          Execution.deadline_scope(timeout) { run_with_deadline(options, session, prompt, run_id) }
+        end
       end
 
-      def run_with_deadline(options, session, prompt)
+      def run_with_deadline(options, session, prompt, run_id)
         max_steps = options.max_steps.to_i.positive? ? options.max_steps : 8
-        run_id = "run-#{SecureRandom.uuid}"
         messages = session.messages.dup
         unless options.system_prompt.to_s.empty?
           messages.unshift(Models.message_text(Models::SYSTEM, options.system_prompt))
@@ -236,10 +239,13 @@ module Praxo
                        prepared.map { |tool, call| run_prepared_tool(options, tool, call) }
                      else
                        deadline_context = Execution.capture_deadline
+                       correlation = ExecutionCorrelation.current
                        prepared.map do |tool, call|
                          Thread.new do
-                           Execution.with_deadline_context(deadline_context) do
-                             run_prepared_tool(options, tool, call)
+                           with_correlation(correlation) do
+                             Execution.with_deadline_context(deadline_context) do
+                               run_prepared_tool(options, tool, call)
+                             end
                            end
                          end
                        end.map(&:value)
@@ -463,6 +469,34 @@ module Praxo
         Json.parse(Json.stringify(value))
       end
 
+      def with_run_correlation(run_id, session_id)
+        parent = ExecutionCorrelation.current
+        root_run_id =
+          if parent && !parent.root_run_id.to_s.empty?
+            parent.root_run_id
+          elsif parent
+            parent.run_id
+          else
+            run_id
+          end
+        correlation = ExecutionCorrelation.new(
+          run_id: run_id,
+          root_run_id: root_run_id,
+          parent_run_id: parent ? parent.run_id : '',
+          session_id: session_id
+        )
+        with_correlation(correlation) { yield correlation }
+      end
+
+      def with_correlation(correlation)
+        key = ExecutionCorrelation::CORRELATION_KEY
+        previous = Thread.current[key]
+        Thread.current[key] = correlation
+        yield
+      ensure
+        Thread.current[key] = previous
+      end
+
       def before_run(options, entered, run_id, prompt)
         state = { run_id: run_id, prompt: prompt }
         options.middleware.each do |middleware|
@@ -487,7 +521,13 @@ module Praxo
       def authorize(options, action)
         return unless options.policy
         decision = options.policy.call(action)
-        Praxo.error('AGENT_POLICY_DENIED', 'policy denied the action') unless decision&.allowed
+        valid = decision.respond_to?(:allowed) &&
+                (decision.allowed == true || decision.allowed == false)
+        if valid && decision.respond_to?(:reason)
+          valid = decision.reason.nil? || decision.reason.is_a?(String)
+        end
+        Praxo.error('POLICY_ERROR', 'policy: invalid authorization decision') unless valid
+        Praxo.error('AGENT_POLICY_DENIED', 'policy denied the action') unless decision.allowed == true
       end
 
       def emit(options, type, session_id, run_id, data = nil)

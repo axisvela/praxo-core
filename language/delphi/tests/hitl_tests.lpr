@@ -29,6 +29,8 @@ var
   DenyEdited: Boolean = False;
   ApprovalResult: Boolean = True;
   MutationMode: Boolean = False;
+  RaisePolicyOnAny: Boolean = False;
+  RaisePolicyOnEdited: Boolean = False;
 
 constructor THitlHost.Create;
 begin
@@ -96,11 +98,14 @@ function Authorize(const Kind, ToolName: UTF8String; Arguments: TJSONObject): Bo
 var V: TJSONData; Value: UTF8String;
 begin
   Result := True;
+  if RaisePolicyOnAny then raise Exception.Create('policy backend failed');
   if Kind <> 'tool.invoke' then Exit;
   Value := '';
   V := Arguments.Find('value');
   if (V <> nil) and (V.JSONType = jtString) then Value := V.AsString;
   RecordAuth(Value);
+  if RaisePolicyOnEdited and (Value = 'edited') then
+    raise Exception.Create('policy backend failed');
   if DenyEdited and (Value = 'edited') then Result := False;
 end;
 
@@ -415,10 +420,64 @@ begin
   Writeln('hitl mutation rejected passed');
 end;
 
+procedure TestPolicyBackendFailure;
+var Host: THitlHost; Options: TPraxoAgentOptions; R: TPraxoAgentResult; Code: UTF8String; EditArgs: TJSONData;
+begin
+  Host := THitlHost.Create;
+  try
+    Options := NewOptions(Host, ScriptText);
+    ResetDecision;
+    RaisePolicyOnAny := True;
+    Options.Authorize := @Authorize;
+    Code := Run(Host, Options, R);
+    try
+      Check(Code = 'POLICY_ERROR', 'model policy failure code: ' + Code);
+      Check(Host.NextCall = 0, 'model policy failure zero model calls');
+    finally
+      if R.Messages <> nil then R.Messages.Free;
+      FreeOptions(Host);
+    end;
+  finally
+    RaisePolicyOnAny := False;
+    Host.Free;
+  end;
+  Host := THitlHost.Create;
+  try
+    Options := NewOptions(Host, ScriptText);
+    ResetDecision;
+    SetLength(AuthValues, 0);
+    RaisePolicyOnEdited := True;
+    EditArgs := PraxoParseJSON('{"value":"edited"}');
+    try
+      DecisionAction := PraxoInterruptEdit;
+      DecisionHasArgs := True;
+      DecisionArgs := TJSONObject(EditArgs);
+      Options.Authorize := @Authorize;
+      Options.OnInterruptDecision := @Decide;
+      Code := Run(Host, Options, R);
+      try
+        Check(Code = 'POLICY_ERROR', 'edited policy failure code: ' + Code);
+        Check(Host.Invocations = 0, 'edited policy failure zero tool effects');
+        Check(Length(AuthValues) = 2, 'edited policy failure reauthorized');
+      finally
+        if R.Messages <> nil then R.Messages.Free;
+      end;
+    finally
+      RaisePolicyOnEdited := False;
+      EditArgs.Free;
+      FreeOptions(Host);
+    end;
+  finally
+    Host.Free;
+  end;
+  Writeln('hitl policy backend failure passed');
+end;
+
 begin
   TestApprove;
   TestMutationRejected;
   TestEditReauthorizeDenied;
+  TestPolicyBackendFailure;
   TestReject;
   TestRespond;
   TestUnhandled;

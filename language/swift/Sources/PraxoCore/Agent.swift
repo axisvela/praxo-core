@@ -137,6 +137,8 @@ public final class Agent {
         defer { scope?.close() }
         let maxSteps = options.maxSteps > 0 ? options.maxSteps : 8
         let runID = "run-\(UUID().uuidString)"
+        let correlationScope = ExecutionCorrelation.enter(runID, session.id)
+        defer { correlationScope.close() }
         var messages = session.messages
         if !options.systemPrompt.isEmpty {
             messages.insert(Message.text(Roles.system, options.systemPrompt), at: 0)

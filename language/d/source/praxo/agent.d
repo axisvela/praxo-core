@@ -1,5 +1,6 @@
 module praxo.agent;
 
+import core.atomic : atomicOp;
 import std.algorithm : canFind, sort;
 import std.array : array, join;
 import std.conv : to;
@@ -94,6 +95,52 @@ class StaticModel : Model {
 
 alias BeforeToolHandler = void delegate(ToolCall call, string runId, string sessionId);
 
+class ExecutionCorrelation {
+    immutable string runId;
+    immutable string rootRunId;
+    immutable string parentRunId;
+    immutable string sessionId;
+
+    private this(string runId, string rootRunId, string parentRunId,
+            string sessionId) {
+        this.runId = runId;
+        this.rootRunId = rootRunId;
+        this.parentRunId = parentRunId;
+        this.sessionId = sessionId;
+    }
+}
+
+private ExecutionCorrelation currentCorrelationValue;
+private shared long runSequence;
+
+package struct CorrelationScope {
+    private ExecutionCorrelation previous;
+    private bool entered;
+
+    void close() {
+        if (!entered) return;
+        currentCorrelationValue = previous;
+        entered = false;
+    }
+}
+
+package CorrelationScope enterCorrelation(string runId, string sessionId) {
+    auto parent = currentCorrelationValue;
+    auto rootRunId = runId;
+    auto parentRunId = "";
+    if (parent !is null && parent.runId.length > 0) {
+        rootRunId = parent.rootRunId.length > 0 ? parent.rootRunId : parent.runId;
+        parentRunId = parent.runId;
+    }
+    currentCorrelationValue = new ExecutionCorrelation(runId, rootRunId,
+        parentRunId, sessionId);
+    return CorrelationScope(parent, true);
+}
+
+ExecutionCorrelation currentCorrelation() {
+    return currentCorrelationValue;
+}
+
 class AgentOptions {
     Model model;
     Registry tools;
@@ -141,8 +188,9 @@ class Agent {
 
     RunResult run(Session session, string prompt) {
         auto maxSteps = options.maxSteps > 0 ? options.maxSteps : 8;
-        static long runSequence = 0;
-        auto runId = "run-" ~ to!string(++runSequence);
+        auto runId = "run-" ~ to!string(atomicOp!"+="(runSequence, 1));
+        auto correlationScope = enterCorrelation(runId, session.id);
+        scope(exit) correlationScope.close();
         Message[] messages = session.messages.dup;
         if (options.systemPrompt.length > 0) {
             messages = Message.text(SYSTEM, options.systemPrompt) ~ messages;
@@ -359,7 +407,18 @@ class Agent {
 
     private void authorize(Action action) {
         if (options.policy is null) return;
-        if (!options.policy(action).allowed) throw new PraxoError("POLICY_ERROR", "policy denied the action");
+        Decision decision;
+        try {
+            decision = options.policy(action);
+        } catch (PraxoError error) {
+            if (error.code == "AGENT_CANCELLED" || error.code == "AGENT_DEADLINE_EXCEEDED") {
+                throw error;
+            }
+            throw new PraxoError("POLICY_ERROR", "policy backend failed");
+        } catch (Exception error) {
+            throw new PraxoError("POLICY_ERROR", "policy backend failed");
+        }
+        if (!decision.allowed) throw new PraxoError("POLICY_ERROR", "policy denied the action");
     }
 
     private void emit(string type, string sessionId, string runId, JSONValue data = JSONValue.init) {

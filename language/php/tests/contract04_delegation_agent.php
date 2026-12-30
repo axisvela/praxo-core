@@ -304,4 +304,67 @@ check($capacityRoot->usage() === ['childRuns' => 1, 'modelCalls' => 0, 'toolCall
     'queue rejection charged admission');
 check($capacityManager->close(3.0), 'queue capacity close');
 
+$cancelStarted = false;
+$cancelRelease = false;
+$cancelCalls = 0;
+$cancelCapacityModel = new HostModel(static function () use (
+    &$cancelStarted, &$cancelRelease, &$cancelCalls
+): Response {
+    $cancelCalls++;
+    if ($cancelCalls === 1) {
+        $cancelStarted = true;
+        \Praxo\Core\Contract04\FiberRuntime::await(
+            static function () use (&$cancelRelease): bool {
+                return $cancelRelease;
+            }
+        );
+    }
+    return new Response(Message::assistant('done'));
+});
+$cancelCapacityRoot = nodeRoot($cancelCapacityModel, [], 4, 4, 0, 1);
+$cancelCapacityManager = new DelegationManager(
+    $cancelCapacityRoot, workers: 1, capacity: 1
+);
+$cancelFirst = $cancelCapacityManager->launch(
+    $cancelCapacityManager->root(), 'first', []
+);
+check(
+    \Praxo\Core\Contract04\FiberRuntime::waitFor(
+        static function () use (&$cancelStarted): bool {
+            return $cancelStarted;
+        },
+        2.0
+    ),
+    'cancel capacity first task did not start'
+);
+$cancelSecond = $cancelCapacityManager->launch(
+    $cancelCapacityManager->root(), 'second', []
+);
+$cancelCapacityManager->cancel($cancelSecond);
+check(
+    $cancelCapacityManager->wait($cancelSecond, 2.0)->status
+        === DelegationStatus::CANCELLED,
+    'cancel capacity queued status'
+);
+$cancelThird = $cancelCapacityManager->launch(
+    $cancelCapacityManager->root(), 'third', []
+);
+$cancelRelease = true;
+check(
+    $cancelCapacityManager->wait($cancelFirst, 3.0)->status
+        === DelegationStatus::COMPLETED,
+    'cancel capacity first completion'
+);
+check(
+    $cancelCapacityManager->wait($cancelThird, 3.0)->status
+        === DelegationStatus::COMPLETED,
+    'cancel capacity third completion'
+);
+check(
+    $cancelCapacityRoot->usage()
+        === ['childRuns' => 3, 'modelCalls' => 2, 'toolCalls' => 0],
+    'cancel capacity usage changed'
+);
+check($cancelCapacityManager->close(3.0), 'cancel capacity close');
+
 echo "php contract04 delegation agent tests passed\n";

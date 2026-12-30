@@ -131,22 +131,85 @@ pub trait SubagentRunner: Send + Sync {
     }
 }
 
+struct SlotState {
+    task: SubagentTask,
+    cancel_requested: bool,
+}
+
 struct Slot {
-    task: Mutex<SubagentTask>,
+    state: Mutex<SlotState>,
     ready: Condvar,
 }
 
 impl Slot {
-    fn set(&self, status: SubagentStatus, output: &str, error: &str) {
-        let mut task = self.task.lock().expect("task");
-        if task.status.terminal() {
+    fn new(task: SubagentTask) -> Self {
+        Self {
+            state: Mutex::new(SlotState {
+                task,
+                cancel_requested: false,
+            }),
+            ready: Condvar::new(),
+        }
+    }
+
+    fn start(&self) -> bool {
+        let mut state = self.state.lock().expect("task");
+        if state.task.status.terminal() {
+            return false;
+        }
+        if state.cancel_requested {
+            state.task.status = SubagentStatus::Canceled;
+            state.task.output.clear();
+            state.task.error.clear();
+            state.task.updated_at = SystemTime::now();
+            self.ready.notify_all();
+            return false;
+        }
+        state.task.status = SubagentStatus::Running;
+        state.task.updated_at = SystemTime::now();
+        true
+    }
+
+    fn finish(&self, result: Result<SubagentResult>) {
+        let mut state = self.state.lock().expect("task");
+        if state.task.status.terminal() {
             return;
         }
-        task.status = status;
-        task.output = output.to_string();
-        task.error = error.to_string();
-        task.updated_at = SystemTime::now();
+        if state.cancel_requested {
+            state.task.status = SubagentStatus::Canceled;
+            state.task.output.clear();
+            state.task.error.clear();
+        } else {
+            match result {
+                Ok(result) => {
+                    state.task.status = SubagentStatus::Completed;
+                    state.task.output = result.output;
+                    state.task.error.clear();
+                }
+                Err(error) => {
+                    state.task.status = SubagentStatus::Failed;
+                    state.task.output.clear();
+                    state.task.error = error.to_string();
+                }
+            }
+        }
+        state.task.updated_at = SystemTime::now();
         self.ready.notify_all();
+    }
+
+    fn request_cancel(&self) {
+        let mut state = self.state.lock().expect("task");
+        if state.task.status.terminal() || state.cancel_requested {
+            return;
+        }
+        state.cancel_requested = true;
+        if state.task.status == SubagentStatus::Queued {
+            state.task.status = SubagentStatus::Canceled;
+            state.task.output.clear();
+            state.task.error.clear();
+            state.task.updated_at = SystemTime::now();
+            self.ready.notify_all();
+        }
     }
 }
 
@@ -188,21 +251,17 @@ impl SubagentManager {
             created_at: now,
             updated_at: now,
         };
-        let slot = Arc::new(Slot {
-            task: Mutex::new(task.clone()),
-            ready: Condvar::new(),
-        });
+        let slot = Arc::new(Slot::new(task.clone()));
         self.tasks
             .lock()
             .expect("tasks")
             .insert(id.clone(), slot.clone());
         let runner = Arc::clone(&self.runner);
         std::thread::spawn(move || {
-            slot.set(SubagentStatus::Running, "", "");
-            match runner.run(&request) {
-                Ok(result) => slot.set(SubagentStatus::Completed, &result.output, ""),
-                Err(error) => slot.set(SubagentStatus::Failed, "", &error.to_string()),
+            if !slot.start() {
+                return;
             }
+            slot.finish(runner.run(&request));
         });
         Ok(task)
     }
@@ -212,19 +271,19 @@ impl SubagentManager {
             .lock()
             .expect("tasks")
             .get(task_id)
-            .map(|slot| slot.task.lock().expect("task").clone())
+            .map(|slot| slot.state.lock().expect("task").task.clone())
     }
 
     pub fn wait(&self, task_id: &str, timeout: Option<Duration>) -> Result<SubagentTask> {
         let slot = self.slot(task_id)?;
         let deadline = timeout.map(|value| Instant::now() + value);
-        let mut task = slot.task.lock().expect("task");
+        let mut state = slot.state.lock().expect("task");
         loop {
-            if task.status.terminal() {
-                return Ok(task.clone());
+            if state.task.status.terminal() {
+                return Ok(state.task.clone());
             }
-            task = match deadline {
-                None => slot.ready.wait(task).expect("task"),
+            state = match deadline {
+                None => slot.ready.wait(state).expect("task"),
                 Some(deadline) => {
                     let now = Instant::now();
                     if now >= deadline {
@@ -234,7 +293,7 @@ impl SubagentManager {
                         ));
                     }
                     slot.ready
-                        .wait_timeout(task, deadline - now)
+                        .wait_timeout(state, deadline - now)
                         .expect("task")
                         .0
                 }
@@ -245,8 +304,8 @@ impl SubagentManager {
     pub fn update(&self, task_id: &str, prompt: &str) -> Result<()> {
         let slot = self.slot(task_id)?;
         {
-            let task = slot.task.lock().expect("task");
-            if task.status != SubagentStatus::Running {
+            let state = slot.state.lock().expect("task");
+            if state.task.status != SubagentStatus::Running || state.cancel_requested {
                 return Err(PraxoError::new(
                     "AGENT_SUBAGENT_NOT_RUNNING",
                     format!("agent: subagent task \"{task_id}\" is not running"),
@@ -258,12 +317,7 @@ impl SubagentManager {
 
     pub fn cancel(&self, task_id: &str) -> Result<()> {
         let slot = self.slot(task_id)?;
-        let mut task = slot.task.lock().expect("task");
-        if !task.status.terminal() {
-            task.status = SubagentStatus::Canceled;
-            task.updated_at = SystemTime::now();
-            slot.ready.notify_all();
-        }
+        slot.request_cancel();
         Ok(())
     }
 

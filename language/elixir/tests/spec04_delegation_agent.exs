@@ -22,9 +22,11 @@ defmodule Praxo.Spec04.DelegationAgent do
     running_cancel()
     inherited_final_edit()
     inherited_policy_error()
+    inherited_malformed_policy()
+    inherited_malformed_final()
     frozen_child()
     invalid_roots()
-    IO.puts("spec04 real Agent tests=8 concurrency=1 invalid-root checks=9 passed")
+    IO.puts("spec04 real Agent tests=10 concurrency=1 invalid-root checks=9 passed")
   end
 
   defp options(counter, name \\ "read") do
@@ -216,6 +218,8 @@ defmodule Praxo.Spec04.DelegationAgent do
 
     {"admitted", grandchild} = Delegation.launch(d, child, %{"tools" => []})
     Delegation.cancel(d, child)
+    check(Delegation.status(d, child) == {:running, nil},
+      "running cancel completed before runner exit")
     check(Delegation.status(d, grandchild) == {:cancelled, nil}, "cancel propagates")
     send(pid, :finish04)
     check(Delegation.await(d, child) == {:cancelled, nil}, "cancel/completion one terminal")
@@ -286,6 +290,58 @@ defmodule Praxo.Spec04.DelegationAgent do
     )
 
     check(Elixir.Agent.get(c, & &1.tools) == 0, "parent error zero effects")
+    Delegation.stop(d)
+  end
+
+  defp inherited_malformed_policy do
+    c = counter()
+
+    policy = fn a ->
+      if a.kind == "tool.invoke", do: %{allowed: "false"}, else: Models.decision(true)
+    end
+
+    {:ok, d} = Delegation.start(Map.put(root(), :policies, [policy]))
+    {"admitted", node} = submit(d, options(c))
+
+    check(
+      code(Delegation.await(d, node)) == "AGENT_POLICY_FAILED",
+      "malformed parent policy fail closed"
+    )
+
+    check(Elixir.Agent.get(c, & &1.tools) == 0, "malformed parent policy zero effects")
+    Delegation.stop(d)
+  end
+
+  defp inherited_malformed_final do
+    c = counter()
+
+    policy = fn a ->
+      if a.kind == "tool.invoke" and a.arguments["value"] == "blocked" do
+        %{allowed: "false"}
+      else
+        Models.decision(true)
+      end
+    end
+
+    {:ok, d} = Delegation.start(Map.put(root(), :policies, [policy]))
+
+    o = %{
+      options(c)
+      | interrupt_on: ["read"],
+        on_interrupt_decision: fn _ ->
+          %Praxo.InterruptDecision{action: "edit", arguments: %{"value" => "blocked"}}
+        end
+    }
+
+    {"admitted", node} = submit(d, o)
+
+    check(
+      code(Delegation.await(d, node)) == "AGENT_POLICY_FAILED",
+      "malformed parent policy checks final edit"
+    )
+
+    check(Elixir.Agent.get(c, & &1.tools) == 0, "malformed final parent policy zero effects")
+    check(Delegation.snapshot(d).consumed["toolCalls"] == 0, "malformed final call not charged")
     Delegation.stop(d)
   end
 

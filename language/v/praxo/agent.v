@@ -412,7 +412,9 @@ fn authorize(options AgentOptions, action_value Action) ! {
 		decision_value := hook(action_value) or {
 			message := err.msg()
 			parts := message.split('|')
-			if parts.len > 0 && (parts[0] == 'POLICY_ERROR' || parts[0] == 'AGENT_POLICY_FAILED') {
+			if parts.len > 0 && (parts[0] == 'POLICY_ERROR' || parts[0] == 'AGENT_POLICY_FAILED' ||
+				parts[0] == 'AGENT_POLICY_DENIED' || parts[0] == 'AGENT_CANCELLED' ||
+				parts[0] == 'AGENT_DEADLINE_EXCEEDED') {
 				return err
 			}
 			return praxo_error('POLICY_ERROR', 'agent: policy backend failed')
@@ -734,6 +736,10 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 		scope.close()
 	}
 	run_id := 'run-${time.now().unix_nano()}-${rand.u64()}'
+	mut correlation_scope := enter_correlation(run_id, session_value.id)
+	defer {
+		correlation_scope.close()
+	}
 	mut messages := []Message{}
 	messages << session_value.messages
 	if options.system_prompt != '' {

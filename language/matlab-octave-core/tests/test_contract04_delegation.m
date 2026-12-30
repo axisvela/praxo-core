@@ -3,6 +3,7 @@ traces_17();
 strict_limits_and_launch();
 named_reservations_and_cancel();
 serial_admission_and_forged_handles();
+malformed_policy_decisions();
 disp('test_contract04_delegation passed');
 end
 
@@ -175,6 +176,50 @@ non_root = fresh_root.child({});
 expect_reason('input-denied', @() praxo.delegation04_manager(non_root, ...
     struct('workers', 1, 'capacity', 1)));
 fresh_root.cancel();
+end
+
+function malformed_policy_decisions()
+malformed = {[], 'false', 0, 1, {}, struct(), struct('allowed', 'true'), ...
+    struct('allowed', 1), struct('allowed', true, 'reason', 7)};
+for index = 1:numel(malformed)
+    state = containers.Map();
+    state('effects') = 0;
+    state('model_calls') = 0;
+    state('mode') = 'malformed';
+    state('malformed') = malformed{index};
+    tool = simple_tool(state, 'read');
+    root = praxo.delegation04_root(simple_model(state), {tool}, {'read'}, ...
+        {'read'}, @(action) malformed_stateful_policy(action, state), ...
+        praxo.delegation04_limits(2, 2, 2, 2));
+    args = praxo.contract04.node('empty_object');
+    expect_reason('policy-error', @() root.prepareTool('read', args, 's1'));
+    request = struct('messages', {{}}, 'tools', {{}});
+    expect_reason('policy-error', @() root.prepareModel(request));
+    assert(state('effects') == 0 && state('model_calls') == 0);
+end
+
+state = containers.Map();
+state('effects') = 0;
+state('model_calls') = 0;
+state('mode') = 'allow';
+state('malformed') = struct('allowed', 'false');
+tool = simple_tool(state, 'read');
+root = praxo.delegation04_root(simple_model(state), {tool}, {'read'}, ...
+    {'read'}, @(action) malformed_stateful_policy(action, state), ...
+    praxo.delegation04_limits(2, 2, 2, 2));
+args = praxo.contract04.node('empty_object');
+prepared = root.prepareTool('read', args, 's1');
+state('mode') = 'malformed';
+expect_reason('policy-error', @() prepared.dispatch());
+assert(state('effects') == 0 && root.usage().toolCalls == 0);
+end
+
+function decision = malformed_stateful_policy(action, state)
+if strcmp(state('mode'), 'malformed')
+    decision = state('malformed');
+else
+    decision = struct('allowed', true, 'reason', 'ok');
+end
 end
 
 function root = single_root(state, child_runs, model_calls, tool_calls, depth)

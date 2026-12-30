@@ -38,6 +38,15 @@ program core_tests
   integer, target :: invocations, other_invocations
   integer :: failures = 0, checks = 0, i
   character(:), allocatable :: hitl_action, hitl_arguments, hitl_response
+  type(model_correlation_probe), target :: corr_parent_model, corr_child_model, corr_error_model
+  type(tool_correlation_probe), target :: corr_tool
+  type(policy_correlation_probe), target :: corr_policy
+  type(registry), target :: corr_registry
+  type(agent_options), target :: corr_parent_options, corr_child_options
+  type(session), target :: corr_parent_state, corr_child_state
+  type(run_result) :: corr_parent_result, corr_error_result
+  type(sdk_error) :: corr_error
+  type(execution_correlation) :: corr_snapshot
   type(openai_compatible) :: adapter
   type(request) :: adapter_request
   type(response) :: adapter_response
@@ -137,6 +146,51 @@ program core_tests
   call run()
   call check_error('AGENT_POLICY_DENIED', 'tool policy denial')
   call check(invocations == 0 .and. size(sink%items) == 2, 'tool denial before invocation and event')
+
+  call reset()
+  gate%error_kind = 'model.generate'
+  gate%error_after_calls = 1
+  options%gate => gate
+  call run()
+  call check_error('POLICY_ERROR', 'model policy backend error')
+  call check(provider%calls == 0, 'model policy backend error zero model calls')
+
+  call reset()
+  call tool_script()
+  gate%error_kind = 'tool.invoke'
+  gate%error_after_calls = 1
+  options%gate => gate
+  call run()
+  call check_error('POLICY_ERROR', 'tool policy backend error')
+  call check(invocations == 0 .and. size(sink%items) == 2, &
+    'tool policy backend error zero effects')
+
+  call reset()
+  call tool_script()
+  gate%error_kind = 'tool.invoke'
+  gate%error_after_calls = 2
+  options%gate => gate
+  hook_mutate_arguments = .true.
+  allocate(options%middleware(1))
+  options%middleware(1)%before_tool => hook_before_tool
+  call run()
+  call check_error('POLICY_ERROR', 'middleware final reauth backend error')
+  call check(invocations == 0 .and. gate%tool_calls == 2, &
+    'middleware final reauth backend error zero effects')
+
+  call reset()
+  call tool_script()
+  gate%error_kind = 'tool.invoke'
+  gate%error_after_calls = 2
+  options%gate => gate
+  options%interrupt_on = [character(len=4) :: 'echo']
+  options%on_interrupt => hitl_hook
+  hitl_action = 'edit'
+  hitl_arguments = '{"text":"edited"}'
+  call run()
+  call check_error('POLICY_ERROR', 'hitl final reauth backend error')
+  call check(invocations == 0 .and. gate%tool_calls == 2, &
+    'hitl final reauth backend error zero effects')
 
 
   call reset()
@@ -564,6 +618,91 @@ program core_tests
     '{"id":"x","function":{"name":"echo","arguments":"broken"}}]}}]}'
   call adapter%generate(adapter_request, adapter_response, error)
   call check(error%code == 'PROVIDER_JSON', 'openai invalid tool arguments')
+
+  call reset_hooks()
+  call current_correlation(corr_snapshot)
+  call check(len_trim(corr_snapshot%run_id) == 0, 'correlation absent before run')
+  corr_parent_model = model_correlation_probe()
+  corr_child_model = model_correlation_probe()
+  corr_parent_model%issue_tool = .true.
+  corr_parent_model%child_run_id = 'child-run'
+  corr_tool = tool_correlation_probe()
+  corr_tool%spec = tool_spec('echo', 'Echo')
+  corr_registry = registry()
+  corr_error%code = ''
+  call corr_registry%register(corr_tool, corr_error)
+  call check(.not. corr_error%failed(), 'correlation tool register')
+  corr_policy = policy_correlation_probe()
+  corr_parent_state%id = 'parent-session'
+  allocate(corr_parent_state%messages(0))
+  corr_child_state%id = 'child-session'
+  allocate(corr_child_state%messages(0))
+  corr_child_options = agent_options()
+  corr_child_options%provider => corr_child_model
+  corr_child_options%max_steps = 4
+  corr_parent_model%child_options => corr_child_options
+  corr_parent_model%child_state => corr_child_state
+  corr_child_model%child_options => null()
+  corr_parent_options = agent_options()
+  corr_parent_options%provider => corr_parent_model
+  corr_parent_options%tools => corr_registry
+  corr_parent_options%gate => corr_policy
+  corr_parent_options%max_steps = 4
+  allocate(corr_parent_options%middleware(1))
+  corr_parent_options%middleware(1)%before_run => hook_correlation_before_run
+  corr_parent_options%middleware(1)%before_tool => hook_correlation_before_tool
+  corr_error%code = ''
+  call run_agent(corr_parent_options, corr_parent_state, 'go', 'parent-run', &
+    corr_parent_result, corr_error)
+  call check(.not. corr_error%failed() .and. corr_parent_result%output == 'done', &
+    'correlation parent run succeeds')
+  call current_correlation(corr_snapshot)
+  call check(len_trim(corr_snapshot%run_id) == 0, 'correlation cleared after run')
+  call check(corr_parent_model%seen_run == 'parent-run' .and. &
+    corr_parent_model%seen_root == 'parent-run' .and. &
+    len_trim(corr_parent_model%seen_parent) == 0 .and. &
+    corr_parent_model%seen_session == 'parent-session', 'parent model correlation')
+  call check(corr_parent_model%after_run == 'parent-run' .and. &
+    corr_parent_model%after_root == 'parent-run' .and. &
+    len_trim(corr_parent_model%after_parent) == 0 .and. &
+    corr_parent_model%after_session == 'parent-session', &
+    'parent correlation restored after nested run')
+  call check(corr_policy%calls > 0 .and. corr_policy%seen_run == 'parent-run' .and. &
+    corr_policy%seen_root == 'parent-run' .and. &
+    len_trim(corr_policy%seen_parent) == 0 .and. &
+    corr_policy%seen_session == 'parent-session', 'policy correlation')
+  call check(correlation_tool_calls == 1 .and. correlation_tool_run == 'parent-run' .and. &
+    correlation_tool_root == 'parent-run' .and. &
+    len_trim(correlation_tool_parent) == 0 .and. &
+    correlation_tool_session == 'parent-session', 'tool correlation')
+  call check(correlation_middleware_calls == 2 .and. &
+    correlation_middleware_run == 'parent-run' .and. &
+    correlation_middleware_root == 'parent-run' .and. &
+    len_trim(correlation_middleware_parent) == 0 .and. &
+    correlation_middleware_session == 'parent-session', 'middleware correlation')
+  call check(corr_child_model%seen_run == 'child-run' .and. &
+    corr_child_model%seen_root == 'parent-run' .and. &
+    corr_child_model%seen_parent == 'parent-run' .and. &
+    corr_child_model%seen_session == 'child-session', 'child linkage')
+  call check(corr_child_model%seen_run /= corr_parent_model%seen_run, &
+    'child run id distinct')
+
+  call reset_hooks()
+  corr_error_model = model_correlation_probe()
+  corr_error_model%fail = .true.
+  corr_parent_options = agent_options()
+  corr_parent_options%provider => corr_error_model
+  corr_parent_options%max_steps = 4
+  corr_error%code = ''
+  call run_agent(corr_parent_options, corr_parent_state, 'go', 'error-run', &
+    corr_error_result, corr_error)
+  call check(corr_error%code == 'TEST_MODEL_FAILURE', 'correlation error run fails')
+  call check(corr_error_model%seen_run == 'error-run' .and. &
+    corr_error_model%seen_session == 'parent-session', &
+    'correlation visible during failing callback')
+  call current_correlation(corr_snapshot)
+  call check(len_trim(corr_snapshot%run_id) == 0, &
+    'correlation restored after callback error')
 
   if (failures > 0) error stop 1
   print '(a,i0,a)', 'PASS: ', checks, ' native Fortran assertions'

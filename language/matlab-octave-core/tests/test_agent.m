@@ -154,7 +154,109 @@ assert(strcmp(explicit_spec.name, 'explicit') && strcmp(explicit_spec.risk, 'wri
 explicit_type = praxo.json_field(explicit_spec.parameters, 'type');
 assert(strcmp(explicit_type.value, 'object'));
 
+test_strict_policy();
 disp('test_agent passed');
+end
+
+function test_strict_policy()
+malformed = {[], 'false', 0, 1, {}, struct(), struct('allowed', 'true'), ...
+    struct('allowed', 1), struct('allowed', true, 'reason', 7)};
+for index = 1:numel(malformed)
+    decision = malformed{index};
+    kinds = {'model.generate', 'tool.invoke'};
+    for kind_index = 1:numel(kinds)
+        kind = kinds{kind_index};
+        state = containers.Map();
+        state('models') = 0;
+        state('tools') = 0;
+        state('step') = 0;
+        model = @(request) strict_model(state, request);
+        tool = struct('name', 'echo', 'description', 'Echo', ...
+            'invoke', @(args) strict_invoke(state, args));
+        policy = @(action) strict_policy(action, kind, decision);
+        result = praxo.agent_run('go', model, {tool}, struct('policy', policy));
+        assert(strcmp(result.errorCode, 'AGENT_POLICY_FAILED'), ...
+            sprintf('malformed decision kind=%s index=%d code=%s', ...
+                kind, index, result.errorCode));
+        assert(state('tools') == 0);
+        if strcmp(kind, 'model.generate')
+            assert(state('models') == 0);
+        else
+            assert(state('models') == 1);
+        end
+    end
+end
+
+state = containers.Map();
+state('models') = 0;
+state('tools') = 0;
+state('step') = 0;
+result = praxo.agent_run('go', @(request) strict_model(state, request), ...
+    {struct('name', 'echo', 'description', 'Echo', ...
+            'invoke', @(args) strict_invoke(state, args))}, ...
+    struct('policy', @(action) struct('allowed', false, 'reason', 'denied')));
+assert(strcmp(result.errorCode, 'AGENT_POLICY_DENIED'));
+assert(state('models') == 0 && state('tools') == 0);
+
+state = containers.Map();
+state('models') = 0;
+state('tools') = 0;
+state('step') = 0;
+result = praxo.agent_run('go', @(request) strict_model(state, request), {}, ...
+    struct('policy', @(action) error('test:policy', 'policy backend unavailable')));
+assert(strcmp(result.errorCode, 'AGENT_POLICY_FAILED'));
+assert(state('models') == 0);
+
+state = containers.Map();
+state('models') = 0;
+state('tools') = 0;
+state('step') = 0;
+tool = struct('name', 'echo', 'description', 'Echo', ...
+    'invoke', @(args) strict_invoke(state, args));
+options = struct('policy', @(action) strict_edit_policy(action), ...
+    'interruptOn', {{'echo'}}, ...
+    'onInterruptDecision', @(interrupt) struct('action', 'edit', ...
+        'arguments', praxo.parse_json('{"value":"changed"}')));
+result = praxo.agent_run('go', @(request) strict_model(state, request), ...
+    {tool}, options);
+assert(strcmp(result.errorCode, 'AGENT_POLICY_FAILED'));
+assert(state('tools') == 0);
+end
+
+function decision = strict_policy(action, kind, decision_value)
+if strcmp(action.kind, kind)
+    decision = decision_value;
+else
+    decision = struct('allowed', true, 'reason', 'ok');
+end
+end
+
+function decision = strict_edit_policy(action)
+decision = struct('allowed', true, 'reason', 'ok');
+if isfield(action, 'kind') && strcmp(action.kind, 'tool.invoke')
+    [node, found] = praxo.json_field(action.arguments, 'value');
+    if found && ischar(node.value) && strcmp(node.value, 'changed')
+        decision = struct('allowed', 'false');
+    end
+end
+end
+
+function response = strict_model(state, request)
+state('models') = state('models') + 1;
+step = state('step') + 1;
+state('step') = step;
+if step == 1
+    call = struct('id', 'c1', 'name', 'echo', ...
+        'arguments', praxo.parse_json('{"value":"original"}'));
+    response = struct('content', '', 'toolCalls', {{call}});
+else
+    response = struct('content', 'done');
+end
+end
+
+function value = strict_invoke(state, arguments)
+state('tools') = state('tools') + 1;
+value = arguments;
 end
 
 function response = capture_pii(request, seen)

@@ -26,6 +26,12 @@ class InstalledSmokeTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "tool authorization was not exercised"):
             asyncio.run(module.check_allow_deny())
 
+    def test_malformed_decisions_are_checked_on_installed_surface(self):
+        asyncio.run(self.load().check_malformed_decisions())
+
+    def test_cancellation_is_checked_on_installed_surface(self):
+        asyncio.run(self.load().check_cancellation_waits_for_exit())
+
     def test_legacy_configuration_cannot_pass_missing_policy_checks(self):
         module = self.load()
         options = module.AgentOptions

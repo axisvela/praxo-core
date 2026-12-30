@@ -50,6 +50,7 @@ export SPEC_VERSION, spec_version, Contract04
 export Json, ParsedToolCall, ToolCallParser
 export with_deadline, current_deadline, remaining_time, deadline_expired,
        deadline_owned, deadline_active
+export ExecutionCorrelation, current_correlation
 export OutcomeRecord, OutcomeLedger, MemoryOutcomeLedger, outcome_record,
        validate_outcome_record, record_outcome!, load_outcome, all_records
 export secondary_errors, attach_secondary!

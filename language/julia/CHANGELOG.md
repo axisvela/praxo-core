@@ -6,6 +6,12 @@
 
 Source tag `julia/v0.24.0`.
 
+- Add read-only execution correlation, including candidate runner visibility,
+  and strictly validate policy decisions and final reauthorization failures.
+- Defer governed cancellation settlement until runner exit; cancel is not
+  confirmation that entered work or external effects stopped.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.23.0 - 2026-12-25
 
 Source tag `julia/v0.23.0`.

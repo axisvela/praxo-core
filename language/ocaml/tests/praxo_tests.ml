@@ -738,7 +738,7 @@ let test_agent_hitl () =
       else Praxo_core.decision_make false "only public notes are permitted"
     else Praxo_core.decision_make false "unsupported action"
   in
-  let run ?(echo_tool = false) ?decision ?approval
+  let run ?(echo_tool = false) ?action_policy ?decision ?approval
       ?(interrupt_on = ["write_note"]) () =
     let effects = ref 0 in
     let actions = ref [] in
@@ -765,7 +765,10 @@ let test_agent_hitl () =
     let options = { (Praxo_core.agent_options model) with
       Praxo_core.agent_tools = [tool];
       agent_allowed_tools = ["write_note"];
-      agent_action_policy = Some (allow_public actions);
+      agent_action_policy =
+        (match action_policy with
+         | Some policy -> Some policy
+         | None -> Some (allow_public actions));
       agent_interrupt_on = interrupt_on;
       agent_on_interrupt_decision = decision;
       agent_on_interrupt = approval;
@@ -812,6 +815,28 @@ let test_agent_hitl () =
    | (_, _, value) -> check (value = "public") "hitl edit initial authorization");
   (match List.nth tool_actions 1 with
    | (_, _, value) -> check (value = "private") "hitl edit reauthorization");
+
+  let final_calls = ref 0 in
+  let failing_final_policy action =
+    if action.Praxo_core.action_kind = "tool.invoke" then begin
+      incr final_calls;
+      if visibility action.action_arguments = "private" then
+        raise (Failure "backend unavailable")
+    end;
+    Praxo_core.decision_make true ""
+  in
+  let outcome, effects, _, _ = run ~action_policy:failing_final_policy
+      ~decision:(fun _ ->
+        Praxo_core.interrupt_decision_make
+          ~arguments:(Praxo_core.Object [
+            ("text", Praxo_core.String "hello");
+            ("visibility", Praxo_core.String "private")])
+          Praxo_core.interrupt_edit) () in
+  (match outcome with
+   | Error ("POLICY_ERROR", _) -> ()
+   | _ -> fail "hitl edit should classify policy backend failure");
+  check (effects = 0 && !final_calls = 2)
+    "hitl edit policy backend failure zero effects";
 
   let outcome, effects, _, _ = run ~decision:(fun _ ->
       Praxo_core.interrupt_decision_make ~reason:"denied by reviewer"
@@ -918,6 +943,26 @@ let test_agent_safe_defaults () =
     Praxo_core.agent_require_policy = true } in
   let result = Praxo_core.run_agent allowed_policy (Praxo_core.session_make "s1" []) "hello" in
   check (result.Praxo_core.result_output = "ok") "require policy accepted";
+  let policy_calls = ref 0 in
+  let counted_model = {
+    Praxo_core.generate = (fun _ ->
+      incr policy_calls;
+      Praxo_core.response_make
+        (Praxo_core.assistant_message "done" []) (Praxo_core.usage_make 0 0));
+    generate_stream = None;
+  } in
+  let failing_policy = { (Praxo_core.agent_options counted_model) with
+    Praxo_core.agent_policy = Some (fun _ -> raise (Failure "backend unavailable")) } in
+  expect_code "POLICY_ERROR" (fun () ->
+    ignore (Praxo_core.run_agent failing_policy
+      (Praxo_core.session_make "s1" []) "hello"));
+  check (!policy_calls = 0) "bool policy failure zero model calls";
+  let failing_action_policy = { (Praxo_core.agent_options counted_model) with
+    Praxo_core.agent_action_policy = Some (fun _ -> raise (Failure "backend unavailable")) } in
+  expect_code "POLICY_ERROR" (fun () ->
+    ignore (Praxo_core.run_agent failing_action_policy
+      (Praxo_core.session_make "s1" []) "hello"));
+  check (!policy_calls = 0) "action policy failure zero model calls";
   expect_code "AGENT_INVALID_OPTIONS" (fun () ->
     ignore (Praxo_core.run_agent
       { (Praxo_core.agent_options model) with Praxo_core.agent_require_tool_scope = true }
@@ -2628,6 +2673,257 @@ let test_p03_execution_deadline_outcome () =
     "p03 ledger unknown retry rejected";
   print_endline "test_p03_execution_deadline_outcome passed"
 
+let test_execution_correlation () =
+  check (Praxo_core.current_correlation () = None) "correlation absent before run";
+  let child_seen = ref None in
+  let child_model = {
+    Praxo_core.generate = (fun _ ->
+      child_seen := Praxo_core.current_correlation ();
+      Praxo_core.response_make (Praxo_core.assistant_message "child" [])
+        (Praxo_core.usage_make 0 0));
+    generate_stream = None;
+  } in
+  let child_options = Praxo_core.agent_options child_model in
+  let parent_seen = ref None in
+  let parent_after = ref None in
+  let tool_seen = ref [] in
+  let policy_seen = ref [] in
+  let calls = ref 0 in
+  let parent_model = {
+    Praxo_core.generate = (fun _ ->
+      incr calls;
+      if !calls = 1 then begin
+        parent_seen := Praxo_core.current_correlation ();
+        ignore (Praxo_core.run_agent child_options
+          (Praxo_core.session_make "child-session" []) "child");
+        parent_after := Praxo_core.current_correlation ();
+        Praxo_core.response_make
+          (Praxo_core.assistant_message "" [
+             Praxo_core.tool_invocation_make "c1" "echo" (Praxo_core.Object [])])
+          (Praxo_core.usage_make 0 0)
+      end else
+        Praxo_core.response_make (Praxo_core.assistant_message "done" [])
+          (Praxo_core.usage_make 0 0));
+    generate_stream = None;
+  } in
+  let options = {
+    (Praxo_core.agent_options parent_model) with
+    Praxo_core.agent_action_policy = Some (fun _ ->
+      policy_seen := Praxo_core.current_correlation () :: !policy_seen;
+      { Praxo_core.decision_allowed = true; decision_reason = "" });
+    Praxo_core.agent_tools = [
+      Praxo_core.tool_make "echo" "Echo" (fun arguments ->
+        tool_seen := Praxo_core.current_correlation () :: !tool_seen;
+        arguments);
+    ];
+    Praxo_core.agent_allowed_tools = ["echo"];
+  } in
+  let result = Praxo_core.run_agent options
+    (Praxo_core.session_make "parent-session" []) "go" in
+  check (Praxo_core.current_correlation () = None) "correlation cleared after run";
+  let parent_correlation = {
+    Praxo_core.correlation_run_id = result.Praxo_core.result_run_id;
+    correlation_root_run_id = result.Praxo_core.result_run_id;
+    correlation_parent_run_id = "";
+    correlation_session_id = "parent-session";
+  } in
+  check (!parent_seen = Some parent_correlation) "parent model correlation";
+  check (!parent_after = Some parent_correlation) "parent correlation restored after nested run";
+  check (!policy_seen <> [] &&
+    List.for_all (fun item -> item = Some parent_correlation) !policy_seen)
+    "policy correlation";
+  check (!tool_seen <> [] &&
+    List.for_all (fun item -> item = Some parent_correlation) !tool_seen)
+    "tool correlation";
+  (match !child_seen with
+  | None -> fail "child correlation missing"
+  | Some child ->
+      check (child.correlation_run_id <> "" &&
+        child.correlation_run_id <> parent_correlation.correlation_run_id)
+        "child run id distinct";
+      check (child.correlation_root_run_id =
+        parent_correlation.correlation_run_id)
+        "child root inheritance";
+      check (child.correlation_parent_run_id =
+        parent_correlation.correlation_run_id)
+        "child parent linkage";
+      check (child.correlation_session_id = "child-session") "child session");
+  let error_seen = ref None in
+  let failing_model = {
+    Praxo_core.generate = (fun _ ->
+      error_seen := Praxo_core.current_correlation ();
+      raise (Praxo_core.Core_error ("MODEL_ERROR", "boom")));
+    generate_stream = None;
+  } in
+  (try
+     ignore (Praxo_core.run_agent (Praxo_core.agent_options failing_model)
+       (Praxo_core.session_make "error-session" []) "go");
+     fail "failing model did not raise"
+   with Praxo_core.Core_error (code, _) ->
+     check (code = "MODEL_ERROR") "failing model code");
+  check (!error_seen <> None) "correlation visible during failing callback";
+  check (Praxo_core.current_correlation () = None)
+    "correlation restored after callback error";
+  print_endline "test_execution_correlation passed"
+
+let test_candidate_execution_correlation () =
+  let open Praxo_core in
+  let open Praxo_candidate in
+  check (current_correlation () = None)
+    "candidate correlation absent before run";
+  let model_seen = ref None in
+  let policy_seen = ref [] in
+  let model_middleware_seen = ref [] in
+  let tool_middleware_seen = ref [] in
+  let tool_seen = ref [] in
+  let cleanup_seen = ref [] in
+  let step = ref 0 in
+  let inner = {
+    generate = (fun _ ->
+      model_seen := current_correlation ();
+      incr step;
+      if !step = 1 then
+        response_make (assistant_message "" [
+          tool_invocation_make "c1" "echo" Null]) (usage_make 0 0)
+      else
+        response_make (assistant_message "done" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let tool = tool_make "echo" "Echo" (fun arguments ->
+    tool_seen := current_correlation () :: !tool_seen;
+    arguments) in
+  let base = { (agent_options inner) with
+    agent_tools = [tool];
+    agent_policy = Some (fun _ ->
+      policy_seen := current_correlation () :: !policy_seen;
+      true)
+  } in
+  let middleware = fun next -> {
+    next with
+    generate = (fun request ->
+      model_middleware_seen :=
+        current_correlation () :: !model_middleware_seen;
+      next.generate request)
+  } in
+  let candidate = {
+    (options inner) with
+    base;
+    scope = Some ["echo"];
+    model_middleware = [middleware];
+    tool_middleware = [
+      (fun invocation ->
+        tool_middleware_seen :=
+          current_correlation () :: !tool_middleware_seen;
+        invocation)
+    ];
+    cleanups = [
+      (fun _result _error ->
+        cleanup_seen := current_correlation () :: !cleanup_seen)
+    ];
+  } in
+  let result = run candidate (session_make "candidate-parent" []) "go" in
+  check (current_correlation () = None)
+    "candidate correlation cleared after run";
+  let expected = {
+    correlation_run_id = result.result_run_id;
+    correlation_root_run_id = result.result_run_id;
+    correlation_parent_run_id = "";
+    correlation_session_id = "candidate-parent";
+  } in
+  check (!model_seen = Some expected) "candidate model correlation";
+  check (!policy_seen <> [] &&
+    List.for_all (fun item -> item = Some expected) !policy_seen)
+    "candidate policy correlation";
+  check (!model_middleware_seen <> [] &&
+    List.for_all (fun item -> item = Some expected) !model_middleware_seen)
+    "candidate model middleware correlation";
+  check (!tool_middleware_seen <> [] &&
+    List.for_all (fun item -> item = Some expected) !tool_middleware_seen)
+    "candidate tool middleware correlation";
+  check (!tool_seen <> [] &&
+    List.for_all (fun item -> item = Some expected) !tool_seen)
+    "candidate tool correlation";
+  check (!cleanup_seen <> [] &&
+    List.for_all (fun item -> item = Some expected) !cleanup_seen)
+    "candidate cleanup correlation";
+
+  let child_seen = ref None in
+  let child_model = {
+    generate = (fun _ ->
+      child_seen := current_correlation ();
+      response_make (assistant_message "child" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let child_candidate = { (options child_model) with
+    allow_no_policy = true;
+    scope = Some [] } in
+  let parent_before = ref None in
+  let parent_after = ref None in
+  let child_result = ref None in
+  let parent_model = {
+    generate = (fun _ ->
+      parent_before := current_correlation ();
+      child_result := Some (run child_candidate
+        (session_make "child-session" []) "child");
+      parent_after := current_correlation ();
+      response_make (assistant_message "parent" []) (usage_make 0 0));
+    generate_stream = None;
+  } in
+  let parent_candidate = { (options parent_model) with
+    allow_no_policy = true;
+    scope = Some [] } in
+  let parent_result = run parent_candidate
+    (session_make "parent-session" []) "parent" in
+  check (current_correlation () = None)
+    "candidate nested correlation cleared";
+  let parent_expected = {
+    correlation_run_id = parent_result.result_run_id;
+    correlation_root_run_id = parent_result.result_run_id;
+    correlation_parent_run_id = "";
+    correlation_session_id = "parent-session";
+  } in
+  check (!parent_before = Some parent_expected)
+    "candidate nested parent correlation";
+  check (!parent_after = !parent_before)
+    "candidate nested restores parent correlation";
+  (match !child_result, !child_seen with
+   | Some child_result, Some child ->
+       check (child.correlation_run_id = child_result.result_run_id)
+         "candidate child run id";
+       check (child.correlation_run_id <> parent_result.result_run_id)
+         "candidate child distinct run id";
+       check (child.correlation_root_run_id = parent_result.result_run_id)
+         "candidate child root inheritance";
+       check (child.correlation_parent_run_id = parent_result.result_run_id)
+         "candidate child parent linkage";
+       check (child.correlation_session_id = "child-session")
+         "candidate child session"
+   | _ -> check false "candidate nested correlation missing");
+
+  let error_seen = ref None in
+  let failing_model = {
+    generate = (fun _ ->
+      error_seen := current_correlation ();
+      raise (Failure "boom"));
+    generate_stream = None;
+  } in
+  let failing_candidate = { (options failing_model) with
+    allow_no_policy = true;
+    scope = Some [] } in
+  let failure_code =
+    try
+      ignore (run failing_candidate (session_make "error-session" []) "go");
+      fail "failing candidate did not raise"
+    with Execution_failure failure -> failure.failure_code
+  in
+  check (failure_code = "AGENT_MODEL_FAILED")
+    "candidate failing model code";
+  check (!error_seen <> None)
+    "candidate correlation visible during failing callback";
+  check (current_correlation () = None)
+    "candidate correlation restored after callback error";
+  print_endline "test_candidate_execution_correlation passed"
+
 let () =
   let root = if Array.length Sys.argv > 1 then Sys.argv.(1) else "../../spec" in
   let plugin =
@@ -2671,6 +2967,8 @@ let () =
   test_agent_stream_projections ();
   test_agent_stream_failures ();
   test_p03_execution_deadline_outcome ();
+  test_execution_correlation ();
+  test_candidate_execution_correlation ();
   Praxo_adapter_tests.test_openai_adapter ();
   Praxo_adapter_tests.test_anthropic_adapter ();
   Praxo_adapter_tests.test_gemini_adapter ();

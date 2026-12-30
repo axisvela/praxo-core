@@ -6,6 +6,12 @@
 
 Source tag `swift/v0.24.0`.
 
+- Add read-only execution correlation, including candidate runner visibility.
+- Align governed delegation cancellation lifecycle; cancel is not confirmation
+  that entered work or remote effects stopped.
+- Cover candidate policy failures with zero unauthorized tool effects.
+  Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.23.0 - 2026-12-26
 
 Planned source tag `swift/v0.23.0` (not created or published by this change).

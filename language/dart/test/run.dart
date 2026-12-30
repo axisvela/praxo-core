@@ -7,6 +7,7 @@ import '../lib/praxo_core.dart';
 import '../lib/src/adapters/provider_http.dart';
 import 'authorization.dart' as authorization;
 import 'candidate.dart' as candidate;
+import 'correlation.dart' as correlation;
 import 'execution_runtime.dart' as execution_runtime;
 import 'kelivela_adapter.dart' as kelivela_adapter;
 import 'portable_config.dart' as portable_config;
@@ -388,6 +389,25 @@ Future<void> main() async {
   check(guardedPolicy.options.policy != null,
       'require policy accepts configured policy');
 
+  final policyFailureModel = _HitlModel();
+  var policyFailureCode = '';
+  try {
+    runAgent(
+      AgentOptions(
+        policyFailureModel,
+        requirePolicy: true,
+        policy: (_) => throw StateError('policy backend unavailable'),
+      ),
+      const Session(id: 'policy-failure'),
+      'go',
+    );
+  } on PraxoError catch (error) {
+    policyFailureCode = error.code;
+  }
+  check(
+      policyFailureCode == 'POLICY_ERROR' && policyFailureModel.calls == 0,
+      'legacy policy backend failure classified');
+
   var scopeGuard = false;
   try {
     Agent(AgentOptions(StaticModel('ok'), requireToolScope: true));
@@ -449,6 +469,30 @@ Future<void> main() async {
     editDenied = error.code == 'AGENT_POLICY_DENIED';
   }
   check(editDenied && editEffects[0] == 0, 'hitl edit reauthorization denial');
+
+  final editBackendEffects = <int>[0];
+  var editBackendCode = '';
+  try {
+    _runHitl(
+      editBackendEffects,
+      (_) => const InterruptDecision(
+        action: interruptEdit,
+        arguments: {'text': 'hello', 'visibility': 'private'},
+      ),
+      policy: (action) {
+        if (action.kind == 'tool.invoke' &&
+            action.arguments?['visibility'] == 'private') {
+          throw StateError('policy backend unavailable');
+        }
+        return _allowPublicNote(action);
+      },
+    );
+  } on PraxoError catch (error) {
+    editBackendCode = error.code;
+  }
+  check(
+      editBackendCode == 'POLICY_ERROR' && editBackendEffects[0] == 0,
+      'hitl edit policy backend failure zero effects');
 
   final rejectEffects = <int>[0];
   var rejectDenied = false;
@@ -1684,6 +1728,7 @@ Future<void> main() async {
 
   _executionTests();
   execution_runtime.executionRuntimeTests();
+  correlation.correlationTests();
   stdout.writeln('dart core tests passed');
 }
 
@@ -1752,6 +1797,7 @@ String _runHitl(
   bool Function(Interrupt)? approval,
   List<String> interruptOn = const ['write_note'],
   EventSink? events,
+  Decision Function(Action)? policy,
 }) {
   var invocations = 0;
   final registry = Registry()
@@ -1765,7 +1811,7 @@ String _runHitl(
     events: events,
     maxSteps: 3,
     allowedTools: const ['write_note'],
-    policy: _allowPublicNote,
+    policy: policy ?? _allowPublicNote,
     interruptOn: interruptOn,
     onInterruptDecision: decision,
     onInterrupt: approval,

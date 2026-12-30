@@ -4,10 +4,13 @@
 #include <ctype.h>
 #include <limits.h>
 #include <math.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+
+#include "portable_clock.h"
 
 #if !defined(_WIN32)
 #include <pthread.h>
@@ -27,6 +30,8 @@ typedef struct {
 typedef struct {
     const PxAgentOptions *options;
     CAgentJob *job;
+    PxExecutionCorrelation correlation;
+    int has_correlation;
 } CWorker;
 #endif
 

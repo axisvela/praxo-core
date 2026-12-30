@@ -285,6 +285,7 @@ execute_batch_legacy(Options, Prepared, Messages, 1) ->
     );
 execute_batch_legacy(Options, Prepared, Messages, _Parallel) ->
     Parent = self(),
+    Correlation = praxo_execution_correlation:current(),
     Workers = lists:map(
         fun({Index, Tool, Call}) ->
             Ref = make_ref(),
@@ -295,7 +296,10 @@ execute_batch_legacy(Options, Prepared, Messages, _Parallel) ->
                     _ -> praxo_execution:enter_deadline(Remaining)
                 end,
                 try
-                    Parent ! {Ref, call(Tool, maps:get(arguments, Call))}
+                    WorkerResult = with_worker_correlation(Correlation, fun() ->
+                        call(Tool, maps:get(arguments, Call))
+                    end),
+                    Parent ! {Ref, WorkerResult}
                 after
                     case Scope of
                         undefined -> ok;

@@ -1,9 +1,14 @@
-module Praxo.Agent (AgentError(..), ToolCall(..), ToolSpec(..), SpecProvider(..), Tool(..), Action(..), Interrupt(..), InterruptDecision(..), InterruptHandler, InterruptApproval, interruptApprove, interruptEdit, interruptReject, interruptRespond, Message(..), Response(..), StreamPart(..), AgentOptions(..), RunResult(..), runAgent) where
+module Praxo.Agent (AgentError(..), ToolCall(..), ToolSpec(..), SpecProvider(..), Tool(..), Action(..), Interrupt(..), InterruptDecision(..), InterruptHandler, InterruptApproval, interruptApprove, interruptEdit, interruptReject, interruptRespond, Message(..), Response(..), StreamPart(..), AgentOptions(..), RunResult(..), ExecutionCorrelation(..), currentCorrelation, runAgent) where
 
-import Control.Exception (Exception, SomeException, evaluate, fromException, try)
+import Control.Concurrent (ThreadId, myThreadId)
+import Control.Exception (Exception, SomeException, evaluate, finally, fromException, try)
+import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
+import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as Map
 import Data.Maybe (isNothing)
 import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime)
 import Data.Time.Format (defaultTimeLocale, formatTime)
+import System.IO.Unsafe (unsafePerformIO)
 
 import Praxo.Json (Json(..), encodeJson)
 import qualified Praxo.Execution as EX
@@ -61,6 +66,58 @@ data StreamPart = StreamPart
     } deriving (Eq, Show)
 data AgentOptions = AgentOptions { generate :: [Message] -> IO (Either AgentError Response), invoke :: ToolCall -> IO (Either AgentError Json), emit :: String -> IO (Either AgentError ()), maxSteps :: Int, maxTokens :: Integer, policy :: Maybe (Action -> Bool), allowedTools :: [String], requirePolicy :: Bool, requireToolScope :: Bool, runId :: String, sessionId :: String, interruptOn :: [String], onInterruptDecision :: Maybe InterruptHandler, onInterrupt :: Maybe InterruptApproval, beforeTool :: Maybe (ToolCall -> IO (Either AgentError ToolCall)), onDelta :: Maybe (String -> IO ()), generateStream :: Maybe ([Message] -> (String -> IO ()) -> IO (Either AgentError Response)), onStream :: Maybe (StreamPart -> IO (Either AgentError ())), deadline :: Maybe Double, outcomeLedger :: Maybe EX.OutcomeLedger }
 data RunResult = RunResult { runOutput :: String, runSteps :: Int, runInputTokens :: Integer, runOutputTokens :: Integer, runMessages :: [Message] } deriving (Eq, Show)
+data ExecutionCorrelation = ExecutionCorrelation
+    { correlationRunId :: String
+    , correlationRootRunId :: String
+    , correlationParentRunId :: String
+    , correlationSessionId :: String
+    } deriving (Eq, Show)
+
+{-# NOINLINE correlationStateRef #-}
+correlationStateRef :: IORef (Map ThreadId (Maybe ExecutionCorrelation))
+correlationStateRef = unsafePerformIO (newIORef Map.empty)
+
+{-# NOINLINE correlationSequenceRef #-}
+correlationSequenceRef :: IORef Int
+correlationSequenceRef = unsafePerformIO (newIORef 0)
+
+currentCorrelation :: IO (Maybe ExecutionCorrelation)
+currentCorrelation = do
+    thread <- myThreadId
+    state <- readIORef correlationStateRef
+    pure (Map.findWithDefault Nothing thread state)
+
+withExecutionCorrelation :: ExecutionCorrelation -> IO a -> IO a
+withExecutionCorrelation correlation action = do
+    thread <- myThreadId
+    previous <- currentCorrelation
+    atomicModifyIORef' correlationStateRef (\state -> (Map.insert thread (Just correlation) state, ()))
+    action `finally` atomicModifyIORef' correlationStateRef (\state ->
+        let updated = case previous of
+                Nothing -> Map.delete thread state
+                Just value -> Map.insert thread (Just value) state
+        in (updated, ()))
+
+newRunId :: IO String
+newRunId = do
+    sequenceNumber <- atomicModifyIORef' correlationSequenceRef (\value -> (value + 1, value + 1))
+    now <- getPOSIXTime
+    pure ("run-" ++ show (round (now * 1000000000) :: Integer) ++ "-" ++ show sequenceNumber)
+
+correlationFor :: AgentOptions -> IO ExecutionCorrelation
+correlationFor options = do
+    parent <- currentCorrelation
+    let runIdValue = runId options
+        root = case parent of
+            Just value | not (null (correlationRootRunId value)) -> correlationRootRunId value
+            _ -> runIdValue
+        parentRunId = maybe "" correlationRunId parent
+    pure ExecutionCorrelation
+        { correlationRunId = runIdValue
+        , correlationRootRunId = root
+        , correlationParentRunId = parentRunId
+        , correlationSessionId = sessionId options
+        }
 
 data InterruptOutcome = InterruptOutcome
     { outcomeSkip :: Bool
@@ -134,10 +191,18 @@ streamResultJson runIdValue result = JObject
     ]
 
 runAgent :: AgentOptions -> [Message] -> String -> IO (Either AgentError RunResult)
-runAgent options history prompt =
+runAgent options history prompt = do
+    resolvedRunId <- if null (runId options) then newRunId else pure (runId options)
+    runAgentWith options { runId = resolvedRunId } history prompt
+
+runAgentWith :: AgentOptions -> [Message] -> String -> IO (Either AgentError RunResult)
+runAgentWith options history prompt =
     case validateOptions options of
         Just err -> pure (Left err)
-        Nothing -> EX.withMaybeExecutionDeadline (deadline options) execute
+        Nothing -> do
+            correlation <- correlationFor options
+            withExecutionCorrelation correlation $
+                EX.withMaybeExecutionDeadline (deadline options) execute
   where
     deadlineError = AgentError "AGENT_DEADLINE_EXCEEDED" "agent: execution deadline exceeded"
     execute = do

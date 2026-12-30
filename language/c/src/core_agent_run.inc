@@ -23,6 +23,12 @@ static void *agent_worker(void *raw) {
     if (worker->job->skip) {
         return NULL;
     }
+    PxExecutionCorrelation previous = agent_current_correlation;
+    int previous_active = agent_correlation_active;
+    if (worker->has_correlation) {
+        agent_current_correlation = worker->correlation;
+        agent_correlation_active = 1;
+    }
     PxArena arena;
     px_arena_init(&arena);
     PxValue *arguments = px_parse(&arena, worker->job->arguments_json);
@@ -37,6 +43,8 @@ static void *agent_worker(void *raw) {
         worker->job->owns_result = 1;
     }
     px_arena_free(&arena);
+    agent_current_correlation = previous;
+    agent_correlation_active = previous_active;
     return NULL;
 }
 #endif
@@ -179,7 +187,8 @@ static const char *agent_run_impl(PxArena *arena,
             }
             result->output = content;
             PxValue *checkpoint = px_obj(arena);
-            px_obj_set(arena, checkpoint, "runId", px_str(arena, "run-1"));
+            px_obj_set(arena, checkpoint, "runId",
+                px_str(arena, agent_correlation_run_id()));
             px_obj_set(arena, checkpoint, "output", px_str(arena, content));
             px_obj_set(arena, checkpoint, "steps", px_num(arena, (double)result->steps));
             px_obj_set(arena, checkpoint, "inputTokens", px_num(arena, (double)result->input_tokens));
@@ -335,6 +344,8 @@ static const char *agent_run_impl(PxArena *arena,
                 for (size_t item = 0; item < batch; item++) {
                     contexts[item].options = options;
                     contexts[item].job = &jobs[offset + item];
+                    contexts[item].correlation = agent_current_correlation;
+                    contexts[item].has_correlation = agent_correlation_active;
                     if (pthread_create(&threads[item], NULL, agent_worker,
                             &contexts[item]) != 0) {
                         agent_worker(&contexts[item]);
@@ -475,8 +486,8 @@ static void agent_record_outcome(PxArena *arena, const PxAgentOptions *options,
         return;
     }
     PxOutcomeRecord record = {
-        .run_id = "run-1",
-        .session_id = "",
+        .run_id = agent_correlation_run_id(),
+        .session_id = agent_correlation_session_id(),
         .state = "failed",
         .reason = "EXECUTION_INTERNAL",
         .effect_certainty = "unknown",
@@ -511,6 +522,16 @@ static void agent_record_outcome(PxArena *arena, const PxAgentOptions *options,
     }
 }
 
+static const char *agent_new_run_id(PxArena *arena) {
+    static atomic_uint_fast64_t sequence = 0;
+    unsigned long long next = atomic_fetch_add_explicit(&sequence, 1,
+        memory_order_relaxed) + 1;
+    char buffer[96];
+    snprintf(buffer, sizeof(buffer), "run-%lld-%llu",
+        (long long)px_now_ns(), next);
+    return px_arena_strdup(arena, buffer);
+}
+
 const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         PxValue *session_messages, const char *prompt, PxAgentResult *result) {
     if (result != NULL) {
@@ -520,14 +541,40 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         result->output_tokens = 0;
         result->secondary_errors = NULL;
         result->secondary_error_count = 0;
+        result->run_id = "";
     }
     if (result == NULL) {
         return "AGENT_INVALID_OPTIONS";
     }
+    const char *run_id = agent_new_run_id(arena);
+    result->run_id = run_id;
+    PxExecutionCorrelation previous_correlation = agent_current_correlation;
+    int previous_correlation_active = agent_correlation_active;
+    const char *session_id = options != NULL && options->session_id != NULL
+        ? options->session_id : "";
+    PxExecutionCorrelation next_correlation = {
+        .run_id = run_id,
+        .root_run_id = run_id,
+        .parent_run_id = "",
+        .session_id = session_id,
+    };
+    if (previous_correlation_active && previous_correlation.run_id != NULL
+            && previous_correlation.run_id[0] != '\0') {
+        next_correlation.root_run_id =
+            previous_correlation.root_run_id != NULL
+                && previous_correlation.root_run_id[0] != '\0'
+            ? previous_correlation.root_run_id
+            : previous_correlation.run_id;
+        next_correlation.parent_run_id = previous_correlation.run_id;
+    }
+    agent_current_correlation = next_correlation;
+    agent_correlation_active = 1;
     if (options != NULL && options->deadline_provided
             && options->deadline_ms <= 0) {
         const char *code = "AGENT_DEADLINE_EXCEEDED";
         agent_record_outcome(arena, options, result, code);
+        agent_current_correlation = previous_correlation;
+        agent_correlation_active = previous_correlation_active;
         return code;
     }
     PxExecutionDeadlineScope scope;
@@ -548,5 +595,7 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
         px_execution_deadline_leave(&scope);
     }
     agent_record_outcome(arena, options, result, code);
+    agent_current_correlation = previous_correlation;
+    agent_correlation_active = previous_correlation_active;
     return code;
 }

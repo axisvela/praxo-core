@@ -131,6 +131,7 @@ async function checkNoneScopeExposesNoTools() {
 
 async function checkKelivelaOptionalAdapter() {
   const kelivela = require("@axisvela/praxo-core/dist/adapters/kelivela");
+  let closed = 0;
   const fakeClient = {
     async createSandbox() {
       return { id: "sbx-smoke", state: "creating" };
@@ -139,6 +140,7 @@ async function checkKelivelaOptionalAdapter() {
       return { id, state: "ready" };
     },
     async closeSandbox(id) {
+      closed++;
       return { id, state: "closed" };
     },
     async waitSandboxClosed(id) {
@@ -157,6 +159,56 @@ async function checkKelivelaOptionalAdapter() {
   );
   assert.equal(session.id, "sbx-smoke");
   assert.equal(session.tools().length, 5);
+  await session.close();
+  assert.equal(closed, 1);
+  const primary = new Error("readiness failed");
+  fakeClient.waitSandbox = async () => { throw primary; };
+  await assert.rejects(kelivela.openSession({
+    endpoint: "https://kelivela.invalid", token: "smoke",
+    templateId: "base", templateVersion: "1",
+  }, "failed-open", fakeClient), error => error === primary);
+  assert.equal(closed, 2);
+  assert.ok(new kelivela.APIError(400, "BAD", "fixture") instanceof kelivela.APIError);
+}
+
+async function checkMalformedDecisionsHaveNoEffect() {
+  for (const result of [null, {}, { allowed: "false" }, { allowed: 1 }]) {
+    let effects = 0;
+    const agent = new praxo.Agent({
+      model: new ToolCallingModel("echo", {}),
+      tools: toolRegistry("echo", () => { effects++; }),
+      scope: { mode: "named", names: ["echo"] },
+      policy: { authorize: action =>
+        action.kind === "tool.invoke" ? result : { allowed: true } },
+    });
+    await assert.rejects(agent.run({ id: "malformed" }, "go"), praxo.PolicyError);
+    assert.equal(effects, 0);
+  }
+}
+
+async function checkCancellationWaitsForExit() {
+  let entered, release;
+  const started = new Promise(resolve => { entered = resolve; });
+  const gate = new Promise(resolve => { release = resolve; });
+  const manager = new praxo.SubagentManager({
+    async run() { entered(); await gate; return { output: "late" }; },
+  });
+  const task = await manager.launch({ parentSessionId: "parent", agentId: "child", prompt: "go" });
+  await started;
+  try {
+    await manager.cancel(task.id);
+    const outcome = await manager.wait(task.id, 1).then(
+      value => ({ value }), error => ({ error })
+    );
+    release();
+    const final = await manager.wait(task.id, 1000);
+    assert.ok(outcome.error, "cancel must not claim runner exit");
+    assert.equal(final.status, "canceled");
+    assert.equal(final.output, "");
+  } finally {
+    release();
+    await manager.wait(task.id, 1000);
+  }
 }
 
 async function main() {
@@ -179,10 +231,13 @@ async function main() {
     );
   }
 
+  assert.equal(praxo.currentCorrelation(), undefined);
   await checkGovernedDefaults();
   await checkDeniedToolHasNoEffect();
   await checkNoneScopeExposesNoTools();
+  await checkMalformedDecisionsHaveNoEffect();
   await checkKelivelaOptionalAdapter();
+  await checkCancellationWaitsForExit();
   console.log(`installed package smoke passed: ${resolved}`);
 }
 

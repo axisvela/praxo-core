@@ -6,6 +6,12 @@
 
 Source tag `objc/v0.22.0`.
 
+- Add read-only execution correlation, including candidate runner visibility,
+  reject malformed policy decisions and classify backend failures.
+- Synchronize governed delegation cancellation state and suppress late canceled
+  results; cancellation is not proof that external effects stopped.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.21.0 - 2026-12-25
 
 Staged source tag `objc/v0.21.0` (tag not created; registry publication unchanged).

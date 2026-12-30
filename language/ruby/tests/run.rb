@@ -1712,9 +1712,50 @@ cancel_manager = Praxo::Delegation::SubagentManager.new(blocking)
 cancel_task = cancel_manager.launch(request)
 sleep 0.01 until cancel_manager.check(cancel_task.id)&.status == 'running'
 cancel_manager.cancel(cancel_task.id)
-check(cancel_manager.wait(cancel_task.id, 2).status == 'canceled',
-      'delegation canceled')
+check(cancel_manager.check(cancel_task.id).status == 'running',
+      'delegation cancel completed before runner exit')
+begin
+  cancel_manager.wait(cancel_task.id, 0.05)
+  check(false, 'delegation wait completed before runner exit')
+rescue Praxo::Error => error
+  check(error.code == 'SUBAGENT_TIMEOUT', 'delegation wait timeout code')
+end
 blocking_queue << true
+canceled = cancel_manager.wait(cancel_task.id, 2)
+check(canceled.status == 'canceled' && canceled.output.empty? &&
+      canceled.error.empty?, 'delegation canceled suppresses late output')
+
+failure_queue = Queue.new
+late_failing = Class.new do
+  def initialize(queue)
+    @queue = queue
+  end
+
+  def run(_request)
+    @queue.pop
+    raise 'late failure'
+  end
+end.new(failure_queue)
+late_failure_manager = Praxo::Delegation::SubagentManager.new(late_failing)
+late_failure_task = late_failure_manager.launch(request)
+sleep 0.01 until late_failure_manager.check(late_failure_task.id)&.status == 'running'
+late_failure_manager.cancel(late_failure_task.id)
+failure_queue << true
+late_failure = late_failure_manager.wait(late_failure_task.id, 2)
+check(late_failure.status == 'canceled' && late_failure.error.empty?,
+      'delegation late failure suppressed after cancel')
+
+terminal_manager =
+  Praxo::Delegation::SubagentManager.new(immediate)
+terminal_task = terminal_manager.launch(request)
+completed_terminal = terminal_manager.wait(terminal_task.id, 2)
+terminal_manager.cancel(terminal_task.id)
+check(
+  completed_terminal.status == 'completed' &&
+  terminal_manager.check(terminal_task.id).status == 'completed' &&
+  terminal_manager.check(terminal_task.id).output == 'done',
+  'delegation cancel changed terminal snapshot'
+)
 
 updates = []
 update_queue = Queue.new
@@ -1741,6 +1782,42 @@ check(updates == [[update_task.id, 'steer']], 'delegation update')
 update_queue << true
 check(update_manager.wait(update_task.id, 2).status == 'completed',
       'delegation update completed')
+
+reject_updates = []
+reject_queue = Queue.new
+reject_controllable = Class.new do
+  def initialize(queue, updates)
+    @queue = queue
+    @updates = updates
+  end
+
+  def run(_request)
+    @queue.pop
+    Praxo::Delegation::SubagentResult.new(output: 'late')
+  end
+
+  def update(task_id, prompt)
+    @updates << [task_id, prompt]
+  end
+end.new(reject_queue, reject_updates)
+reject_manager =
+  Praxo::Delegation::SubagentManager.new(reject_controllable)
+reject_task = reject_manager.launch(request)
+sleep 0.01 until reject_manager.check(reject_task.id)&.status == 'running'
+reject_manager.cancel(reject_task.id)
+begin
+  reject_manager.update(reject_task.id, 'steer')
+  check(false, 'delegation update accepted after cancel request')
+rescue Praxo::Error => error
+  check(error.code == 'SUBAGENT_NOT_RUNNING',
+        'delegation update after cancel code')
+end
+check(reject_updates.empty?, 'delegation update forwarded after cancel')
+reject_queue << true
+check(
+  reject_manager.wait(reject_task.id, 2).status == 'canceled',
+  'delegation canceled after rejected update'
+)
 
 schema_registry = Praxo::Agent::ToolRegistry.new
 schema_registry.register(Class.new do
@@ -1938,10 +2015,66 @@ PortableConfigTests.run(->(condition, message) { check(condition, message) })
 require_relative 'execution_runtime_test'
 ExecutionRuntimeTests.run
 
+require_relative 'correlation_test'
+CorrelationTests.run
+
 require_relative 'contract04_suite'
 Contract04Suite.run
 
 require_relative 'contract04_package_test'
 Contract04PackageTests.run
+
+class MalformedDecisionModel
+  attr_reader :calls
+
+  def initialize
+    @calls = 0
+  end
+
+  def generate(_request)
+    @calls += 1
+    M.response(message: M.message_assistant('done'))
+  end
+end
+
+[
+  ['nil', ->(_action) { nil }],
+  ['raw boolean', ->(_action) { true }],
+  ['string false', ->(_action) { { 'allowed' => 'false' } }],
+  ['string true', ->(_action) { M.decision(allowed: 'true') }],
+  ['number one', ->(_action) { M.decision(allowed: 1) }],
+  ['missing allowed', ->(_action) { Struct.new(:reason).new('bad') }],
+  ['non-string reason', ->(_action) { M::Decision.new(allowed: true, reason: {}) }],
+].each do |name, policy|
+  model = MalformedDecisionModel.new
+  effects = 0
+  registry = Praxo::Agent::ToolRegistry.new
+  registry.register(Praxo::Agent::FuncTool.new('safe', 'Safe', ->(_arguments) { effects += 1 }))
+  options = Praxo::Agent::AgentOptions.new(model)
+  options.tools = registry
+  options.allowed_tools = ['safe']
+  options.policy = policy
+  error = nil
+  begin
+    Praxo::Agent.run_agent(options, M.session(id: 'malformed'), 'go')
+  rescue Praxo::Error => caught
+    error = caught
+  end
+  check(error&.code == 'POLICY_ERROR', "ruby #{name} decision rejected")
+  check(model.calls.zero? && effects.zero?, "ruby #{name} decision has zero effects")
+end
+
+denied_model = MalformedDecisionModel.new
+denied_options = Praxo::Agent::AgentOptions.new(denied_model)
+denied_options.scope = Praxo::Agent::ToolScope.new(:none, [])
+denied_options.policy = ->(_action) { M.decision(allowed: false, reason: 'denied') }
+denied_error = nil
+begin
+  Praxo::Agent.run_agent(denied_options, M.session(id: 'denied'), 'go')
+rescue Praxo::Error => caught
+  denied_error = caught
+end
+check(denied_error&.code == 'AGENT_POLICY_DENIED', 'ruby valid denial keeps AGENT_POLICY_DENIED')
+check(denied_model.calls.zero?, 'ruby valid denial has zero effects')
 
 puts 'ruby core tests passed'

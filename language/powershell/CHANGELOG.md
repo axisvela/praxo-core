@@ -6,6 +6,12 @@
 
 Source tag `powershell/v0.21.0`.
 
+- Expose read-only execution correlation through the C# shared runtime,
+  including alternate entry visibility; this is not an independent agent loop.
+- Fail closed on invalid or throwing policy decisions and cover governed
+  cancellation lifecycle behavior. Use bounded waits rather than assuming exit.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.20.0 - 2026-12-25
 
 Source tag `powershell/v0.20.0`.

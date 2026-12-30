@@ -152,7 +152,19 @@ handle_call({release, Id}, _From, State) ->
     {reply, Result, State1};
 handle_call({cancel, Node}, _From, State) ->
     {Result, State1} = praxo_contract04_delegation_state:cancel(State, Node),
-    {reply, Result, State1};
+    Nodes = maps:get(nodes, State1),
+    Queue = [Item || {QueuedNode, _, _, _} = Item <- maps:get(queue, State1),
+        case maps:find(QueuedNode, Nodes) of
+            {ok, NodeState} -> not maps:get(cancelled, NodeState);
+            error -> false
+        end],
+    {reply, Result, State1#{queue => Queue}};
+handle_call({cancelled, Node}, _From, State) ->
+    Reply = case maps:find(Node, maps:get(nodes, State)) of
+        {ok, NodeState} -> maps:get(cancelled, NodeState);
+        error -> false
+    end,
+    {reply, Reply, State};
 handle_call({queue, Node, Options, Session, Prompt}, _From, State) ->
     Queue = maps:get(queue, State) ++ [{Node, Options, Session, Prompt}],
     {reply, ok, schedule(State#{queue => Queue})};
@@ -170,15 +182,24 @@ handle_info({done, Node, Result}, State) ->
         error ->
             Nodes;
         {ok, NodeState} ->
-            case maps:get(cancelled, NodeState) of
-                true ->
+            case maps:get(status, NodeState) of
+                completed ->
                     Nodes;
-                false ->
-                    Status = case Result of
-                        {ok, _, _} -> completed;
-                        _ -> failed
-                    end,
-                    Nodes#{Node => NodeState#{status => Status, result => Result}}
+                failed ->
+                    Nodes;
+                _ ->
+                    case maps:get(cancelled, NodeState) of
+                        true ->
+                            Nodes#{Node => NodeState#{
+                                status => cancelled, result => undefined}};
+                        false ->
+                            Status = case Result of
+                                {ok, _, _} -> completed;
+                                _ -> failed
+                            end,
+                            Nodes#{Node => NodeState#{
+                                status => Status, result => Result}}
+                    end
             end
     end,
     State1 = State#{

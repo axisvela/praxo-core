@@ -793,6 +793,20 @@ function Get-PraxoExecutionDeadline {
     }
 }
 
+function Get-PraxoExecutionCorrelation {
+    Import-PraxoCoreAssembly
+    $current = [Praxo.Core.ExecutionCorrelation]::Current
+    if ($null -eq $current) {
+        return $null
+    }
+    [pscustomobject]@{
+        RunId = $current.RunId
+        RootRunId = $current.RootRunId
+        ParentRunId = $current.ParentRunId
+        SessionId = $current.SessionId
+    }
+}
+
 function Get-PraxoSecondaryErrors {
     param([AllowNull()][System.Exception]$Exception)
     Import-PraxoCoreAssembly
@@ -832,6 +846,7 @@ Export-ModuleMember -Function (@(
     'New-PraxoMemoryOutcomeLedger',
     'New-PraxoOutcomeRecord',
     'Get-PraxoExecutionDeadline',
+    'Get-PraxoExecutionCorrelation',
     'Get-PraxoSecondaryErrors',
     'New-PraxoStaticModel',
     'New-PraxoSession',

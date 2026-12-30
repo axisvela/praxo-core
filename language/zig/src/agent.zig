@@ -1,10 +1,14 @@
 const std = @import("std");
+const correlation = @import("correlation.zig");
 const ids = @import("ids.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
 const runtime = @import("runtime.zig");
 
 const Allocator = std.mem.Allocator;
+
+pub const ExecutionCorrelation = correlation.ExecutionCorrelation;
+pub const currentCorrelation = correlation.currentCorrelation;
 
 pub const DeltaHandler = struct {
     ctx: *anyopaque,
@@ -200,6 +204,8 @@ pub const Agent = struct {
         }
         const max_steps: i64 = if (options.max_steps > 0) options.max_steps else 8;
         const run_id = try std.fmt.allocPrint(allocator, "run-{d}", .{ids.next()});
+        var correlation_scope = correlation.init(run_id, session.id);
+        defer correlation_scope.deinit();
         var messages = std.array_list.Managed(models.Message).init(allocator);
         for (session.messages) |message| try messages.append(message);
         if (options.system_prompt.len > 0) {

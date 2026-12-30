@@ -56,6 +56,55 @@ pub fn deadline_owned() -> bool {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExecutionCorrelation {
+    pub run_id: String,
+    pub root_run_id: String,
+    pub parent_run_id: String,
+    pub session_id: String,
+}
+
+thread_local! {
+    static CORRELATION: RefCell<Option<ExecutionCorrelation>> = const { RefCell::new(None) };
+}
+
+pub fn current_correlation() -> Option<ExecutionCorrelation> {
+    CORRELATION.with(|cell| cell.borrow().clone())
+}
+
+pub(crate) struct CorrelationScope {
+    previous: Option<ExecutionCorrelation>,
+}
+
+impl Drop for CorrelationScope {
+    fn drop(&mut self) {
+        let previous = self.previous.take();
+        CORRELATION.with(|cell| *cell.borrow_mut() = previous);
+    }
+}
+
+pub(crate) fn enter_correlation(run_id: &str, session_id: &str) -> CorrelationScope {
+    let previous = CORRELATION.with(|cell| cell.borrow().clone());
+    let mut correlation = ExecutionCorrelation {
+        run_id: run_id.to_string(),
+        root_run_id: run_id.to_string(),
+        parent_run_id: String::new(),
+        session_id: session_id.to_string(),
+    };
+    if let Some(parent) = &previous {
+        if !parent.run_id.is_empty() {
+            correlation.root_run_id = if parent.root_run_id.is_empty() {
+                parent.run_id.clone()
+            } else {
+                parent.root_run_id.clone()
+            };
+            correlation.parent_run_id = parent.run_id.clone();
+        }
+    }
+    CORRELATION.with(|cell| *cell.borrow_mut() = Some(correlation));
+    CorrelationScope { previous }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutcomeRecord {
     pub run_id: String,
     pub session_id: String,

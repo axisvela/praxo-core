@@ -64,6 +64,13 @@ type
     function Generate(Messages: TJSONArray): TJSONObject;
   end;
 
+  TBlockingModel04 = class(TPraxoContract04Model)
+  public
+    Started, Released: TEffectsBox04;
+    constructor Create(AStarted, AReleased: TEffectsBox04);
+    function Generate(Messages: TJSONArray): TJSONObject; override;
+  end;
+
 var
   InheritedBackendError04: Boolean;
 
@@ -169,6 +176,23 @@ begin
     Result.Add('content', Content);
 end;
 
+constructor TBlockingModel04.Create(AStarted, AReleased: TEffectsBox04);
+begin
+  inherited Create;
+  Started := AStarted;
+  Released := AReleased;
+end;
+
+function TBlockingModel04.Generate(Messages: TJSONArray): TJSONObject;
+begin
+  if Started <> nil then
+    Started.IncValue;
+  while (Released <> nil) and (Released.Value = 0) do
+    Sleep(1);
+  Result := TJSONObject.Create;
+  Result.Add('content', 'late');
+end;
+
 function InheritedToolPolicy04(const Kind, SessionId, ToolName: UTF8String;
   Arguments: TJSONObject): TPraxoContract04PolicyDecision;
 begin
@@ -215,7 +239,7 @@ function MakeManager04(Host: TAgentTestHost; Children: Integer = 2;
   Models: Integer = 4; ToolsLimit: Integer = 2;
   const Policies: TPraxoContract04PolicyArray = nil;
   const Denied: TPraxoStringArray = nil; PolicyError: Boolean = False;
-  Workers: Integer = 1): TPraxoContract04Delegation;
+  Workers: Integer = 1; QueueCapacity: Integer = 64): TPraxoContract04Delegation;
 var
   Limits: TJSONObject;
   MaxDepth: TJSONData;
@@ -229,7 +253,7 @@ begin
     Result := TPraxoContract04Delegation.Create(MaxDepth, Limits,
       Names04(['read', 'write']), Names04(['read']),
       Names04(['read', 'write']), Host, Policies, Denied, PolicyError,
-      Workers, 64);
+      Workers, QueueCapacity);
   finally
     MaxDepth.Free;
     Limits.Free;
@@ -254,12 +278,14 @@ var
   Effects: TEffectsBox04;
   Host: TAgentTestHost;
   Manager, Budgets, ToolBudget, Denied, Narrowed, Frozen, Failed, Edited,
-  Canceled, Running, Concurrent: TPraxoContract04Delegation;
-  Task, Descendant, QueuedTask, RunningTask: TPraxoContract04Task;
+  Canceled, Running, Concurrent, QueuedCapacity, Deferred: TPraxoContract04Delegation;
+  Task, Descendant, QueuedTask, RunningTask, CapacityTask, CapacitySecondTask,
+  DeferredTask: TPraxoContract04Task;
   FirstResult, DescendantResult, BlockedResult, ToolBlockedResult,
   DenyResult, NarrowResult, EmptyResult, FrozenResult, BadResult,
   SiblingResult, EditResult, QueuedResult, RunningResult,
-  SiblingRes2, AcceptedResult: TPraxoContract04TaskResult;
+  SiblingRes2, AcceptedResult, CapacityResult, CapacitySecondResult,
+  DeferredResult, DeferredPreserved: TPraxoContract04TaskResult;
   UntouchedModel, SecondModel, EmptyModel, SiblingModel, QueuedModel,
   RunningModel: TPraxoContract04Model;
   SecondToolModel: TScriptModel04;
@@ -279,6 +305,9 @@ var
   CallbackModel: TDelegateCallbackModel04;
   AcceptedTasks: array of TPraxoContract04Task;
   EffectsBefore: Int64;
+  StartedBox, ReleasedBox: TEffectsBox04;
+  BlockingModel: TBlockingModel04;
+  Deadline: QWord;
 begin
   Tests := 0;
   Effects := TEffectsBox04.Create;
@@ -452,6 +481,53 @@ begin
   Check04(SiblingRes2.State = 'cancelled', 'single terminal result');
   Inc(Tests);
 
+  QueuedCapacity := MakeManager04(Host, 4, 4, 0, nil, nil, False, 1, 1);
+  QueuedCapacity.Pause;
+  CapacityTask := QueuedCapacity.LaunchAgent(QueuedCapacity.Root, nil,
+    TStaticModel04.CreateContent('first'), 'cap1', 'go');
+  QueuedCapacity.Cancel(CapacityTask.Parent);
+  CapacityResult := CapacityTask.Wait;
+  Check04(CapacityResult.State = 'cancelled',
+    'queued capacity cancel terminal');
+  CapacitySecondTask := QueuedCapacity.LaunchAgent(QueuedCapacity.Root, nil,
+    TStaticModel04.CreateContent('second'), 'cap2', 'go');
+  QueuedCapacity.Resume;
+  CapacitySecondResult := CapacitySecondTask.Wait;
+  Check04((CapacitySecondResult.State = 'completed') and
+    (CapacitySecondResult.Result.Output = 'second') and
+    (QueuedCapacity.Consumed('childRuns') = 2),
+    'queued cancel releases capacity without refund');
+  QueuedCapacity.Cancel(CapacitySecondTask.Parent);
+  CapacitySecondResult := CapacitySecondTask.Wait;
+  Check04((CapacitySecondResult.State = 'completed') and
+    (CapacitySecondResult.Result.Output = 'second'),
+    'completed terminal snapshot preserved');
+  Inc(Tests);
+
+  StartedBox := TEffectsBox04.Create;
+  ReleasedBox := TEffectsBox04.Create;
+  BlockingModel := TBlockingModel04.Create(StartedBox, ReleasedBox);
+  Deferred := MakeManager04(Host, 4, 4, 0, nil, nil, False, 1, 2);
+  DeferredTask := Deferred.LaunchAgent(Deferred.Root, nil, BlockingModel,
+    'deferred', 'go');
+  Deadline := GetTickCount64 + 3000;
+  while (StartedBox.Value = 0) and (GetTickCount64 < Deadline) do
+    Sleep(1);
+  Check04(StartedBox.Value > 0, 'blocking model started');
+  Deferred.Cancel(DeferredTask.Parent);
+  Check04((DeferredTask.State = 'running') and not DeferredTask.IsDone,
+    'running cancel not terminal before runner exit');
+  ReleasedBox.IncValue;
+  DeferredResult := DeferredTask.Wait;
+  Check04((DeferredResult.State = 'cancelled') and
+    (DeferredResult.Result.Output = '') and (not DeferredResult.HasError) and
+    (Deferred.Consumed('modelCalls') = 1),
+    'running cancel suppresses late result: ' + DeferredResult.State);
+  DeferredPreserved := DeferredTask.Wait;
+  Check04(DeferredPreserved.State = 'cancelled',
+    'deferred single terminal result');
+  Inc(Tests);
+
   Concurrent := MakeManager04(Host, 4, 4, 0, nil, nil, False, 4);
   EnteredCounter := TEffectsBox04.Create;
   AcceptedCount := 0;
@@ -493,7 +569,7 @@ begin
 
   WriteLn('SPEC04 real Agent tests=', Tests,
     ' concurrency=1 admitted=4 denied=20 passed');
-  Accepted := Tests = 11;
+  Accepted := Tests = 14;
   if not Accepted then ;
 end;
 

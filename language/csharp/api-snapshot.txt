@@ -326,6 +326,12 @@ System.String RunId { get; set; }
 System.String SessionId { get; set; }
 System.String Type { get; set; }
 System.Text.Json.Nodes.JsonObject Data { get; set; }
+### Praxo.Core.ExecutionCorrelation
+Praxo.Core.ExecutionCorrelation Current { get; }
+System.String ParentRunId { get; }
+System.String RootRunId { get; }
+System.String RunId { get; }
+System.String SessionId { get; }
 ### Praxo.Core.ExecutionDeadline
 System.Boolean Active { get; }
 System.Boolean Expired { get; }

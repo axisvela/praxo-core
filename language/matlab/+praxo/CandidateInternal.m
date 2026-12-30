@@ -302,14 +302,18 @@ methods (Static)
         failure = praxo.candidate_classify(err, 'policy.authorize');
         return;
     end
-    if islogical(decision) && isscalar(decision)
+    if islogical(decision) && isscalar(decision) && ~isempty(decision)
         allowed = decision;
     elseif isstruct(decision) && isscalar(decision) && isfield(decision, 'allowed') && ...
-            islogical(decision.allowed) && isscalar(decision.allowed)
-        allowed = decision.allowed;
-        if isfield(decision, 'reason') && ischar(decision.reason)
+            islogical(decision.allowed) && isscalar(decision.allowed) && ~isempty(decision.allowed)
+        if isfield(decision, 'reason')
+            if ~ischar(decision.reason)
+                failure = praxo.CandidateInternal.boundary_failure('AGENT_POLICY_FAILED', 'policy.authorize', []);
+                return;
+            end
             reason = decision.reason;
         end
+        allowed = decision.allowed;
     else
         failure = praxo.CandidateInternal.boundary_failure('AGENT_POLICY_FAILED', 'policy.authorize', []);
     end

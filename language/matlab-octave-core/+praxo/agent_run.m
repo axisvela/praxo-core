@@ -72,8 +72,22 @@ if ~iscell(messages)
 end
 messages{end+1} = struct('role', 'user', 'content', prompt);
 result = struct('output', '', 'steps', 0, 'inputTokens', 0, 'outputTokens', 0, ...
-    'runId', 'run-1', 'sessionId', session_id, ...
+    'runId', next_run_id(), 'sessionId', session_id, ...
     'events', {{'run.started'}}, 'toolInvocations', 0, 'errorCode', '', 'errorMessage', '', 'messages', {messages});
+global PRAXO_EXECUTION_CORRELATION
+previous_correlation = PRAXO_EXECUTION_CORRELATION;
+if isempty(previous_correlation) || ~isstruct(previous_correlation)
+    root_run_id = result.runId;
+    parent_run_id = '';
+else
+    root_run_id = previous_correlation.rootRunId;
+    if isempty(root_run_id), root_run_id = result.runId; end
+    parent_run_id = previous_correlation.runId;
+end
+PRAXO_EXECUTION_CORRELATION = struct('runId', result.runId, ...
+    'rootRunId', root_run_id, 'parentRunId', parent_run_id, ...
+    'sessionId', session_id);
+correlation_cleanup = onCleanup(@() restore_correlation(previous_correlation));
 emit_stream(on_stream, result.runId, session_id, 'values', 0, ...
     struct('prompt', prompt, 'messages', numel(messages)));
 for step = 1:max_steps
@@ -82,7 +96,11 @@ for step = 1:max_steps
         advertised = specs(cellfun(@(spec) any(strcmp(allowed_tools, spec.name)), specs));
     end
     if ~isempty(selection), advertised = praxo.select_tools(selection, advertised); end
-    [allowed, reason] = authorize(options, 'model.generate', session_id, '', praxo.json_make_null());
+    [allowed, reason, policy_failure] = authorize(options, 'model.generate', session_id, '', praxo.json_make_null());
+    if ~isempty(policy_failure)
+        result = fail(result, policy_failure, 'agent: policy authorization failed');
+        return;
+    end
     if ~allowed
         result = fail(result, 'AGENT_POLICY_DENIED', policy_message('model.generate', reason));
         return;
@@ -172,7 +190,11 @@ for step = 1:max_steps
                 ['agent: tool ' call.name ' is not allowed']);
             return;
         end
-        [allowed, reason] = authorize(options, 'tool.invoke', session_id, call.name, call.arguments);
+        [allowed, reason, policy_failure] = authorize(options, 'tool.invoke', session_id, call.name, call.arguments);
+        if ~isempty(policy_failure)
+            result = fail(result, policy_failure, 'agent: policy authorization failed');
+            return;
+        end
         if ~allowed
             result = fail(result, 'AGENT_POLICY_DENIED', policy_message('tool.invoke', reason));
             return;
@@ -220,7 +242,11 @@ for step = 1:max_steps
                             return;
                         end
                         call.arguments = decision.arguments;
-                        [allowed, reason] = authorize(options, 'tool.invoke', session_id, call.name, call.arguments);
+                        [allowed, reason, policy_failure] = authorize(options, 'tool.invoke', session_id, call.name, call.arguments);
+                        if ~isempty(policy_failure)
+                            result = fail(result, policy_failure, 'agent: policy authorization failed');
+                            return;
+                        end
                         if ~allowed
                             result = fail(result, 'AGENT_POLICY_DENIED', ...
                                 policy_message('tool.invoke', reason));
@@ -307,22 +333,32 @@ for i = 1:numel(output)
 end
 end
 
-function [allowed, reason] = authorize(options, kind, session_id, tool_name, arguments)
+function [allowed, reason, failure] = authorize(options, kind, session_id, tool_name, arguments)
 allowed = true;
 reason = '';
+failure = '';
 if ~isfield(options, 'policy') || isempty(options.policy), return; end
 action = struct('kind', kind, 'sessionId', session_id, 'toolName', tool_name, 'arguments', arguments);
-decision = options.policy(action);
-if islogical(decision) && isscalar(decision)
+try
+    decision = options.policy(action);
+catch err
+    failure = 'AGENT_POLICY_FAILED';
+    return;
+end
+if islogical(decision) && isscalar(decision) && ~isempty(decision)
     allowed = decision;
 elseif isstruct(decision) && isscalar(decision) && isfield(decision, 'allowed') && ...
-        islogical(decision.allowed) && isscalar(decision.allowed)
-    allowed = decision.allowed;
-    if isfield(decision, 'reason') && ischar(decision.reason)
+        islogical(decision.allowed) && isscalar(decision.allowed) && ~isempty(decision.allowed)
+    if isfield(decision, 'reason')
+        if ~ischar(decision.reason)
+            failure = 'AGENT_POLICY_FAILED';
+            return;
+        end
         reason = decision.reason;
     end
+    allowed = decision.allowed;
 else
-    error('praxo:agent', 'Invalid policy decision');
+    failure = 'AGENT_POLICY_FAILED';
 end
 end
 
@@ -352,4 +388,16 @@ end
 part = struct('runId', run_id, 'sessionId', session_id, 'kind', kind, ...
     'step', int32(step), 'data', data);
 handler(part);
+end
+
+function restore_correlation(previous)
+global PRAXO_EXECUTION_CORRELATION
+PRAXO_EXECUTION_CORRELATION = previous;
+end
+
+function run_id = next_run_id()
+persistent sequence
+if isempty(sequence), sequence = 0; end
+sequence = sequence + 1;
+run_id = sprintf('run-%.0f-%d', datenum(clock) * 86400000 * 1000, sequence);
 end

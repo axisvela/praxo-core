@@ -1,12 +1,16 @@
 module candidate_tests;
 
+import core.atomic : atomicLoad, atomicOp;
+import core.thread : Thread;
+import core.time : msecs;
 import std.string : indexOf;
-import praxo.agent : Model, Registry, StreamingModel, Tool;
+import praxo.agent : ExecutionCorrelation, Model, Registry, StreamingModel,
+    Tool, currentCorrelation;
 import praxo.candidate;
 import praxo.errors : PraxoError;
 import praxo.json : JSONType, JSONValue, get, getInt, getString, parse, stringify;
 import praxo.models : Action, Decision, Event, Message, Request, Response,
-    Session, StreamPart, ToolCall;
+    RunResult, Session, StreamPart, ToolCall;
 import praxo.runtime : EventSink;
 
 void check(bool condition, string message) {
@@ -369,6 +373,41 @@ void runCandidateTests() {
         && policyFailureError.category == "governance"
         && policyFailureError.operation == "policy.authorize", "candidate policy failure");
 
+    auto finalPolicyRegistry = new Registry();
+    size_t finalPolicyCalls = 0;
+    finalPolicyRegistry.register(new NamedTool("echo", &finalPolicyCalls));
+    size_t finalPolicyAuthorizations = 0;
+    auto finalPolicyFailure = baseOptions(new StepModel([
+        Message.assistant("", [ToolCall("c1", "echo", parse(`{}`))]),
+        Message.assistant("done"),
+    ]));
+    finalPolicyFailure.tools = finalPolicyRegistry;
+    finalPolicyFailure.toolScope = ["echo"];
+    finalPolicyFailure.beforeToolMiddleware = [
+        delegate void(ToolCallState state, string runId, string sessionId) {
+            JSONValue[string] arguments;
+            arguments["edited"] = JSONValue(true);
+            state.call.arguments = JSONValue(arguments);
+        },
+    ];
+    finalPolicyFailure.policy = delegate Decision(Action action) {
+        if (action.kind == "tool.invoke") {
+            finalPolicyAuthorizations++;
+            if (finalPolicyAuthorizations == 2) {
+                throw new Exception("authorizer down");
+            }
+        }
+        return Decision(true);
+    };
+    auto finalPolicyError = capture(() {
+        (new Runner(finalPolicyFailure)).run(Session("s1"), "go");
+    }, "candidate final policy failure");
+    check(finalPolicyError.code == "AGENT_POLICY_FAILED"
+        && finalPolicyError.operation == "policy.authorize"
+        && finalPolicyAuthorizations == 2
+        && finalPolicyCalls == 0,
+        "candidate final policy failure zero effects");
+
     auto toolFailureRegistry = new Registry();
     toolFailureRegistry.register(new FailingTool());
     auto toolFailure = baseOptions(new StepModel([
@@ -536,4 +575,201 @@ void runCandidateTests() {
         check(originalCalls == 1 && replacementCalls == 0,
             "candidate assembly binding executes original tool instance");
     }
+
+    testCandidateExecutionCorrelation();
+}
+
+class CandidateCorrelationTool : Tool {
+    ExecutionCorrelation[] seen;
+    string getName() { return "echo"; }
+    string getDescription() { return "echo"; }
+    JSONValue invoke(JSONValue arguments) {
+        seen ~= currentCorrelation();
+        return arguments;
+    }
+}
+
+class CandidateCorrelationModel : Model {
+    ExecutionCorrelation seen;
+    ExecutionCorrelation after;
+    Runner child;
+    bool callTool;
+    bool fail;
+    long step;
+
+    Response generate(Request request) {
+        seen = currentCorrelation();
+        if (seen is null) throw new Exception("missing candidate correlation");
+        if (fail) throw new Exception("candidate correlation model failed");
+        if (step == 0) {
+            step = 1;
+            if (child !is null) {
+                try {
+                    child.run(Session("child-session"), "child");
+                } catch (Exception) {
+                }
+                after = currentCorrelation();
+            }
+            if (callTool) {
+                return Response(Message.assistant("", [
+                    ToolCall("c1", "echo", parse(`{}`))]));
+            }
+        }
+        return Response(Message.assistant("done"));
+    }
+}
+
+class CandidateCorrelationThreadModel : Model {
+    ExecutionCorrelation seen;
+    shared(int)* ready;
+    string observedSession;
+
+    Response generate(Request request) {
+        seen = currentCorrelation();
+        if (seen is null) throw new Exception("missing candidate thread correlation");
+        atomicOp!"+="(*ready, 1);
+        while (atomicLoad(*ready) < 2) {
+            Thread.sleep(1.msecs);
+        }
+        observedSession = seen.sessionId;
+        return Response(Message.assistant("done"));
+    }
+}
+
+void testCandidateExecutionCorrelation() {
+    check(currentCorrelation() is null, "candidate correlation absent before run");
+    auto tool = new CandidateCorrelationTool();
+    auto registry = new Registry();
+    registry.register(tool);
+    auto model = new CandidateCorrelationModel();
+    model.callTool = true;
+    ExecutionCorrelation[] policySeen;
+    ExecutionCorrelation[] middlewareSeen;
+    auto options = baseOptions(model);
+    options.tools = registry;
+    options.toolScope = ["echo"];
+    options.policy = delegate Decision(Action action) {
+        policySeen ~= currentCorrelation();
+        return Decision(true, "ok");
+    };
+    options.beforeToolMiddleware = [
+        delegate void(ToolCallState state, string runId, string sessionId) {
+            middlewareSeen ~= currentCorrelation();
+        },
+    ];
+    auto result = (new Runner(options)).run(Session("candidate-session"), "go");
+    check(currentCorrelation() is null, "candidate correlation absent after run");
+    check(model.seen !is null && tool.seen.length == 1
+        && policySeen.length > 0 && middlewareSeen.length == 1,
+        "candidate correlation observed across callbacks");
+    check(model.seen.runId == result.runId
+        && model.seen.rootRunId == result.runId
+        && model.seen.parentRunId == ""
+        && model.seen.sessionId == "candidate-session",
+        "candidate correlation root identity");
+    foreach (seen; tool.seen) {
+        check(seen !is null && seen.runId == result.runId
+            && seen.rootRunId == result.runId && seen.parentRunId == ""
+            && seen.sessionId == "candidate-session",
+            "candidate tool correlation");
+    }
+    foreach (seen; policySeen) {
+        check(seen !is null && seen.runId == result.runId
+            && seen.rootRunId == result.runId && seen.parentRunId == ""
+            && seen.sessionId == "candidate-session",
+            "candidate policy correlation");
+    }
+    foreach (seen; middlewareSeen) {
+        check(seen !is null && seen.runId == result.runId
+            && seen.rootRunId == result.runId && seen.parentRunId == ""
+            && seen.sessionId == "candidate-session",
+            "candidate middleware correlation");
+    }
+
+    auto childModel = new CandidateCorrelationModel();
+    auto childOptions = baseOptions(childModel);
+    auto childRunner = new Runner(childOptions);
+    auto parentModel = new CandidateCorrelationModel();
+    parentModel.child = childRunner;
+    auto parentOptions = baseOptions(parentModel);
+    auto parentResult = (new Runner(parentOptions)).run(
+        Session("parent-session"), "go");
+    check(currentCorrelation() is null,
+        "candidate correlation absent after nested run");
+    check(parentModel.seen !is null && parentModel.after !is null
+        && childModel.seen !is null, "candidate nested correlations observed");
+    check(parentModel.seen.runId == parentResult.runId
+        && parentModel.seen.rootRunId == parentResult.runId
+        && parentModel.seen.parentRunId == ""
+        && parentModel.seen.sessionId == "parent-session",
+        "candidate parent correlation identity");
+    check(parentModel.after.runId == parentModel.seen.runId
+        && parentModel.after.rootRunId == parentModel.seen.rootRunId
+        && parentModel.after.parentRunId == ""
+        && parentModel.after.sessionId == "parent-session",
+        "candidate parent correlation restored after nested");
+    check(childModel.seen.runId != parentResult.runId
+        && childModel.seen.runId.length > 0
+        && childModel.seen.rootRunId == parentResult.runId
+        && childModel.seen.parentRunId == parentResult.runId
+        && childModel.seen.sessionId == "child-session",
+        "candidate child correlation linkage");
+
+    auto failingModel = new CandidateCorrelationModel();
+    failingModel.fail = true;
+    auto failingOptions = baseOptions(failingModel);
+    auto failure = capture(() {
+        (new Runner(failingOptions)).run(Session("fail-session"), "go");
+    }, "candidate correlation error");
+    check(failure.code == "AGENT_MODEL_FAILED"
+        && failure.operation == "model.generate",
+        "candidate correlation error classified");
+    check(failingModel.seen !is null
+        && failingModel.seen.rootRunId == failingModel.seen.runId
+        && failingModel.seen.parentRunId == ""
+        && failingModel.seen.sessionId == "fail-session"
+        && currentCorrelation() is null,
+        "candidate correlation restored after model error");
+
+    shared int ready = 0;
+    auto firstModel = new CandidateCorrelationThreadModel();
+    firstModel.ready = &ready;
+    auto secondModel = new CandidateCorrelationThreadModel();
+    secondModel.ready = &ready;
+    RunResult firstResult;
+    RunResult secondResult;
+    Exception firstError;
+    Exception secondError;
+    auto firstThread = new Thread(delegate void() {
+        try {
+            firstResult = (new Runner(baseOptions(firstModel))).run(
+                Session("a"), "go");
+        } catch (Exception error) {
+            firstError = error;
+        }
+    });
+    auto secondThread = new Thread(delegate void() {
+        try {
+            secondResult = (new Runner(baseOptions(secondModel))).run(
+                Session("b"), "go");
+        } catch (Exception error) {
+            secondError = error;
+        }
+    });
+    firstThread.start();
+    secondThread.start();
+    firstThread.join();
+    secondThread.join();
+    check(firstError is null && secondError is null,
+        "concurrent candidate correlation runs completed");
+    check(firstResult.runId != secondResult.runId,
+        "concurrent candidate correlation run ids distinct");
+    check(firstModel.seen !is null && secondModel.seen !is null
+        && firstModel.seen.runId == firstResult.runId
+        && firstModel.observedSession == "a"
+        && firstModel.seen.rootRunId == firstResult.runId
+        && secondModel.seen.runId == secondResult.runId
+        && secondModel.observedSession == "b"
+        && secondModel.seen.rootRunId == secondResult.runId,
+        "concurrent candidate correlation isolated");
 }

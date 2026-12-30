@@ -8,22 +8,64 @@ defmodule Praxo.Candidate.Execution do
     run_id =
       "run-#{System.system_time(:nanosecond)}-#{System.unique_integer([:positive, :monotonic])}"
 
-    deadline = Praxo.Execution.resolve_deadline(options)
+    with_run_correlation(run_id, session.id, fn ->
+      deadline = Praxo.Execution.resolve_deadline(options)
 
-    cond do
-      deadline != nil and (not is_number(deadline) or deadline <= 0) ->
-        error = deadline_error()
-        record_outcome(options, run_id, session.id, {:error, error, options})
+      cond do
+        deadline != nil and (not is_number(deadline) or deadline <= 0) ->
+          error = deadline_error()
+          record_outcome(options, run_id, session.id, {:error, error, options})
 
-      deadline == nil ->
-        result = execute_run(options, run_id, session, prompt)
-        record_outcome(options, run_id, session.id, result)
-
-      true ->
-        Praxo.Execution.with_deadline(deadline, fn ->
+        deadline == nil ->
           result = execute_run(options, run_id, session, prompt)
           record_outcome(options, run_id, session.id, result)
-        end)
+
+        true ->
+          Praxo.Execution.with_deadline(deadline, fn ->
+            result = execute_run(options, run_id, session, prompt)
+            record_outcome(options, run_id, session.id, result)
+          end)
+      end
+    end)
+  end
+
+  defp with_run_correlation(run_id, session_id, fun) do
+    parent = Process.get(:praxo_execution_correlation)
+
+    {root_run_id, parent_run_id} =
+      case parent do
+        %{run_id: parent_id, root_run_id: parent_root}
+        when is_binary(parent_id) and parent_id != "" ->
+          root =
+            if is_binary(parent_root) and parent_root != "" do
+              parent_root
+            else
+              parent_id
+            end
+
+          {root, parent_id}
+
+        _ ->
+          {run_id, ""}
+      end
+
+    correlation = %Praxo.ExecutionCorrelation{
+      run_id: run_id,
+      root_run_id: root_run_id,
+      parent_run_id: parent_run_id,
+      session_id: session_id
+    }
+
+    previous = Process.get(:praxo_execution_correlation)
+    Process.put(:praxo_execution_correlation, correlation)
+
+    try do
+      fun.()
+    after
+      case previous do
+        nil -> Process.delete(:praxo_execution_correlation)
+        _ -> Process.put(:praxo_execution_correlation, previous)
+      end
     end
   end
 
@@ -378,20 +420,43 @@ defmodule Praxo.Candidate.Execution do
     try do
       decision = Boundary.call("policy.authorize", fn -> options.policy.(action) end)
 
-      case decision do
-        %{allowed: true} ->
+      case policy_decision(decision) do
+        :allow ->
           :ok
 
-        %{allowed: false} ->
+        :deny ->
           {:error, Boundary.error_for_code("AGENT_POLICY_DENIED", "policy.authorize")}
 
-        _ ->
+        :invalid ->
           {:error, Boundary.error_for_code("AGENT_POLICY_FAILED", "policy.authorize")}
       end
     rescue
       error in Error -> {:error, error}
     end
   end
+
+  defp policy_decision(%Praxo.Decision{allowed: allowed, reason: reason})
+       when is_boolean(allowed) and is_binary(reason) do
+    if allowed, do: :allow, else: :deny
+  end
+
+  defp policy_decision(%Praxo.Decision{}), do: :invalid
+
+  defp policy_decision(decision) when is_map(decision) and not is_struct(decision) do
+    case Map.fetch(decision, :allowed) do
+      {:ok, allowed} when is_boolean(allowed) ->
+        case Map.fetch(decision, :reason) do
+          :error -> if allowed, do: :allow, else: :deny
+          {:ok, reason} when is_binary(reason) -> if allowed, do: :allow, else: :deny
+          _ -> :invalid
+        end
+
+      _ ->
+        :invalid
+    end
+  end
+
+  defp policy_decision(_), do: :invalid
 
   def check_tool_limit(nil), do: {:ok, nil}
   def check_tool_limit(limit), do: Middleware.tool_call(limit)

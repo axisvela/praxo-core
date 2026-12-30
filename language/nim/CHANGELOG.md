@@ -6,6 +6,12 @@
 
 Source tag `nim/v0.22.0`.
 
+- Add read-only execution correlation, including candidate runner visibility.
+- Suppress late governed results after cancellation rather than publishing
+  completion; cancellation is not proof of remote-effect rollback.
+- Cover legacy and final candidate policy backend failures before tool effects.
+  Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.21.0 - 2026-12-25
 
 Staged source tag `nim/v0.21.0` (tag not created; registry publication unchanged).

@@ -21,11 +21,12 @@ internal static class AgentGovernanceContractTests
         LegacyAllowedToolsNormalize();
         PolicyMutationBeforeRun();
         PolicyMutationDuringRun();
+        PolicyDecisionValidation();
         LegacyAllowedToolsOwned();
         LateToolCannotExecute();
         ToolInstancesBoundAtAssembly();
         ResponseFormatOwned();
-        return 18;
+        return 19;
     }
 
     private static void GovernedRequiresPolicy()
@@ -263,6 +264,109 @@ internal static class AgentGovernanceContractTests
         }
     }
 
+    private static void PolicyDecisionValidation()
+    {
+        foreach (var legacy in new[] { false, true })
+        {
+            var modelCalls = 0;
+            var toolCalls = 0;
+            var tools = new ToolRegistry();
+            tools.Register(new FuncTool("echo", "echo", _ =>
+            {
+                toolCalls++;
+                return new JsonObject();
+            }));
+            AgentOptions ToolOptions(Func<Decision?> policy)
+            {
+                var options = legacy
+                    ? new AgentOptions.Legacy(new TestModel(_ =>
+                    {
+                        modelCalls++;
+                        return ToolResponse("echo");
+                    }))
+                    : new AgentOptions(new TestModel(_ =>
+                    {
+                        modelCalls++;
+                        return ToolResponse("echo");
+                    }));
+                options.Scope = legacy ? null : ToolScope.Named("echo");
+                options.Tools = tools;
+                options.Policy = new TestPolicy(action =>
+                    action.Kind == "tool.invoke" ? policy()! : Decision.Allow(""));
+                return options;
+            }
+            var error = Capture(() => new Agent(ToolOptions(() => null)).Run(new Session("null-tool"), "go"));
+            Check(error is PraxoException { Code: "POLICY_ERROR" },
+                $"{legacy}: null tool decision rejected");
+            Check(toolCalls == 0 && modelCalls == 1,
+                $"{legacy}: null tool decision zero effects");
+
+            modelCalls = 0;
+            var modelOptions = legacy
+                ? new AgentOptions.Legacy(new TestModel(_ =>
+                {
+                    modelCalls++;
+                    return new Response { Message = Message.Assistant("done") };
+                }))
+                : new AgentOptions(new TestModel(_ =>
+                {
+                    modelCalls++;
+                    return new Response { Message = Message.Assistant("done") };
+                }));
+            modelOptions.Scope = legacy ? null : ToolScope.None();
+            modelOptions.Policy = new TestPolicy(_ => null!);
+            error = Capture(() => new Agent(modelOptions).Run(new Session("null-model"), "go"));
+            Check(error is PraxoException { Code: "POLICY_ERROR" },
+                $"{legacy}: null model decision rejected");
+            Check(modelCalls == 0, $"{legacy}: null model decision zero model calls");
+
+            modelCalls = 0;
+            var throwingOptions = legacy
+                ? new AgentOptions.Legacy(new TestModel(_ =>
+                {
+                    modelCalls++;
+                    return new Response { Message = Message.Assistant("done") };
+                }))
+                : new AgentOptions(new TestModel(_ =>
+                {
+                    modelCalls++;
+                    return new Response { Message = Message.Assistant("done") };
+                }));
+            throwingOptions.Scope = legacy ? null : ToolScope.None();
+            throwingOptions.Policy = new TestPolicy(_ => throw new InvalidOperationException("backend"));
+            error = Capture(() => new Agent(throwingOptions).Run(new Session("throw"), "go"));
+            Check(error is PraxoException { Code: "POLICY_ERROR" },
+                $"{legacy}: policy exception classified");
+            Check(modelCalls == 0, $"{legacy}: policy exception zero model calls");
+
+            modelCalls = 0;
+            toolCalls = 0;
+            var editedOptions = legacy
+                ? new AgentOptions.Legacy(new TestModel(_ =>
+                {
+                    modelCalls++;
+                    return ToolResponse("echo");
+                }))
+                : new AgentOptions(new TestModel(_ =>
+                {
+                    modelCalls++;
+                    return ToolResponse("echo");
+                }));
+            editedOptions.Scope = legacy ? null : ToolScope.Named("echo");
+            editedOptions.Tools = tools;
+            editedOptions.Middleware.Add(new EditedToolMiddleware());
+            editedOptions.Policy = new TestPolicy(action =>
+                action.Kind == "tool.invoke"
+                && action.Arguments?["value"]?.GetValue<string>() == "edited"
+                    ? null!
+                    : Decision.Allow(""));
+            error = Capture(() => new Agent(editedOptions).Run(new Session("final-null"), "go"));
+            Check(error is PraxoException { Code: "POLICY_ERROR" },
+                $"{legacy}: malformed final decision rejected");
+            Check(toolCalls == 0, $"{legacy}: malformed final decision zero effects");
+        }
+    }
+
     private static void LegacyAllowedToolsOwned()
     {
         var calls = 0;
@@ -424,6 +528,12 @@ internal static class AgentGovernanceContractTests
     private sealed class TestPolicy(Func<Praxo.Core.Action, Decision> handler) : IPolicyHook
     {
         public Decision Authorize(Praxo.Core.Action action) => handler(action);
+    }
+
+    private sealed class EditedToolMiddleware : IMiddleware
+    {
+        public void BeforeTool(MiddlewareToolCall call)
+            => call.Call.Arguments = new JsonObject { ["value"] = "edited" };
     }
 
     private static Exception? Capture(System.Action action)

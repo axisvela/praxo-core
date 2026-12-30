@@ -6,6 +6,42 @@ open Praxo_provider_util
 let deadline_context : (float * bool) option ref = ref None
 let deadline_now () = Unix.gettimeofday ()
 
+let execution_correlation_state : execution_correlation option ref = ref None
+let run_sequence = ref 0
+
+let current_correlation () = !execution_correlation_state
+
+let with_execution_correlation correlation thunk =
+  let previous = !execution_correlation_state in
+  execution_correlation_state := Some correlation;
+  Fun.protect ~finally:(fun () -> execution_correlation_state := previous) thunk
+
+let new_run_id () =
+  incr run_sequence;
+  "run-" ^ string_of_int (int_of_float (Unix.gettimeofday () *. 1_000_000_000.))
+  ^ "-" ^ string_of_int !run_sequence
+
+let run_correlation run_id session_id =
+  match current_correlation () with
+  | None -> {
+      correlation_run_id = run_id;
+      correlation_root_run_id = run_id;
+      correlation_parent_run_id = "";
+      correlation_session_id = session_id;
+    }
+  | Some parent ->
+      let root_run_id =
+        if parent.correlation_root_run_id <> "" then
+          parent.correlation_root_run_id
+        else run_id
+      in
+      {
+        correlation_run_id = run_id;
+        correlation_root_run_id = root_run_id;
+        correlation_parent_run_id = parent.correlation_run_id;
+        correlation_session_id = session_id;
+      }
+
 let with_deadline_context timeout thunk =
   let previous = !deadline_context in
   let deadline = deadline_now () +. max 0.0 timeout in

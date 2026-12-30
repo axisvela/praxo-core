@@ -45,6 +45,7 @@ Decision
 Document
 Event
 EventSink
+ExecutionCorrelation
 ExecutionOutcome
 FilterSink
 FuncRetriever
@@ -146,6 +147,7 @@ contentText
 contractJsonEquals
 copyContractJson
 countFor
+currentCorrelation
 currentDeadlineNanos
 deadlineActive
 deadlineExpired

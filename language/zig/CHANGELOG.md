@@ -6,6 +6,12 @@
 
 Source tag `zig/v0.23.0`.
 
+- Add read-only execution correlation shared with the candidate runner.
+- Align governed delegation cancellation settlement and cover missing policy
+  context and final policy failures before tool effects.
+- Use bounded close; cancellation is not proof of runner exit or remote stop.
+  Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.22.0 - 2026-12-26
 
 Source tag `zig/v0.22.0` (planned source tag; not created or published).

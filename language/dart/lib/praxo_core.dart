@@ -12,6 +12,7 @@ export 'src/adapters/openai_compatible.dart';
 export 'src/adapters/otel_sink.dart';
 export 'src/adapters/retriever.dart';
 export 'src/agent.dart';
+export 'src/correlation.dart';
 export 'src/errors.dart';
 export 'src/execution.dart';
 export 'src/hitl.dart';

@@ -8,6 +8,7 @@ include("candidate_errors.jl")
 include("execution.jl")
 include("execution_runtime.jl")
 include("stream.jl")
+include("correlation.jl")
 include("portable_config.jl")
 include("jsonschema_pattern.jl")
 mutable struct PiiCaptureSink <: AbstractSink
@@ -1154,3 +1155,4 @@ end
 
 include("spec04_run.jl")
 spec04_run_all()
+include("policy_decision.jl")

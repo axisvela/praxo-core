@@ -34,7 +34,8 @@ func delegationAgent04Tests() throws -> Int {
         policies: [Contract04Policy] = [],
         denied: [String] = [],
         policyError: Bool = false,
-        workers: Int = 1
+        workers: Int = 1,
+        queueCapacity: Int = 64
     ) throws -> Contract04Delegation {
         try Contract04Delegation(
             maxDepth: 2,
@@ -43,7 +44,8 @@ func delegationAgent04Tests() throws -> Int {
             tools: ["read", "write"], delegable: ["read"],
             ceiling: ["read", "write"], registry: registry,
             policies: policies, deniedTools: denied,
-            policyError: policyError, workers: workers)
+            policyError: policyError, workers: workers,
+            queueCapacity: queueCapacity)
     }
 
     do {
@@ -264,6 +266,82 @@ func delegationAgent04Tests() throws -> Int {
         try check04(task.wait().state == "cancelled",
                     "single terminal result")
         running.shutdown()
+        tests += 1
+    }
+    do {
+        let running = try manager(registry, children: 4, models: 4, toolCalls: 0)
+        let started = Spec04Gate()
+        let release = Spec04Gate()
+        let model = Spec04CallbackModel { _ in
+            _ = started.complete("started")
+            _ = release.wait()
+            return Response(message: Message.assistant("late"))
+        }
+        let task = try running.launchAgent(
+            parent: running.root, tools: [], model: model,
+            session: Session(id: "running-deferred"), prompt: "go")
+        started.wait()
+        _ = running.cancel(task.parent)
+        try check04(task.state == "running" && task.completed == nil,
+                    "running cancel is not terminal before runner exit")
+        release.complete("release")
+        let result = task.wait()
+        try check04(result.state == "cancelled" &&
+                    result.result == nil && result.error == nil &&
+                    running.consumed["modelCalls"] == 1,
+                    "running cancel suppresses late result")
+        running.shutdown()
+        tests += 1
+    }
+    do {
+        let capacity = try manager(
+            registry, children: 4, models: 4, toolCalls: 0,
+            queueCapacity: 1)
+        let started = Spec04Gate()
+        let release = Spec04Gate()
+        let secondCalls = Spec04AtomicCounter()
+        let thirdCalls = Spec04AtomicCounter()
+        let first = try capacity.launchAgent(
+            parent: capacity.root, tools: [],
+            model: Spec04CallbackModel { _ in
+                _ = started.complete("started")
+                _ = release.wait()
+                return Response(message: Message.assistant("first"))
+            },
+            session: Session(id: "capacity-first"), prompt: "go")
+        started.wait()
+        let second = try capacity.launchAgent(
+            parent: capacity.root, tools: [],
+            model: Spec04CallbackModel { _ in
+                _ = secondCalls.increment()
+                return Response(message: Message.assistant("second"))
+            },
+            session: Session(id: "capacity-second"), prompt: "go")
+        _ = capacity.cancel(second.parent)
+        try check04(second.wait().state == "cancelled",
+                    "queued capacity cancel terminal")
+        let third = try capacity.launchAgent(
+            parent: capacity.root, tools: [],
+            model: Spec04CallbackModel { _ in
+                _ = thirdCalls.increment()
+                return Response(message: Message.assistant("third"))
+            },
+            session: Session(id: "capacity-third"), prompt: "go")
+        release.complete("release")
+        let firstResult = first.wait()
+        let thirdResult = third.wait()
+        try check04(firstResult.state == "completed" &&
+                    thirdResult.state == "completed" &&
+                    secondCalls.value == 0 &&
+                    capacity.consumed["childRuns"] == 3 &&
+                    capacity.consumed["modelCalls"] == 2,
+                    "queued cancel releases capacity without refund")
+        _ = capacity.cancel(first.parent)
+        let preserved = first.wait()
+        try check04(preserved.state == "completed" &&
+                    preserved.result?.output == "first",
+                    "completed terminal snapshot preserved")
+        capacity.shutdown()
         tests += 1
     }
     do {

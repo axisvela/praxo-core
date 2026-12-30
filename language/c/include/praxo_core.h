@@ -247,6 +247,7 @@ typedef struct {
     bool deadline_provided;
     long long deadline_ms;
     const PxOutcomeLedger *outcome_ledger;
+    const char *session_id;
 } PxAgentOptions;
 
 const char *px_parse_sse_stream(PxArena *arena, const char *text,
@@ -259,6 +260,7 @@ typedef struct {
     long output_tokens;
     const char **secondary_errors;
     size_t secondary_error_count;
+    const char *run_id;
 } PxAgentResult;
 
 const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,

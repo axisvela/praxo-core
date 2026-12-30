@@ -222,6 +222,7 @@ cancel(State, Node) ->
                 case maps:get(status, Current) of
                     completed -> Acc;
                     failed -> Acc;
+                    running -> Acc#{Handle => Current#{cancelled => true}};
                     _ -> Acc#{Handle => Current#{cancelled => true,
                         status => cancelled, result => undefined}}
                 end
@@ -282,14 +283,29 @@ authorize_policies([Policy | Rest], Unit, Tool, Arguments) ->
     Kind = case Unit of <<"modelCalls">> -> <<"model.generate">>; _ -> <<"tool.invoke">> end,
     Action = praxo_models:action(Kind, <<"delegation">>, Tool, Arguments),
     Result = try Policy(Action) catch _:_ -> policy_exception end,
-    case Result of
-        #{allowed := true} ->
+    case policy_decision(Result) of
+        allow ->
             authorize_policies(Rest, Unit, Tool, Arguments);
-        policy_exception ->
-            <<"policy-error">>;
-        _ ->
-            <<"policy-denied">>
+        deny ->
+            <<"policy-denied">>;
+        invalid ->
+            <<"policy-error">>
     end.
+
+policy_decision(#{allowed := Allowed} = Decision) when is_boolean(Allowed) ->
+    case maps:find(reason, Decision) of
+        error ->
+            decision_status(Allowed);
+        {ok, Reason} when is_binary(Reason) ->
+            decision_status(Allowed);
+        _ ->
+            invalid
+    end;
+policy_decision(_) ->
+    invalid.
+
+decision_status(true) -> allow;
+decision_status(false) -> deny.
 
 available(State, Unit) ->
     Reservations = maps:get(reservations, State),

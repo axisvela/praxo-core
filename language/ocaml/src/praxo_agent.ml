@@ -106,7 +106,9 @@ let run_agent_impl options session prompt =
   (match options.agent_call_limit with
    | Some limit -> limit.models_called <- 0; limit.tools_called <- 0
    | None -> ());
-  let run_id = "run-" ^ string_of_int (int_of_float (Sys.time ())) in
+  let run_id = new_run_id () in
+  let correlation = run_correlation run_id session.session_id in
+  with_execution_correlation correlation (fun () ->
   let emit_stream kind step data =
     emit_agent_stream options run_id session.session_id kind step data
   in
@@ -122,8 +124,20 @@ let run_agent_impl options session prompt =
   let emit_failed message =
     emit_event "run.failed" (Object [("error", String message)])
   in
+  let policy_exception error =
+    match error with
+    | Core_error (code, _) when
+        List.mem code
+          ["POLICY_ERROR"; "AGENT_POLICY_FAILED"; "AGENT_POLICY_DENIED";
+           "AGENT_CANCELLED"; "AGENT_DEADLINE_EXCEEDED"] ->
+        error
+    | _ -> Core_error ("POLICY_ERROR", "agent: policy backend failed")
+  in
   let apply_decision kind tool_name arguments policy =
-    let result = policy (agent_action_make kind session.session_id tool_name arguments) in
+    let result =
+      try policy (agent_action_make kind session.session_id tool_name arguments)
+      with error -> raise (policy_exception error)
+    in
     if not result.decision_allowed then
       raise_core "AGENT_POLICY_DENIED"
         ("agent: " ^ kind ^ " denied" ^
@@ -136,7 +150,10 @@ let run_agent_impl options session prompt =
         match options.agent_policy with
         | None -> ()
         | Some policy ->
-            if not (policy kind) then
+            let allowed =
+              try policy kind with error -> raise (policy_exception error)
+            in
+            if not allowed then
               raise_core "AGENT_POLICY_DENIED" ("agent: " ^ kind ^ " denied")
   in
   let authorize kind = authorize_action kind "" Null in
@@ -369,7 +386,7 @@ let run_agent_impl options session prompt =
          session.session_id state reason
      with ledger_error ->
        ignore (attach_secondary final_error ledger_error));
-    Printexc.raise_with_backtrace final_error backtrace
+    Printexc.raise_with_backtrace final_error backtrace)
 
 let run_agent options session prompt =
   (match options.agent_deadline with

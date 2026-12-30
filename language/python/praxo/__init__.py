@@ -1,5 +1,6 @@
 from .agent import Agent, AgentOptions, Result, Session, ToolScope, ToolScopeMode
 from .classify import ErrorClass, classify_error
+from .correlation import ExecutionCorrelation, current_correlation
 from .checkpoint import Allowlist, Checkpoint, Message as CheckpointMessage
 from .context import (
     ContextBudget,
@@ -127,6 +128,7 @@ __all__ = [
     "Decision",
     "Document",
     "ErrorClass",
+    "ExecutionCorrelation",
     "MemoryOutcomeLedger",
     "OutcomeLedger",
     "OutcomeRecord",
@@ -209,6 +211,7 @@ __all__ = [
     "attach_secondary",
     "call_limit_middleware",
     "classify_error",
+    "current_correlation",
     "current_deadline",
     "deadline_expired",
     "deadline_owned",

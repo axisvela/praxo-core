@@ -6,6 +6,11 @@
 
 Source tag `ruby/v0.26.0`.
 
+- Add read-only execution correlation and reject malformed policy decisions.
+- Align legacy and governed delegation cancellation with runner settlement;
+  suppress late canceled results and use bounded waits and close.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.25.0 - 2026-12-25
 
 Source tag `ruby/v0.25.0`.

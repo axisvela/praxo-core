@@ -4,12 +4,48 @@ using ..Errors: PraxoError
 
 export with_deadline, current_deadline, remaining_time, deadline_expired,
        deadline_owned, deadline_active
+export ExecutionCorrelation, current_correlation
 export OutcomeRecord, OutcomeLedger, MemoryOutcomeLedger, outcome_record,
        validate_outcome_record, record_outcome!, load_outcome, all_records
 export secondary_errors, attach_secondary!
 
 const DEADLINE_KEY = :praxo_execution_deadline
 const DEADLINE_OWNED_KEY = :praxo_execution_deadline_owned
+const CORRELATION_KEY = :praxo_execution_correlation
+
+struct ExecutionCorrelation
+    run_id::String
+    root_run_id::String
+    parent_run_id::String
+    session_id::String
+end
+
+current_correlation() = get(task_local_storage(), CORRELATION_KEY, nothing)
+
+function _with_execution_correlation(f::Function, correlation::ExecutionCorrelation)
+    storage = task_local_storage()
+    had_previous = haskey(storage, CORRELATION_KEY)
+    previous = get(storage, CORRELATION_KEY, nothing)
+    storage[CORRELATION_KEY] = correlation
+    try
+        return f()
+    finally
+        if had_previous
+            storage[CORRELATION_KEY] = previous
+        else
+            delete!(storage, CORRELATION_KEY)
+        end
+    end
+end
+
+function _run_correlation(run_id::String, session_id::String)
+    parent = current_correlation()
+    if parent === nothing
+        return ExecutionCorrelation(run_id, run_id, "", session_id)
+    end
+    root_run_id = isempty(parent.root_run_id) ? run_id : parent.root_run_id
+    ExecutionCorrelation(run_id, root_run_id, parent.run_id, session_id)
+end
 const EFFECT_CERTAINTIES = ("committed", "no-effect", "unknown")
 const OUTCOME_STATES = ("succeeded", "failed", "cancelled")
 

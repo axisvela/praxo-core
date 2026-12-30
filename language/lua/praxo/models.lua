@@ -172,7 +172,10 @@ end
 
 function M.decision(args)
   args = args or {}
-  return { allowed = args.allowed and true or false, reason = args.reason or "" }
+  return {
+    allowed = args.allowed == nil and false or args.allowed,
+    reason = args.reason or "",
+  }
 end
 
 function M.event(args)

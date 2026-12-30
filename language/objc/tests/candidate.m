@@ -650,6 +650,112 @@ void runCandidateTests(void (*check)(BOOL, NSString *)) {
                    [PXRExecutionOperation(error) isEqualToString:@"policy.authorize"],
                    @"policy denial remains distinct");
 
+    NSArray *malformedDecisions = @[
+        [NSNull null], @"allow", @1, @{@"allowed": @1},
+        @{@"allowed": @"YES"}, @{@"allowed": @YES, @"reason": @42},
+        @{@"reason": @"missing allowed"}
+    ];
+    NSUInteger malformedIndex = 0;
+    for (id outcome in malformedDecisions) {
+        __block NSUInteger malformedModelCalls = 0;
+        PXRCandidateOptions *malformed = [PXRCandidateOptions
+            optionsWithModel:^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+                malformedModelCalls++;
+                *response = PXRResponseCreate(PXRMessageAssistant(@"done", @[]),
+                                              PXRUsageCreate(0, 0));
+                return YES;
+            }];
+        malformed.toolScope = @[];
+        malformed.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+            (void)action;
+            return outcome;
+        };
+        error = nil;
+        result = candidateRun(malformed, &error);
+        candidateCheck(result == nil &&
+                       [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_FAILED"] &&
+                       [PXRExecutionOperation(error) isEqualToString:@"policy.authorize"] &&
+                       malformedModelCalls == 0,
+                       [NSString stringWithFormat:@"malformed candidate policy %lu rejected",
+                        (unsigned long)malformedIndex]);
+        malformedIndex++;
+    }
+
+    {
+        __block NSUInteger nilModelCalls = 0;
+        PXRCandidateOptions *nilPolicy = [PXRCandidateOptions
+            optionsWithModel:^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+                nilModelCalls++;
+                return NO;
+            }];
+        nilPolicy.toolScope = @[];
+        nilPolicy.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+            (void)action;
+            return nil;
+        };
+        error = nil;
+        result = candidateRun(nilPolicy, &error);
+        candidateCheck(result == nil &&
+                       [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_FAILED"] &&
+                       [PXRExecutionOperation(error) isEqualToString:@"policy.authorize"] &&
+                       nilModelCalls == 0,
+                       @"nil candidate policy decision rejected");
+    }
+
+    {
+        __block NSUInteger throwModelCalls = 0;
+        PXRCandidateOptions *throwing = [PXRCandidateOptions
+            optionsWithModel:^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+                throwModelCalls++;
+                return NO;
+            }];
+        throwing.toolScope = @[];
+        throwing.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+            (void)action;
+            @throw [NSException exceptionWithName:@"Policy" reason:@"backend unavailable" userInfo:nil];
+        };
+        error = nil;
+        result = candidateRun(throwing, &error);
+        candidateCheck(result == nil &&
+                       [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_FAILED"] &&
+                       [PXRExecutionOperation(error) isEqualToString:@"policy.authorize"] &&
+                       throwModelCalls == 0,
+                       @"throwing candidate policy classified");
+    }
+
+    {
+        __block NSUInteger toolCalls = 0;
+        PXRCandidateOptions *edited = [PXRCandidateOptions
+            optionsWithModel:candidateToolModel(@"echo")];
+        edited.toolScope = @[@"echo"];
+        edited.legacyOptions[@"tools"] =
+            candidateTools(@"echo", ^id(NSDictionary *arguments, NSError **toolError) {
+                toolCalls++;
+                return @"ok";
+            });
+        edited.legacyOptions[@"middleware"] =
+            @[^(NSString *runId, NSString *sessionId, NSMutableDictionary *call) {
+                (void)runId; (void)sessionId;
+                call[@"arguments"] = @{@"edited": @YES};
+            }];
+        edited.legacyOptions[@"policy"] = ^id(NSDictionary *action) {
+            if ([action[@"kind"] isEqual:@"tool.invoke"]) {
+                id arguments = action[@"arguments"];
+                if ([arguments isKindOfClass:[NSDictionary class]] && arguments[@"edited"] != nil) {
+                    return nil;
+                }
+            }
+            return PXRDecisionCreate(YES, @"");
+        };
+        error = nil;
+        result = candidateRun(edited, &error);
+        candidateCheck(result == nil &&
+                       [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_FAILED"] &&
+                       [PXRExecutionOperation(error) isEqualToString:@"policy.authorize"] &&
+                       toolCalls == 0,
+                       @"malformed final candidate policy rejected with zero effects");
+    }
+
     NSMutableDictionary *legacyOptions =
         PXRAgentOptionsCreate(candidateDoneModel(@"legacy"));
     NSError *legacyError = nil;

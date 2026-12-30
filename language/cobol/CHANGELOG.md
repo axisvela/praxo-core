@@ -6,6 +6,12 @@
 
 Source tag `cobol/v0.21.0`.
 
+- Add read-only execution correlation, including candidate execution.
+- Harden contract04 policy status classification before tool effects.
+- Align governed cancellation settlement and preserve native serial execution;
+  cancel is not remote-stop confirmation. Keep SPEC `0.4.0`; the proposed
+  `0.5.0` correlation profile is not activated.
+
 ## 0.20.0 - 2026-12-26
 
 Source tag `cobol/v0.20.0` (staged source binding; tag not created and registry

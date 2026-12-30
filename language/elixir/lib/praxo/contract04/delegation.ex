@@ -116,7 +116,14 @@ defmodule Praxo.Contract04.Delegation do
   def handle_info({:done, node, result}, s) do
     n = s.nodes[node]
     status = if match?({:ok, _, _}, result), do: :completed, else: :failed
-    n = if n.cancelled, do: n, else: %{n | status: status, result: result}
+
+    n =
+      if n.cancelled do
+        %{n | status: :cancelled, result: nil}
+      else
+        %{n | status: status, result: result}
+      end
+
     s = %{s | nodes: Map.put(s.nodes, node, n), active: Map.delete(s.active, node)}
     {:noreply, schedule(s)}
   end

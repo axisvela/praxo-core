@@ -46,6 +46,7 @@ defmodule Praxo.Tests do
     test_agent()
     test_agent_guards()
     test_run_ids()
+    test_correlation()
     test_agent_tool()
     test_tool_spec_provider()
     test_agent_tool_selection()
@@ -58,6 +59,7 @@ defmodule Praxo.Tests do
     test_agent_capacity()
     test_agent_authorization()
     test_agent_model_authorization()
+    test_agent_strict_policy()
     test_agent_lifecycle()
     test_agent_cancellation()
     test_agent_stream()
@@ -517,6 +519,217 @@ defmodule Praxo.Tests do
     {:ok, first, _} = Agent.run_agent(Agent.new_agent_options(model), Models.session("s1"), "hi")
     {:ok, second, _} = Agent.run_agent(Agent.new_agent_options(model), Models.session("s1"), "hi")
     check(first.run_id != second.run_id, "run ids are distinct")
+  end
+
+  defp test_correlation do
+    parent = self()
+    check(Praxo.ExecutionCorrelation.current() == nil, "correlation starts empty")
+    check(Praxo.current_correlation() == nil, "top-level correlation accessor starts empty")
+
+    step = :atomics.new(1, [])
+
+    model = fn _request ->
+      send(parent, {:model_seen, Praxo.ExecutionCorrelation.current()})
+
+      if :atomics.add_get(step, 1, 1) == 1 do
+        {:ok, Models.response(Models.message_assistant("", [Models.tool_call("c1", "echo", %{"text" => "hi"})]))}
+      else
+        {:ok, Models.response(Models.message_assistant("done"))}
+      end
+    end
+
+    tool =
+      Agent.new_tool("echo", "Echo", fn arguments ->
+        send(parent, {:tool_seen, Praxo.ExecutionCorrelation.current()})
+        arguments
+      end)
+
+    options = %{
+      Agent.new_agent_options(model) |
+        tools: [tool],
+        policy: fn _action ->
+          send(parent, {:policy_seen, Praxo.ExecutionCorrelation.current()})
+          Models.decision(true)
+        end,
+        middleware: [
+          %{before_run: fn _state ->
+            send(parent, {:middleware_seen, Praxo.ExecutionCorrelation.current()})
+          end}
+        ]
+    }
+
+    {:ok, result, _options} = Agent.run_agent(options, Models.session("parent-session"), "go")
+    check(Praxo.ExecutionCorrelation.current() == nil, "correlation cleared after run")
+    check(Praxo.current_correlation() == nil, "top-level correlation cleared after run")
+
+    messages = receive_messages()
+    model_seen = for {:model_seen, value} <- messages, do: value
+    policy_seen = for {:policy_seen, value} <- messages, do: value
+    tool_seen = for {:tool_seen, value} <- messages, do: value
+    middleware_seen = for {:middleware_seen, value} <- messages, do: value
+
+    [parent_correlation] = Enum.take(model_seen, 1)
+    check(parent_correlation.run_id == result.run_id, "correlation run id matches result")
+    check(parent_correlation.root_run_id == result.run_id, "root run id")
+    check(parent_correlation.parent_run_id == "", "root parent is empty")
+    check(parent_correlation.session_id == "parent-session", "parent session id")
+    check(length(model_seen) == 2 and Enum.all?(model_seen, &(&1 == parent_correlation)), "model correlation")
+    check(policy_seen != [] and Enum.all?(policy_seen, &(&1 == parent_correlation)), "policy correlation")
+    check(tool_seen == [parent_correlation], "tool correlation")
+    check(middleware_seen == [parent_correlation], "middleware correlation")
+
+    child_model = fn _request ->
+      send(parent, {:child_model, Praxo.ExecutionCorrelation.current()})
+      {:ok, Models.response(Models.message_assistant("child-done"))}
+    end
+
+    child_options = %{
+      Agent.new_agent_options(child_model) |
+        policy: fn _action -> Models.decision(true) end
+    }
+
+    nested_model = fn _request ->
+      before_child = Praxo.ExecutionCorrelation.current()
+      {:ok, child_result, _} = Agent.run_agent(child_options, Models.session("child-session"), "child")
+      after_child = Praxo.ExecutionCorrelation.current()
+      send(parent, {:nested, before_child, after_child, child_result})
+      {:ok, Models.response(Models.message_assistant("nested-done"))}
+    end
+
+    nested_options = %{
+      Agent.new_agent_options(nested_model) |
+        policy: fn _action -> Models.decision(true) end
+    }
+
+    {:ok, nested_result, _} = Agent.run_agent(nested_options, Models.session("outer-session"), "go")
+
+    nested =
+      receive do
+        {:nested, before_child, after_child, child_result} ->
+          {before_child, after_child, child_result}
+      after
+        1000 -> raise "missing nested correlation observation"
+      end
+
+    child_correlation =
+      receive do
+        {:child_model, value} -> value
+      after
+        1000 -> raise "missing child correlation observation"
+      end
+
+    {before_child, after_child, child_result} = nested
+    check(before_child.run_id == nested_result.run_id, "nested parent run id")
+    check(after_child == before_child, "nested run restores parent correlation")
+    check(child_correlation.run_id == child_result.run_id, "child run id matches result")
+    check(child_correlation.run_id != before_child.run_id, "child gets distinct run id")
+    check(child_correlation.root_run_id == before_child.run_id, "child inherits root run id")
+    check(child_correlation.parent_run_id == before_child.run_id, "child records parent run id")
+    check(child_correlation.session_id == "child-session", "child session id")
+    check(Praxo.ExecutionCorrelation.current() == nil, "correlation cleared after nested run")
+
+    parallel_model = fn request ->
+      if length(request.messages) == 1 do
+        calls = [
+          Models.tool_call("c1", "a", %{}),
+          Models.tool_call("c2", "b", %{})
+        ]
+
+        {:ok, Models.response(Models.message_assistant("", calls))}
+      else
+        {:ok, Models.response(Models.message_assistant("parallel-done"))}
+      end
+    end
+
+    parallel_tools =
+      for name <- ["a", "b"] do
+        Agent.new_tool(name, name, fn arguments ->
+          send(parent, {:parallel_tool, Praxo.ExecutionCorrelation.current()})
+          arguments
+        end)
+      end
+
+    parallel_options = %{
+      Agent.new_agent_options(parallel_model) |
+        tools: parallel_tools,
+        max_parallel_tools: 2
+    }
+
+    {:ok, _, _} = Agent.run_agent(parallel_options, Models.session("parallel-session"), "go")
+
+    parallel_seen =
+      for _ <- 1..2 do
+        receive do
+          {:parallel_tool, value} -> value
+        after
+          1000 -> raise "missing parallel tool correlation"
+        end
+      end
+
+    check(
+      length(parallel_seen) == 2 and
+        Enum.all?(parallel_seen, fn value ->
+          value != nil and value.session_id == "parallel-session" and
+            value.run_id == hd(parallel_seen).run_id
+        end),
+      "parallel tool correlation inherited"
+    )
+
+    try do
+      Agent.run_agent(
+        Agent.new_agent_options(fn _request -> raise "boom" end),
+        Models.session("error-session"),
+        "go"
+      )
+    rescue
+      _ -> :ok
+    end
+
+    check(Praxo.ExecutionCorrelation.current() == nil, "correlation cleared after error")
+
+    started = fn index, session_id ->
+      Task.async(fn ->
+        concurrent_model = fn _request ->
+          send(parent, {:concurrent_seen, index, self(), Praxo.ExecutionCorrelation.current()})
+          receive do
+            :release -> :ok
+          end
+
+          {:ok, Models.response(Models.message_assistant("done"))}
+        end
+
+        options = %{
+          Agent.new_agent_options(concurrent_model) |
+            policy: fn _action -> Models.decision(true) end
+        }
+
+        Agent.run_agent(options, Models.session(session_id), "go")
+      end)
+    end
+
+    first = started.(1, "session-a")
+    second = started.(2, "session-b")
+
+    observations =
+      for _ <- 1..2 do
+        receive do
+          {:concurrent_seen, index, pid, value} -> {index, pid, value}
+        after
+          1000 -> raise "missing concurrent correlation"
+        end
+      end
+
+    Enum.each(observations, fn {_index, pid, _value} -> send(pid, :release) end)
+    {:ok, first_result, _} = Task.await(first, 5000)
+    {:ok, second_result, _} = Task.await(second, 5000)
+    first_correlation = Enum.find_value(observations, fn {index, _, value} -> if index == 1, do: value end)
+    second_correlation = Enum.find_value(observations, fn {index, _, value} -> if index == 2, do: value end)
+    check(first_result.run_id != second_result.run_id, "concurrent runs get distinct run ids")
+    check(first_correlation.run_id == first_result.run_id, "first concurrent run correlation")
+    check(second_correlation.run_id == second_result.run_id, "second concurrent run correlation")
+    check(first_correlation.session_id == "session-a", "first concurrent session")
+    check(second_correlation.session_id == "session-b", "second concurrent session")
+    check(Praxo.ExecutionCorrelation.current() == nil, "concurrent correlation cleared")
   end
 
   defp test_agent_tool do
@@ -2381,6 +2594,97 @@ defmodule Praxo.Tests do
       end
 
     check(not called, "denied model is not called")
+  end
+
+  defp test_agent_strict_policy do
+    malformed = [
+      nil,
+      false,
+      true,
+      1,
+      "false",
+      [],
+      %{},
+      %{allowed: "false"},
+      %{allowed: "true"},
+      %{allowed: 1},
+      %{allowed: 0},
+      %{allowed: nil},
+      %{allowed: true, reason: 7},
+      RuntimeError.exception("not a decision")
+    ]
+
+    for decision <- malformed, kind <- ["model.generate", "tool.invoke"] do
+      options =
+        %{Agent.new_agent_options(tool_model()) |
+          tools: [Agent.new_tool("echo", "Echo", fn args -> args end)],
+          allowed_tools: ["echo"],
+          policy: fn action ->
+            if action.kind == kind, do: decision, else: Models.decision(true)
+          end}
+
+      {:error, "AGENT_POLICY_FAILED", returned} =
+        Agent.run_agent(options, Models.session("strict"), "go")
+
+      check(hd(returned.tools).calls == 0, "malformed policy zero tool effects")
+
+      if kind == "model.generate" do
+        check(returned.model.index == 0, "malformed model policy zero model calls")
+      else
+        check(returned.model.index == 1, "malformed tool policy model called once")
+      end
+    end
+
+    options =
+      %{Agent.new_agent_options(tool_model()) |
+        tools: [Agent.new_tool("echo", "Echo", fn args -> args end)],
+        allowed_tools: ["echo"],
+        policy: fn _action -> Models.decision(false) end}
+
+    {:error, "AGENT_POLICY_DENIED", returned} =
+      Agent.run_agent(options, Models.session("denied"), "go")
+
+    check(hd(returned.tools).calls == 0, "valid denial zero tool effects")
+
+    options =
+      %{Agent.new_agent_options(tool_model()) |
+        tools: [Agent.new_tool("echo", "Echo", fn args -> args end)],
+        policy: fn _action -> raise("policy unavailable") end}
+
+    {:error, "AGENT_POLICY_FAILED", returned} =
+      Agent.run_agent(options, Models.session("failed"), "go")
+
+    check(returned.model.index == 0, "policy exception zero model effects")
+
+    for edit <- [:middleware, :hitl] do
+      options =
+        %{Agent.new_agent_options(tool_model()) |
+          tools: [Agent.new_tool("echo", "Echo", fn args -> args end)],
+          allowed_tools: ["echo"],
+          policy: fn action ->
+            if action.kind == "tool.invoke" and action.arguments["text"] == "changed" do
+              %{allowed: "false"}
+            else
+              Models.decision(true)
+            end
+          end}
+
+      options =
+        if edit == :middleware do
+          %{options | middleware: [%{before_tool: fn call -> %{call | arguments: %{"text" => "changed"}} end}]}
+        else
+          %{options |
+            interrupt_on: ["echo"],
+            on_interrupt_decision: fn _ ->
+              %Praxo.InterruptDecision{action: "edit", arguments: %{"text" => "changed"}}
+            end}
+        end
+
+      {:error, "AGENT_POLICY_FAILED", returned} =
+        Agent.run_agent(options, Models.session("final"), "go")
+
+      check(hd(returned.tools).calls == 0, "malformed final policy zero effects")
+    end
   end
 
 end

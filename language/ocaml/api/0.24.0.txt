@@ -26,6 +26,7 @@ type request = { request_messages : core_message list; request_tools : core_tool
 type response = { response_message : core_message; response_usage : usage }
 type session = { session_id : string; session_messages : core_message list }
 type run_result = {
+type execution_correlation = {
 type memory_record = {
 type path_grant = { grant_root : string; grant_access : string }
 type decision = { decision_allowed : bool; decision_reason : string }
@@ -81,6 +82,7 @@ val current_deadline : unit -> float option
 val remaining_time : unit -> float option
 val deadline_expired : unit -> bool
 val deadline_owned : unit -> bool
+val current_correlation : unit -> execution_correlation option
 val validate_outcome_record : outcome_record -> unit
 val memory_outcome_ledger : unit -> memory_outcome_ledger
 val memory_outcome_ledger_record : memory_outcome_ledger -> outcome_record -> unit

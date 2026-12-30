@@ -170,6 +170,15 @@ type Evaluation = agentevaluation.Evaluation
 
 type Evaluator = agentevaluation.Evaluator
 
+type ExecutionCorrelation struct {
+	RunID       string
+	RootRunID   string
+	ParentRunID string
+	SessionID   string
+}
+
+func CorrelationFrom(ctx context.Context) ExecutionCorrelation
+
 type ExecutionError struct {
 	Primary   error
 	Secondary []error

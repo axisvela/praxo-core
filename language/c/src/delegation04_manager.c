@@ -18,6 +18,7 @@ static void d4_task_finish(PxDeleg04Manager *m, PxDeleg04Task *task,
         return;
     }
     task->done = true;
+    task->status_state = 3;
     task->info.status = status;
     task->info.output = px_arena_strdup(&task->arena,
         output == NULL ? "" : output);
@@ -26,14 +27,45 @@ static void d4_task_finish(PxDeleg04Manager *m, PxDeleg04Task *task,
     (void)m;
 }
 
-static void d4_sweep_locked(PxDeleg04Manager *m) {
+void px_d4_sweep_cancelled_tasks_locked(PxDeleg04Manager *m) {
+    if (m == NULL) {
+        return;
+    }
+    bool changed = false;
     for (PxDeleg04Task *task = m->tasks; task != NULL; task = task->next) {
-        if (!task->done && task->node != NULL
+        if (!task->done && task->status_state == 0 && task->node != NULL
                 && px_deleg04_node_is_cancelled(task->node)) {
             d4_task_finish(m, task, "canceled", "", "");
+            changed = true;
         }
     }
-    px_sync04_broadcast(&m->cv);
+    int kept = 0;
+    for (int i = 0; i < m->queue_count; i++) {
+        int idx = (m->queue_head + i) % m->capacity;
+        PxDeleg04Task *task = m->queue[idx];
+        if (task == NULL) {
+            changed = true;
+            continue;
+        }
+        if (task->done || task->status_state != 0
+                || px_deleg04_node_is_cancelled(task->node)) {
+            if (!task->done && task->status_state == 0
+                    && task->node != NULL
+                    && px_deleg04_node_is_cancelled(task->node)) {
+                d4_task_finish(m, task, "canceled", "", "");
+            }
+            changed = true;
+            continue;
+        }
+        m->queue[kept] = task;
+        kept++;
+    }
+    if (changed || kept != m->queue_count) {
+        m->queue_head = 0;
+        m->queue_tail = kept % m->capacity;
+        m->queue_count = kept;
+        px_sync04_broadcast(&m->cv);
+    }
 }
 
 static bool d4_scope_valid(const PxDeleg04Node *parent,
@@ -92,16 +124,17 @@ static PX_SYNC04_THREAD_RET d4_worker(void *raw) {
 
         px_sync04_lock(&m->mu);
         if (!task->done) {
-            if (error == NULL) {
+            bool canceled = m->closed
+                || px_deleg04_node_is_cancelled(task->node)
+                || (error != NULL && (strcmp(error, "AGENT_CANCELLED") == 0
+                    || strcmp(error, "cancelled") == 0));
+            if (canceled) {
+                d4_task_finish(m, task, "canceled", "", "");
+            } else if (error == NULL) {
                 d4_task_finish(m, task, "completed",
                     result.output == NULL ? "" : result.output, "");
             } else {
-                bool canceled = m->closed
-                    || px_deleg04_node_is_cancelled(task->node)
-                    || strcmp(error, "AGENT_CANCELLED") == 0
-                    || strcmp(error, "cancelled") == 0;
-                d4_task_finish(m, task, canceled ? "canceled" : "failed",
-                    "", canceled ? "" : error);
+                d4_task_finish(m, task, "failed", "", error);
             }
         }
         px_sync04_broadcast(&m->cv);
@@ -380,7 +413,7 @@ const char *px_deleg04_manager_cancel(PxDeleg04Manager *manager,
     }
     px_d4_cancel_subtree_locked(manager, node);
     px_d4_release_canceled_locked(manager);
-    d4_sweep_locked(manager);
+    px_d4_sweep_cancelled_tasks_locked(manager);
     px_sync04_unlock(&manager->mu);
     return NULL;
 }
@@ -427,7 +460,6 @@ const char *px_deleg04_manager_wait(PxDeleg04Manager *manager,
 }
 
 bool px_deleg04_manager_close(PxDeleg04Manager *manager, int timeout_ms) {
-    (void)timeout_ms;
     if (manager == NULL) {
         return false;
     }
@@ -436,13 +468,26 @@ bool px_deleg04_manager_close(PxDeleg04Manager *manager, int timeout_ms) {
         manager->closed = true;
         px_d4_cancel_subtree_locked(manager, manager->root);
         px_d4_release_canceled_locked(manager);
-        for (PxDeleg04Task *task = manager->tasks; task != NULL;
-                task = task->next) {
-            if (!task->done && task->status_state == 0) {
-                d4_task_finish(manager, task, "canceled", "", "");
-            }
-        }
+        px_d4_sweep_cancelled_tasks_locked(manager);
         px_sync04_broadcast(&manager->cv);
+    }
+    if (manager->threads_joined) {
+        px_sync04_unlock(&manager->mu);
+        return true;
+    }
+    long long deadline = timeout_ms > 0
+        ? px_sync04_now_ms() + timeout_ms : 0;
+    while (manager->workers_exited < manager->workers_started) {
+        if (deadline > 0) {
+            long long remaining = deadline - px_sync04_now_ms();
+            if (remaining <= 0) {
+                px_sync04_unlock(&manager->mu);
+                return false;
+            }
+            px_sync04_wait_ms(&manager->cv, &manager->mu, remaining);
+        } else {
+            px_sync04_wait(&manager->cv, &manager->mu);
+        }
     }
     px_sync04_unlock(&manager->mu);
     if (!manager->threads_joined) {

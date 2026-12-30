@@ -9,6 +9,7 @@ working-storage section.
 copy "api.cpy".
 copy "candidate-state.cpy".
 copy "candidate.cpy".
+copy "correlation.cpy".
 01 test-name pic x(64).
 01 failures binary-long value 0.
 procedure division.
@@ -20,9 +21,10 @@ procedure division.
     perform test-gov06
     perform test-classification
     perform test-streaming
+    perform test-correlation
     perform test-default-preserved
     if failures = 0
-        display "PASS: 9 native COBOL candidate cases"
+        display "PASS: 10 native COBOL candidate cases"
         move 0 to return-code
     else
         display "FAIL: " failures " candidate assertions"
@@ -34,6 +36,11 @@ reset-case.
     initialize px-options px-session px-prompt px-result
     initialize px-candidate-controls px-candidate-failure
     move low-values to px-user-data
+    move 0 to cs-corr-slot
+    move 0 to cs-corr-count(1) cs-corr-count(2) cs-corr-count(3)
+        cs-corr-count(4) cs-corr-count(5) cs-corr-count(6)
+    initialize cs-corr(1) cs-corr(2) cs-corr(3)
+        cs-corr(4) cs-corr(5) cs-corr(6)
     move 0 to cs-model-count cs-tool-count cs-policy-count
     move 0 to cs-cancel cs-deny cs-mode cs-widen cs-mutate-options
     move 0 to cs-tool-fail cs-event-fail cs-stream-fail
@@ -361,6 +368,23 @@ test-classification.
         or px-cand-category not = "governance"
         or px-cand-operation not = "policy.authorize"
         or px-cand-cause not = "POLICY_BOOM"
+        or cs-tool-count not = 0
+        perform fail-case
+    end-if
+    perform reset-case
+    move "classify policy exception" to test-name
+    move "missing-policy-program" to px-policy-program
+    move 1 to px-cand-scope-provided
+    move 1 to px-cand-scope-count
+    move "echo" to px-cand-scope-names(1)
+    move 4 to px-cand-scope-lengths(1)
+    move 1 to cs-mode
+    perform run-candidate
+    if px-cand-code not = "AGENT_POLICY_FAILED"
+        or px-cand-category not = "governance"
+        or px-cand-operation not = "policy.authorize"
+        or cs-model-count not = 0
+        or cs-tool-count not = 0
         perform fail-case
     end-if
     perform reset-case
@@ -436,6 +460,93 @@ test-streaming.
         perform fail-case
     end-if.
 
+test-correlation.
+    perform reset-case
+    move "correlation candidate visibility" to test-name
+    move 10 to cs-mode
+    move 1 to px-cand-scope-provided
+    move 1 to px-cand-scope-count
+    move "echo" to px-cand-scope-names(1)
+    move 4 to px-cand-scope-lengths(1)
+    move "parent-session" to px-session-id of px-session
+    perform run-candidate
+    if px-result-error not = spaces or px-result-output not = "done"
+        or cs-model-count not = 2 or cs-policy-count < 1
+        or cs-tool-count not = 1
+        or cs-corr-count(1) < 1 or cs-corr-count(2) < 1
+        or cs-corr-count(3) < 1 or cs-corr-count(4) < 1
+        or cs-corr-count(5) < 1
+        perform fail-case
+    end-if
+    if function trim(px-result-run-id) = spaces
+        or function trim(cs-corr-run(1)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-root(1)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-parent(1)) not = spaces
+        or function trim(cs-corr-session(1)) not = "parent-session"
+        or function trim(cs-corr-run(2)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-root(2)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-parent(2)) not = spaces
+        or function trim(cs-corr-session(2)) not = "parent-session"
+        or function trim(cs-corr-run(4)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-root(4)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-parent(4)) not = spaces
+        or function trim(cs-corr-session(4)) not = "parent-session"
+        or function trim(cs-corr-run(5)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-root(5)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-parent(5)) not = spaces
+        or function trim(cs-corr-session(5)) not = "parent-session"
+        or function trim(cs-corr-run(3)) = spaces
+        or function trim(cs-corr-run(3)) =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-root(3)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-parent(3)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-session(3)) not = "child-session"
+        perform fail-case
+    end-if
+    perform check-correlation-inactive
+    perform reset-case
+    move "correlation restored after error" to test-name
+    move 11 to cs-mode
+    move 1 to px-cand-scope-provided
+    move 1 to px-cand-scope-count
+    move "echo" to px-cand-scope-names(1)
+    move 4 to px-cand-scope-lengths(1)
+    move "error-session" to px-session-id of px-session
+    perform run-candidate
+    if px-result-error not = "AGENT_MODEL_FAILED"
+        or px-cand-code not = "AGENT_MODEL_FAILED"
+        or cs-corr-count(6) < 1
+        or function trim(cs-corr-run(6)) = spaces
+        or function trim(cs-corr-run(6)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-root(6)) not =
+            function trim(px-result-run-id)
+        or function trim(cs-corr-parent(6)) not = spaces
+        or function trim(cs-corr-session(6)) not = "error-session"
+        perform fail-case
+    end-if
+    perform check-correlation-inactive.
+check-correlation-inactive.
+    initialize px-correlation-request px-correlation-result
+    move "current" to px-corr-op
+    call "praxo-execution-correlation" using px-correlation-request
+        px-correlation-result
+    end-call
+    if px-corr-active not = 0 or px-corr-status not = spaces
+        or function trim(px-corr-run-id) not = spaces
+        perform fail-case
+    end-if.
+
 test-default-preserved.
     perform reset-case
     move "default permissive preserved" to test-name
@@ -458,6 +569,9 @@ environment division.
 configuration section.
 repository. function all intrinsic.
 data division.
+working-storage section.
+copy "correlation.cpy".
+copy "representative-chain-child.cpy".
 linkage section.
 copy "api.cpy".
 copy "candidate-state.cpy".
@@ -526,18 +640,77 @@ procedure division using px-session px-response px-user-data px-status.
             move "MODEL_STREAM" to px-status
         when 5
             move 9 to px-call-count
+        when 10
+            if cs-model-count = 1
+                move 1 to cs-corr-slot
+                perform capture-candidate-correlation
+                initialize ch-options ch-session ch-prompt ch-result
+                move "cand-child-model" to ch-model-program
+                move 4 to ch-max-steps
+                move "child-session" to ch-session-id of ch-session
+                move "child" to ch-prompt-text
+                move 5 to ch-prompt-length
+                call "praxo-run" using ch-options ch-session ch-prompt
+                    ch-result px-user-data
+                end-call
+                if ch-result-error not = spaces
+                    move ch-result-error to px-status
+                    goback
+                end-if
+                move 2 to cs-corr-slot
+                perform capture-candidate-correlation
+                move spaces to px-answer
+                move 0 to px-answer-length
+                move 1 to px-call-count
+                move "c1" to px-call-id(1)
+                move "echo" to px-call-name(1)
+                move '{}' to px-call-input(1)
+                move 2 to px-call-input-length(1)
+            else
+                move "done" to px-answer
+                move 4 to px-answer-length
+            end-if
+        when 11
+            move 6 to cs-corr-slot
+            perform capture-candidate-correlation
+            move "MODEL_BOOM" to px-status
     end-evaluate
     goback.
+       copy "capture-candidate-correlation.cpy".
 end program cand-model.
+
+identification division.
+program-id. cand-child-model recursive.
+data division.
+working-storage section.
+copy "correlation.cpy".
+linkage section.
+copy "api.cpy".
+copy "candidate-state.cpy".
+procedure division using px-session px-response px-user-data px-status.
+    move 3 to cs-corr-slot
+    perform capture-candidate-correlation
+    move "child" to px-answer
+    move 5 to px-answer-length
+    move 0 to px-call-count px-input-tokens px-output-tokens
+    goback.
+       copy "capture-candidate-correlation.cpy".
+end program cand-child-model.
 
 identification division.
 program-id. cand-tool recursive.
 data division.
+working-storage section.
+copy "correlation.cpy".
 linkage section.
 copy "api.cpy".
 copy "candidate-state.cpy".
 procedure division using px-call px-tool-result px-user-data px-status.
     add 1 to cs-tool-count
+    if cs-mode = 10
+        move 5 to cs-corr-slot
+        perform capture-candidate-correlation
+    end-if
     move px-tool-name to cs-last-tool
     if cs-tool-fail = 1
         move "TOOL_BOOM" to px-status
@@ -546,6 +719,7 @@ procedure division using px-call px-tool-result px-user-data px-status.
         move px-tool-input-length to px-tool-output-length
     end-if
     goback.
+       copy "capture-candidate-correlation.cpy".
 end program cand-tool.
 
 identification division.
@@ -565,11 +739,17 @@ end program cand-replacement-tool.
 identification division.
 program-id. cand-policy recursive.
 data division.
+working-storage section.
+copy "correlation.cpy".
 linkage section.
 copy "api.cpy".
 copy "candidate-state.cpy".
 procedure division using px-action px-user-data px-status.
     add 1 to cs-policy-count
+    if cs-mode = 10
+        move 4 to cs-corr-slot
+        perform capture-candidate-correlation
+    end-if
     if px-action-kind = "tool.invoke"
         if cs-deny = 1
             move "AGENT_POLICY_DENIED" to px-status
@@ -579,6 +759,7 @@ procedure division using px-action px-user-data px-status.
         end-if
     end-if
     goback.
+       copy "capture-candidate-correlation.cpy".
 end program cand-policy.
 
 identification division.

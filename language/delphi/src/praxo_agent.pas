@@ -250,13 +250,25 @@ procedure AuthorizeAction(const Options: TPraxoAgentOptions; const Kind, ToolNam
 begin
   if Assigned(Options.Authorize) then
   begin
-    if not Options.Authorize(Kind, ToolName, Arguments) then
-      raise EPraxoAgent.CreateCode('AGENT_POLICY_DENIED', 'agent: ' + Kind + ' denied');
+    try
+      if not Options.Authorize(Kind, ToolName, Arguments) then
+        raise EPraxoAgent.CreateCode('AGENT_POLICY_DENIED', 'agent: ' + Kind + ' denied');
+    except
+      on E: EPraxoAgent do raise;
+      on E: Exception do
+        raise EPraxoAgent.CreateCode('POLICY_ERROR', 'policy backend unavailable');
+    end;
   end
   else if Assigned(Options.Policy) then
   begin
-    if not Options.Policy(Kind) then
-      raise EPraxoAgent.CreateCode('AGENT_POLICY_DENIED', 'agent: ' + Kind + ' denied');
+    try
+      if not Options.Policy(Kind) then
+        raise EPraxoAgent.CreateCode('AGENT_POLICY_DENIED', 'agent: ' + Kind + ' denied');
+    except
+      on E: EPraxoAgent do raise;
+      on E: Exception do
+        raise EPraxoAgent.CreateCode('POLICY_ERROR', 'policy backend unavailable');
+    end;
   end;
 end;
 
@@ -371,6 +383,7 @@ var
   Outcome: TPraxoInterruptOutcome;
   Attached, OutcomeRecorded, DeadlineEntered: Boolean;
   DeadlineScope: TPraxoExecutionDeadlineScope;
+  CorrelationScope: TPraxoExecutionCorrelationScope;
   FinalError: Exception;
   DeadlineError: EPraxoAgent;
   ErrorState, ErrorReason: UTF8String;
@@ -395,7 +408,7 @@ begin
     MaxSteps := Options.MaxSteps;
   SessionId := Options.SessionId;
   if SessionId = '' then SessionId := 's1';
-  RunId := 'run-1';
+  RunId := PraxoExecutionNewRunId;
   OutcomeRecorded := False;
   DeadlineEntered := False;
   if Options.HasDeadline then
@@ -403,6 +416,7 @@ begin
     DeadlineScope := PraxoExecutionDeadlineEnter(Options.DeadlineMs);
     DeadlineEntered := True;
   end;
+  CorrelationScope := PraxoExecutionCorrelationEnter(RunId, SessionId);
   Messages := TJSONArray.Create;
   Attached := False;
   try
@@ -665,6 +679,7 @@ begin
       end;
     end;
   finally
+    PraxoExecutionCorrelationLeave(CorrelationScope);
     if DeadlineEntered then
       PraxoExecutionDeadlineLeave(DeadlineScope);
     if not Attached then Messages.Free;

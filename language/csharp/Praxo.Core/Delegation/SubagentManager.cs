@@ -70,7 +70,8 @@ public sealed class SubagentManager
         var state = Require(taskId);
         lock (state)
         {
-            if (state.Task.Status != SubagentStatus.Running)
+            if (state.Task.Status != SubagentStatus.Running
+                || state.CancelRequested)
             {
                 throw new InvalidOperationException(
                     $"agent: subagent task \"{taskId}\" is not running");
@@ -84,51 +85,99 @@ public sealed class SubagentManager
         var state = Require(taskId);
         lock (state)
         {
-            if (state.Task.Status.Terminal())
+            if (state.Task.Status.Terminal() || state.CancelRequested)
             {
                 return;
             }
-            state.Task.Status = SubagentStatus.Canceled;
-            state.Task.UpdatedAt = DateTimeOffset.UtcNow;
-            state.Done.TrySetResult(true);
+            state.CancelRequested = true;
+            if (state.Task.Status == SubagentStatus.Queued)
+            {
+                state.Task.Status = SubagentStatus.Canceled;
+                state.Task.Output = "";
+                state.Task.Error = "";
+                state.Task.UpdatedAt = DateTimeOffset.UtcNow;
+                state.Done.TrySetResult(true);
+            }
         }
     }
 
     private async Task ExecuteAsync(SubagentRequest request, TaskState state)
     {
-        SetTask(state, SubagentStatus.Running, "", "");
+        lock (state)
+        {
+            if (state.Task.Status.Terminal())
+            {
+                state.Done.TrySetResult(true);
+                return;
+            }
+            if (state.CancelRequested)
+            {
+                FinishLocked(state, SubagentStatus.Canceled, "", "");
+                state.Done.TrySetResult(true);
+                return;
+            }
+            state.Task.Status = SubagentStatus.Running;
+            state.Task.UpdatedAt = DateTimeOffset.UtcNow;
+        }
+        SubagentResult? result = null;
+        Exception? failure = null;
         try
         {
-            var result = await _runner.RunAsync(request).ConfigureAwait(false);
-            SetTask(state, SubagentStatus.Completed, result.Output, "");
+            result = await _runner.RunAsync(request).ConfigureAwait(false);
         }
         catch (Exception error)
         {
-            SetTask(state, SubagentStatus.Failed, "", error.Message);
+            failure = error;
         }
-        finally
+        lock (state)
         {
+            if (state.Task.Status.Terminal())
+            {
+                state.Done.TrySetResult(true);
+                return;
+            }
+            if (state.CancelRequested)
+            {
+                FinishLocked(state, SubagentStatus.Canceled, "", "");
+            }
+            else if (failure != null)
+            {
+                FinishLocked(state, SubagentStatus.Failed, "", failure.Message);
+            }
+            else if (result == null)
+            {
+                FinishLocked(
+                    state,
+                    SubagentStatus.Failed,
+                    "",
+                    "agent: subagent runner returned null");
+            }
+            else
+            {
+                FinishLocked(
+                    state,
+                    SubagentStatus.Completed,
+                    result.Output ?? "",
+                    "");
+            }
             state.Done.TrySetResult(true);
         }
     }
 
-    private static void SetTask(
+    private static void FinishLocked(
         TaskState state,
         SubagentStatus status,
         string output,
         string error)
     {
-        lock (state)
+        if (state.Task.Status.Terminal())
         {
-            if (state.Task.Status.Terminal())
-            {
-                return;
-            }
-            state.Task.Status = status;
-            state.Task.Output = output;
-            state.Task.Error = error;
-            state.Task.UpdatedAt = DateTimeOffset.UtcNow;
+            return;
         }
+        state.Task.Status = status;
+        state.Task.Output = output;
+        state.Task.Error = error;
+        state.Task.UpdatedAt = DateTimeOffset.UtcNow;
     }
 
     private TaskState Require(string taskId)
@@ -164,6 +213,8 @@ public sealed class SubagentManager
         }
 
         public SubagentTask Task { get; }
+
+        public bool CancelRequested { get; set; }
 
         public TaskCompletionSource<bool> Done { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);

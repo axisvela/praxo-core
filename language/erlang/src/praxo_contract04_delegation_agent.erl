@@ -12,9 +12,9 @@ run(Manager, Node, Options0, Session, Prompt) ->
     WrappedTools = [wrap_tool(Manager, Node, Tool) || Tool <- SourceTools],
     PriorCancellation = maps:get(cancellation, Options0, undefined),
     Cancellation = fun() ->
-        case praxo_contract04_delegation:status(Manager, Node) of
-            {cancelled, _} -> true;
-            _ -> prior_cancelled(PriorCancellation, Options0)
+        case cancellation_requested(Manager, Node) of
+            true -> true;
+            false -> prior_cancelled(PriorCancellation, Options0)
         end
     end,
     WrappedModel = fun(Request) ->
@@ -72,6 +72,14 @@ wrap_tool(Manager, Node, Tool) when is_map(Tool) ->
     end;
 wrap_tool(_Manager, _Node, Tool) ->
     Tool.
+
+cancellation_requested(Manager, Node) ->
+    try gen_server:call(Manager, {cancelled, Node}, infinity) of
+        true -> true;
+        _ -> false
+    catch
+        _:_ -> false
+    end.
 
 prior_cancelled(undefined, _Options) ->
     false;

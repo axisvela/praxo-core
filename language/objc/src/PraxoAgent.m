@@ -1,4 +1,7 @@
 #import "PraxoCore.h"
+#import "PraxoCorrelationInternal.h"
+
+#include <string.h>
 
 static NSArray *PXRArray(id value) {
     return [value isKindOfClass:[NSArray class]] ? value : @[];
@@ -10,6 +13,31 @@ static NSString *PXRString(id value) {
 
 static NSInteger PXRInteger(id value) {
     return [value isKindOfClass:[NSNumber class]] ? [value integerValue] : 0;
+}
+
+static BOOL PXRDecisionBool(id value, BOOL *allowed) {
+    if (![value isKindOfClass:[NSNumber class]]) return NO;
+    const char *type = [(NSNumber *)value objCType];
+    if (type == NULL) return NO;
+    if (strcmp(type, "c") != 0 && strcmp(type, "B") != 0) {
+        return NO;
+    }
+    if (allowed != NULL) *allowed = [(NSNumber *)value boolValue];
+    return YES;
+}
+
+static BOOL PXRStrictDecision(id value, BOOL *allowed, NSString **reason) {
+    if (![value isKindOfClass:[NSDictionary class]]) return NO;
+    NSDictionary *decision = (NSDictionary *)value;
+    if (!PXRDecisionBool(decision[@"allowed"], allowed)) return NO;
+    id rawReason = decision[@"reason"];
+    if (rawReason != nil) {
+        if (![rawReason isKindOfClass:[NSString class]]) return NO;
+        if (reason != NULL) *reason = (NSString *)rawReason;
+    } else if (reason != NULL) {
+        *reason = @"";
+    }
+    return YES;
 }
 
 static id PXRCloneJSONValue(id value) {
@@ -370,17 +398,22 @@ static BOOL PXRAuthorize(NSMutableDictionary<NSString *, id> *options,
         }
         return NO;
     }
-    if ([decision isKindOfClass:[NSDictionary class]] &&
-        [decision[@"allowed"] boolValue]) {
+    BOOL allowed = NO;
+    NSString *reason = @"";
+    if (!PXRStrictDecision(decision, &allowed, &reason)) {
+        if (error != NULL) {
+            *error = PXRCoreError(@"POLICY_ERROR",
+                                  @"policy: invalid authorization decision");
+        }
+        return NO;
+    }
+    if (allowed) {
         return YES;
     }
     NSString *message = [@"agent: " stringByAppendingFormat:@"%@ denied",
                          PXRString(action[@"kind"])];
-    if ([decision isKindOfClass:[NSDictionary class]]) {
-        NSString *reason = PXRString(decision[@"reason"]);
-        if (reason.length > 0) {
-            message = [message stringByAppendingFormat:@": %@", reason];
-        }
+    if (reason.length > 0) {
+        message = [message stringByAppendingFormat:@": %@", reason];
     }
     if (error != NULL) {
         *error = PXRCoreError(@"AGENT_POLICY_DENIED", message);
@@ -615,6 +648,8 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
         return nil;
     }
     NSString *runId = [@"run-" stringByAppendingString:[[NSUUID UUID] UUIDString]];
+    PXRExecutionCorrelationEnter(runId, sessionId);
+    @try {
     PXREventSink sink = options[@"events"];
     NSMutableArray *messages = [NSMutableArray arrayWithArray:PXRArray(session[@"messages"])];
     NSString *systemPrompt = PXRString(options[@"systemPrompt"]);
@@ -960,4 +995,7 @@ NSDictionary<NSString *, id> *PXRAgentRun(NSMutableDictionary<NSString *, id> *o
         }
     }
     return PXRAgentFail(options, sessionId, runId, @"AGENT_MAX_STEPS", @"maximum steps exceeded", error);
+    } @finally {
+        PXRExecutionCorrelationLeave();
+    }
 }

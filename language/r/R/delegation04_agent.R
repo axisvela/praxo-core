@@ -20,6 +20,23 @@ delegation04_submit <- function(manager, parent, request, options, prompt,
   frozen <- as.list.environment(options, all.names = TRUE)
   frozen$tools <- candidate_registry(frozen$tools)
   local_policy <- options$policy
+  validate_decision <- function(decision) {
+    if (!is.list(decision) || is.data.frame(decision) ||
+        inherits(decision, "condition") || inherits(decision, "error")) {
+      praxo_error("AGENT_POLICY_FAILED", "policy: invalid authorization decision")
+    }
+    allowed <- decision[["allowed"]]
+    if (!is.logical(allowed) || length(allowed) != 1L || is.na(allowed)) {
+      praxo_error("AGENT_POLICY_FAILED", "policy: invalid authorization decision")
+    }
+    reason <- decision[["reason"]]
+    if (is.null(reason)) {
+      reason <- ""
+    } else if (!is.character(reason) || length(reason) != 1L || is.na(reason)) {
+      praxo_error("AGENT_POLICY_FAILED", "policy: invalid authorization decision")
+    }
+    list(allowed = allowed, reason = reason)
+  }
   runner <- function(handle) {
     context <- manager$context(handle)
     source <- list2env(frozen, parent = emptyenv())
@@ -43,6 +60,7 @@ delegation04_submit <- function(manager, parent, request, options, prompt,
         decision <- tryCatch(policy(action), error = function(error) {
           praxo_error("AGENT_POLICY_FAILED", "inherited policy failed")
         })
+        decision <- validate_decision(decision)
         if (!isTRUE(decision$allowed)) return(decision)
       }
       list(allowed = TRUE)
@@ -58,7 +76,9 @@ delegation04_submit <- function(manager, parent, request, options, prompt,
       name <- tool$name
       invoke <- tool$invoke
       tool$invoke <- function(arguments) {
-        decision <- source$policy(list(kind = "tool.invoke", toolName = name, arguments = arguments))
+        decision <- validate_decision(
+          source$policy(list(kind = "tool.invoke", toolName = name, arguments = arguments))
+        )
         if (!isTRUE(decision$allowed)) praxo_error("AGENT_POLICY_DENIED", "inherited final tool denied")
         delegation04_require(manager$call(handle, "toolCalls", name), "toolCalls")
         invoke(arguments)

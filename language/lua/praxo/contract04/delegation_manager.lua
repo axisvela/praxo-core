@@ -48,6 +48,7 @@ function M.new(root, options)
   self.handles = {}
   self.sequence = 0
   self.closed = false
+  self.active = 0
   self.root_handle = new_handle(self, root, "root")
   return self
 end
@@ -163,11 +164,13 @@ function Manager:run_queued(queued)
   queued.runner_entered = true
   local node = queued.handle.node
   local ok, result
+  self.active = self.active + 1
   if self.runner ~= nil then
     ok, result = pcall(self.runner.run, self.runner, self:copy_request(queued))
   else
     ok, result = pcall(node.run, node, models.session({ id = queued.handle.id }), queued.prompt)
   end
+  self.active = self.active - 1
   local failure = nil
   if not ok then
     failure = result
@@ -252,7 +255,7 @@ function Manager:close(timeout)
     self.queue = {}
   end
   self.root_node:cancel()
-  return true
+  return self.active == 0
 end
 
 return M

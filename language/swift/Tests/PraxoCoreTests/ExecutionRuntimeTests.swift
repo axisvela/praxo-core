@@ -106,6 +106,60 @@ private final class RuntimeToolCallingModel: Model {
     }
 }
 
+private final class RuntimeClosureModel: Model {
+    let body: (Request) throws -> Response
+
+    init(_ body: @escaping (Request) throws -> Response) {
+        self.body = body
+    }
+
+    func generate(_ request: Request) throws -> Response {
+        try body(request)
+    }
+}
+
+private final class RuntimeCorrelationToolModel: Model {
+    var seen: [ExecutionCorrelation?] = []
+    private var step = 0
+
+    func generate(_ request: Request) throws -> Response {
+        seen.append(ExecutionCorrelation.current)
+        step += 1
+        if step == 1 {
+            return Response(message: Message.assistant("", toolCalls: [
+                ToolCall(id: "c1", name: "echo"),
+            ]))
+        }
+        return Response(message: Message.assistant("done"))
+    }
+}
+
+private final class RuntimeCorrelationTool: Tool {
+    let name = "echo"
+    let description = "echo"
+    var seen: [ExecutionCorrelation?] = []
+
+    func invoke(_ arguments: [String: Any]) throws -> Any {
+        seen.append(ExecutionCorrelation.current)
+        return arguments
+    }
+}
+
+private final class RuntimeCorrelationBox {
+    var value: ExecutionCorrelation?
+}
+
+private final class RuntimeResultBox {
+    var value: RunResult?
+}
+
+private final class RuntimeCorrelationConcurrencyState {
+    let condition = NSCondition()
+    var entered = 0
+    var released = false
+    var finished = 0
+}
+
 final class ExecutionRuntimeTests: XCTestCase {
     private func candidateOptions(_ model: Model) -> CandidateOptions {
         let options = CandidateOptions(model)
@@ -427,6 +481,195 @@ final class ExecutionRuntimeTests: XCTestCase {
         XCTAssertTrue(secondaryErrors(twice).contains { ($0 as AnyObject) === first })
         XCTAssertTrue(secondaryErrors(twice).contains { ($0 as AnyObject) === second })
         XCTAssertFalse(secondaryErrors(primary).contains { ($0 as AnyObject) === first })
+    }
+
+    func testCorrelationVisibleToPolicyMiddlewareModelAndTool() throws {
+        XCTAssertNil(ExecutionCorrelation.current)
+        let model = RuntimeCorrelationToolModel()
+        let tool = RuntimeCorrelationTool()
+        let registry = ToolRegistry()
+        registry.register(tool)
+        var policySeen: [ExecutionCorrelation?] = []
+        var middlewareSeen: [ExecutionCorrelation?] = []
+        let options = CandidateOptions(model)
+        options.tools = registry
+        options.allowedTools = ["echo"]
+        options.policyHandler = { _ in
+            policySeen.append(ExecutionCorrelation.current)
+            return Decision(allowed: true)
+        }
+        options.middleware = [ToolMiddleware(
+            beforeRun: { _, _ in
+                middlewareSeen.append(ExecutionCorrelation.current)
+            },
+            beforeTool: { _, _, call in
+                middlewareSeen.append(ExecutionCorrelation.current)
+                return call
+            },
+            afterRun: { _, _, _, _ in
+                middlewareSeen.append(ExecutionCorrelation.current)
+            }
+        )]
+
+        let result = try CandidateRunner(options).run(Session(id: "s1"), "go")
+
+        XCTAssertNil(ExecutionCorrelation.current)
+        let expected = ExecutionCorrelation(
+            runID: result.runID,
+            rootRunID: result.runID,
+            parentRunID: "",
+            sessionID: "s1"
+        )
+        XCTAssertEqual(model.seen.count, 2)
+        XCTAssertTrue(model.seen.allSatisfy { $0 == expected })
+        XCTAssertEqual(tool.seen, [expected])
+        XCTAssertFalse(policySeen.isEmpty)
+        XCTAssertTrue(policySeen.allSatisfy { $0 == expected })
+        XCTAssertFalse(middlewareSeen.isEmpty)
+        XCTAssertTrue(middlewareSeen.allSatisfy { $0 == expected })
+
+        var failingModelSeen: ExecutionCorrelation?
+        let failingOptions = CandidateOptions(RuntimeClosureModel { _ in
+            failingModelSeen = ExecutionCorrelation.current
+            throw PraxoError("RUN_FAILED", "candidate boom")
+        })
+        failingOptions.allowedTools = []
+        failingOptions.policyHandler = { _ in Decision(allowed: true) }
+        XCTAssertThrowsError(try CandidateRunner(failingOptions)
+            .run(Session(id: "candidate-failure"), "go"))
+        XCTAssertNil(ExecutionCorrelation.current)
+        XCTAssertNotNil(failingModelSeen?.runID)
+        XCTAssertEqual(failingModelSeen?.sessionID, "candidate-failure")
+    }
+
+    func testLegacyAgentCorrelationVisibleAndRestoredAfterError() throws {
+        XCTAssertNil(ExecutionCorrelation.current)
+        var policySeen: [ExecutionCorrelation?] = []
+        var modelSeen: [ExecutionCorrelation?] = []
+        let options = AgentOptions(RuntimeClosureModel { _ in
+            modelSeen.append(ExecutionCorrelation.current)
+            return Response(message: Message.assistant("done"))
+        })
+        options.policy = RuntimeCorrelationAllowPolicy { policySeen.append(ExecutionCorrelation.current) }
+        let result = try Agent(options).run(Session(id: "legacy-session"), "go")
+        XCTAssertNil(ExecutionCorrelation.current)
+        let modelCorrelation = modelSeen.first.flatMap { $0 }
+        XCTAssertEqual(modelCorrelation?.runID, result.runID)
+        XCTAssertEqual(modelCorrelation?.rootRunID, result.runID)
+        XCTAssertEqual(modelCorrelation?.parentRunID, "")
+        XCTAssertEqual(modelCorrelation?.sessionID, "legacy-session")
+        XCTAssertFalse(policySeen.isEmpty)
+        XCTAssertTrue(policySeen.allSatisfy { $0?.runID == result.runID })
+
+        let failing = AgentOptions(RuntimeClosureModel { _ in
+            throw PraxoError("RUN_FAILED", "boom")
+        })
+        XCTAssertThrowsError(try Agent(failing).run(Session(id: "failure"), "go"))
+        XCTAssertNil(ExecutionCorrelation.current)
+    }
+
+    func testNestedCorrelationLinksParentAndChildAndRestores() throws {
+        XCTAssertNil(ExecutionCorrelation.current)
+        var childSeen: [ExecutionCorrelation?] = []
+        var childResult: RunResult?
+        let childOptions = CandidateOptions(RuntimeClosureModel { _ in
+            childSeen.append(ExecutionCorrelation.current)
+            return Response(message: Message.assistant("child"))
+        })
+        childOptions.allowedTools = []
+        childOptions.policyHandler = { _ in Decision(allowed: true) }
+
+        var parentSeen: [ExecutionCorrelation?] = []
+        var parentAfterChild: [ExecutionCorrelation?] = []
+        let parentOptions = CandidateOptions(RuntimeClosureModel { _ in
+            parentSeen.append(ExecutionCorrelation.current)
+            childResult = try CandidateRunner(childOptions)
+                .run(Session(id: "child-session"), "child")
+            parentAfterChild.append(ExecutionCorrelation.current)
+            return Response(message: Message.assistant("parent"))
+        })
+        parentOptions.allowedTools = []
+        parentOptions.policyHandler = { _ in Decision(allowed: true) }
+
+        let parentResult = try CandidateRunner(parentOptions)
+            .run(Session(id: "parent-session"), "parent")
+        XCTAssertNil(ExecutionCorrelation.current)
+        let parent = parentSeen.first.flatMap { $0 }
+        let child = childSeen.first.flatMap { $0 }
+        XCTAssertEqual(parent?.runID, parentResult.runID)
+        XCTAssertEqual(parent?.rootRunID, parentResult.runID)
+        XCTAssertEqual(parent?.parentRunID, "")
+        XCTAssertEqual(parent?.sessionID, "parent-session")
+        XCTAssertEqual(child?.runID, childResult?.runID)
+        XCTAssertNotEqual(child?.runID, parent?.runID)
+        XCTAssertEqual(child?.rootRunID, parentResult.runID)
+        XCTAssertEqual(child?.parentRunID, parentResult.runID)
+        XCTAssertEqual(child?.sessionID, "child-session")
+        XCTAssertEqual(parentAfterChild.count, 1)
+        XCTAssertEqual(parentAfterChild.first.flatMap { $0 }, parent)
+    }
+
+    func testConcurrentRunsKeepDistinctCorrelations() throws {
+        XCTAssertNil(ExecutionCorrelation.current)
+        let state = RuntimeCorrelationConcurrencyState()
+        let seen = [RuntimeCorrelationBox(), RuntimeCorrelationBox()]
+        let results = [RuntimeResultBox(), RuntimeResultBox()]
+        for index in 0..<2 {
+            Thread {
+                let options = AgentOptions(RuntimeClosureModel { _ in
+                    state.condition.lock()
+                    seen[index].value = ExecutionCorrelation.current
+                    state.entered += 1
+                    state.condition.broadcast()
+                    while !state.released {
+                        state.condition.wait()
+                    }
+                    state.condition.unlock()
+                    return Response(message: Message.assistant("done"))
+                })
+                results[index].value = try? Agent(options)
+                    .run(Session(id: index == 0 ? "a" : "b"), "go")
+                state.condition.lock()
+                state.finished += 1
+                state.condition.broadcast()
+                state.condition.unlock()
+            }.start()
+        }
+        state.condition.lock()
+        while state.entered < 2 {
+            state.condition.wait()
+        }
+        state.released = true
+        state.condition.broadcast()
+        while state.finished < 2 {
+            state.condition.wait()
+        }
+        state.condition.unlock()
+
+        XCTAssertNil(ExecutionCorrelation.current)
+        let first = seen[0].value
+        let second = seen[1].value
+        XCTAssertNotNil(first)
+        XCTAssertNotNil(second)
+        XCTAssertNotEqual(first?.runID, second?.runID)
+        XCTAssertEqual(first?.sessionID, "a")
+        XCTAssertEqual(second?.sessionID, "b")
+        XCTAssertEqual(results[0].value?.runID, first?.runID)
+        XCTAssertEqual(results[1].value?.runID, second?.runID)
+        XCTAssertNil(ExecutionCorrelation.current)
+    }
+}
+
+private final class RuntimeCorrelationAllowPolicy: PolicyHook {
+    private let record: () -> Void
+
+    init(_ record: @escaping () -> Void) {
+        self.record = record
+    }
+
+    func authorize(_ action: Action) -> Decision {
+        record()
+        return Decision(allowed: true)
     }
 }
 

@@ -41,6 +41,7 @@ Decision
 Document
 EffectEvidence
 Event
+ExecutionCorrelation
 FuncRetriever
 GeminiCompatible
 GeminiOptions
@@ -173,6 +174,7 @@ contract04_string_array
 contract04_string_field
 contract04_validate_document
 contract04_validate_text
+current_correlation
 current_deadline_ns
 deadline_expired
 deadline_owned

@@ -456,6 +456,111 @@ static void runSafeDefaultGuardTests(void (*check)(BOOL, NSString *)) {
           @"require tool scope accepts allowed tools");
 }
 
+static void runPolicyDecisionTests(void (*check)(BOOL, NSString *)) {
+    NSArray *malformed = @[
+        [NSNull null], @"allow", @1, @{@"allowed": @1},
+        @{@"allowed": @"YES"}, @{@"allowed": @YES, @"reason": @42},
+        @{@"reason": @"missing allowed"}
+    ];
+    NSUInteger index = 0;
+    for (id outcome in malformed) {
+        __block NSInteger modelCalls = 0;
+        PXRModelGenerate model = ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+            modelCalls++;
+            *response = PXRResponseCreate(PXRMessageAssistant(@"done", @[]), PXRUsageCreate(0, 0));
+            return YES;
+        };
+        NSMutableDictionary *options = PXRAgentOptionsCreate(model);
+        options[@"requirePolicy"] = @YES;
+        options[@"policy"] = ^id(NSDictionary *action) {
+            (void)action;
+            return outcome;
+        };
+        NSError *error = nil;
+        NSDictionary *result = PXRAgentRun(options, PXRSessionCreate(@"policy-invalid", @[]), @"go", &error);
+        check(result == nil && [PXRCodeFromError(error) isEqualToString:@"POLICY_ERROR"],
+              [NSString stringWithFormat:@"malformed policy decision %lu rejected", (unsigned long)index]);
+        check(modelCalls == 0, @"malformed policy decision zero model calls");
+        index++;
+    }
+
+    {
+        __block NSInteger modelCalls = 0;
+        PXRModelGenerate model = ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+            modelCalls++;
+            return NO;
+        };
+        NSMutableDictionary *options = PXRAgentOptionsCreate(model);
+        options[@"policy"] = ^id(NSDictionary *action) {
+            (void)action;
+            return nil;
+        };
+        NSError *error = nil;
+        check(PXRAgentRun(options, PXRSessionCreate(@"policy-nil", @[]), @"go", &error) == nil &&
+              [PXRCodeFromError(error) isEqualToString:@"POLICY_ERROR"] && modelCalls == 0,
+              @"nil policy decision rejected");
+    }
+
+    {
+        __block NSInteger modelCalls = 0;
+        PXRModelGenerate model = ^BOOL(NSDictionary *request, NSDictionary **response, NSError **error) {
+            modelCalls++;
+            return NO;
+        };
+        NSMutableDictionary *options = PXRAgentOptionsCreate(model);
+        options[@"policy"] = ^id(NSDictionary *action) {
+            (void)action;
+            @throw [NSException exceptionWithName:@"Policy" reason:@"backend unavailable" userInfo:nil];
+        };
+        NSError *error = nil;
+        check(PXRAgentRun(options, PXRSessionCreate(@"policy-throw", @[]), @"go", &error) == nil &&
+              [PXRCodeFromError(error) isEqualToString:@"POLICY_ERROR"] && modelCalls == 0,
+              @"throwing policy decision classified");
+    }
+
+    {
+        NSMutableDictionary *options = PXRAgentOptionsCreate(PXRModelCreateStatic(@"done"));
+        options[@"policy"] = ^id(NSDictionary *action) {
+            (void)action;
+            return PXRDecisionCreate(NO, @"private deny reason");
+        };
+        NSError *error = nil;
+        check(PXRAgentRun(options, PXRSessionCreate(@"policy-deny", @[]), @"go", &error) == nil &&
+              [PXRCodeFromError(error) isEqualToString:@"AGENT_POLICY_DENIED"],
+              @"valid policy denial distinguished");
+    }
+
+    {
+        __block NSInteger toolCalls = 0;
+        NSMutableDictionary *options = PXRAgentOptionsCreate(PXRModelCreateScripted(@[
+            PXRResponseCreate(PXRMessageAssistant(@"", @[PXRToolCallCreate(@"c1", @"echo", @{})]),
+                              PXRUsageCreate(0, 0))
+        ]));
+        options[@"tools"] = @[PXRToolCreate(@"echo", @"", ^id(NSDictionary *arguments, NSError **error) {
+            toolCalls++;
+            return arguments;
+        })];
+        options[@"toolSelection"] = PXRToolSelectionCreate(@[@"echo"]);
+        options[@"middleware"] = @[^(NSString *runId, NSString *sessionId, NSMutableDictionary *call) {
+            (void)runId; (void)sessionId;
+            call[@"arguments"] = @{@"edited": @YES};
+        }];
+        options[@"policy"] = ^id(NSDictionary *action) {
+            if ([action[@"kind"] isEqual:@"tool.invoke"]) {
+                id arguments = action[@"arguments"];
+                if ([arguments isKindOfClass:[NSDictionary class]] && arguments[@"edited"] != nil) {
+                    return nil;
+                }
+            }
+            return PXRDecisionCreate(YES, @"");
+        };
+        NSError *error = nil;
+        check(PXRAgentRun(options, PXRSessionCreate(@"policy-edit", @[]), @"go", &error) == nil &&
+              [PXRCodeFromError(error) isEqualToString:@"POLICY_ERROR"] && toolCalls == 0,
+              @"malformed final policy decision rejected with zero effects");
+    }
+}
+
 static NSArray<NSString *> *patternErrors(NSString *pattern, NSString *value) {
     return PXRValidateSchema(@{@"type": @"string", @"pattern": pattern}, value);
 }
@@ -721,6 +826,7 @@ int main(int argc, const char *argv[]) {
         runHitlTests(check);
         runPluginProcessTests(check);
         runSafeDefaultGuardTests(check);
+        runPolicyDecisionTests(check);
         runPortablePatternTests(check);
         NSArray *relativeChecker = PXRPathCheckerCreate(@[PXRPathGrantCreate(@"allowed", @"read")], nil);
         check(!PXRPathAllowed(relativeChecker, @"../allowed/secret", @"read"),

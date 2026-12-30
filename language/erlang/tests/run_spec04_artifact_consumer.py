@@ -149,7 +149,7 @@ def consume(install: Path, work: Path) -> dict[str, str]:
         "delegation": ("praxo_spec04_delegation", "traces=17 passed", None),
         "delegation_agent": (
             "praxo_spec04_delegation_agent",
-            "real Agent tests=8 concurrency=1 invalid-root checks=9 passed",
+            "real Agent tests=11 concurrency=1 invalid-root checks=9 passed",
             None,
         ),
         "lifecycle": ("praxo_spec04_lifecycle", "checks=6", None),
@@ -210,7 +210,7 @@ def main() -> int:
         assert_no_exe(work)
         print(
             "artifact checks: version=1 spec=1 origin=9 governance=11 manifest=40 "
-            "config=8 traces=17 realAgent=8 concurrency=1 lifecycle=6 omission=1"
+            "config=8 traces=17 realAgent=11 concurrency=1 lifecycle=6 omission=1"
         )
     return 0
 

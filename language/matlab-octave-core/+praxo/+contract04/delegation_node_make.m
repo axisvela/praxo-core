@@ -46,19 +46,22 @@ node.cancelCheck = @is_cancelled;
     function tf = invoke_policy(hook, action)
         if isa(hook, 'function_handle')
             raw = hook(action);
-        elseif isstruct(hook) && isfield(hook, 'authorize') && ...
+        elseif isstruct(hook) && isscalar(hook) && isfield(hook, 'authorize') && ...
                 isa(hook.authorize, 'function_handle')
             raw = hook.authorize(action);
         else
-            raw = false;
+            fail('policy-error');
         end
-        if islogical(raw) && isscalar(raw)
+        if islogical(raw) && isscalar(raw) && ~isempty(raw)
             tf = raw;
         elseif isstruct(raw) && isscalar(raw) && isfield(raw, 'allowed') && ...
-                islogical(raw.allowed) && isscalar(raw.allowed)
+                islogical(raw.allowed) && isscalar(raw.allowed) && ~isempty(raw.allowed)
+            if isfield(raw, 'reason') && ~ischar(raw.reason)
+                fail('policy-error');
+            end
             tf = raw.allowed;
         else
-            tf = false;
+            fail('policy-error');
         end
     end
 
@@ -117,7 +120,10 @@ node.cancelCheck = @is_cancelled;
                 'argument', owned);
         else
             owned = [];
-            authorize_fn = [];
+            action = struct('kind', 'model.generate', 'sessionId', session_id, ...
+                'toolName', '', 'arguments', praxo.json_make_null());
+            authorize(action);
+            authorize_fn = struct('node', node, 'action', action);
             invoke_target = struct('handle', model, 'argument', request);
         end
         if isempty(key)

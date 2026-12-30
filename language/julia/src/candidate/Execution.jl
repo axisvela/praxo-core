@@ -91,6 +91,8 @@ function _execute(prepared::Prepared, session::Session, prompt::String)
     max_steps = options.max_steps > 0 ? options.max_steps : 8
     sequence = Base.Threads.atomic_add!(AgentRuntime._RUN_SEQUENCE, 1)
     run_id = "run-$(time_ns())-$(sequence)"
+    correlation = _run_correlation(run_id, session.id)
+    return _with_execution_correlation(correlation) do
     messages = copy(session.messages)
     isempty(agent.system_prompt) ||
         pushfirst!(messages, Message(Roles.SYSTEM, agent.system_prompt))
@@ -245,6 +247,7 @@ function _execute(prepared::Prepared, session::Session, prompt::String)
         record_candidate_outcome(options, run_id, session.id, state, reason,
                                  primary, nothing)
         throw(primary)
+    end
     end
 end
 

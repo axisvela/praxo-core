@@ -6,6 +6,12 @@
 
 Source tag `erlang/v0.25.0`.
 
+- Add read-only execution correlation, including candidate runner visibility,
+  and strictly validate policy decisions and final inherited policy.
+- Wait for governed runner exit on cancellation; a cancellation request is not
+  exit confirmation or proof that remote effects stopped.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.24.0 - 2026-12-25
 
 Source tag `erlang/v0.24.0`.

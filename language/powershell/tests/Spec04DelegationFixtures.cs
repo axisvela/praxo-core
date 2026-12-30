@@ -147,6 +147,40 @@ public sealed class Spec04RecordingDelegationRunner : IDelegationRunner04
     }
 }
 
+public sealed class Spec04BlockingDelegationRunner : IDelegationRunner04, IDisposable
+{
+    private readonly ManualResetEventSlim _entered = new(false);
+    private readonly ManualResetEventSlim _release = new(false);
+    private int _entries;
+
+    public int Entries => Volatile.Read(ref _entries);
+
+    public bool WaitEntered(int milliseconds = 2000) => _entered.Wait(milliseconds);
+
+    public void Release() => _release.Set();
+
+    public Task<SubagentResult> RunAsync(
+        DelegationRunContext04 context,
+        CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _entries);
+        _entered.Set();
+        _release.Wait(TimeSpan.FromSeconds(10));
+        return Task.FromResult(new SubagentResult
+        {
+            TaskId = context.TaskId,
+            AgentId = "fixture",
+            Output = "late",
+        });
+    }
+
+    public void Dispose()
+    {
+        _entered.Dispose();
+        _release.Dispose();
+    }
+}
+
 public sealed class Spec04DelegationGate : IDisposable
 {
     private readonly ManualResetEventSlim _claimed = new(false);

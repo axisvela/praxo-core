@@ -79,6 +79,12 @@ type run_result = {
   result_steps : int;
   result_usage : usage;
 }
+type execution_correlation = {
+  correlation_run_id : string;
+  correlation_root_run_id : string;
+  correlation_parent_run_id : string;
+  correlation_session_id : string;
+}
 type memory_record = {
   record_id : string;
   record_frame : string;
@@ -300,6 +306,7 @@ val current_deadline : unit -> float option [@@ocaml.doc "Current absolute deadl
 val remaining_time : unit -> float option [@@ocaml.doc "Seconds remaining before the current deadline, if any."]
 val deadline_expired : unit -> bool [@@ocaml.doc "Whether the current deadline has expired."]
 val deadline_owned : unit -> bool [@@ocaml.doc "Whether the current run owns the active deadline."]
+val current_correlation : unit -> execution_correlation option [@@ocaml.doc "Read-only correlation snapshot for the active run, if any."]
 val validate_outcome_record : outcome_record -> unit [@@ocaml.doc "Validate bounded outcome fields and effect certainty."]
 val memory_outcome_ledger : unit -> memory_outcome_ledger [@@ocaml.doc "Create an in-memory bounded outcome ledger."]
 val memory_outcome_ledger_record : memory_outcome_ledger -> outcome_record -> unit [@@ocaml.doc "Validate and store one outcome record."]

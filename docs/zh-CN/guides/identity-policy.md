@@ -15,6 +15,34 @@
 4. **复查最终操作。** Middleware 或审批编辑可能改变工具名/参数；Core 会对最终值再次授权。
 5. **Fail closed。** 必需身份或策略基础设施不可用时返回错误，不得放行执行。
 
+### 动态语言的决策结果
+
+TypeScript、Python、Lua、Perl、Ruby 和 PHP Hook 必须返回带布尔 `allowed` 的决策
+（Perl 接受其原生数值 `0`/`1` 或 JSON 布尔；PHP 在赋值只读属性前校验构造参数，
+因此非 strict 调用方也不能把字符串强制转成 true）；若提供 `reason`，它必须是字符串。
+只有显式 true 允许派发。`"false"` 等字符串、需要布尔处的数字、缺失字段、
+数组和错误对象不能当作授权决策。TypeScript/Python 畸形结果抛出 `PolicyError`；
+Lua/Ruby 畸形结果使用 `POLICY_ERROR`，有效拒绝使用 `AGENT_POLICY_DENIED`；
+Perl 为保持既有错误码对畸形和拒绝都使用 `POLICY_ERROR`；PHP 对非布尔决策使用
+`POLICY_ERROR`。Hook 自身的异常仍是错误，绝不放行。该检查同样适用于
+Middleware/HITL 编辑后的最终授权与受治理委派。
+
+R 和 MATLAB/Octave 也接受标量逻辑决策，或带标量逻辑 `allowed` 与可选字符串
+`reason` 的命名列表/结构体（R 要求命名列表）。Julia 只接受其类型化 `Decision`；
+Elixir 接受 `Praxo.Decision` 或 map，Erlang 接受 map，二者都要求布尔 `allowed`
+和可选的字符串/二进制 `reason`。R、MATLAB/Octave、Julia、Elixir 和 Erlang 对
+畸形结果以 `AGENT_POLICY_FAILED` 失败关闭，对有效 false 决策保留
+`AGENT_POLICY_DENIED`；该规则同样覆盖继承策略链、portable config 策略绑定、
+candidate runner，以及 Middleware/HITL 编辑后的最终检查。
+
+Fortran 使用强类型决策；false 决策且 reason 为 `POLICY_ERROR` 表示策略评估失败，
+其他 false 决策仍保持 `AGENT_POLICY_DENIED`。candidate 与 execution 边界在
+`policy.authorize` 归类该失败。COBOL 策略回调仅将 `AGENT_POLICY_DENIED` 视为拒绝；
+其他任何非空状态或回调异常都按评估失败处理（legacy Agent 报 `POLICY_ERROR`，
+contract04 报 `policy-error`，candidate 将未知状态或异常失败归类为
+`AGENT_POLICY_FAILED`，并保留 legacy `POLICY_ERROR`）。两者在模型授权、最终重授权
+以及继承委托策略链的策略失败时均保持零模型/工具副作用。
+
 ## 受测示例
 
 可运行示例是独立的 L4 配方模块

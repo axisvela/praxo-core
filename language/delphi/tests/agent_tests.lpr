@@ -1,7 +1,8 @@
 program agent_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, Classes, fpjson, praxo, praxo_agent;
+uses {$IFDEF UNIX}cthreads,{$ENDIF}
+  SysUtils, Classes, SyncObjs, fpjson, praxo, praxo_agent, praxo_execution;
 
 type
   TTestHost = class(TPraxoAgentHost)
@@ -14,6 +15,48 @@ type
     function Invoke(const Name: UTF8String; Arguments: TJSONObject): TJSONData; override;
     procedure Emit(const EventType: UTF8String); override;
   end;
+
+  TCorrelationHost = class(TPraxoAgentHost)
+  public
+    Step: Integer;
+    RunChild, ChildFails, FailModel, InjectToolCall: Boolean;
+    ModelCorrelation, ToolCorrelation: TPraxoExecutionCorrelation;
+    ChildCorrelation, ChildAfterError, AfterChildCorrelation: TPraxoExecutionCorrelation;
+    function Generate(Messages: TJSONArray): TJSONObject; override;
+    function Invoke(const Name: UTF8String; Arguments: TJSONObject): TJSONData; override;
+    procedure Emit(const EventType: UTF8String); override;
+  end;
+
+  TCorrelationBarrier = class
+  public
+    Lock: TCriticalSection;
+    Entered: Integer;
+    constructor Create;
+    destructor Destroy; override;
+    procedure Arrive;
+  end;
+
+  TConcurrentCorrelationHost = class(TPraxoAgentHost)
+  public
+    Barrier: TCorrelationBarrier;
+    Seen: TPraxoExecutionCorrelation;
+    function Generate(Messages: TJSONArray): TJSONObject; override;
+    function Invoke(const Name: UTF8String; Arguments: TJSONObject): TJSONData; override;
+    procedure Emit(const EventType: UTF8String); override;
+  end;
+
+  TCorrelationWorker = class(TThread)
+  public
+    Barrier: TCorrelationBarrier;
+    SessionId: UTF8String;
+    Seen: TPraxoExecutionCorrelation;
+    Completed: Boolean;
+    procedure Execute; override;
+  end;
+
+var
+  PolicyCorrelation: TPraxoExecutionCorrelation;
+  PolicyCalls: Integer;
 
 constructor TTestHost.Create;
 begin
@@ -64,6 +107,305 @@ end;
 procedure Check(Condition: Boolean; const Detail: UTF8String);
 begin
   if not Condition then raise Exception.Create(Detail);
+end;
+
+function CorrelationEquals(const Left, Right: TPraxoExecutionCorrelation): Boolean;
+begin
+  Result := (Left.RunId = Right.RunId) and
+    (Left.RootRunId = Right.RootRunId) and
+    (Left.ParentRunId = Right.ParentRunId) and
+    (Left.SessionId = Right.SessionId);
+end;
+
+function RecordCorrelationPolicy(const Kind: UTF8String): Boolean;
+begin
+  Inc(PolicyCalls);
+  PolicyCorrelation := PraxoExecutionCorrelationCurrent;
+  Result := True;
+end;
+
+function TCorrelationHost.Generate(Messages: TJSONArray): TJSONObject;
+var
+  ChildHost: TCorrelationHost;
+  ChildOptions: TPraxoAgentOptions;
+  ChildResult: TPraxoAgentResult;
+  Calls: TJSONArray;
+  Call: TJSONObject;
+begin
+  ModelCorrelation := PraxoExecutionCorrelationCurrent;
+  if RunChild then
+  begin
+    RunChild := False;
+    ChildHost := TCorrelationHost.Create;
+    try
+      ChildHost.FailModel := ChildFails;
+      ChildOptions := PraxoAgentOptionsNew;
+      ChildOptions.SessionId := 'child-session';
+      if ChildFails then
+      begin
+        try
+          ChildResult := PraxoRunAgentSession(ChildHost, nil, 'child', ChildOptions);
+          if ChildResult.Messages <> nil then ChildResult.Messages.Free;
+        except
+          on E: Exception do ;
+        end;
+        ChildAfterError := PraxoExecutionCorrelationCurrent;
+      end
+      else
+      begin
+        ChildResult := PraxoRunAgentSession(ChildHost, nil, 'child', ChildOptions);
+        if ChildResult.Messages <> nil then ChildResult.Messages.Free;
+        ChildCorrelation := ChildHost.ModelCorrelation;
+      end;
+      AfterChildCorrelation := PraxoExecutionCorrelationCurrent;
+    finally
+      ChildHost.Free;
+    end;
+  end;
+  if FailModel then raise Exception.Create('correlation model failure');
+  Inc(Step);
+  Result := TJSONObject.Create;
+  if InjectToolCall and (Step = 1) then
+  begin
+    Result.Add('content', '');
+    Calls := TJSONArray.Create;
+    Call := TJSONObject.Create;
+    Call.Add('id', 'c1');
+    Call.Add('name', 'echo');
+    Call.Add('arguments', TJSONObject.Create);
+    Calls.Add(Call);
+    Result.Add('toolCalls', Calls);
+  end
+  else
+    Result.Add('content', 'done');
+end;
+
+function TCorrelationHost.Invoke(const Name: UTF8String;
+  Arguments: TJSONObject): TJSONData;
+begin
+  ToolCorrelation := PraxoExecutionCorrelationCurrent;
+  Result := Arguments.Clone;
+end;
+
+procedure TCorrelationHost.Emit(const EventType: UTF8String);
+begin
+end;
+
+constructor TCorrelationBarrier.Create;
+begin
+  inherited Create;
+  Lock := TCriticalSection.Create;
+  Entered := 0;
+end;
+
+destructor TCorrelationBarrier.Destroy;
+begin
+  Lock.Free;
+  inherited Destroy;
+end;
+
+procedure TCorrelationBarrier.Arrive;
+begin
+  Lock.Enter;
+  try
+    Inc(Entered);
+  finally
+    Lock.Leave;
+  end;
+  while True do
+  begin
+    Lock.Enter;
+    try
+      if Entered >= 2 then
+        Exit;
+    finally
+      Lock.Leave;
+    end;
+    Sleep(1);
+  end;
+end;
+
+function TConcurrentCorrelationHost.Generate(
+  Messages: TJSONArray): TJSONObject;
+begin
+  Seen := PraxoExecutionCorrelationCurrent;
+  Barrier.Arrive;
+  Sleep(5);
+  Result := TJSONObject.Create;
+  Result.Add('content', 'done');
+end;
+
+function TConcurrentCorrelationHost.Invoke(const Name: UTF8String;
+  Arguments: TJSONObject): TJSONData;
+begin
+  Result := Arguments.Clone;
+end;
+
+procedure TConcurrentCorrelationHost.Emit(const EventType: UTF8String);
+begin
+end;
+
+procedure TCorrelationWorker.Execute;
+var
+  Host: TConcurrentCorrelationHost;
+  Options: TPraxoAgentOptions;
+  R: TPraxoAgentResult;
+begin
+  Completed := False;
+  Host := TConcurrentCorrelationHost.Create;
+  Host.Barrier := Barrier;
+  try
+    Options := PraxoAgentOptionsNew;
+    Options.SessionId := SessionId;
+    R := PraxoRunAgentSession(Host, nil, 'go', Options);
+    if R.Messages <> nil then R.Messages.Free;
+    Seen := Host.Seen;
+    Completed := True;
+  except
+    on E: Exception do
+      Completed := False;
+  end;
+  Host.Free;
+end;
+
+procedure TestCorrelationVisibility;
+var
+  Host: TCorrelationHost;
+  Options: TPraxoAgentOptions;
+  R: TPraxoAgentResult;
+  Seen: TPraxoExecutionCorrelation;
+begin
+  Check(PraxoExecutionCorrelationCurrent.RunId = '',
+    'correlation absent before run');
+  PolicyCalls := 0;
+  Host := TCorrelationHost.Create;
+  try
+    Host.InjectToolCall := True;
+    Host.Step := 0;
+    Options := PraxoAgentOptionsNew;
+    Options.SessionId := 'corr-session';
+    Options.Policy := @RecordCorrelationPolicy;
+    R := PraxoRunAgentSession(Host, nil, 'go', Options);
+    try
+      Check(R.Output = 'done', 'correlation output ' + R.Output);
+    finally
+      if R.Messages <> nil then R.Messages.Free;
+    end;
+    Check(PraxoExecutionCorrelationCurrent.RunId = '',
+      'correlation absent after run');
+    Seen := Host.ModelCorrelation;
+    Check((Seen.RunId <> '') and (Seen.RootRunId = Seen.RunId) and
+      (Seen.ParentRunId = '') and (Seen.SessionId = 'corr-session'),
+      'correlation model fields');
+    Check((PolicyCalls > 0) and CorrelationEquals(PolicyCorrelation, Seen),
+      'correlation policy visibility');
+    Check(CorrelationEquals(Host.ToolCorrelation, Seen),
+      'correlation tool visibility');
+  finally
+    Host.Free;
+  end;
+  Writeln('agent correlation visibility passed');
+end;
+
+procedure TestCorrelationNestedAndErrors;
+var
+  Host: TCorrelationHost;
+  Options: TPraxoAgentOptions;
+  R: TPraxoAgentResult;
+  ParentSeen, ChildSeen: TPraxoExecutionCorrelation;
+  Failed: Boolean;
+begin
+  Host := TCorrelationHost.Create;
+  try
+    Host.RunChild := True;
+    Options := PraxoAgentOptionsNew;
+    Options.SessionId := 'parent-session';
+    R := PraxoRunAgentSession(Host, nil, 'parent', Options);
+    if R.Messages <> nil then R.Messages.Free;
+    Check(PraxoExecutionCorrelationCurrent.RunId = '',
+      'nested correlation absent after run');
+    ParentSeen := Host.ModelCorrelation;
+    ChildSeen := Host.ChildCorrelation;
+    Check((ParentSeen.RunId <> '') and (ParentSeen.ParentRunId = '') and
+      (ParentSeen.RootRunId = ParentSeen.RunId) and
+      (ParentSeen.SessionId = 'parent-session'),
+      'nested parent correlation');
+    Check((ChildSeen.RunId <> '') and (ChildSeen.RunId <> ParentSeen.RunId) and
+      (ChildSeen.RootRunId = ParentSeen.RunId) and
+      (ChildSeen.ParentRunId = ParentSeen.RunId) and
+      (ChildSeen.SessionId = 'child-session'),
+      'nested child correlation linkage');
+    Check(CorrelationEquals(Host.AfterChildCorrelation, ParentSeen),
+      'nested parent correlation restored');
+
+    Host.RunChild := True;
+    Host.ChildFails := True;
+    R := PraxoRunAgentSession(Host, nil, 'parent-error-child', Options);
+    if R.Messages <> nil then R.Messages.Free;
+    Check(PraxoExecutionCorrelationCurrent.RunId = '',
+      'nested error correlation absent after run');
+    Check(CorrelationEquals(Host.ChildAfterError, Host.ModelCorrelation) and
+      (Host.ModelCorrelation.RunId <> ''),
+      'nested child error restores parent correlation');
+  finally
+    Host.Free;
+  end;
+
+  Host := TCorrelationHost.Create;
+  try
+    Host.FailModel := True;
+    Options := PraxoAgentOptionsNew;
+    Options.SessionId := 'failure-session';
+    Failed := False;
+    try
+      R := PraxoRunAgentSession(Host, nil, 'go', Options);
+      if R.Messages <> nil then R.Messages.Free;
+    except
+      on E: Exception do
+        Failed := True;
+    end;
+    Check(Failed and (PraxoExecutionCorrelationCurrent.RunId = ''),
+      'correlation restored after error');
+  finally
+    Host.Free;
+  end;
+  Writeln('agent correlation nested/error passed');
+end;
+
+procedure TestCorrelationConcurrency;
+var
+  Barrier: TCorrelationBarrier;
+  First, Second: TCorrelationWorker;
+begin
+  Barrier := TCorrelationBarrier.Create;
+  First := TCorrelationWorker.Create(True);
+  Second := TCorrelationWorker.Create(True);
+  try
+    First.Barrier := Barrier;
+    First.SessionId := 'thread-a';
+    Second.Barrier := Barrier;
+    Second.SessionId := 'thread-b';
+    First.Start;
+    Second.Start;
+    First.WaitFor;
+    Second.WaitFor;
+    Check(First.Completed and Second.Completed,
+      'concurrent correlations completed');
+    Check((First.Seen.RunId <> '') and (Second.Seen.RunId <> '') and
+      (First.Seen.RunId <> Second.Seen.RunId),
+      'concurrent correlation distinct run ids');
+    Check((First.Seen.SessionId = 'thread-a') and
+      (Second.Seen.SessionId = 'thread-b') and
+      (First.Seen.ParentRunId = '') and (Second.Seen.ParentRunId = ''),
+      'concurrent correlation sessions isolated');
+    Check(PraxoExecutionCorrelationCurrent.RunId = '',
+      'concurrent correlation absent on main thread');
+  finally
+    First.Free;
+    Second.Free;
+    Barrier.Free;
+  end;
+  Writeln('agent correlation concurrency passed');
 end;
 
 function ReadText(const Path: UTF8String): UTF8String;
@@ -254,5 +596,8 @@ begin
   TestFailure('[{"content":"","toolCalls":{}}]', 'toolCalls must be an array', '["run.started","run.failed"]', False, False, False);
   TestSafeDefaults;
   TestToolSpec;
+  TestCorrelationVisibility;
+  TestCorrelationNestedAndErrors;
+  TestCorrelationConcurrency;
   Writeln('agent error tests passed');
 end.

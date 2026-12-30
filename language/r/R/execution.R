@@ -3,6 +3,48 @@
 .praxo_deadline_state$owned <- FALSE
 .praxo_deadline_state$deadline_at <- NA_real_
 
+.praxo_correlation_state <- new.env(parent = emptyenv())
+.praxo_correlation_state$current <- NULL
+.praxo_run_identity <- new.env(parent = emptyenv())
+.praxo_run_identity$sequence <- 0L
+
+current_correlation <- function() .praxo_correlation_state$current
+
+.praxo_correlation_enter <- function(run_id, session_id) {
+  parent <- current_correlation()
+  previous <- parent
+  if (is.null(parent)) {
+    correlation <- list(
+      runId = run_id,
+      rootRunId = run_id,
+      parentRunId = "",
+      sessionId = session_id
+    )
+  } else {
+    root <- parent$rootRunId %||% ""
+    if (!nzchar(root)) root <- run_id
+    correlation <- list(
+      runId = run_id,
+      rootRunId = root,
+      parentRunId = parent$runId %||% "",
+      sessionId = session_id
+    )
+  }
+  .praxo_correlation_state$current <- correlation
+  previous
+}
+
+.praxo_correlation_leave <- function(previous) {
+  .praxo_correlation_state$current <- previous
+  invisible(NULL)
+}
+
+.praxo_new_run_id <- function() {
+  .praxo_run_identity$sequence <- .praxo_run_identity$sequence + 1L
+  paste0("run-", Sys.getpid(), "-", format(Sys.time(), "%s%OS6"), "-",
+         .praxo_run_identity$sequence)
+}
+
 execution_now <- function() as.numeric(Sys.time())
 
 deadline_enter <- function(timeout) {

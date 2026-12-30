@@ -4,7 +4,19 @@
 
 ## [2.26.0] - 2026-12-28
 
-Source tag `go/v2.26.0`.
+Prepared source version; `go/v2.26.0` has not been created.
+
+- Add read-only native execution correlation, including candidate runner paths,
+  without activating the proposed `0.5.0` profile or changing shared wire shapes.
+- Fail closed on malformed policy decisions and distinguish authorizer backend
+  failures from explicit denial, with zero tool effects on failed authorization.
+- Correct governed delegation cancellation, late-result suppression, queue
+  capacity release and incomplete close reporting. Legacy manager migration
+  requires bounded waits; cancellation is not runner-exit confirmation.
+- Export TypeScript `contract04` from the package root and decouple optional
+  KELIVELA client loading. Harden Python/TypeScript run and lifecycle isolation.
+- Keep the active contract at `0.4.0` and the root common-part version at
+  `2.24.0`. Java `0.28.0` is a JAR/Release build only, not a Maven Central release.
 
 ## [2.25.0] - 2026-12-27
 

@@ -2,8 +2,8 @@ Fortran Candidate API declaration inventory 0.15.0
 Target execution contract 0.3.0
 
 module praxo_agent
-public :: agent_options, run_agent
-subroutine run_agent(options, state, prompt, run_id, result, error)
+public :: agent_options, current_correlation, execution_correlation, run_agent
+recursive subroutine run_agent(options, state, prompt, run_id, result, error)
 type(agent_options), intent(in) :: options
 type(session), intent(in) :: state
 character(*), intent(in) :: prompt, run_id
@@ -1576,7 +1576,7 @@ class(*), pointer, intent(in) :: ctx
 character(*), intent(in) :: delta
 type(sdk_error), intent(inout) :: error
 end interface declaration
-subroutine run_model(provider, delta, req, res, error)
+recursive subroutine run_model(provider, delta, req, res, error)
 class(model), pointer, intent(in) :: provider
 type(delta_handler), intent(in) :: delta
 type(request), intent(in) :: req
@@ -2325,7 +2325,7 @@ character(:), allocatable :: output, name, closing
 end interface declaration
 
 module praxo_types
-public :: PRAXO_SDK_VERSION, PRAXO_SPEC_VERSION, action, append_message, decision, event, execution_deadline_active, execution_deadline_current, execution_deadline_enter, execution_deadline_expired, execution_deadline_leave, execution_deadline_owned, execution_deadline_remaining, execution_deadline_scope, memory_outcome_ledger, memory_outcome_ledger_init, memory_outcome_ledger_load, memory_outcome_ledger_record, memory_outcome_ledger_records, message, outcome_ledger, outcome_record, request, response, run_result, same_string, sdk_error, sdk_error_attach_secondary, session, string_item, string_value, text_message, tool_batch_result, tool_call, tool_parameters_json, tool_spec, usage
+public :: PRAXO_SDK_VERSION, PRAXO_SPEC_VERSION, action, append_message, current_correlation, decision, event, execution_correlation, execution_correlation_enter, execution_correlation_leave, execution_correlation_scope, execution_deadline_active, execution_deadline_current, execution_deadline_enter, execution_deadline_expired, execution_deadline_leave, execution_deadline_owned, execution_deadline_remaining, execution_deadline_scope, memory_outcome_ledger, memory_outcome_ledger_init, memory_outcome_ledger_load, memory_outcome_ledger_record, memory_outcome_ledger_records, message, outcome_ledger, outcome_record, request, response, run_result, same_string, sdk_error, sdk_error_attach_secondary, session, string_item, string_value, text_message, tool_batch_result, tool_call, tool_parameters_json, tool_spec, usage
 character(*), parameter :: PRAXO_SPEC_VERSION = '0.4.0'
 character(*), parameter :: PRAXO_SDK_VERSION = '0.24.0'
 type :: string_item
@@ -2408,6 +2408,13 @@ logical :: previous_active = .false.
 logical :: previous_owned = .false.
 real(real64) :: previous_at = 0.0_real64
 end type
+type :: execution_correlation
+character(:), allocatable :: run_id, root_run_id, parent_run_id, session_id
+end type
+type :: execution_correlation_scope
+logical :: active = .false.
+type(execution_correlation) :: previous
+end type
 logical function same_string(a, b) result(equal)
 character(*), intent(in) :: a, b
 end interface declaration
@@ -2459,6 +2466,16 @@ end interface declaration
 logical function execution_deadline_expired()
 end interface declaration
 logical function execution_deadline_owned()
+end interface declaration
+subroutine current_correlation(correlation)
+type(execution_correlation), intent(out) :: correlation
+end interface declaration
+subroutine execution_correlation_enter(run_id, session_id, scope)
+character(*), intent(in) :: run_id, session_id
+type(execution_correlation_scope), intent(out) :: scope
+end interface declaration
+subroutine execution_correlation_leave(scope)
+type(execution_correlation_scope), intent(in) :: scope
 end interface declaration
 function string_value(value) result(text)
 character(:), allocatable, intent(in) :: value

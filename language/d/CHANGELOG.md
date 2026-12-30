@@ -6,6 +6,12 @@
 
 Source tag `d/v0.22.0`.
 
+- Add read-only execution correlation, including candidate runner visibility,
+  and classify legacy policy backend failures before tool effects.
+- Correct governed subtree cancellation traversal and queue capacity release;
+  cancellation is not runner-exit or remote-effect confirmation.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.21.0 - 2026-12-25
 
 Staged source tag `d/v0.21.0` (tag not created; registry publication unchanged).

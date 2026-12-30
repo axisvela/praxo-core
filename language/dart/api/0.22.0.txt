@@ -46,6 +46,7 @@ class Document
 class EffectAssessment
 class Event
 class EventSink
+class ExecutionCorrelation
 class ExecutionOutcome
 class FilterSink
 class FuncRetriever
@@ -130,6 +131,7 @@ function Action
 function Contract04ExtensionInstaller
 function Document
 function Event
+function ExecutionCorrelation
 function Function
 function Interrupt
 function InterruptDecision
@@ -171,8 +173,6 @@ function _ensureConnected
 function _enumEquals
 function _errorCode
 function _eventId
-function _execute
-function _executeRun
 function _executeTool
 function _exists
 function _headers
@@ -257,6 +257,7 @@ function contract04DeepCopy
 function contract04DeepUpdate
 function contract04JsonEquals
 function contract04Sha256Hex
+function currentCorrelation
 function currentDeadline
 function deadlineExpired
 function deadlineOwned

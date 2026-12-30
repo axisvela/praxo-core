@@ -113,9 +113,16 @@ public final class Contract04Task {
         condition.lock()
         defer { condition.unlock() }
         if completed != nil { return }
-        let state = parent.cancelledState ? "cancelled" : (error == nil ? "completed" : "failed")
-        taskState = state
-        completed = Contract04TaskResult(state, result: result, error: error)
+        if parent.cancelledState {
+            taskState = "cancelled"
+            completed = Contract04TaskResult("cancelled")
+        } else if let error = error {
+            taskState = "failed"
+            completed = Contract04TaskResult("failed", error: error)
+        } else {
+            taskState = "completed"
+            completed = Contract04TaskResult("completed", result: result)
+        }
         condition.broadcast()
     }
 

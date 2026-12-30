@@ -1,3 +1,4 @@
+import 'correlation.dart';
 import 'errors.dart';
 import 'execution.dart';
 import 'hitl.dart';
@@ -211,14 +212,21 @@ class Agent {
     if (deadline != null && deadline <= Duration.zero) {
       throw const DeadlineExceededError();
     }
-    if (deadline == null) return _runInContext(session, prompt);
-    return withDeadlineContext(deadline, () => _runInContext(session, prompt));
-  }
-
-  RunResult _runInContext(Session session, String prompt) {
-    final maxSteps = options.maxSteps > 0 ? options.maxSteps : 8;
     final runId =
         'run-${DateTime.now().millisecondsSinceEpoch}-${++_runSequence}';
+    return withExecutionCorrelation(
+      runId,
+      session.id,
+      () {
+        if (deadline == null) return _runInContext(session, prompt, runId);
+        return withDeadlineContext(
+            deadline, () => _runInContext(session, prompt, runId));
+      },
+    );
+  }
+
+  RunResult _runInContext(Session session, String prompt, String runId) {
+    final maxSteps = options.maxSteps > 0 ? options.maxSteps : 8;
     final ledger = options.outcomeLedger;
     final messages = <Message>[...session.messages];
     if (options.systemPrompt.isNotEmpty) {

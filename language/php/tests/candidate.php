@@ -391,5 +391,7 @@ failure(static fn () => new Agent($options), 'AGENT_INVALID_OPTIONS');
 
 require __DIR__ . '/execution.php';
 runExecutionRequirementTests();
+require __DIR__ . '/correlation.php';
+runCorrelationTests();
 
 echo 'PHP execution candidate tests passed (' . $GLOBALS['candidateChecks'] . ")\n";

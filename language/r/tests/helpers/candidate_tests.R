@@ -400,5 +400,159 @@ candidate_binding_test <- function() {
   cat("R candidate binding tests passed\n")
 }
 
+candidate_correlation_test <- function() {
+  stopifnot(is.null(current_correlation()))
+  model_seen <- list()
+  policy_seen <- list()
+  tool_seen <- list()
+  step <- 0L
+  tools <- list(list(
+    name = "echo",
+    description = "Echo",
+    invoke = function(arguments) {
+      tool_seen[[length(tool_seen) + 1L]] <<- current_correlation()
+      list(text = arguments$text %||% "hi")
+    }
+  ))
+  policy <- function(action) {
+    policy_seen[[length(policy_seen) + 1L]] <<- current_correlation()
+    list(allowed = TRUE, reason = "ok")
+  }
+  model <- function(request) {
+    step <<- step + 1L
+    model_seen[[length(model_seen) + 1L]] <<- current_correlation()
+    if (step == 1L) {
+      return(response(message(roles$assistant, "", tool_calls = list(
+        tool_call("c1", "echo", list(text = "hi"))))))
+    }
+    response(message(roles$assistant, "done"))
+  }
+  parent <- candidate_options(model, tools = tools, policy = policy, scope = "echo")
+  result <- candidate_runner(parent)("go", session_id = "candidate-session")
+  stopifnot(is.null(current_correlation()))
+  parent_correlation <- list(
+    runId = result$runId,
+    rootRunId = result$runId,
+    parentRunId = "",
+    sessionId = "candidate-session"
+  )
+  stopifnot(length(model_seen) == 2L &&
+    all(vapply(model_seen, identical, logical(1), parent_correlation)))
+  stopifnot(length(policy_seen) > 0L &&
+    all(vapply(policy_seen, identical, logical(1), parent_correlation)))
+  stopifnot(length(tool_seen) == 1L &&
+    identical(tool_seen[[1L]], parent_correlation))
+
+  child_seen <- NULL
+  child_model <- function(request) {
+    child_seen <<- current_correlation()
+    response(message(roles$assistant, "child"))
+  }
+  child_options <- candidate_options(child_model, policy = candidate_allow,
+                                     scope = character())
+  parent_before <- NULL
+  parent_after <- NULL
+  child_result <- NULL
+  nested_model <- function(request) {
+    parent_before <<- current_correlation()
+    child_result <<- candidate_run(child_options, "child",
+                                   session_id = "child-session")
+    parent_after <<- current_correlation()
+    response(message(roles$assistant, "nested"))
+  }
+  nested_options <- candidate_options(nested_model, policy = candidate_allow,
+                                      scope = character())
+  nested_result <- candidate_run(nested_options, "go",
+                                 session_id = "outer-session")
+  stopifnot(is.null(current_correlation()))
+  nested_correlation <- list(
+    runId = nested_result$runId,
+    rootRunId = nested_result$runId,
+    parentRunId = "",
+    sessionId = "outer-session"
+  )
+  stopifnot(identical(parent_before, nested_correlation))
+  stopifnot(identical(parent_after, nested_correlation))
+  stopifnot(!is.null(child_seen))
+  stopifnot(identical(child_result$output, "child"))
+  stopifnot(!identical(child_seen$runId, nested_correlation$runId))
+  stopifnot(identical(child_seen$rootRunId, nested_correlation$runId))
+  stopifnot(identical(child_seen$parentRunId, nested_correlation$runId))
+  stopifnot(identical(child_seen$sessionId, "child-session"))
+
+  error_seen <- NULL
+  error <- tryCatch({
+    failing <- candidate_options(function(request) {
+      error_seen <<- current_correlation()
+      stop("candidate correlation failure")
+    }, policy = candidate_allow, scope = character())
+    candidate_run(failing, "go", session_id = "error-session")
+    NULL
+  }, error = function(caught) caught)
+  stopifnot(inherits(error, "praxo_candidate_error"))
+  stopifnot(!is.null(error_seen))
+  stopifnot(identical(error_seen$sessionId, "error-session"))
+  stopifnot(identical(error_seen$rootRunId, error_seen$runId))
+  stopifnot(identical(error_seen$parentRunId, ""))
+  stopifnot(is.null(current_correlation()))
+}
+
+candidate_policy_decision_test <- function() {
+  malformed <- list(
+    "false", 1, 0, list(), list(allowed = "false"),
+    list(allowed = "true"), list(allowed = 1), list(allowed = NULL),
+    list(allowed = TRUE, reason = 7), simpleError("not a decision")
+  )
+  for (decision in malformed) {
+    for (kind in c("model.generate", "tool.invoke")) {
+      invoked <- new.env(parent = emptyenv())
+      invoked$items <- list()
+      calls <- candidate_counter()
+      model <- candidate_tool_model("echo")
+      policy <- function(action) {
+        if (identical(action$kind, kind)) return(decision)
+        list(allowed = TRUE, reason = "ok")
+      }
+      options <- candidate_options(model, tools = candidate_echo_tools(invoked),
+                                   policy = policy, scope = "echo")
+      candidate_expect(candidate_run(options, "go"),
+                       "AGENT_POLICY_FAILED", "policy.authorize")
+      stopifnot(length(invoked$items) == 0L)
+    }
+  }
+  for (edit in c("middleware", "hitl")) {
+    invoked <- new.env(parent = emptyenv())
+    invoked$items <- list()
+    policy <- function(action) {
+      if (identical(action$kind, "tool.invoke") &&
+          identical(action$arguments$text, "changed")) {
+        return(list(allowed = "false"))
+      }
+      list(allowed = TRUE, reason = "ok")
+    }
+    extra <- if (identical(edit, "middleware")) {
+      list(middleware = list(list(before_tool = function(call) {
+        call$arguments$text <- "changed"
+        call
+      })))
+    } else {
+      list(interrupt_on = "echo",
+           on_interrupt_decision = function(request) {
+             interrupt_decision(interrupt_edit, list(text = "changed"))
+           })
+    }
+    options <- do.call(candidate_options, c(list(
+      model = candidate_tool_model("echo"),
+      tools = candidate_echo_tools(invoked),
+      policy = policy, scope = "echo"
+    ), extra))
+    candidate_expect(candidate_run(options, "go"),
+                     "AGENT_POLICY_FAILED", "policy.authorize")
+    stopifnot(length(invoked$items) == 0L)
+  }
+}
+
 candidate_test()
 candidate_binding_test()
+candidate_correlation_test()
+candidate_policy_decision_test()

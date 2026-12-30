@@ -4,6 +4,7 @@ using ..Json
 using ..Models
 using ..Errors
 using ..Execution
+import ..Execution: _with_execution_correlation, _run_correlation
 using ..Runtime
 using ..Middleware
 using ..Hitl

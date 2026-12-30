@@ -64,6 +64,7 @@ common_vectors
 compact_context
 content_block
 context_budget
+current_correlation
 current_deadline
 deadline_expired
 deadline_owned

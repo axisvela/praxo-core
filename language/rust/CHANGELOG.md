@@ -6,6 +6,12 @@
 
 Source tag `rust/v0.27.0`.
 
+- Add read-only execution correlation and consistently classify policy backend
+  failures without authorizing tool effects.
+- Align legacy and governed delegation cancellation with runner settlement;
+  suppress late canceled results and use bounded waits and close.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 ## 0.26.0 - 2026-12-25
 
 Source tag `rust/v0.26.0`.

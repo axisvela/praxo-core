@@ -102,6 +102,7 @@ module Praxo
               finish_locked(queued, SubagentStatus::CANCELED)
             end
           end
+          @queue.reject!(&:done)
         end
         nil
       end

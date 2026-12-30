@@ -135,6 +135,8 @@ public final class CandidateRunner {
     private func execute(_ config: EffectiveConfig, _ session: Session, _ prompt: String) throws -> RunResult {
         let maxSteps = config.maxSteps > 0 ? config.maxSteps : 8
         let runID = "run-\(UUID().uuidString)"
+        let correlationScope = ExecutionCorrelation.enter(runID, session.id)
+        defer { correlationScope.close() }
         var messages = session.messages
         if !config.systemPrompt.isEmpty {
             messages.insert(Message.text(Roles.system, config.systemPrompt), at: 0)

@@ -6,6 +6,13 @@
 
 Source tag `octave/v0.23.0`.
 
+- Add shared read-only execution correlation, including candidate runs, and
+  strictly validate policy decisions before tool effects.
+- Report incomplete governed close while a runner is active; preserve native
+  serial execution and do not equate cancellation with confirmed remote stop.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+  GNU Octave verification does not establish native MATLAB runtime acceptance.
+
 ## 0.22.0 - 2026-12-25
 
 Source tag `octave/v0.22.0`.

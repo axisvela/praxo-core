@@ -6,7 +6,12 @@
 .curl_timeout_args
 .outcome_condition_code
 .outcome_field
+.praxo_correlation_enter
+.praxo_correlation_leave
+.praxo_correlation_state
 .praxo_deadline_state
+.praxo_new_run_id
+.praxo_run_identity
 agent_run
 anthropic
 anthropic_generate
@@ -70,6 +75,7 @@ checkpoint_unmarshal
 compact_context
 config04_load
 context_budget
+current_correlation
 deadline_active
 deadline_current
 deadline_enter

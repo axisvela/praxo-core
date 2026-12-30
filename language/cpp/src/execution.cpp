@@ -52,8 +52,68 @@ bool blank(const std::string& value) {
 }
 
 thread_local std::optional<detail::DeadlineState> current_deadline_state;
+thread_local std::optional<ExecutionCorrelation> current_correlation_state;
 
 }  // namespace
+
+std::optional<ExecutionCorrelation> current_correlation() noexcept {
+    try {
+        return current_correlation_state;
+    } catch (...) {
+        return std::nullopt;
+    }
+}
+
+namespace detail {
+
+CorrelationScope::CorrelationScope(
+    std::optional<ExecutionCorrelation> previous)
+    : previous_(std::move(previous)) {}
+
+CorrelationScope::CorrelationScope(CorrelationScope&& other) noexcept
+    : previous_(std::move(other.previous_)), active_(other.active_) {
+    other.active_ = false;
+}
+
+CorrelationScope& CorrelationScope::operator=(
+    CorrelationScope&& other) noexcept {
+    if (this != &other) {
+        if (active_) current_correlation_state = previous_;
+        previous_ = std::move(other.previous_);
+        active_ = other.active_;
+        other.active_ = false;
+    }
+    return *this;
+}
+
+CorrelationScope::~CorrelationScope() {
+    if (active_) current_correlation_state = previous_;
+}
+
+CorrelationScope enter_correlation(const std::string& run_id,
+                                   const std::string& session_id) {
+    auto previous = current_correlation_state;
+    ExecutionCorrelation next;
+    next.run_id = run_id;
+    next.root_run_id = run_id;
+    next.session_id = session_id;
+    if (previous && !previous->run_id.empty()) {
+        next.root_run_id = !previous->root_run_id.empty()
+            ? previous->root_run_id : previous->run_id;
+        next.parent_run_id = previous->run_id;
+    }
+    current_correlation_state = std::move(next);
+    return CorrelationScope(std::move(previous));
+}
+
+CorrelationScope install_correlation(
+    const std::optional<ExecutionCorrelation>& correlation) {
+    auto previous = current_correlation_state;
+    current_correlation_state = correlation;
+    return CorrelationScope(std::move(previous));
+}
+
+}  // namespace detail
 
 std::exception_ptr attach_secondary(std::exception_ptr primary,
                                     std::exception_ptr secondary) {

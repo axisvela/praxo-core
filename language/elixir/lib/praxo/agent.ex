@@ -174,24 +174,71 @@ defmodule Praxo.Agent do
 
   defp run_agent_validated(%AgentOptions{} = options, session, prompt) do
     run_id = "run-#{System.system_time(:nanosecond)}-#{System.unique_integer([:positive, :monotonic])}"
-    deadline = Praxo.Execution.resolve_deadline(options)
 
-    cond do
-      deadline != nil and (not is_number(deadline) or deadline <= 0) ->
-        result = {:error, "AGENT_DEADLINE_EXCEEDED", options}
-        record_legacy_outcome(options, run_id, session.id, result)
+    with_run_correlation(run_id, session.id, fn ->
+      deadline = Praxo.Execution.resolve_deadline(options)
 
-      deadline == nil ->
-        result = run_agent_execution(options, session, prompt, run_id)
-        record_legacy_outcome(options, run_id, session.id, result)
+      cond do
+        deadline != nil and (not is_number(deadline) or deadline <= 0) ->
+          result = {:error, "AGENT_DEADLINE_EXCEEDED", options}
+          record_legacy_outcome(options, run_id, session.id, result)
 
-      true ->
-        Praxo.Execution.with_deadline(deadline, fn ->
+        deadline == nil ->
           result = run_agent_execution(options, session, prompt, run_id)
           record_legacy_outcome(options, run_id, session.id, result)
-        end)
+
+        true ->
+          Praxo.Execution.with_deadline(deadline, fn ->
+            result = run_agent_execution(options, session, prompt, run_id)
+            record_legacy_outcome(options, run_id, session.id, result)
+          end)
+      end
+    end)
+  end
+
+  defp with_run_correlation(run_id, session_id, fun) do
+    parent = Process.get(:praxo_execution_correlation)
+
+    {root_run_id, parent_run_id} =
+      case parent do
+        %{run_id: parent_id, root_run_id: parent_root}
+        when is_binary(parent_id) and parent_id != "" ->
+          root =
+            if is_binary(parent_root) and parent_root != "" do
+              parent_root
+            else
+              parent_id
+            end
+
+          {root, parent_id}
+
+        _ ->
+          {run_id, ""}
+      end
+
+    correlation = %Praxo.ExecutionCorrelation{
+      run_id: run_id,
+      root_run_id: root_run_id,
+      parent_run_id: parent_run_id,
+      session_id: session_id
+    }
+
+    with_correlation_value(correlation, fun)
+  end
+
+  defp with_correlation_value(correlation, fun) do
+    previous = Process.get(:praxo_execution_correlation)
+    Process.put(:praxo_execution_correlation, correlation)
+
+    try do
+      fun.()
+    after
+      restore_correlation(previous)
     end
   end
+
+  defp restore_correlation(nil), do: Process.delete(:praxo_execution_correlation)
+  defp restore_correlation(previous), do: Process.put(:praxo_execution_correlation, previous)
 
   defp run_agent_execution(%AgentOptions{} = options, session, prompt, run_id) do
     messages = session.messages ++ [Models.message("user", prompt)]
@@ -306,8 +353,8 @@ defmodule Praxo.Agent do
               end
             end
 
-          :error ->
-            fail(options, run_id, "AGENT_POLICY_DENIED")
+          {:error, code} ->
+            fail(options, run_id, code)
         end
     end
   end
@@ -435,36 +482,41 @@ defmodule Praxo.Agent do
       not allowed?(options, original_name) ->
         tool_fail(options, run_id, "AGENT_TOOL_NOT_ALLOWED")
 
-      authorize(options, Models.action("tool.invoke", options.session_id, original_name, original_arguments)) != :ok ->
-        tool_fail(options, run_id, "AGENT_POLICY_DENIED")
-
       true ->
-        active =
-          Enum.reduce(options.middleware, call, fn middleware, current ->
-            if middleware[:before_tool], do: middleware.before_tool.(current), else: current
-          end)
-
-        case apply_interrupt(options, active, run_id) do
-          {:error, options, code} ->
+        case authorize(options, Models.action("tool.invoke", options.session_id, original_name, original_arguments)) do
+          {:error, code} ->
             tool_fail(options, run_id, code)
 
-          {:skip, options, call, value} ->
-            {:ok, options, {nil, interrupt_tool(value), call}, limit}
+          :ok ->
+            active =
+              Enum.reduce(options.middleware, call, fn middleware, current ->
+                if middleware[:before_tool], do: middleware.before_tool.(current), else: current
+              end)
 
-          {:continue, options, active} ->
-            cond do
-              not allowed?(options, active.name) ->
-                tool_fail(options, run_id, "AGENT_TOOL_NOT_ALLOWED")
+            case apply_interrupt(options, active, run_id) do
+              {:error, options, code} ->
+                tool_fail(options, run_id, code)
 
-              active.name != original_name or active.arguments != original_arguments ->
-                if authorize(options, Models.action("tool.invoke", options.session_id, active.name, active.arguments)) != :ok do
-                  tool_fail(options, run_id, "AGENT_POLICY_DENIED")
-                else
-                  prepare_selected_tool(options, active, run_id, limit)
+              {:skip, options, call, value} ->
+                {:ok, options, {nil, interrupt_tool(value), call}, limit}
+
+              {:continue, options, active} ->
+                cond do
+                  not allowed?(options, active.name) ->
+                    tool_fail(options, run_id, "AGENT_TOOL_NOT_ALLOWED")
+
+                  active.name != original_name or active.arguments != original_arguments ->
+                    case authorize(options, Models.action("tool.invoke", options.session_id, active.name, active.arguments)) do
+                      {:error, code} ->
+                        tool_fail(options, run_id, code)
+
+                      :ok ->
+                        prepare_selected_tool(options, active, run_id, limit)
+                    end
+
+                  true ->
+                    prepare_selected_tool(options, active, run_id, limit)
                 end
-
-              true ->
-                prepare_selected_tool(options, active, run_id, limit)
             end
         end
     end
@@ -569,13 +621,16 @@ defmodule Praxo.Agent do
 
   defp execute_batch(options, prepared, messages, _parallel) do
     context = Praxo.Execution.deadline_context()
+    correlation = Process.get(:praxo_execution_correlation)
 
     tasks =
       Enum.map(prepared, fn {index, tool, tool_call} ->
         {index, tool_call,
          Task.async(fn ->
            Praxo.Execution.with_deadline_context(context, fn ->
-             call(tool, tool_call.arguments)
+             with_correlation_value(correlation, fn ->
+               call(tool, tool_call.arguments)
+             end)
            end)
          end)}
       end)
@@ -643,11 +698,44 @@ defmodule Praxo.Agent do
 
   defp authorize(%AgentOptions{policy: nil}, _action), do: :ok
   defp authorize(options, action) do
-    case options.policy.(action) do
-      %{allowed: true} -> :ok
-      _ -> :error
+    result =
+      try do
+        options.policy.(action)
+      rescue
+        _ -> :invalid
+      catch
+        _, _ -> :invalid
+      end
+
+    case policy_decision(result) do
+      :allow -> :ok
+      :deny -> {:error, "AGENT_POLICY_DENIED"}
+      :invalid -> {:error, "AGENT_POLICY_FAILED"}
     end
   end
+
+  defp policy_decision(%Praxo.Decision{allowed: allowed, reason: reason})
+       when is_boolean(allowed) and is_binary(reason) do
+    if allowed, do: :allow, else: :deny
+  end
+
+  defp policy_decision(%Praxo.Decision{}), do: :invalid
+
+  defp policy_decision(decision) when is_map(decision) and not is_struct(decision) do
+    case Map.fetch(decision, :allowed) do
+      {:ok, allowed} when is_boolean(allowed) ->
+        case Map.fetch(decision, :reason) do
+          :error -> if allowed, do: :allow, else: :deny
+          {:ok, reason} when is_binary(reason) -> if allowed, do: :allow, else: :deny
+          _ -> :invalid
+        end
+
+      _ ->
+        :invalid
+    end
+  end
+
+  defp policy_decision(_), do: :invalid
 
   defp check_model_limit(nil), do: {:ok, nil}
   defp check_model_limit(limit), do: Middleware.model_call(limit)

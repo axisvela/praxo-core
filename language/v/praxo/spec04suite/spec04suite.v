@@ -3,6 +3,8 @@ module spec04suite
 import os
 import praxo
 import praxo.experimental.portableshared
+import sync
+import time
 import x.json2
 
 struct GovRecorder04 {
@@ -20,6 +22,15 @@ mut:
 struct LogBox04 {
 mut:
 	items []string
+}
+
+@[heap]
+struct BlockingGate04 {
+mut:
+	mutex    &sync.Mutex = unsafe { nil }
+	entered  bool
+	released bool
+	calls    int
 }
 
 fn check04(condition bool, message string) {
@@ -795,7 +806,193 @@ fn delegation_suite04() {
 	}
 	check04(overflow_denied && overflow_task.node == unsafe { nil } && effects.value == 2,
 		'exhausted admission no effects')
-	println('SPEC04 delegation root/reservation edges=6 passed')
+
+	deny_policy04 := praxo.Contract04Policy(fn (_action praxo.Action) praxo.Decision {
+		return praxo.decision(false, 'denied')
+	})
+	mut deny_manager := praxo.contract04_new_delegation_config(root, [read_tool],
+		[deny_policy04], 1, 8) or { panic('policy deny manager init failed') }
+	mut deny_task := deny_manager.launch_agent(deny_manager.root(), ['read'], model,
+		praxo.session('policy-deny', []praxo.Message{}), 'go', none, json2.null, none, []) or {
+		panic('policy deny launch failed')
+	}
+	deny_result := deny_task.wait()
+	check04(deny_result.state == 'failed' && deny_result.error_code == 'AGENT_POLICY_DENIED' &&
+		effects.value == 2, 'delegation policy denial code ${deny_result.error_code}')
+
+	error_root := obj04({
+		'tools': json2.Any(['read'])
+		'delegable': json2.Any(['read'])
+		'ceiling': json2.Any(['read'])
+		'limits': obj04({
+			'childRuns': json2.Any(1)
+			'modelCalls': json2.Any(2)
+			'toolCalls': json2.Any(1)
+		})
+		'maxDepth': json2.Any(1)
+		'policyError': json2.Any(true)
+	})
+	mut error_manager := praxo.contract04_new_delegation_config(error_root, [read_tool],
+		[]praxo.Contract04Policy{}, 1, 8) or { panic('policy error manager init failed') }
+	mut error_task := error_manager.launch_agent(error_manager.root(), ['read'], model,
+		praxo.session('policy-error', []praxo.Message{}), 'go', none, json2.null, none, []) or {
+		panic('policy error launch failed')
+	}
+	error_result := error_task.wait()
+	check04(error_result.state == 'failed' && error_result.error_code == 'POLICY_ERROR' &&
+		effects.value == 2, 'delegation policy backend error code ${error_result.error_code}')
+	println('SPEC04 delegation root/reservation edges=8 passed')
+
+	// queued cancellation releases capacity without refunding admission
+	queued_root := obj04({
+		'tools': json2.Any(['read'])
+		'delegable': json2.Any(['read'])
+		'ceiling': json2.Any(['read'])
+		'limits': obj04({
+			'childRuns': json2.Any(4)
+			'modelCalls': json2.Any(4)
+			'toolCalls': json2.Any(0)
+		})
+		'maxDepth': json2.Any(1)
+	})
+	mut queued_manager := praxo.contract04_new_delegation_config(queued_root, []&praxo.Tool{},
+		[]praxo.Contract04Policy{}, 1, 1) or { panic('queued manager init failed') }
+	queued_manager.pause()
+	mut queued_calls := &IntBox04{}
+	queued_model := praxo.callback_model(fn [mut queued_calls] (_request praxo.Request) !praxo.Response {
+		queued_calls.value++
+		return praxo.response(praxo.message_assistant('unexpected', []praxo.ToolCall{}), praxo.usage(0, 0))
+	})
+	mut queued_first := queued_manager.launch_agent(queued_manager.root(), []string{},
+		queued_model, praxo.session('queued-1', []praxo.Message{}), 'go', none, json2.null, none, []) or {
+		panic('queued first failed')
+	}
+	mut queued_second := queued_manager.launch_agent(queued_manager.root(), []string{},
+		queued_model, praxo.session('queued-2', []praxo.Message{}), 'go', none, json2.null, none, []) or {
+		panic('queued second failed')
+	}
+	mut queued_rejected := false
+	_ := queued_manager.launch_agent(queued_manager.root(), []string{}, queued_model,
+		praxo.session('queued-3', []praxo.Message{}), 'go', none, json2.null, none, []) or {
+		queued_rejected = err.msg().contains('AGENT_INVALID_OPTIONS')
+		&praxo.Contract04Task{}
+	}
+	check04(queued_rejected, 'queue capacity full before cancel')
+	check04(queued_manager.cancel(queued_first.parent()) == 'cancelled', 'cancel queued task')
+	check04(queued_first.wait().state == 'cancelled', 'queued canceled terminal immediate')
+	check04(queued_manager.consumed()['childRuns'] == 2, 'queued cancel keeps admission debit')
+	mut queued_replacement := queued_manager.launch_agent(queued_manager.root(), []string{},
+		queued_model, praxo.session('queued-4', []praxo.Message{}), 'go', none, json2.null, none, []) or {
+		panic('queued replacement failed')
+	}
+	check04(queued_manager.consumed()['childRuns'] == 3, 'queue capacity reused after cancel')
+	_ = queued_manager.cancel(queued_manager.root())
+	queued_manager.resume()
+	check04(queued_second.wait().state == 'cancelled' &&
+		queued_replacement.wait().state == 'cancelled' && queued_calls.value == 0 &&
+		queued_manager.consumed()['modelCalls'] == 0, 'queue reuse has zero runner entries')
+
+	// running cancellation waits for exit and suppresses late output/error
+	running_root := obj04({
+		'tools': json2.Any(['read'])
+		'delegable': json2.Any(['read'])
+		'ceiling': json2.Any(['read'])
+		'limits': obj04({
+			'childRuns': json2.Any(2)
+			'modelCalls': json2.Any(2)
+			'toolCalls': json2.Any(0)
+		})
+		'maxDepth': json2.Any(1)
+	})
+	mut running_manager := praxo.contract04_new_delegation_config(running_root, []&praxo.Tool{},
+		[]praxo.Contract04Policy{}, 1, 4) or { panic('running manager init failed') }
+	mut gate := &BlockingGate04{mutex: sync.new_mutex()}
+	blocking_model := praxo.callback_model(fn [mut gate] (_request praxo.Request) !praxo.Response {
+		gate.mutex.lock()
+		gate.calls++
+		gate.entered = true
+		gate.mutex.unlock()
+		for {
+			gate.mutex.lock()
+			done := gate.released
+			gate.mutex.unlock()
+			if done {
+				break
+			}
+			time.sleep(1 * time.millisecond)
+		}
+		return praxo.response(praxo.message_assistant('late output', []praxo.ToolCall{}), praxo.usage(0, 0))
+	})
+	mut running_task := running_manager.launch_agent(running_manager.root(), []string{},
+		blocking_model, praxo.session('running', []praxo.Message{}), 'go', none, json2.null, none, []) or {
+		panic('running launch failed')
+	}
+	for {
+		gate.mutex.lock()
+		entered := gate.entered
+		gate.mutex.unlock()
+		if entered {
+			break
+		}
+		time.sleep(1 * time.millisecond)
+	}
+	_ = running_manager.cancel(running_manager.root())
+	check04(running_task.state_name() == 'running', 'running cancel keeps running state')
+	check04(running_task.wait_timeout(30).state == 'timeout',
+		'running cancel not terminal before runner exits')
+	gate.mutex.lock()
+	gate.released = true
+	gate.mutex.unlock()
+	running_result := running_task.wait()
+	check04(running_result.state == 'cancelled' && running_result.result.output == '' &&
+		running_result.error_code == '' && running_result.error_message == '' &&
+		gate.calls == 1 && running_manager.consumed()['modelCalls'] == 1 &&
+		running_manager.consumed()['childRuns'] == 1,
+		'running cancellation suppresses late output/error')
+	check04(running_task.wait().state == 'cancelled' && running_task.wait().result.output == '',
+		'single terminal result')
+
+	// terminal snapshots are not overwritten by later cancellation
+	terminal_root := obj04({
+		'tools': json2.Any(['read'])
+		'delegable': json2.Any(['read'])
+		'ceiling': json2.Any(['read'])
+		'limits': obj04({
+			'childRuns': json2.Any(2)
+			'modelCalls': json2.Any(1)
+			'toolCalls': json2.Any(0)
+		})
+		'maxDepth': json2.Any(1)
+	})
+	mut terminal_manager := praxo.contract04_new_delegation_config(terminal_root, []&praxo.Tool{},
+		[]praxo.Contract04Policy{}, 1, 4) or { panic('terminal manager init failed') }
+	mut terminal_task := terminal_manager.launch_agent(terminal_manager.root(), []string{},
+		praxo.static_model('done'), praxo.session('terminal', []praxo.Message{}), 'go', none,
+		json2.null, none, []) or { panic('terminal launch failed') }
+	completed_result := terminal_task.wait()
+	check04(completed_result.state == 'completed' && completed_result.result.output == 'done',
+		'completed baseline')
+	_ = terminal_manager.cancel(terminal_task.parent())
+	preserved_completed := terminal_task.wait()
+	check04(preserved_completed.state == 'completed' &&
+		preserved_completed.result.output == completed_result.result.output &&
+		preserved_completed.error_code == '', 'completed terminal snapshot preserved')
+
+	mut failed_manager := praxo.contract04_new_delegation_config(terminal_root, []&praxo.Tool{},
+		[]praxo.Contract04Policy{}, 1, 4) or { panic('failed manager init failed') }
+	failed_model := praxo.callback_model(fn (_request praxo.Request) !praxo.Response {
+		return error('AGENT_MODEL_FAILED|model.generate|failed terminal')
+	})
+	mut failed_task := failed_manager.launch_agent(failed_manager.root(), []string{},
+		failed_model, praxo.session('failed-terminal', []praxo.Message{}), 'go', none,
+		json2.null, none, []) or { panic('failed launch failed') }
+	failed_result := failed_task.wait()
+	check04(failed_result.state == 'failed', 'failed baseline')
+	_ = failed_manager.cancel(failed_task.parent())
+	preserved_failed := failed_task.wait()
+	check04(preserved_failed.state == 'failed' &&
+		preserved_failed.error_code == failed_result.error_code,
+		'failed terminal snapshot preserved')
 
 	// concurrency admission exact capacity
 	concurrent_root := obj04({

@@ -5,12 +5,14 @@ function spec04_delegation_manager(;
         delegable=String["read", "write"],
         ceiling=String["read", "write"], policies=Any[],
         denied_tools=String[], policy_error=false,
-        registry=Dict{String,PraxoCore.AgentRuntime.AbstractTool}(), workers=1, paused=false)
+        registry=Dict{String,PraxoCore.AgentRuntime.AbstractTool}(), workers=1,
+        queue_capacity=256, paused=false)
     Contract04.DelegationManager(
         max_depth=max_depth, limits=limits, tools=tools,
         delegable=delegable, ceiling=ceiling, policies=policies,
         denied_tools=denied_tools, policy_error=policy_error,
-        registry=registry, workers=workers, paused=paused)
+        registry=registry, workers=workers, queue_capacity=queue_capacity,
+        paused=paused)
 end
 
 function spec04_loop_model(name::String; value::String="ok")
@@ -214,16 +216,39 @@ end
 
 function spec04_queued_cancel()
     model = spec04_loop_model("read")
-    manager = spec04_delegation_manager(; paused=true)
+    manager = spec04_delegation_manager(; paused=true, queue_capacity=1)
     task = Contract04.launch_agent(manager, Contract04.root(manager), model,
         Session("queued"), "go"; tools=String["read"])
+    blocked = try
+        Contract04.launch_agent(manager, Contract04.root(manager), model,
+            Session("queued-blocked"), "go"; tools=String["read"])
+        nothing
+    catch error
+        error
+    end
+    check04(blocked isa PraxoError &&
+            blocked.code == "AGENT_INVALID_OPTIONS" &&
+            occursin("queue capacity", blocked.message),
+        "queued cancellation capacity exhausted before cancel")
     check04(Contract04.cancel(manager, task.handle) == "cancelled",
         "queued cancel accepted")
+    check04(Contract04.status(manager, task.handle).state == :cancelled,
+        "queued cancel terminal without resume")
+    replacement_model = Spec04CallbackModel((request, state) ->
+        Response(PraxoCore.Models.message_assistant("replacement")))
+    replacement = Contract04.launch_agent(manager, Contract04.root(manager),
+        replacement_model, Session("replacement"), "go"; tools=String[])
+    check04(replacement isa Contract04.DelegationTask,
+        "queued cancel releases logical queue capacity")
     Contract04.resume!(manager)
     outcome = Contract04.await_task(task)
     check04(outcome.state == :cancelled, "queued cancel terminal state")
     check04(model.calls == 0, "queued runner never entered")
-    check04(Contract04.snapshot(manager).consumed["childRuns"] == 1,
+    replacement_outcome = Contract04.await_task(replacement)
+    check04(replacement_outcome.state == :completed &&
+            replacement_outcome.result.output == "replacement",
+        "replacement queue task completes")
+    check04(Contract04.snapshot(manager).consumed["childRuns"] == 2,
         "queued cancel admission not refunded")
 end
 
@@ -252,17 +277,52 @@ function spec04_running_cancel()
         Session("grandchild"), "go"; tools=String[])
     check04(Contract04.cancel(manager, task.handle) == "cancelled",
         "running cancel accepted")
+    running_status = Contract04.status(manager, task.handle)
+    check04(running_status.state == :running,
+        "running cancel not terminal before runner exit")
     grandchild_status = Contract04.status(manager, grandchild.handle)
     check04(grandchild_status.state == :cancelled,
         "cancel propagates to descendant")
     put!(release, nothing)
     outcome = Contract04.await_task(task)
-    check04(outcome.state == :cancelled, "running cancel terminal state")
+    check04(outcome.state == :cancelled && outcome.result === nothing &&
+            outcome.error === nothing,
+        "running cancel terminal state suppresses late result")
     sleep(0.05)
     check04(Contract04.status(manager, task.handle).state == :cancelled,
         "single terminal state after completion race")
     check04(Contract04.snapshot(manager).consumed["modelCalls"] == 1,
         "inflight dispatch debit not refunded")
+
+    terminal_model = Spec04CallbackModel((request, state) ->
+        Response(PraxoCore.Models.message_assistant("done")))
+    terminal_manager = spec04_delegation_manager(; paused=false)
+    completed = Contract04.launch_agent(terminal_manager,
+        Contract04.root(terminal_manager), terminal_model,
+        Session("terminal-completed"), "go"; tools=String[])
+    completed_outcome = Contract04.await_task(completed)
+    check04(completed_outcome.state == :completed,
+        "terminal completion setup")
+    check04(Contract04.cancel(terminal_manager, completed.handle) == "cancelled",
+        "post-completion cancel accepted")
+    after_completed = Contract04.status(terminal_manager, completed.handle)
+    check04(after_completed.state == :completed &&
+            after_completed.result === completed_outcome.result,
+        "completed terminal snapshot preserved")
+
+    failing_model = Spec04CallbackModel((request, state) ->
+        error("late failure"))
+    failed = Contract04.launch_agent(terminal_manager,
+        Contract04.root(terminal_manager), failing_model,
+        Session("terminal-failed"), "go"; tools=String[])
+    failed_outcome = Contract04.await_task(failed)
+    check04(failed_outcome.state == :failed, "terminal failure setup")
+    check04(Contract04.cancel(terminal_manager, failed.handle) == "cancelled",
+        "post-failure cancel accepted")
+    after_failed = Contract04.status(terminal_manager, failed.handle)
+    check04(after_failed.state == :failed &&
+            after_failed.error === failed_outcome.error,
+        "failed terminal snapshot preserved")
 end
 
 function spec04_concurrent_admission()

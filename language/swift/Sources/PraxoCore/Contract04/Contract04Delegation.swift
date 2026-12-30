@@ -331,6 +331,7 @@ public final class Contract04Delegation {
         for task in tasks where task.parent.cancelledState {
             _ = task.cancelIfQueued()
         }
+        queue.removeAll { $0.state != "queued" }
         condition.broadcast()
         return "cancelled"
     }
@@ -404,9 +405,13 @@ public final class Contract04Delegation {
                     return
                 }
                 let task = self.queue.removeFirst()
-                if !task.beginRunning() ||
-                    !self.containsNode(task.parent) || task.parent.cancelledState {
+                if !self.containsNode(task.parent) || task.parent.cancelledState {
                     _ = task.cancelIfQueued()
+                    self.condition.broadcast()
+                    self.condition.unlock()
+                    continue
+                }
+                if !task.beginRunning() {
                     self.condition.broadcast()
                     self.condition.unlock()
                     continue

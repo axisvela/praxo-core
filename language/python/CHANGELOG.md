@@ -6,6 +6,12 @@
 
 Source tag `python/v0.28.0`.
 
+- Add read-only execution correlation, including candidate runs, and harden
+  policy decision validation, backend failure handling and run isolation.
+- Correct legacy and governed delegation cancellation settlement and suppress
+  late canceled results. Use bounded waits; cancel does not confirm runner exit.
+- Keep SPEC `0.4.0`; the proposed `0.5.0` correlation profile is not activated.
+
 - Document and regression-test legacy `SubagentManager` queued cancellation:
   canceling immediately after `launch()` leaves the task `CANCELED` with zero
   entries into `runner.run`; runtime logic is unchanged.

@@ -102,6 +102,112 @@ static const char *deny_tool_policy(const char *kind, const char *session_id,
     return same(kind, "tool.invoke") ? "AGENT_POLICY_DENIED" : NULL;
 }
 
+static const char *malformed_model_policy(const char *kind,
+        const char *session_id, const char *tool_name, PxValue *arguments,
+        void *ctx) {
+    (void)session_id;
+    (void)tool_name;
+    (void)arguments;
+    (void)ctx;
+    return same(kind, "model.generate") ? "POLICY_BOOM" : NULL;
+}
+
+static const char *malformed_tool_policy(const char *kind,
+        const char *session_id, const char *tool_name, PxValue *arguments,
+        void *ctx) {
+    (void)session_id;
+    (void)tool_name;
+    (void)arguments;
+    (void)ctx;
+    return same(kind, "tool.invoke") ? "POLICY_BOOM" : NULL;
+}
+
+static const char *malformed_edited_policy(const char *kind,
+        const char *session_id, const char *tool_name, PxValue *arguments,
+        void *ctx) {
+    (void)session_id;
+    (void)tool_name;
+    (void)ctx;
+    if (same(kind, "tool.invoke") && arguments != NULL
+            && px_obj_get(arguments, "edited") != NULL) {
+        return "POLICY_BOOM";
+    }
+    return NULL;
+}
+
+static PxValue *edit_candidate_arguments(PxArena *arena, const char **name,
+        PxValue *arguments, void *ctx) {
+    (void)name;
+    (void)arguments;
+    (void)ctx;
+    return px_parse(arena, "{\"edited\":true}");
+}
+
+static void test_policy_failure_classification(void) {
+    PxArena arena;
+    px_arena_init(&arena);
+    PxAgentResult result;
+    PxCandidateFailure failure;
+    PxCandidateControls controls;
+    px_candidate_controls_init(&controls);
+    controls.allow_without_policy = true;
+    controls.tool_scope_provided = true;
+    const char *scope[] = {"echo"};
+    controls.tool_scope = scope;
+    controls.tool_scope_count = 1;
+
+    RunContext model_run = {0};
+    PxAgentOptions model_options = {
+        .generate = run_model,
+        .invoke = run_invoke,
+        .authorize = malformed_model_policy,
+        .ctx = &model_run,
+    };
+    assert(strcmp(px_candidate_agent_run(&arena, &model_options, &controls,
+        NULL, "go", &result, &failure), "AGENT_POLICY_FAILED") == 0);
+    assert(strcmp(failure.code, "AGENT_POLICY_FAILED") == 0);
+    assert(strcmp(failure.category, "governance") == 0);
+    assert(strcmp(failure.operation, "policy.authorize") == 0);
+    assert(strcmp(failure.cause, "POLICY_BOOM") == 0);
+    assert(model_run.generate_calls == 0 && model_run.invoke_calls == 0);
+
+    RunContext tool_run = {.request_name = "echo"};
+    PxAgentOptions tool_options = {
+        .generate = run_model,
+        .invoke = run_invoke,
+        .authorize = malformed_tool_policy,
+        .ctx = &tool_run,
+    };
+    assert(strcmp(px_candidate_agent_run(&arena, &tool_options, &controls,
+        NULL, "go", &result, &failure), "AGENT_POLICY_FAILED") == 0);
+    assert(strcmp(failure.operation, "policy.authorize") == 0);
+    assert(strcmp(failure.cause, "POLICY_BOOM") == 0);
+    assert(tool_run.generate_calls == 1 && tool_run.invoke_calls == 0);
+
+    PxAgentMiddleware middleware = {
+        .before_run = NULL,
+        .after_run = NULL,
+        .before_tool = edit_candidate_arguments,
+        .ctx = NULL,
+    };
+    RunContext edit_run = {.request_name = "echo"};
+    PxAgentOptions edit_options = {
+        .generate = run_model,
+        .invoke = run_invoke,
+        .authorize = malformed_edited_policy,
+        .middleware = &middleware,
+        .middleware_count = 1,
+        .ctx = &edit_run,
+    };
+    assert(strcmp(px_candidate_agent_run(&arena, &edit_options, &controls,
+        NULL, "go", &result, &failure), "AGENT_POLICY_FAILED") == 0);
+    assert(strcmp(failure.operation, "policy.authorize") == 0);
+    assert(strcmp(failure.cause, "POLICY_BOOM") == 0);
+    assert(edit_run.invoke_calls == 0);
+
+    px_arena_free(&arena);
+}
+
 static void test_gov01(void) {
     PxArena arena;
     px_arena_init(&arena);
@@ -453,10 +559,240 @@ static void test_projection_and_default(void) {
     px_arena_free(&arena);
 }
 
+typedef struct {
+    PxExecutionCorrelation seen[32];
+    int count;
+    int step;
+    int nested_calls;
+    PxAgentOptions *child;
+    const PxCandidateControls *child_controls;
+    PxAgentResult child_result;
+    PxCandidateFailure child_failure;
+    const char *child_error;
+    int saw_parent_after;
+    PxExecutionCorrelation after_parent;
+    int fail;
+} CandidateCorrelationState;
+
+static void capture_candidate_correlation(CandidateCorrelationState *state) {
+    const PxExecutionCorrelation *current = px_execution_correlation();
+    assert(current != NULL);
+    assert(state->count < 32);
+    state->seen[state->count++] = *current;
+}
+
+static PxValue *candidate_corr_done(PxArena *arena, const char *content) {
+    PxValue *response = px_obj(arena);
+    px_obj_set(arena, response, "content", px_str(arena, content));
+    return response;
+}
+
+static PxValue *candidate_corr_model(PxArena *arena, PxValue *messages,
+        PxValue *tools, void *ctx) {
+    (void)messages;
+    (void)tools;
+    CandidateCorrelationState *state = ctx;
+    capture_candidate_correlation(state);
+    if (state->step++ == 0) {
+        return tool_call(arena, "echo");
+    }
+    return candidate_corr_done(arena, "done");
+}
+
+static PxValue *candidate_corr_child_model(PxArena *arena, PxValue *messages,
+        PxValue *tools, void *ctx) {
+    (void)messages;
+    (void)tools;
+    capture_candidate_correlation(ctx);
+    return candidate_corr_done(arena, "child");
+}
+
+static PxValue *candidate_corr_nested_parent_model(PxArena *arena,
+        PxValue *messages, PxValue *tools, void *ctx) {
+    (void)messages;
+    (void)tools;
+    CandidateCorrelationState *state = ctx;
+    capture_candidate_correlation(state);
+    state->nested_calls++;
+    state->child_error = px_candidate_agent_run(arena, state->child,
+        state->child_controls, NULL, "child", &state->child_result,
+        &state->child_failure);
+    const PxExecutionCorrelation *after = px_execution_correlation();
+    assert(after != NULL);
+    state->after_parent = *after;
+    state->saw_parent_after = 1;
+    return candidate_corr_done(arena, "parent");
+}
+
+static PxValue *candidate_corr_tool(PxArena *arena, const char *name,
+        PxValue *arguments, void *ctx) {
+    (void)arena;
+    (void)name;
+    capture_candidate_correlation(ctx);
+    return arguments;
+}
+
+static const char *candidate_corr_policy(const char *kind,
+        const char *session_id, const char *tool_name, PxValue *arguments,
+        void *ctx) {
+    (void)kind;
+    (void)session_id;
+    (void)tool_name;
+    (void)arguments;
+    capture_candidate_correlation(ctx);
+    return NULL;
+}
+
+static const char *candidate_corr_deny_policy(const char *kind,
+        const char *session_id, const char *tool_name, PxValue *arguments,
+        void *ctx) {
+    (void)kind;
+    (void)session_id;
+    (void)tool_name;
+    (void)arguments;
+    capture_candidate_correlation(ctx);
+    return "AGENT_POLICY_DENIED";
+}
+
+static const char *candidate_corr_before_run(void *ctx) {
+    capture_candidate_correlation(ctx);
+    return NULL;
+}
+
+static const char *candidate_corr_after_run(const char *error, void *ctx) {
+    (void)error;
+    capture_candidate_correlation(ctx);
+    return NULL;
+}
+
+static PxValue *candidate_corr_before_tool(PxArena *arena, const char **name,
+        PxValue *arguments, void *ctx) {
+    (void)arena;
+    (void)name;
+    capture_candidate_correlation(ctx);
+    return arguments;
+}
+
+static void check_candidate_correlation(const PxExecutionCorrelation *seen,
+        const char *run_id, const char *root_run_id, const char *parent_run_id,
+        const char *session_id) {
+    assert(seen != NULL && run_id != NULL);
+    assert(strcmp(seen->run_id, run_id) == 0);
+    assert(strcmp(seen->root_run_id, root_run_id) == 0);
+    assert(strcmp(seen->parent_run_id, parent_run_id) == 0);
+    assert(strcmp(seen->session_id, session_id) == 0);
+}
+
+static void test_execution_correlation(void) {
+    assert(px_execution_correlation() == NULL);
+    PxArena arena;
+    px_arena_init(&arena);
+    CandidateCorrelationState state;
+    memset(&state, 0, sizeof(state));
+    PxAgentMiddleware middleware = {
+        .before_run = candidate_corr_before_run,
+        .after_run = candidate_corr_after_run,
+        .before_tool = candidate_corr_before_tool,
+        .ctx = &state,
+    };
+    const char *const scope[] = {"echo"};
+    PxCandidateControls controls;
+    px_candidate_controls_init(&controls);
+    controls.allow_without_policy = true;
+    controls.tool_scope = scope;
+    controls.tool_scope_count = 1;
+    PxAgentOptions options = {
+        .generate = candidate_corr_model,
+        .invoke = candidate_corr_tool,
+        .authorize = candidate_corr_policy,
+        .middleware = &middleware,
+        .middleware_count = 1,
+        .ctx = &state,
+        .session_id = "candidate-session",
+    };
+    PxAgentResult result;
+    PxCandidateFailure failure;
+    assert(px_candidate_agent_run(&arena, &options, &controls, NULL, "go",
+        &result, &failure) == NULL);
+    assert(result.run_id != NULL && result.run_id[0] != '\0');
+    assert(px_execution_correlation() == NULL);
+    assert(state.count >= 6);
+    for (int index = 0; index < state.count; index++) {
+        check_candidate_correlation(&state.seen[index], result.run_id,
+            result.run_id, "", "candidate-session");
+    }
+
+    CandidateCorrelationState parent_state;
+    memset(&parent_state, 0, sizeof(parent_state));
+    CandidateCorrelationState child_state;
+    memset(&child_state, 0, sizeof(child_state));
+    PxCandidateControls child_controls;
+    px_candidate_controls_init(&child_controls);
+    child_controls.allow_without_policy = true;
+    child_controls.tool_scope_provided = true;
+    PxAgentOptions child_options = {
+        .generate = candidate_corr_child_model,
+        .ctx = &child_state,
+        .session_id = "child-session",
+    };
+    parent_state.child = &child_options;
+    parent_state.child_controls = &child_controls;
+    PxCandidateControls parent_controls;
+    px_candidate_controls_init(&parent_controls);
+    parent_controls.allow_without_policy = true;
+    parent_controls.tool_scope_provided = true;
+    PxAgentOptions parent_options = {
+        .generate = candidate_corr_nested_parent_model,
+        .ctx = &parent_state,
+        .session_id = "parent-session",
+    };
+    PxAgentResult parent_result;
+    assert(px_candidate_agent_run(&arena, &parent_options, &parent_controls,
+        NULL, "go", &parent_result, &failure) == NULL);
+    assert(parent_state.nested_calls == 1);
+    assert(parent_state.child_error == NULL);
+    assert(parent_state.saw_parent_after);
+    assert(px_execution_correlation() == NULL);
+    assert(parent_state.count >= 1);
+    check_candidate_correlation(&parent_state.seen[0],
+        parent_result.run_id, parent_result.run_id, "", "parent-session");
+    check_candidate_correlation(&parent_state.after_parent,
+        parent_result.run_id, parent_result.run_id, "", "parent-session");
+    assert(child_state.count == 1);
+    check_candidate_correlation(&child_state.seen[0],
+        parent_state.child_result.run_id, parent_result.run_id,
+        parent_result.run_id, "child-session");
+    assert(strcmp(child_state.seen[0].run_id, parent_result.run_id) != 0);
+
+    CandidateCorrelationState deny_state;
+    memset(&deny_state, 0, sizeof(deny_state));
+    PxCandidateControls deny_controls;
+    px_candidate_controls_init(&deny_controls);
+    deny_controls.allow_without_policy = true;
+    deny_controls.tool_scope_provided = true;
+    PxAgentOptions deny_options = {
+        .generate = candidate_corr_child_model,
+        .authorize = candidate_corr_deny_policy,
+        .ctx = &deny_state,
+        .session_id = "fail-session",
+    };
+    PxAgentResult deny_result;
+    assert(strcmp(px_candidate_agent_run(&arena, &deny_options, &deny_controls,
+        NULL, "go", &deny_result, &failure), "AGENT_POLICY_DENIED") == 0);
+    assert(px_execution_correlation() == NULL);
+    assert(deny_state.count >= 1);
+    assert(deny_state.seen[0].run_id != NULL && deny_state.seen[0].run_id[0] != '\0');
+    assert(strcmp(deny_state.seen[0].root_run_id, deny_state.seen[0].run_id) == 0);
+    assert(strcmp(deny_state.seen[0].parent_run_id, "") == 0);
+    assert(strcmp(deny_state.seen[0].session_id, "fail-session") == 0);
+    px_arena_free(&arena);
+}
+
 void test_candidate_governance(void);
 
 int main(void) {
     test_candidate_governance();
+    test_policy_failure_classification();
     test_gov01();
     test_gov02();
     test_gov03();
@@ -464,6 +800,7 @@ int main(void) {
     test_gov05();
     test_streaming();
     test_projection_and_default();
+    test_execution_correlation();
     printf("C candidate tests passed\n");
     return 0;
 }

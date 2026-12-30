@@ -1,5 +1,10 @@
 package com.axisvela.praxo.contract04tests;
 
+import com.axisvela.praxo.agent.Agent;
+import com.axisvela.praxo.agent.AgentOptions;
+import com.axisvela.praxo.agent.ExecutionCorrelation;
+import com.axisvela.praxo.agent.Result;
+import com.axisvela.praxo.agent.Session;
 import com.axisvela.praxo.model.Message;
 import com.axisvela.praxo.model.Response;
 import com.axisvela.praxo.policy.Decision;
@@ -14,6 +19,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.axisvela.praxo.contract04tests.Fixtures.*;
 
@@ -22,9 +28,13 @@ final class RuntimeTests {
     static void run() throws Exception {
         concurrentReservation();
         realConcurrentAgents();
+        delegatedCorrelationInheritsParentRun();
+        queuedCancelReleasesCapacity();
+        lateOutputAfterCancelIsSuppressed();
         queuedCancelAndDrain();
         queueFull();
         strictInputs();
+        malformedPolicyDecisions();
         System.out.println("contract04 runtime: reservation race, real Agents, queue/cancel/drain and strict inputs passed");
     }
 
@@ -80,6 +90,125 @@ final class RuntimeTests {
         } finally { check(manager.close(5000), "native manager close"); }
     }
 
+    private static void delegatedCorrelationInheritsParentRun()
+            throws Exception {
+        AtomicReference<ExecutionCorrelation> rootSeen =
+                new AtomicReference<>();
+        AtomicReference<ExecutionCorrelation> childSeen =
+                new AtomicReference<>();
+        Contract04Node node = Contract04Node.newRoot(request -> {
+            childSeen.set(ExecutionCorrelation.current());
+            return Response.of(Message.of(Message.ASSISTANT, "done"));
+        }, List.of(), List.of(), List.of(), action -> Decision.allow(""),
+                new Contract04.Limits(2, 2, 0, 1));
+        Contract04Manager manager = new Contract04Manager(node, 1, 2);
+        try {
+            AtomicBoolean launched = new AtomicBoolean();
+            AgentOptions options = AgentOptions.legacy(request -> {
+                rootSeen.set(ExecutionCorrelation.current());
+                if (launched.compareAndSet(false, true)) {
+                    var handle = manager.launch(
+                            manager.root(), "child", List.of(), null);
+                    var task = manager.waitFor(handle, 5000);
+                    check("completed".equals(task.status()),
+                            "delegated status: " + task.status());
+                }
+                return Response.of(Message.of(Message.ASSISTANT, "done"));
+            });
+            Result result = new Agent(options)
+                    .run(new Session("parent"), "go");
+            check(result.output.equals("done"), "parent output");
+            ExecutionCorrelation root = rootSeen.get();
+            ExecutionCorrelation child = childSeen.get();
+            check(root != null && child != null,
+                    "missing delegation correlation");
+            check(child.rootRunId.equals(root.runId),
+                    "delegated root linkage");
+            check(child.parentRunId.equals(root.runId),
+                    "delegated parent linkage");
+            check(!child.runId.equals(root.runId),
+                    "delegated run reused parent id");
+            check(child.sessionId.equals("child-1"),
+                    "delegated session linkage");
+        } finally {
+            check(manager.close(5000), "delegation correlation close");
+        }
+    }
+
+    private static void queuedCancelReleasesCapacity() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger();
+        Contract04Node root = Contract04Node.newRoot(request -> {
+            if (calls.incrementAndGet() == 1) {
+                started.countDown();
+                boolean interrupted = false;
+                while (release.getCount() != 0) {
+                    try {
+                        release.await();
+                    } catch (InterruptedException error) {
+                        interrupted = true;
+                    }
+                }
+                if (interrupted) Thread.currentThread().interrupt();
+            }
+            return Response.of(Message.of(Message.ASSISTANT, "done"));
+        }, List.of(), List.of(), List.of(), action -> Decision.allow(""),
+                new Contract04.Limits(4, 4, 0, 1));
+        Contract04Manager manager = new Contract04Manager(root, 1, 1);
+        try {
+            var first = manager.launch(manager.root(), "first", List.of(), null);
+            check(started.await(5, TimeUnit.SECONDS), "first start");
+            var second = manager.launch(manager.root(), "second", List.of(), null);
+            manager.cancel(second);
+            check("canceled".equals(
+                    manager.waitFor(second, 5000).status()), "queued cancel");
+            var third = manager.launch(manager.root(), "third", List.of(), null);
+            release.countDown();
+            check("completed".equals(
+                    manager.waitFor(first, 5000).status()), "first completion");
+            check("completed".equals(
+                    manager.waitFor(third, 5000).status()), "third completion");
+            check(root.usage().get("childRuns") == 3, "child admission");
+            check(root.usage().get("modelCalls") == 2, "model budget");
+        } finally {
+            check(manager.close(5000), "capacity close");
+        }
+    }
+
+    private static void lateOutputAfterCancelIsSuppressed()
+            throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        Contract04Node root = Contract04Node.newRoot(request -> {
+            started.countDown();
+            boolean interrupted = false;
+            while (release.getCount() != 0) {
+                try {
+                    release.await();
+                } catch (InterruptedException error) {
+                    interrupted = true;
+                }
+            }
+            if (interrupted) Thread.currentThread().interrupt();
+            return Response.of(Message.of(Message.ASSISTANT, "late"));
+        }, List.of(), List.of(), List.of(), action -> Decision.allow(""),
+                new Contract04.Limits(2, 2, 0, 1));
+        Contract04Manager manager = new Contract04Manager(root, 1, 2);
+        try {
+            var handle = manager.launch(
+                    manager.root(), "late", List.of(), null);
+            check(started.await(5, TimeUnit.SECONDS), "late model start");
+            manager.cancel(handle);
+            release.countDown();
+            var task = manager.waitFor(handle, 5000);
+            check("canceled".equals(task.status()), "late status");
+            check(task.output().isEmpty(), "late output published");
+        } finally {
+            check(manager.close(5000), "late close");
+        }
+    }
+
     private static void queuedCancelAndDrain() throws Exception {
         CountDownLatch started = new CountDownLatch(1), finish = new CountDownLatch(1);
         AtomicInteger calls = new AtomicInteger();
@@ -114,6 +243,53 @@ final class RuntimeTests {
             finish.countDown();
             check("canceled".equals(manager.waitFor(first, 5000).status()), "running cancellation");
         } finally { finish.countDown(); check(manager.close(5000), "drain retry"); }
+    }
+
+    private static void malformedPolicyDecisions() throws Exception {
+        AtomicReference<Decision> decision = new AtomicReference<>(null);
+        CountTool tool = new CountTool("read");
+        Contract04Node root = Contract04Node.newRoot(
+                request -> Response.of(Message.of(Message.ASSISTANT, "done")),
+                List.of(tool), List.of("read"), List.of("read"),
+                action -> decision.get(), new Contract04.Limits(2, 2, 2, 1));
+        try {
+            root.reserve("toolCalls", "read");
+            throw new AssertionError("null decision allowed");
+        } catch (Contract04.DelegationError error) {
+            check("policy-error".equals(error.reason()), "null decision policy-error");
+        }
+        check(tool.effects.get() == 0 && root.usage().get("toolCalls") == 0,
+                "null decision zero effects");
+
+        decision.set(Decision.allow(""));
+        Contract04.Reservation prepared = root.reserve("toolCalls", "read");
+        decision.set(null);
+        try {
+            prepared.dispatch();
+            throw new AssertionError("malformed final decision allowed");
+        } catch (Contract04.DelegationError error) {
+            check("policy-error".equals(error.reason()), "final malformed decision policy-error");
+        }
+        check(tool.effects.get() == 0 && root.usage().get("toolCalls") == 0,
+                "final malformed decision zero effects");
+
+        AtomicReference<Decision> throwing = new AtomicReference<>(Decision.allow(""));
+        Contract04Node failing = Contract04Node.newRoot(
+                request -> Response.of(Message.of(Message.ASSISTANT, "done")),
+                List.of(tool), List.of("read"), List.of("read"),
+                action -> {
+                    if (action.toolName() != null) throw new IllegalStateException("backend");
+                    return throwing.get();
+                }, new Contract04.Limits(2, 2, 2, 1));
+        try {
+            failing.reserve("toolCalls", "read");
+            throw new AssertionError("policy exception allowed");
+        } catch (Contract04.DelegationError error) {
+            check("policy-error".equals(error.reason()), "policy exception policy-error");
+        }
+        check(tool.effects.get() == 0, "policy exception zero effects");
+        root.cancel();
+        failing.cancel();
     }
 
     private static void queueFull() throws Exception {

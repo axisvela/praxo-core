@@ -6,7 +6,7 @@ defmodule Praxo.CandidateTests.SpoofError do
 end
 
 defmodule Praxo.CandidateTests do
-  alias Praxo.{Agent, Json, Middleware, Models}
+  alias Praxo.{Agent, ExecutionCorrelation, Json, Middleware, Models}
   alias Praxo.Candidate.{Boundary, Error, Options, Runner}
   alias Praxo.CandidateTests.SpoofError
 
@@ -21,8 +21,10 @@ defmodule Praxo.CandidateTests do
     test_boundary_classification()
     test_projection_and_primary()
     test_streaming()
+    test_execution_correlation()
     test_trusted_identity()
     test_legacy_default()
+    test_strict_policy_decisions()
     test_catalog_metadata()
     IO.puts("elixir candidate tests passed")
   end
@@ -603,6 +605,161 @@ defmodule Praxo.CandidateTests do
     check(error.operation == "stream.deliver", "on_stream delivery operation")
   end
 
+  defp test_execution_correlation do
+    parent = self()
+
+    check(ExecutionCorrelation.current() == nil, "elixir candidate correlation starts nil")
+    step = :atomics.new(1, [])
+
+    model = fn _request ->
+      send(parent, {:candidate_correlation, {:model, ExecutionCorrelation.current()}})
+      call = :atomics.add_get(step, 1, 1)
+
+      response =
+        if call == 1 do
+          Models.response(
+            Models.message_assistant("", [Models.tool_call("c1", "echo", %{})])
+          )
+        else
+          Models.response(Models.message_assistant("done"))
+        end
+
+      {:ok, response}
+    end
+
+    tool =
+      Agent.new_tool("echo", "", fn arguments ->
+        send(parent, {:candidate_correlation, {:tool, ExecutionCorrelation.current()}})
+        arguments
+      end)
+
+    policy = fn _action ->
+      send(parent, {:candidate_correlation, {:policy, ExecutionCorrelation.current()}})
+      Models.decision(true)
+    end
+
+    middleware = %{
+      before_run: fn _state ->
+        send(parent, {:candidate_correlation, {:middleware, ExecutionCorrelation.current()}})
+      end,
+      before_tool: fn call ->
+        send(parent, {:candidate_correlation, {:middleware, ExecutionCorrelation.current()}})
+        call
+      end,
+      after_run: fn _result, _error ->
+        send(parent, {:candidate_correlation, {:middleware, ExecutionCorrelation.current()}})
+        :ok
+      end
+    }
+
+    options = %Options{
+      model: model,
+      policy: policy,
+      tools: [tool],
+      allowed_tools: ["echo"],
+      middleware: [middleware]
+    }
+
+    {:ok, result, _} = run(options)
+    check(ExecutionCorrelation.current() == nil, "elixir candidate correlation restored")
+
+    observed = drain(:candidate_correlation)
+
+    expected = %ExecutionCorrelation{
+      run_id: result.run_id,
+      root_run_id: result.run_id,
+      parent_run_id: "",
+      session_id: "candidate"
+    }
+
+    model_seen = for {:model, value} <- observed, do: value
+    tool_seen = for {:tool, value} <- observed, do: value
+    policy_seen = for {:policy, value} <- observed, do: value
+    middleware_seen = for {:middleware, value} <- observed, do: value
+
+    check(length(model_seen) == 2 and Enum.all?(model_seen, &(&1 == expected)),
+      "elixir candidate model correlation")
+    check(tool_seen == [expected], "elixir candidate tool correlation")
+    check(policy_seen != [] and Enum.all?(policy_seen, &(&1 == expected)),
+      "elixir candidate policy correlation")
+    check(length(middleware_seen) == 3 and Enum.all?(middleware_seen, &(&1 == expected)),
+      "elixir candidate middleware correlation")
+
+    child_model = fn _request ->
+      send(parent, {:candidate_correlation, {:child_model, ExecutionCorrelation.current()}})
+      {:ok, Models.response(Models.message_assistant("child"))}
+    end
+
+    child_options = %Options{
+      model: child_model,
+      policy: allow_policy(),
+      tools: [],
+      allowed_tools: []
+    }
+
+    parent_model = fn _request ->
+      send(parent, {:candidate_correlation, {:parent_before, ExecutionCorrelation.current()}})
+      {:ok, child_result, _} =
+        Runner.run(child_options, Models.session("candidate-child-session"), "child")
+      send(parent, {:candidate_correlation, {:child_result, child_result}})
+      send(parent, {:candidate_correlation, {:parent_after, ExecutionCorrelation.current()}})
+      {:ok, Models.response(Models.message_assistant("parent"))}
+    end
+
+    parent_options = %Options{
+      model: parent_model,
+      policy: allow_policy(),
+      tools: [],
+      allowed_tools: []
+    }
+
+    {:ok, parent_result, _} =
+      Runner.run(parent_options, Models.session("candidate-parent-session"), "go")
+    check(ExecutionCorrelation.current() == nil, "elixir candidate nested correlation cleared")
+
+    nested = drain(:candidate_correlation)
+    parent_before = for {:parent_before, value} <- nested, do: value
+    parent_after = for {:parent_after, value} <- nested, do: value
+    child_seen = for {:child_model, value} <- nested, do: value
+    child_result = nested |> Enum.find_value(fn
+      {:child_result, value} -> value
+      _ -> nil
+    end)
+
+    parent_expected = %ExecutionCorrelation{
+      run_id: parent_result.run_id,
+      root_run_id: parent_result.run_id,
+      parent_run_id: "",
+      session_id: "candidate-parent-session"
+    }
+
+    check(parent_before == [parent_expected], "elixir candidate nested parent correlation")
+    check(parent_after == parent_before, "elixir candidate nested restores parent correlation")
+    check(child_result != nil, "elixir candidate child result present")
+    check(child_seen != [] and Enum.all?(child_seen, fn value ->
+      value != nil and value.run_id == child_result.run_id and
+        value.run_id != parent_result.run_id and
+        value.root_run_id == parent_result.run_id and
+        value.parent_run_id == parent_result.run_id and
+        value.session_id == "candidate-child-session"
+    end), "elixir candidate child correlation linkage")
+
+    error_seen = fn _request ->
+      send(parent, {:candidate_correlation, {:error_model, ExecutionCorrelation.current()}})
+      raise "candidate boom"
+    end
+
+    error_options = %Options{model: error_seen, policy: allow_policy(), tools: [], allowed_tools: []}
+    {:error, error, _} = run(error_options)
+    check(error.code == "AGENT_MODEL_FAILED", "elixir candidate error classification")
+    check(ExecutionCorrelation.current() == nil,
+      "elixir candidate correlation restored after error")
+    error_observed = drain(:candidate_correlation)
+    error_correlations = for {:error_model, value} <- error_observed, do: value
+    check(error_correlations != [] and Enum.all?(error_correlations, &(&1 != nil)),
+      "elixir candidate error callback saw correlation")
+  end
+
   defp test_trusted_identity do
     trusted = Praxo.Error.exception(code: "MODEL_HTTP", message: "provider credential")
     options = %Options{model: fn _ -> raise trusted end, policy: allow_policy(), allowed_tools: []}
@@ -629,6 +786,106 @@ defmodule Praxo.CandidateTests do
     error = failure(options, "AGENT_MODEL_FAILED")
     check(error.cause == unknown, "unknown remote falls back")
     check(not Map.has_key?(Error.projection(error), "message"), "projection excludes message")
+  end
+
+  defp test_strict_policy_decisions do
+    malformed = [
+      nil,
+      false,
+      true,
+      1,
+      "false",
+      [],
+      %{},
+      %{allowed: "false"},
+      %{allowed: "true"},
+      %{allowed: 1},
+      %{allowed: 0},
+      %{allowed: nil},
+      %{allowed: true, reason: 7},
+      RuntimeError.exception("not a decision")
+    ]
+
+    for decision <- malformed, kind <- ["model.generate", "tool.invoke"] do
+      ref = :atomics.new(1, [])
+      tool_ref = :atomics.new(1, [])
+      tool = Agent.new_tool("echo", "Echo", fn _args ->
+        :atomics.add(tool_ref, 1, 1)
+        "ok"
+      end)
+
+      model = fn _request ->
+        :atomics.add(ref, 1, 1)
+        {:ok, Models.response(Models.message_assistant("", [Models.tool_call("c1", "echo", %{})]))}
+      end
+
+      options = %Options{
+        model: model,
+        policy: fn action ->
+          if action.kind == kind, do: decision, else: Models.decision(true)
+        end,
+        tools: [tool],
+        allowed_tools: ["echo"]
+      }
+
+      failure(options, "AGENT_POLICY_FAILED")
+      check(:atomics.get(tool_ref, 1) == 0, "candidate malformed zero tool effects")
+
+      if kind == "model.generate" do
+        check(:atomics.get(ref, 1) == 0, "candidate malformed model zero calls")
+      else
+        check(:atomics.get(ref, 1) == 1, "candidate malformed tool model once")
+      end
+    end
+
+    options = %Options{
+      model: Agent.static_model("done"),
+      policy: fn _action -> Models.decision(false) end,
+      allowed_tools: []
+    }
+
+    failure(options, "AGENT_POLICY_DENIED")
+
+    for edit <- [:middleware, :hitl] do
+      tool_ref = :atomics.new(1, [])
+      tool = Agent.new_tool("echo", "Echo", fn _args ->
+        :atomics.add(tool_ref, 1, 1)
+        "ok"
+      end)
+
+      policy = fn action ->
+        if action.kind == "tool.invoke" and action.arguments["text"] == "changed" do
+          %{allowed: "false"}
+        else
+          Models.decision(true)
+        end
+      end
+
+      model = fn _request ->
+        {:ok, Models.response(Models.message_assistant("", [Models.tool_call("c1", "echo", %{"text" => "original"})]))}
+      end
+
+      options = %Options{
+        model: model,
+        policy: policy,
+        tools: [tool],
+        allowed_tools: ["echo"],
+        middleware:
+          if(edit == :middleware,
+            do: [%{before_tool: fn call -> %{call | arguments: %{"text" => "changed"}} end}],
+            else: []
+          ),
+        interrupt_on: if(edit == :hitl, do: ["echo"], else: []),
+        on_interrupt_decision:
+          if(edit == :hitl,
+            do: fn _ -> %Praxo.InterruptDecision{action: "edit", arguments: %{"text" => "changed"}} end,
+            else: nil
+          )
+      }
+
+      failure(options, "AGENT_POLICY_FAILED")
+      check(:atomics.get(tool_ref, 1) == 0, "candidate malformed final zero effects")
+    end
   end
 
   defp metadata_read(relative) do

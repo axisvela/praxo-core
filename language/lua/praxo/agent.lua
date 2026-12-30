@@ -7,6 +7,50 @@ local runtime = require("praxo.runtime")
 local M = {}
 
 local run_sequence = 0
+local current_correlations = setmetatable({}, { __mode = "k" })
+local main_thread_key = {}
+
+local function correlation_key()
+  return coroutine.running() or main_thread_key
+end
+
+function M.current_correlation()
+  return current_correlations[correlation_key()]
+end
+
+local function with_correlation_value(correlation, fn)
+  local key = correlation_key()
+  local previous = current_correlations[key]
+  current_correlations[key] = correlation
+  local results = table.pack(pcall(fn))
+  if previous == nil then
+    current_correlations[key] = nil
+  else
+    current_correlations[key] = previous
+  end
+  if not results[1] then error(results[2], 0) end
+  return table.unpack(results, 2, results.n)
+end
+
+local function with_run_correlation(run_id, session_id, fn)
+  local parent = M.current_correlation()
+  local root_run_id = run_id
+  local parent_run_id = ""
+  if parent ~= nil then
+    parent_run_id = parent.run_id or ""
+    if parent.root_run_id ~= nil and parent.root_run_id ~= "" then
+      root_run_id = parent.root_run_id
+    else
+      root_run_id = parent.run_id
+    end
+  end
+  return with_correlation_value({
+    run_id = run_id,
+    root_run_id = root_run_id,
+    parent_run_id = parent_run_id,
+    session_id = session_id or "",
+  }, fn)
+end
 
 function M.func_tool(name, description, func, parameters, risk)
   return {
@@ -100,7 +144,12 @@ end
 local function authorize(options, action)
   if not options.policy then return end
   local decision = options.policy(action)
-  if not (decision and decision.allowed) then
+  if type(decision) ~= "table"
+    or type(decision.allowed) ~= "boolean"
+    or (decision.reason ~= nil and type(decision.reason) ~= "string") then
+    errors.raise("POLICY_ERROR", "policy: invalid authorization decision")
+  end
+  if not decision.allowed then
     errors.raise("AGENT_POLICY_DENIED", "policy denied the action")
   end
 end
@@ -440,6 +489,7 @@ local function run_agent_core(options, session, prompt)
   local max_steps = (options.max_steps or 0) > 0 and options.max_steps or 8
   run_sequence = run_sequence + 1
   local run_id = string.format("run-%d-%d", os.time(), run_sequence)
+  return with_run_correlation(run_id, session.id, function()
   local messages = {}
   for _, message in ipairs(session.messages or {}) do messages[#messages + 1] = message end
   if (options.system_prompt or "") ~= "" then
@@ -554,6 +604,7 @@ local function run_agent_core(options, session, prompt)
     error(primary, 0)
   end
   return result
+  end)
 end
 
 function M.run_agent(options, session, prompt)

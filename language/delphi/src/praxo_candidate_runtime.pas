@@ -245,12 +245,13 @@ var
   V: TJSONData;
   Step, MaxSteps: Integer;
   InputCount, OutputCount: Int64;
-  Content, Operation, SessionId, ValidationCode: UTF8String;
+  Content, Operation, SessionId, RunId, ValidationCode: UTF8String;
   Attached, DeadlineEntered: Boolean;
   Ctx: TRunContext;
   Forward: TDeltaForward;
   Validated: TPraxoCandidateOptions;
   DeadlineScope: TPraxoExecutionDeadlineScope;
+  CorrelationScope: TPraxoExecutionCorrelationScope;
 begin
   Result.Output := '';
   Result.Steps := 0;
@@ -280,6 +281,8 @@ begin
   SessionId := Options.SessionId;
   if SessionId = '' then
     SessionId := 's1';
+  RunId := PraxoExecutionNewRunId;
+  CorrelationScope := PraxoExecutionCorrelationEnter(RunId, SessionId);
   try
   Messages := TJSONArray.Create;
   Attached := False;
@@ -289,7 +292,7 @@ begin
     Forward := TDeltaForward.Create;
     Forward.Target := Options.OnDelta;
   end;
-  Ctx := TRunContext.Create(Host, Options, Messages, 'run-1', SessionId);
+  Ctx := TRunContext.Create(Host, Options, Messages, RunId, SessionId);
   try
     try
       Ctx.CheckDeadline('run.execute');
@@ -442,6 +445,7 @@ begin
     Forward.Free;
   end;
   finally
+    PraxoExecutionCorrelationLeave(CorrelationScope);
     if DeadlineEntered then
       PraxoExecutionDeadlineLeave(DeadlineScope);
   end;

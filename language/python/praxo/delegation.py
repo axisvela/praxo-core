@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import itertools
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Protocol, runtime_checkable
+from ._delegation_lifecycle import _TaskLifecycle
 
 
 class SubagentMode(str, Enum):
@@ -66,31 +67,13 @@ class SubagentUpdateUnsupported(RuntimeError):
     pass
 
 
-def _terminal(status: SubagentStatus) -> bool:
-    return status in (
-        SubagentStatus.COMPLETED,
-        SubagentStatus.FAILED,
-        SubagentStatus.CANCELED,
-    )
-
-
 class SubagentManager:
-    """Legacy local subagent launcher.
-
-    Tasks start QUEUED and dispatch on a background asyncio task. Canceling
-    immediately after launch cancels the queued job before runner.run is
-    entered. Canceling a running task cancels its job without waiting here.
-    For governed budgets, tool scopes, and policy inheritance, use
-    praxo.contract04 delegation entry points instead of this legacy manager.
-    """
-
     def __init__(self, runner: SubagentRunner) -> None:
         self.runner = runner
         self._tasks: dict[str, SubagentTask] = {}
         self._jobs: dict[str, asyncio.Task[None]] = {}
-        self._events: dict[str, asyncio.Event] = {}
+        self._lifecycles: dict[str, _TaskLifecycle] = {}
         self._sequence = itertools.count(1)
-        self._lock = asyncio.Lock()
 
     async def launch(self, request: SubagentRequest) -> SubagentTask:
         if self.runner is None:
@@ -110,10 +93,16 @@ class SubagentManager:
             created_at=now,
             updated_at=now,
         )
-        async with self._lock:
-            self._tasks[task_id] = task
-            self._events[task_id] = asyncio.Event()
-            self._jobs[task_id] = asyncio.create_task(self._run(task_id, request))
+        self._tasks[task_id] = task
+
+        def transition(status, output, error):
+            task.status = SubagentStatus(status)
+            task.output = output
+            task.error = error
+            task.updated_at = datetime.now(timezone.utc)
+
+        self._lifecycles[task_id] = _TaskLifecycle(transition)
+        self._jobs[task_id] = asyncio.create_task(self._run(task_id, request))
         return self._copy(task)
 
     def check(self, task_id: str) -> SubagentTask | None:
@@ -126,8 +115,9 @@ class SubagentManager:
         task = self._tasks.get(task_id)
         if task is None:
             raise ValueError(f'agent: unknown subagent task "{task_id}"')
-        if not _terminal(task.status):
-            event = self._events[task_id]
+        lifecycle = self._lifecycles[task_id]
+        if not lifecycle.terminal:
+            event = lifecycle.done
             if timeout is None:
                 await event.wait()
             else:
@@ -142,7 +132,7 @@ class SubagentManager:
         task = self._tasks.get(task_id)
         if task is None:
             raise ValueError(f'agent: unknown subagent task "{task_id}"')
-        if task.status is not SubagentStatus.RUNNING:
+        if task.status is not SubagentStatus.RUNNING or self._lifecycles[task_id].cancel_requested:
             raise ValueError(
                 f'agent: subagent task "{task_id}" is not running'
             )
@@ -152,49 +142,25 @@ class SubagentManager:
         task = self._tasks.get(task_id)
         if task is None:
             raise ValueError(f'agent: unknown subagent task "{task_id}"')
-        if _terminal(task.status):
+        lifecycle = self._lifecycles[task_id]
+        if not lifecycle.request_cancel():
             return
         job = self._jobs.get(task_id)
-        if job is not None:
+        if job is not None and not job.done():
             job.cancel()
-        self._set(task_id, SubagentStatus.CANCELED)
 
     async def _run(self, task_id: str, request: SubagentRequest) -> None:
-        self._set(task_id, SubagentStatus.RUNNING)
+        lifecycle = self._lifecycles[task_id]
+        if not lifecycle.start():
+            return
         try:
             result = await self.runner.run(request)
+            lifecycle.complete(result.output)
         except asyncio.CancelledError:
-            self._set(task_id, SubagentStatus.CANCELED)
-            raise
+            lifecycle.request_cancel()
+            lifecycle.fail("")
         except Exception as error:  # noqa: BLE001 - status carries the failure
-            self._set(task_id, SubagentStatus.FAILED, error=str(error))
-            return
-        self._set(task_id, SubagentStatus.COMPLETED, output=result.output)
-
-    def _set(
-        self,
-        task_id: str,
-        status: SubagentStatus,
-        output: str = "",
-        error: str = "",
-    ) -> None:
-        task = self._tasks[task_id]
-        task.status = status
-        task.output = output
-        task.error = error
-        task.updated_at = datetime.now(timezone.utc)
-        if _terminal(status):
-            self._events[task_id].set()
+            lifecycle.fail(str(error))
 
     def _copy(self, task: SubagentTask) -> SubagentTask:
-        return SubagentTask(
-            id=task.id,
-            parent_session_id=task.parent_session_id,
-            agent_id=task.agent_id,
-            mode=task.mode,
-            status=task.status,
-            output=task.output,
-            error=task.error,
-            created_at=task.created_at,
-            updated_at=task.updated_at,
-        )
+        return replace(task)

@@ -316,6 +316,7 @@ class Contract04Delegation {
         task._done.complete(const Contract04TaskResult('cancelled'));
       }
     }
+    _queue.removeWhere((task) => task._state != 'queued');
     return 'cancelled';
   }
 
@@ -369,12 +370,22 @@ class Contract04Delegation {
         task._state = 'running';
         try {
           final result = task._run();
-          task._state = task.parent.cancelled ? 'cancelled' : 'completed';
-          task._done
-              .complete(Contract04TaskResult(task._state, result: result));
+          if (task.parent.cancelled) {
+            task._state = 'cancelled';
+            task._done.complete(const Contract04TaskResult('cancelled'));
+          } else {
+            task._state = 'completed';
+            task._done
+                .complete(Contract04TaskResult('completed', result: result));
+          }
         } catch (error) {
-          task._state = task.parent.cancelled ? 'cancelled' : 'failed';
-          task._done.complete(Contract04TaskResult(task._state, error: error));
+          if (task.parent.cancelled) {
+            task._state = 'cancelled';
+            task._done.complete(const Contract04TaskResult('cancelled'));
+          } else {
+            task._state = 'failed';
+            task._done.complete(Contract04TaskResult('failed', error: error));
+          }
         }
       }).whenComplete(() {
         _active--;

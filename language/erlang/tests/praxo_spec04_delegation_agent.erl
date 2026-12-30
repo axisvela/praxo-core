@@ -9,11 +9,14 @@ run() ->
     queued_cancel(),
     concurrent_admission(),
     running_cancel(),
+    terminal_cancel_preserves_snapshot(),
     inherited_final_edit(),
     inherited_policy_error(),
+    inherited_malformed_policy(),
+    inherited_malformed_final(),
     frozen_child(),
     invalid_roots(),
-    io:format("spec04 real Agent tests=8 concurrency=1 invalid-root checks=9 passed~n").
+    io:format("spec04 real Agent tests=11 concurrency=1 invalid-root checks=9 passed~n").
 
 root() ->
     root(#{<<"childRuns">> => 4, <<"modelCalls">> => 8, <<"toolCalls">> => 2}).
@@ -186,10 +189,19 @@ empty_scope() ->
 
 queued_cancel() ->
     Counter = praxo_spec04_support:counter_new(),
-    {ok, Manager} = praxo_contract04_delegation:start(root(), #{paused => true}),
+    {ok, Manager} = praxo_contract04_delegation:start(
+        root(#{<<"childRuns">> => 1, <<"modelCalls">> => 8, <<"toolCalls">> => 2}),
+        #{paused => true}),
     {<<"admitted">>, Child} = submit(Manager, options(Counter, <<"read">>),
         [<<"read">>]),
     <<"cancelled">> = praxo_contract04_delegation:cancel(Manager, Child),
+    praxo_spec04_support:check(
+        maps:get(queue, sys:get_state(Manager)) =:= [],
+        queued_cancel_queue_released),
+    praxo_spec04_support:check(
+        submit(Manager, options(Counter, <<"read">>), [<<"read">>]) =:=
+            <<"budget-denied">>,
+        cancel_admission_no_refund),
     ok = praxo_contract04_delegation:resume(Manager),
     {cancelled, undefined} = praxo_contract04_delegation:await(Manager, Child),
     praxo_spec04_support:check(
@@ -199,7 +211,7 @@ queued_cancel() ->
     praxo_spec04_support:check(
         maps:get(<<"childRuns">>,
             maps:get(consumed, praxo_contract04_delegation:snapshot(Manager))) =:= 1,
-        cancel_admission_no_refund),
+        cancel_admission_not_refunded),
     praxo_contract04_delegation:stop(Manager).
 
 concurrent_admission() ->
@@ -283,6 +295,10 @@ running_cancel() ->
         Manager, Child, #{<<"tools">> => []}),
     <<"cancelled">> = praxo_contract04_delegation:cancel(Manager, Child),
     praxo_spec04_support:check(
+        praxo_contract04_delegation:status(Manager, Child) =:=
+            {running, undefined},
+        cancel_request_keeps_running_status),
+    praxo_spec04_support:check(
         praxo_contract04_delegation:status(Manager, Grandchild) =:=
             {cancelled, undefined},
         cancel_propagates),
@@ -294,6 +310,37 @@ running_cancel() ->
         maps:get(<<"modelCalls">>,
             maps:get(consumed, praxo_contract04_delegation:snapshot(Manager))) =:= 1,
         inflight_no_refund),
+    praxo_contract04_delegation:stop(Manager).
+
+terminal_cancel_preserves_snapshot() ->
+    Counter = praxo_spec04_support:counter_new(),
+    {ok, Manager} = praxo_contract04_delegation:start(root()),
+    {<<"admitted">>, Completed} = submit(Manager,
+        options(Counter, <<"read">>), [<<"read">>]),
+    CompletedResult = praxo_contract04_delegation:await(Manager, Completed),
+    praxo_spec04_support:check(
+        element(1, CompletedResult) =:= completed,
+        completed_before_cancel),
+    <<"cancelled">> = praxo_contract04_delegation:cancel(Manager, Completed),
+    praxo_spec04_support:check(
+        praxo_contract04_delegation:status(Manager, Completed) =:=
+            CompletedResult,
+        completed_snapshot_preserved),
+    FailOptions = praxo_contract04_agent:set_scope(
+        praxo_contract04_agent:new(
+            fun(Request) -> failing_model(Counter, Request) end,
+            #{tools => [], policy => fun praxo_spec04_support:allow/1}),
+        []),
+    {<<"admitted">>, Failed} = submit(Manager, FailOptions, []),
+    FailedResult = praxo_contract04_delegation:await(Manager, Failed),
+    praxo_spec04_support:check(
+        element(1, FailedResult) =:= failed,
+        failed_before_cancel),
+    <<"cancelled">> = praxo_contract04_delegation:cancel(Manager, Failed),
+    praxo_spec04_support:check(
+        praxo_contract04_delegation:status(Manager, Failed) =:=
+            FailedResult,
+        failed_snapshot_preserved),
     praxo_contract04_delegation:stop(Manager).
 
 inherited_final_edit() ->
@@ -343,6 +390,56 @@ inherited_policy_error() ->
     praxo_spec04_support:check(
         praxo_spec04_support:counter_get(Counter, tools) =:= 0,
         parent_error_zero_effects),
+    praxo_contract04_delegation:stop(Manager).
+
+inherited_malformed_policy() ->
+    Counter = praxo_spec04_support:counter_new(),
+    Policy = fun(Action) ->
+        case maps:get(kind, Action, undefined) of
+            <<"tool.invoke">> -> #{allowed => <<"false">>};
+            _ -> praxo_models:decision(true)
+        end
+    end,
+    {ok, Manager} = praxo_contract04_delegation:start((root())#{policies => [Policy]}),
+    {<<"admitted">>, Node} = submit(Manager, options(Counter, <<"read">>),
+        [<<"read">>]),
+    praxo_spec04_support:check(
+        code(praxo_contract04_delegation:await(Manager, Node)) =:=
+            <<"AGENT_POLICY_FAILED">>,
+        parent_malformed_policy_fail_closed),
+    praxo_spec04_support:check(
+        praxo_spec04_support:counter_get(Counter, tools) =:= 0,
+        parent_malformed_policy_zero_effects),
+    praxo_contract04_delegation:stop(Manager).
+
+inherited_malformed_final() ->
+    Counter = praxo_spec04_support:counter_new(),
+    Policy = fun(Action) ->
+        case {maps:get(kind, Action, undefined),
+              maps:get(<<"value">>, maps:get(arguments, Action, #{}), undefined)} of
+            {<<"tool.invoke">>, <<"blocked">>} -> #{allowed => <<"false">>};
+            _ -> praxo_models:decision(true)
+        end
+    end,
+    {ok, Manager} = praxo_contract04_delegation:start((root())#{policies => [Policy]}),
+    Options = (options(Counter, <<"read">>))#{
+        interrupt_on => [<<"read">>],
+        on_interrupt_decision => fun(_Interrupt) ->
+            #{action => <<"edit">>, arguments => #{<<"value">> => <<"blocked">>}}
+        end
+    },
+    {<<"admitted">>, Node} = submit(Manager, Options, [<<"read">>]),
+    praxo_spec04_support:check(
+        code(praxo_contract04_delegation:await(Manager, Node)) =:=
+            <<"AGENT_POLICY_FAILED">>,
+        inherited_malformed_policy_checks_final_edit),
+    praxo_spec04_support:check(
+        praxo_spec04_support:counter_get(Counter, tools) =:= 0,
+        final_malformed_parent_zero_effects),
+    praxo_spec04_support:check(
+        maps:get(<<"toolCalls">>,
+            maps:get(consumed, praxo_contract04_delegation:snapshot(Manager))) =:= 0,
+        malformed_final_call_not_charged),
     praxo_contract04_delegation:stop(Manager).
 
 frozen_child() ->

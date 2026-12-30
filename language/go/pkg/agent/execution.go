@@ -149,7 +149,7 @@ func (a *Agent) authorize(ctx context.Context, action policy.Action) error {
 	}
 	decision, err := a.Policy.Authorize(ctx, action)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %w", errPolicyFailed, err)
 	}
 	if !decision.Allowed {
 		return fmt.Errorf("%w: agent: %s denied: %s", ErrPolicyDenied, action.Kind, decision.Reason)

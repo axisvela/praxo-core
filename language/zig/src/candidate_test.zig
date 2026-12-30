@@ -561,6 +561,106 @@ test "candidate all-tools opt-out does not bypass policy denial" {
     try testing.expectEqual(@as(usize, 0), calls);
 }
 
+const CountingModel = struct {
+    calls: *usize,
+
+    fn model(self: *CountingModel) agent.Model {
+        return .{ .ctx = self, .generateFn = generate };
+    }
+
+    fn generate(ctx: *anyopaque, _: models.Request) anyerror!models.Response {
+        const self: *CountingModel = @ptrCast(@alignCast(ctx));
+        self.calls.* += 1;
+        return .{ .message = .{ .role = models.ASSISTANT, .content = "done" } };
+    }
+};
+
+fn policyResultOk(_: *anyopaque, _: models.Action) anyerror!models.Decision {
+    return .{ .allowed = true };
+}
+
+fn policyResultBackendError(_: *anyopaque, _: models.Action) anyerror!models.Decision {
+    return error.PolicyBackendDown;
+}
+
+const FinalPolicyResultState = struct {
+    calls: usize = 0,
+
+    fn authorize(ctx: *anyopaque, action: models.Action) anyerror!models.Decision {
+        const self: *FinalPolicyResultState = @ptrCast(@alignCast(ctx));
+        if (std.mem.eql(u8, action.kind, "tool.invoke")) {
+            self.calls += 1;
+            if (self.calls == 2) return error.PolicyBackendDown;
+        }
+        return .{ .allowed = true };
+    }
+};
+
+fn editArguments(_: *anyopaque, state: *candidate.ToolCallState) anyerror!void {
+    state.call.arguments = .{ .string = "edited" };
+}
+
+test "candidate policy_result missing context and backend errors fail closed" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    const empty: []const []const u8 = &.{};
+
+    var missing_model_calls: usize = 0;
+    var missing_model = CountingModel{ .calls = &missing_model_calls };
+    const missing = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = missing_model.model(),
+        .policy_result = policyResultOk,
+        .tool_scope = .{ .explicit = empty },
+    }, .{ .id = "missing-ctx" }, "go"));
+    try testing.expectEqualStrings("AGENT_POLICY_FAILED", missing.code);
+    try testing.expectEqualStrings("governance", missing.category);
+    try testing.expectEqualStrings("policy.authorize", missing.operation);
+    try testing.expectEqual(@as(usize, 0), missing_model_calls);
+
+    var error_model_calls: usize = 0;
+    var error_model = CountingModel{ .calls = &error_model_calls };
+    var context: u8 = 0;
+    const backend = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = error_model.model(),
+        .policy_result = policyResultBackendError,
+        .policy_result_ctx = @ptrCast(&context),
+        .tool_scope = .{ .explicit = empty },
+    }, .{ .id = "backend-error" }, "go"));
+    try testing.expectEqualStrings("AGENT_POLICY_FAILED", backend.code);
+    try testing.expectEqualStrings("policy.authorize", backend.operation);
+    try testing.expectEqual(@as(usize, 0), error_model_calls);
+}
+
+test "candidate final policy_result error has zero effects" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var tool_calls: usize = 0;
+    var registry = agent.Registry.init(allocator);
+    try registerTool(&registry, "echo", &tool_calls);
+    var model = RecorderModel{ .allocator = allocator, .call_name = "echo" };
+    var policy_state = FinalPolicyResultState{};
+    var middleware_ctx: u8 = 0;
+    const middleware = [_]candidate.ToolMiddleware{.{
+        .ctx = @ptrCast(&middleware_ctx),
+        .beforeFn = editArguments,
+    }};
+    const scope_names: []const []const u8 = &[_][]const u8{"echo"};
+    const failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = model.model(),
+        .tools = &registry,
+        .policy_result = FinalPolicyResultState.authorize,
+        .policy_result_ctx = @ptrCast(&policy_state),
+        .tool_scope = .{ .explicit = scope_names },
+        .tool_middleware = &middleware,
+    }, .{ .id = "final-policy" }, "go"));
+    try testing.expectEqualStrings("AGENT_POLICY_FAILED", failure.code);
+    try testing.expectEqualStrings("policy.authorize", failure.operation);
+    try testing.expectEqual(@as(usize, 2), policy_state.calls);
+    try testing.expectEqual(@as(usize, 0), tool_calls);
+}
+
 const StreamRecorder = struct {
     allocator: Allocator,
     parts: std.array_list.Managed(models.StreamPart),
@@ -850,4 +950,173 @@ test "candidate run.failed uses an allowlisted projection" {
         try testing.expect(!json.has(data, "stack"));
     }
     try testing.expect(found);
+}
+
+const CandidateCorrelationPolicyState = struct {
+    seen: ?agent.ExecutionCorrelation = null,
+    calls: usize = 0,
+};
+
+fn candidateCorrelationPolicy(ctx: *anyopaque, _: models.Action) models.Decision {
+    const self: *CandidateCorrelationPolicyState = @ptrCast(@alignCast(ctx));
+    self.calls += 1;
+    self.seen = agent.currentCorrelation();
+    return .{ .allowed = true };
+}
+
+const CandidateCorrelationToolState = struct {
+    seen: ?agent.ExecutionCorrelation = null,
+    calls: usize = 0,
+};
+
+fn candidateCorrelationToolInvoke(ctx: *anyopaque, arguments: json.Json) anyerror!json.Json {
+    const self: *CandidateCorrelationToolState = @ptrCast(@alignCast(ctx));
+    self.calls += 1;
+    self.seen = agent.currentCorrelation();
+    return arguments;
+}
+
+const CandidateCorrelationModel = struct {
+    allocator: Allocator,
+    seen: ?agent.ExecutionCorrelation = null,
+    after: ?agent.ExecutionCorrelation = null,
+    child: ?*candidate.Candidate = null,
+    fail: bool = false,
+    call_tool: bool = false,
+    step: usize = 0,
+
+    fn model(self: *CandidateCorrelationModel) agent.Model {
+        return .{ .ctx = self, .generateFn = generate };
+    }
+
+    fn generate(ctx: *anyopaque, _: models.Request) anyerror!models.Response {
+        const self: *CandidateCorrelationModel = @ptrCast(@alignCast(ctx));
+        const current = agent.currentCorrelation() orelse return error.MissingCorrelation;
+        self.seen = current;
+        if (self.fail) return error.CandidateCorrelationFailure;
+        if (self.step == 0) {
+            self.step = 1;
+            if (self.child) |child| {
+                _ = child.run(self.allocator, .{ .id = "child-session" }, "child") catch {};
+                self.after = agent.currentCorrelation();
+            }
+            if (self.call_tool) {
+                const calls = try self.allocator.alloc(models.ToolCall, 1);
+                calls[0] = .{
+                    .id = "c1",
+                    .name = "echo",
+                    .arguments = .{ .object = .empty },
+                };
+                return .{ .message = .{
+                    .role = models.ASSISTANT,
+                    .content = "",
+                    .tool_calls = calls,
+                } };
+            }
+        }
+        return .{ .message = .{ .role = models.ASSISTANT, .content = "done" } };
+    }
+};
+
+test "candidate execution correlation is visible across boundaries" {
+    try testing.expect(agent.currentCorrelation() == null);
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_state = CandidateCorrelationPolicyState{};
+    var tool_state = CandidateCorrelationToolState{};
+    var registry = agent.Registry.init(allocator);
+    try registry.register(.{
+        .ctx = &tool_state,
+        .name = "echo",
+        .description = "Echo",
+        .invokeFn = candidateCorrelationToolInvoke,
+    });
+    const scope_names: []const []const u8 = &[_][]const u8{"echo"};
+    var recorder = CandidateCorrelationModel{ .allocator = allocator, .call_tool = true };
+    const options = candidate.Options{
+        .model = recorder.model(),
+        .tools = &registry,
+        .policy = candidateCorrelationPolicy,
+        .policy_ctx = @ptrCast(&policy_state),
+        .tool_scope = .{ .explicit = scope_names },
+    };
+    const result = try expectSuccess(try candidate.runCandidate(
+        allocator,
+        options,
+        .{ .id = "candidate-session" },
+        "go",
+    ));
+    try testing.expect(agent.currentCorrelation() == null);
+    try testing.expect(recorder.seen != null);
+    try testing.expect(policy_state.seen != null and policy_state.calls > 0);
+    try testing.expect(tool_state.seen != null and tool_state.calls == 1);
+    const model_seen = recorder.seen.?;
+    const policy_seen = policy_state.seen.?;
+    const tool_seen = tool_state.seen.?;
+    for ([_]agent.ExecutionCorrelation{ model_seen, policy_seen, tool_seen }) |seen| {
+        try testing.expectEqualStrings(result.run_id, seen.run_id);
+        try testing.expectEqualStrings(result.run_id, seen.root_run_id);
+        try testing.expectEqualStrings("", seen.parent_run_id);
+        try testing.expectEqualStrings("candidate-session", seen.session_id);
+    }
+}
+
+test "candidate execution correlation nests and restores after errors" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    const empty: []const []const u8 = &.{};
+    var child_recorder = CandidateCorrelationModel{ .allocator = allocator };
+    var child = try candidate.Candidate.init(allocator, .{
+        .model = child_recorder.model(),
+        .allow_no_policy = true,
+        .tool_scope = .{ .explicit = empty },
+    });
+    var parent_recorder = CandidateCorrelationModel{
+        .allocator = allocator,
+        .child = &child,
+    };
+    const parent_result = try expectSuccess(try candidate.runCandidate(allocator, .{
+        .model = parent_recorder.model(),
+        .allow_no_policy = true,
+        .tool_scope = .{ .explicit = empty },
+    }, .{ .id = "parent-session" }, "go"));
+    try testing.expect(agent.currentCorrelation() == null);
+    try testing.expect(parent_recorder.seen != null and parent_recorder.after != null);
+    try testing.expect(child_recorder.seen != null);
+    const parent_seen = parent_recorder.seen.?;
+    const parent_after = parent_recorder.after.?;
+    const child_seen = child_recorder.seen.?;
+    try testing.expectEqualStrings(parent_result.run_id, parent_seen.run_id);
+    try testing.expectEqualStrings(parent_result.run_id, parent_seen.root_run_id);
+    try testing.expectEqualStrings("", parent_seen.parent_run_id);
+    try testing.expectEqualStrings("parent-session", parent_seen.session_id);
+    try testing.expectEqualStrings(parent_seen.run_id, parent_after.run_id);
+    try testing.expectEqualStrings(parent_seen.root_run_id, parent_after.root_run_id);
+    try testing.expectEqualStrings("", parent_after.parent_run_id);
+    try testing.expectEqualStrings("parent-session", parent_after.session_id);
+    try testing.expect(!std.mem.eql(u8, child_seen.run_id, parent_result.run_id));
+    try testing.expect(child_seen.run_id.len > 0);
+    try testing.expectEqualStrings(parent_result.run_id, child_seen.root_run_id);
+    try testing.expectEqualStrings(parent_result.run_id, child_seen.parent_run_id);
+    try testing.expectEqualStrings("child-session", child_seen.session_id);
+
+    var failing_recorder = CandidateCorrelationModel{
+        .allocator = allocator,
+        .fail = true,
+    };
+    const failure = try expectFailure(try candidate.runCandidate(allocator, .{
+        .model = failing_recorder.model(),
+        .allow_no_policy = true,
+        .tool_scope = .{ .explicit = empty },
+    }, .{ .id = "fail-session" }, "go"));
+    try testing.expectEqualStrings("AGENT_MODEL_FAILED", failure.code);
+    try testing.expect(failure.cause.? == error.CandidateCorrelationFailure);
+    try testing.expect(failing_recorder.seen != null);
+    const failed_seen = failing_recorder.seen.?;
+    try testing.expectEqualStrings(failed_seen.run_id, failed_seen.root_run_id);
+    try testing.expectEqualStrings("", failed_seen.parent_run_id);
+    try testing.expectEqualStrings("fail-session", failed_seen.session_id);
+    try testing.expect(agent.currentCorrelation() == null);
 }

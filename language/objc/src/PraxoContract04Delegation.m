@@ -60,6 +60,17 @@ static NSDictionary<NSString *, id> *normalizedResponse(id raw) {
     return dict;
 }
 
+static BOOL PXRDelegationDecisionBool(id value, BOOL *allowed) {
+    if (![value isKindOfClass:[NSNumber class]]) return NO;
+    const char *type = [(NSNumber *)value objCType];
+    if (type == NULL) return NO;
+    if (strcmp(type, "c") != 0 && strcmp(type, "B") != 0) {
+        return NO;
+    }
+    if (allowed != NULL) *allowed = [(NSNumber *)value boolValue];
+    return YES;
+}
+
 static NSString *policyOutcomeForBlock(id _Nullable (^policy)(NSDictionary<NSString *, id> *),
                                        NSString *kind, NSString *tool, PxValue *arguments) {
     if (policy == nil) {
@@ -80,12 +91,12 @@ static NSString *policyOutcomeForBlock(id _Nullable (^policy)(NSDictionary<NSStr
         return @"policy-error";
     }
     if (result == nil || result == [NSNull null]) {
-        return @"";
+        return @"policy-error";
     }
     if ([result isKindOfClass:[NSString class]]) {
         NSString *code = (NSString *)result;
         if (code.length == 0) {
-            return @"";
+            return @"policy-error";
         }
         if ([code isEqualToString:@"AGENT_POLICY_DENIED"] || [code isEqualToString:@"policy-denied"]) {
             return @"AGENT_POLICY_DENIED";
@@ -93,13 +104,23 @@ static NSString *policyOutcomeForBlock(id _Nullable (^policy)(NSDictionary<NSStr
         return @"policy-error";
     }
     if ([result isKindOfClass:[NSNumber class]]) {
-        return [(NSNumber *)result boolValue] ? @"" : @"AGENT_POLICY_DENIED";
+        BOOL allowed = NO;
+        if (!PXRDelegationDecisionBool(result, &allowed)) {
+            return @"policy-error";
+        }
+        return allowed ? @"" : @"AGENT_POLICY_DENIED";
     }
     if ([result isKindOfClass:[NSDictionary class]]) {
-        id allowed = ((NSDictionary *)result)[@"allowed"];
-        if ([allowed isKindOfClass:[NSNumber class]]) {
-            return [allowed boolValue] ? @"" : @"AGENT_POLICY_DENIED";
+        NSDictionary *decision = (NSDictionary *)result;
+        BOOL allowed = NO;
+        if (!PXRDelegationDecisionBool(decision[@"allowed"], &allowed)) {
+            return @"policy-error";
         }
+        id reason = decision[@"reason"];
+        if (reason != nil && ![reason isKindOfClass:[NSString class]]) {
+            return @"policy-error";
+        }
+        return allowed ? @"" : @"AGENT_POLICY_DENIED";
     }
     return @"policy-error";
 }
@@ -231,6 +252,17 @@ static void bridgeDelegBeforeClaim(void *ctx) {
                 return;
             }
             [NSThread sleepForTimeInterval:0.001];
+        }
+    }
+}
+
+static void pxSyncCancelledNodes(PXRContract04DelegationManager *manager) {
+    for (PXRContract04DelegationNode *node in manager.nodes.allValues) {
+        if (node.cNode != NULL) {
+            node.cancelled = px_deleg04_node_is_cancelled(node.cNode) ? YES : NO;
+            if (node.cancelled) {
+                [manager.unfinishedTaskIds removeObject:node.identifier ?: @""];
+            }
         }
     }
 }
@@ -707,7 +739,11 @@ static NSError *delegationError(NSString *outcome, NSString *message) {
         }
         const char *outcome = px_deleg04_manager_cancel(self.cManager, [self cNodeFor:node]);
         [self.lock lock];
-        [self.unfinishedTaskIds removeObject:identifier];
+        if (outcome == NULL) {
+            [self.unfinishedTaskIds removeObject:identifier];
+            pxSyncCancelledNodes(self);
+            [self.unfinishedTaskIds removeObject:identifier];
+        }
         [self.lock unlock];
         return outcome == NULL ? @"cancelled" : [NSString stringWithUTF8String:outcome];
     }
@@ -797,6 +833,7 @@ static NSError *delegationError(NSString *outcome, NSString *message) {
     if (outcome == NULL) {
         [self.lock lock];
         [self.unfinishedTaskIds removeObject:node.identifier ?: @""];
+        pxSyncCancelledNodes(self);
         [self.lock unlock];
         return @"cancelled";
     }

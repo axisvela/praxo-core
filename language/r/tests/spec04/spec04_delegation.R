@@ -154,19 +154,72 @@ local({
 })
 local({
   state <- new_effects()
+  manager <- governed_delegation(root_settings(child = 4, model = 4, tool = 2),
+                                 policy = allow, max_queue = 1L)
+  first <- submit_agent(manager, "capacity-first", state)
+  blocked <- submit_agent(manager, "capacity-blocked", state)
+  check(first$reason == "admitted" && blocked$reason == "budget-denied",
+        "queue full rejected before queued cancellation")
+  check(manager$cancel(first$handle) == "cancelled", "queued cancel accepted")
+  check(manager$status(first$handle)$state == "cancelled" &&
+        manager$status(first$handle)$entries == 0L,
+        "queued cancel terminal without runner entry")
+  third <- submit_agent(manager, "capacity-third", state)
+  check(third$reason == "admitted", "queued cancel releases queue capacity")
+  manager$drain()
+  check(manager$status(first$handle)$state == "cancelled" &&
+        manager$status(first$handle)$entries == 0L,
+        "queued cancelled task never entered runner")
+  check(manager$status(third$handle)$state == "completed" &&
+        state$model == 2L && state$tool == 1L,
+        "replacement queued task completed")
+  equal(manager$snapshot()$consumed, list(childRuns = 2, modelCalls = 2, toolCalls = 1),
+        "queued cancel keeps admission budget")
+})
+local({
+  state <- new_effects()
   manager <- governed_delegation(root_settings(), policy = allow)
   options <- agent_options(state)
   original_model <- options$model
+  observed_state <- NULL
   child <- NULL
   options$model <- function(request) {
     manager$cancel(child$handle)
+    observed_state <<- manager$status(child$handle)$state
     original_model(request)
   }
   child <- delegation04_submit(manager, manager$root, list(id = "running", tools = list("read")), options, "go")
   manager$drain()
-  check(manager$status(child$handle)$state == "cancelled", "running cancellation wins terminal race")
+  result <- manager$status(child$handle)
+  check(identical(observed_state, "running"), "running cancel not terminal before runner exit")
+  check(result$state == "cancelled" && is.null(result$result) && result$entries == 1L,
+        "running cancellation suppresses late result")
   check(state$model == 1L && state$tool == 0L && manager$snapshot()$consumed$modelCalls == 1,
         "started model not refunded after cancellation")
+})
+local({
+  state <- new_effects()
+  manager <- governed_delegation(root_settings(), policy = allow)
+  completed <- submit_agent(manager, "terminal-completed", state)
+  manager$drain()
+  completed_before <- manager$status(completed$handle)
+  check(completed_before$state == "completed", "completed terminal setup")
+  check(manager$cancel(completed$handle) == "cancelled", "post-completion cancel accepted")
+  completed_after <- manager$status(completed$handle)
+  check(identical(completed_after$state, "completed") &&
+        identical(completed_after$result, completed_before$result),
+        "completed terminal snapshot preserved")
+
+  failed_state <- new_effects()
+  failed <- submit_agent(manager, "terminal-failed", failed_state, fail_model = TRUE)
+  manager$drain()
+  failed_before <- manager$status(failed$handle)
+  check(failed_before$state == "failed", "failed terminal setup")
+  check(manager$cancel(failed$handle) == "cancelled", "post-failure cancel accepted")
+  failed_after <- manager$status(failed$handle)
+  check(identical(failed_after$state, "failed") &&
+        identical(failed_after$result, failed_before$result),
+        "failed terminal snapshot preserved")
 })
 local({
   state <- new_effects()
@@ -207,4 +260,30 @@ local({
     list(id = "unsupported-stream", tools = list()), invalid_options, "go"))
   check(error$code == "AGENT_INVALID_OPTIONS", "unsupported stream cannot silently downgrade")
 })
-cat("delegation native: 17 traces + 12 real Agent/queue scenarios passed\n")
+local({
+  state <- new_effects()
+  manager <- governed_delegation(root_settings(), policy = function(action) {
+    if (identical(action$kind, "tool.invoke")) return(list(allowed = "false"))
+    list(allowed = TRUE)
+  })
+  child <- submit_agent(manager, "malformed-policy", state)
+  manager$drain()
+  check(manager$status(child$handle)$result$code == "AGENT_POLICY_FAILED" &&
+        state$tool == 0L, "malformed inherited policy fails closed")
+})
+local({
+  state <- new_effects()
+  policy_calls <- 0L
+  manager <- governed_delegation(root_settings(), policy = function(action) {
+    if (identical(action$kind, "tool.invoke")) {
+      policy_calls <<- policy_calls + 1L
+      if (policy_calls > 1L) return(list(allowed = "false"))
+    }
+    list(allowed = TRUE)
+  })
+  child <- submit_agent(manager, "malformed-final", state)
+  manager$drain()
+  check(manager$status(child$handle)$result$code == "AGENT_POLICY_FAILED" &&
+        state$tool == 0L, "malformed final inherited policy fails closed")
+})
+cat("delegation native: 17 traces + 16 real Agent/queue scenarios passed\n")

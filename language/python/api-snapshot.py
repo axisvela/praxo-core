@@ -18,6 +18,7 @@ MODULES = [
     "praxo.agent",
     "praxo.checkpoint",
     "praxo.context",
+    "praxo.correlation",
     "praxo.errors",
     "praxo.event",
     "praxo.hitl",

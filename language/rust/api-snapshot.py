@@ -77,6 +77,8 @@ class Rustdoc(HTMLParser):
             kind = self.capture[1]
             text = " ".join(line.strip() for line in "".join(self.parts).splitlines() if not line.strip().startswith("//"))
             text = re.sub(r"\s+", " ", text).strip()
+            if kind == "item" and text.startswith("pub const "):
+                text = re.sub(r"= _ /\* (.*?) \*/;$", r"= _; // \1", text)
             if kind == "item":
                 self.declaration.append(text)
             elif "StructuralPartialEq" not in text:

@@ -3,7 +3,14 @@ module test_doubles
   use praxo_interfaces
   use praxo_schema, only: validation_error
   use praxo_stream, only: stream_part
+  use praxo_agent, only: agent_options, run_agent, current_correlation, execution_correlation
   implicit none
+  character(:), allocatable :: correlation_middleware_run, correlation_middleware_root
+  character(:), allocatable :: correlation_middleware_parent, correlation_middleware_session
+  integer :: correlation_middleware_calls = 0
+  character(:), allocatable :: correlation_tool_run, correlation_tool_root
+  character(:), allocatable :: correlation_tool_parent, correlation_tool_session
+  integer :: correlation_tool_calls = 0
   character(:), allocatable :: repair_content
   character(:), allocatable :: repair_previous
   integer :: repair_error_count = 0, repair_attempt = 0
@@ -42,10 +49,41 @@ module test_doubles
 
   type, extends(policy) :: deny_policy
     character(:), allocatable :: denied_kind
+    character(:), allocatable :: error_kind
     integer :: calls = 0
     integer :: tool_calls = 0
+    integer :: error_after_calls = 0
   contains
     procedure :: check => check_denial
+  end type
+
+  type, extends(model) :: model_correlation_probe
+    logical :: issue_tool = .false.
+    logical :: fail = .false.
+    integer :: calls = 0
+    character(:), allocatable :: seen_run, seen_root, seen_parent, seen_session
+    character(:), allocatable :: after_run, after_root, after_parent, after_session
+    type(agent_options), pointer :: child_options => null()
+    type(session), pointer :: child_state => null()
+    character(:), allocatable :: child_run_id
+    type(run_result) :: child_result
+    type(sdk_error) :: child_error
+  contains
+    procedure :: generate => generate_correlation_probe
+  end type
+
+  type, extends(tool) :: tool_correlation_probe
+    integer :: calls = 0
+    character(:), allocatable :: seen_run, seen_root, seen_parent, seen_session
+  contains
+    procedure :: invoke => invoke_correlation_probe
+  end type
+
+  type, extends(policy) :: policy_correlation_probe
+    integer :: calls = 0
+    character(:), allocatable :: seen_run, seen_root, seen_parent, seen_session
+  contains
+    procedure :: check => check_correlation_probe
   end type
   integer :: hook_before_tool_calls = 0
   integer :: hook_after_run_calls = 0
@@ -112,6 +150,17 @@ contains
     self%calls = self%calls + 1
     if (string_value(item%kind) == 'tool.invoke') self%tool_calls = self%tool_calls + 1
     result%allowed = string_value(item%kind) /= string_value(self%denied_kind)
+    result%reason = ''
+    if (len_trim(string_value(self%error_kind)) > 0) then
+      if (string_value(item%kind) == string_value(self%error_kind)) then
+        if (self%error_after_calls <= 0 .or. &
+            string_value(item%kind) /= 'tool.invoke' .and. self%calls >= self%error_after_calls .or. &
+            string_value(item%kind) == 'tool.invoke' .and. self%tool_calls >= self%error_after_calls) then
+          result%allowed = .false.
+          result%reason = 'POLICY_ERROR'
+        end if
+      end if
+    end if
   end function
   subroutine reset_hooks()
     hook_before_tool_calls = 0
@@ -133,6 +182,16 @@ contains
     hook_fail_cancelled_stream = .false.
     parallel_calls = 0
     parallel_max = 0
+    correlation_middleware_calls = 0
+    correlation_middleware_run = ''
+    correlation_middleware_root = ''
+    correlation_middleware_parent = ''
+    correlation_middleware_session = ''
+    correlation_tool_calls = 0
+    correlation_tool_run = ''
+    correlation_tool_root = ''
+    correlation_tool_parent = ''
+    correlation_tool_session = ''
   end subroutine
 
   subroutine generate_cancel(self, req, res, error)
@@ -246,6 +305,112 @@ contains
     if (len(name) < 0) error%code = arguments
     if (hook_rename_tool) name = hook_renamed_tool
     if (hook_mutate_arguments) arguments = '{"text":"mutated"}'
+  end subroutine
+
+  recursive subroutine generate_correlation_probe(self, req, res, error)
+    class(model_correlation_probe), intent(inout) :: self
+    type(request), intent(in) :: req
+    type(response), intent(out) :: res
+    type(sdk_error), intent(out) :: error
+    type(execution_correlation) :: correlation
+    if (.false.) res%message = req%messages(1)
+    self%calls = self%calls + 1
+    call current_correlation(correlation)
+    self%seen_run = correlation%run_id
+    self%seen_root = correlation%root_run_id
+    self%seen_parent = correlation%parent_run_id
+    self%seen_session = correlation%session_id
+    error%code = ''
+    if (self%fail) then
+      error%code = 'TEST_MODEL_FAILURE'
+      return
+    end if
+    if (associated(self%child_options) .and. self%calls == 1) then
+      call run_agent(self%child_options, self%child_state, 'child', &
+        self%child_run_id, self%child_result, self%child_error)
+      call current_correlation(correlation)
+      self%after_run = correlation%run_id
+      self%after_root = correlation%root_run_id
+      self%after_parent = correlation%parent_run_id
+      self%after_session = correlation%session_id
+    end if
+    if (self%issue_tool .and. self%calls == 1) then
+      res%message = text_message('assistant', '')
+      res%message%tool_calls = [tool_call('c1', 'echo', '{}')]
+    else
+      res%message = text_message('assistant', 'done')
+    end if
+  end subroutine
+
+  subroutine invoke_correlation_probe(self, arguments, output, error)
+    class(tool_correlation_probe), intent(inout) :: self
+    character(*), intent(in) :: arguments
+    character(:), allocatable, intent(out) :: output
+    type(sdk_error), intent(out) :: error
+    type(execution_correlation) :: correlation
+    self%calls = self%calls + 1
+    call current_correlation(correlation)
+    self%seen_run = correlation%run_id
+    self%seen_root = correlation%root_run_id
+    self%seen_parent = correlation%parent_run_id
+    self%seen_session = correlation%session_id
+    correlation_tool_calls = correlation_tool_calls + 1
+    correlation_tool_run = correlation%run_id
+    correlation_tool_root = correlation%root_run_id
+    correlation_tool_parent = correlation%parent_run_id
+    correlation_tool_session = correlation%session_id
+    output = arguments
+    error%code = ''
+  end subroutine
+
+  function check_correlation_probe(self, item) result(result)
+    class(policy_correlation_probe), intent(inout) :: self
+    type(action), intent(in) :: item
+    type(decision) :: result
+    type(execution_correlation) :: correlation
+    if (.false.) result%reason = item%kind
+    self%calls = self%calls + 1
+    call current_correlation(correlation)
+    self%seen_run = correlation%run_id
+    self%seen_root = correlation%root_run_id
+    self%seen_parent = correlation%parent_run_id
+    self%seen_session = correlation%session_id
+    result%allowed = .true.
+    result%reason = 'ok'
+  end function
+
+  subroutine hook_correlation_before_run(ctx, run_id, prompt, error)
+    class(*), pointer, intent(in) :: ctx
+    character(*), intent(in) :: run_id, prompt
+    type(sdk_error), intent(inout) :: error
+    type(execution_correlation) :: correlation
+    if (.false.) then
+      if (associated(ctx)) error%code = run_id//prompt
+    end if
+    correlation_middleware_calls = correlation_middleware_calls + 1
+    call current_correlation(correlation)
+    correlation_middleware_run = correlation%run_id
+    correlation_middleware_root = correlation%root_run_id
+    correlation_middleware_parent = correlation%parent_run_id
+    correlation_middleware_session = correlation%session_id
+    error%code = ''
+  end subroutine
+
+  subroutine hook_correlation_before_tool(ctx, name, arguments, error)
+    class(*), pointer, intent(in) :: ctx
+    character(:), allocatable, intent(inout) :: name, arguments
+    type(sdk_error), intent(inout) :: error
+    type(execution_correlation) :: correlation
+    if (.false.) then
+      if (associated(ctx)) error%code = name//arguments
+    end if
+    correlation_middleware_calls = correlation_middleware_calls + 1
+    call current_correlation(correlation)
+    correlation_middleware_run = correlation%run_id
+    correlation_middleware_root = correlation%root_run_id
+    correlation_middleware_parent = correlation%parent_run_id
+    correlation_middleware_session = correlation%session_id
+    error%code = ''
   end subroutine
 
 end module

@@ -119,6 +119,38 @@ test "require policy accepts a configured policy" {
     try testing.expectEqualStrings("ok", result.output);
 }
 
+const CountingModel = struct {
+    calls: *usize,
+
+    fn model(self: *CountingModel) agent.Model {
+        return .{ .ctx = self, .generateFn = generate };
+    }
+
+    fn generate(ctx: *anyopaque, _: models.Request) anyerror!models.Response {
+        const self: *CountingModel = @ptrCast(@alignCast(ctx));
+        self.calls.* += 1;
+        return .{ .message = .{ .role = models.ASSISTANT, .content = "done" } };
+    }
+};
+
+test "missing policy context fails closed before model calls" {
+    var calls: usize = 0;
+    var model = CountingModel{ .calls = &calls };
+    const options = agent.AgentOptions{
+        .model = model.model(),
+        .policy = allowPolicy,
+        .require_policy = true,
+    };
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    var instance = agent.Agent.init(options);
+    try testing.expectError(
+        agent.AgentError.PolicyError,
+        instance.run(arena.allocator(), .{ .id = "s1" }, "go"),
+    );
+    try testing.expectEqual(@as(usize, 0), calls);
+}
+
 test "require tool scope rejects an empty allowed list" {
     var static_model = agent.StaticModel{ .content = "ok" };
     const options = agent.AgentOptions{
@@ -616,4 +648,233 @@ test "relative grants reject parent traversal" {
     try testing.expect(inside.allowed);
     const nested = try checker.check("a/../../allowed/secret", "read");
     try testing.expect(!nested.allowed);
+}
+
+const CorrelationPolicyState = struct {
+    seen: ?agent.ExecutionCorrelation = null,
+    calls: usize = 0,
+};
+
+fn correlationPolicy(ctx: *anyopaque, _: models.Action) models.Decision {
+    const self: *CorrelationPolicyState = @ptrCast(@alignCast(ctx));
+    self.calls += 1;
+    self.seen = agent.currentCorrelation();
+    return .{ .allowed = true };
+}
+
+const CorrelationToolState = struct {
+    seen: ?agent.ExecutionCorrelation = null,
+    calls: usize = 0,
+};
+
+fn correlationToolInvoke(ctx: *anyopaque, arguments: json.Json) anyerror!json.Json {
+    const self: *CorrelationToolState = @ptrCast(@alignCast(ctx));
+    self.calls += 1;
+    self.seen = agent.currentCorrelation();
+    return arguments;
+}
+
+const CorrelationRecorder = struct {
+    seen: ?agent.ExecutionCorrelation = null,
+    after: ?agent.ExecutionCorrelation = null,
+    child: ?*agent.Agent = null,
+    allocator: std.mem.Allocator = undefined,
+    fail: bool = false,
+    tool_call: bool = false,
+    step: usize = 0,
+    ready: ?*std.atomic.Value(usize) = null,
+    expected_session: ?[]const u8 = null,
+    seen_run: [160]u8 = undefined,
+    seen_run_len: usize = 0,
+
+    fn model(self: *CorrelationRecorder) agent.Model {
+        return .{ .ctx = self, .generateFn = generate };
+    }
+
+    fn generate(ctx: *anyopaque, request: models.Request) anyerror!models.Response {
+        _ = request;
+        const self: *CorrelationRecorder = @ptrCast(@alignCast(ctx));
+        const correlation = agent.currentCorrelation() orelse return error.MissingCorrelation;
+        self.seen = correlation;
+        @memcpy(self.seen_run[0..correlation.run_id.len], correlation.run_id);
+        self.seen_run_len = correlation.run_id.len;
+        if (self.expected_session) |session| {
+            if (!std.mem.eql(u8, correlation.session_id, session)) return error.WrongSession;
+            if (!std.mem.eql(u8, correlation.root_run_id, correlation.run_id)) return error.WrongRoot;
+            if (correlation.parent_run_id.len != 0) return error.WrongParent;
+        }
+        if (self.ready) |ready| {
+            _ = ready.fetchAdd(1, .seq_cst);
+            while (ready.load(.seq_cst) < 2) std.Thread.yield() catch {};
+        }
+        if (self.fail) return error.CorrelationModelFailure;
+        if (self.child) |child| {
+            _ = child.run(self.allocator, .{ .id = "child-session" }, "child") catch {};
+            self.after = agent.currentCorrelation();
+        }
+        if (self.tool_call and self.step == 0) {
+            self.step = 1;
+            var arguments = std.json.ObjectMap.empty;
+            try arguments.put(self.allocator, "text", .{ .string = "hi" });
+            const calls = try self.allocator.alloc(models.ToolCall, 1);
+            calls[0] = .{
+                .id = "c1",
+                .name = "echo",
+                .arguments = .{ .object = arguments },
+            };
+            return .{
+                .message = .{ .role = models.ASSISTANT, .content = "", .tool_calls = calls },
+            };
+        }
+        return .{ .message = .{ .role = models.ASSISTANT, .content = "done" } };
+    }
+};
+
+test "execution correlation is visible across boundaries" {
+    try testing.expect(agent.currentCorrelation() == null);
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var policy_state = CorrelationPolicyState{};
+    var tool_state = CorrelationToolState{};
+    var recorder = CorrelationRecorder{ .allocator = allocator, .tool_call = true };
+    var registry = agent.Registry.init(allocator);
+    try registry.register(.{
+        .ctx = &tool_state,
+        .name = "echo",
+        .description = "Echo",
+        .invokeFn = correlationToolInvoke,
+    });
+    var instance = agent.Agent.init(.{
+        .model = recorder.model(),
+        .tools = &registry,
+        .policy = correlationPolicy,
+        .policy_ctx = @ptrCast(&policy_state),
+        .max_steps = 4,
+    });
+    const result = try instance.run(allocator, .{ .id = "s1" }, "go");
+    try testing.expect(agent.currentCorrelation() == null);
+    try testing.expect(recorder.seen != null);
+    try testing.expect(policy_state.seen != null and policy_state.calls > 0);
+    try testing.expect(tool_state.seen != null and tool_state.calls == 1);
+    const model_seen = recorder.seen.?;
+    try testing.expectEqualStrings(result.run_id, model_seen.run_id);
+    try testing.expectEqualStrings(result.run_id, model_seen.root_run_id);
+    try testing.expectEqualStrings("", model_seen.parent_run_id);
+    try testing.expectEqualStrings("s1", model_seen.session_id);
+    const policy_seen = policy_state.seen.?;
+    try testing.expectEqualStrings(result.run_id, policy_seen.run_id);
+    try testing.expectEqualStrings(result.run_id, policy_seen.root_run_id);
+    try testing.expectEqualStrings("", policy_seen.parent_run_id);
+    try testing.expectEqualStrings("s1", policy_seen.session_id);
+    const tool_seen = tool_state.seen.?;
+    try testing.expectEqualStrings(result.run_id, tool_seen.run_id);
+    try testing.expectEqualStrings(result.run_id, tool_seen.root_run_id);
+    try testing.expectEqualStrings("", tool_seen.parent_run_id);
+    try testing.expectEqualStrings("s1", tool_seen.session_id);
+}
+
+test "execution correlation nests and restores after errors" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    var child_recorder = CorrelationRecorder{ .allocator = allocator };
+    var child = agent.Agent.init(.{ .model = child_recorder.model() });
+    var parent_recorder = CorrelationRecorder{ .allocator = allocator, .child = &child };
+    var parent = agent.Agent.init(.{ .model = parent_recorder.model() });
+    const parent_result = try parent.run(allocator, .{ .id = "parent-session" }, "go");
+    try testing.expect(agent.currentCorrelation() == null);
+    try testing.expect(parent_recorder.seen != null and parent_recorder.after != null);
+    try testing.expect(child_recorder.seen != null);
+    const parent_seen = parent_recorder.seen.?;
+    const parent_after = parent_recorder.after.?;
+    const child_seen = child_recorder.seen.?;
+    try testing.expectEqualStrings(parent_result.run_id, parent_seen.run_id);
+    try testing.expectEqualStrings(parent_result.run_id, parent_seen.root_run_id);
+    try testing.expectEqualStrings("", parent_seen.parent_run_id);
+    try testing.expectEqualStrings("parent-session", parent_seen.session_id);
+    try testing.expectEqualStrings(parent_seen.run_id, parent_after.run_id);
+    try testing.expectEqualStrings(parent_seen.root_run_id, parent_after.root_run_id);
+    try testing.expectEqualStrings("", parent_after.parent_run_id);
+    try testing.expectEqualStrings("parent-session", parent_after.session_id);
+    try testing.expect(!std.mem.eql(u8, child_seen.run_id, parent_result.run_id));
+    try testing.expect(child_seen.run_id.len > 0);
+    try testing.expectEqualStrings(parent_result.run_id, child_seen.root_run_id);
+    try testing.expectEqualStrings(parent_result.run_id, child_seen.parent_run_id);
+    try testing.expectEqualStrings("child-session", child_seen.session_id);
+
+    var failing_recorder = CorrelationRecorder{ .allocator = allocator, .fail = true };
+    var failing = agent.Agent.init(.{ .model = failing_recorder.model() });
+    try testing.expectError(error.CorrelationModelFailure, failing.run(arena.allocator(), .{ .id = "s1" }, "go"));
+    try testing.expect(agent.currentCorrelation() == null);
+
+    var deny_policy = CorrelationPolicyState{};
+    _ = &deny_policy;
+    var deny_child_recorder = CorrelationRecorder{ .allocator = allocator };
+    var deny_child = agent.Agent.init(.{
+        .model = deny_child_recorder.model(),
+        .policy = denyPolicy,
+        .policy_ctx = @ptrCast(&deny_policy),
+    });
+    var deny_parent_recorder = CorrelationRecorder{ .allocator = allocator, .child = &deny_child };
+    var deny_parent = agent.Agent.init(.{ .model = deny_parent_recorder.model() });
+    const deny_parent_result = try deny_parent.run(allocator, .{ .id = "deny-parent" }, "go");
+    try testing.expect(deny_parent_recorder.after != null);
+    const deny_after = deny_parent_recorder.after.?;
+    try testing.expectEqualStrings(deny_parent_result.run_id, deny_after.run_id);
+    try testing.expectEqualStrings("", deny_after.parent_run_id);
+    try testing.expect(agent.currentCorrelation() == null);
+}
+
+fn denyPolicy(_: *anyopaque, _: models.Action) models.Decision {
+    return .{ .allowed = false };
+}
+
+fn runCorrelationThread(
+    recorder: *CorrelationRecorder,
+    session: []const u8,
+    result_buf: *[160]u8,
+    result_len: *usize,
+    ok: *bool,
+) void {
+    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    recorder.allocator = allocator;
+    recorder.expected_session = session;
+    var instance = agent.Agent.init(.{ .model = recorder.model() });
+    const result = instance.run(allocator, .{ .id = session }, "go") catch {
+        ok.* = false;
+        return;
+    };
+    @memcpy(result_buf[0..result.run_id.len], result.run_id);
+    result_len.* = result.run_id.len;
+    ok.* = true;
+}
+
+test "concurrent agent runs keep correlation isolated" {
+    var ready = std.atomic.Value(usize).init(0);
+    var first = CorrelationRecorder{ .ready = &ready };
+    var second = CorrelationRecorder{ .ready = &ready };
+    var first_run: [160]u8 = undefined;
+    var second_run: [160]u8 = undefined;
+    var first_len: usize = 0;
+    var second_len: usize = 0;
+    var first_ok = false;
+    var second_ok = false;
+    const first_thread = try std.Thread.spawn(.{}, runCorrelationThread, .{
+        &first, "a", &first_run, &first_len, &first_ok,
+    });
+    const second_thread = try std.Thread.spawn(.{}, runCorrelationThread, .{
+        &second, "b", &second_run, &second_len, &second_ok,
+    });
+    first_thread.join();
+    second_thread.join();
+    try testing.expect(first_ok and second_ok);
+    try testing.expect(first.seen_run_len > 0 and second.seen_run_len > 0);
+    const first_seen = first.seen_run[0..first.seen_run_len];
+    const second_seen = second.seen_run[0..second.seen_run_len];
+    try testing.expectEqualStrings(first_run[0..first_len], first_seen);
+    try testing.expectEqualStrings(second_run[0..second_len], second_seen);
+    try testing.expect(!std.mem.eql(u8, first_seen, second_seen));
 }

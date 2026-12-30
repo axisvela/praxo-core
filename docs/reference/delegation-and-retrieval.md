@@ -31,6 +31,64 @@ provides `src/delegation.ts` `SubagentManager`; Java provides
 C++, Fortran, Haskell, OCaml, Swift, Dart, Perl, D, Delphi/Free Pascal, Objective-C, Nim, V, Zig, Julia, MATLAB/Octave, Erlang, and COBOL provide synchronous seams; PowerShell wraps the C# manager. Other
 implementations do not have an in-tree delegation manager yet.
 
+### TypeScript/Python/Java/Rust/C#/Ruby/Elixir cancellation migration
+
+The TypeScript and Python source implementations now share a private local
+lifecycle kernel between the legacy manager and the `contract04` manager.
+`cancel` requests cancellation; it is not an exit acknowledgement. A queued
+task can finish `canceled` without entering the runner. A running task remains
+`running` until its runner settles, then finishes `canceled` without publishing
+late output. An already completed or failed task keeps its terminal snapshot.
+
+Use an explicit timeout when waiting. A timeout means the wait is incomplete,
+not that the runner was stopped; callers that previously relied on immediate
+legacy `wait` completion must migrate. Python requests cooperative task
+cancellation; a coroutine can suppress it. The TypeScript legacy runner has no
+cancel-signal seam and cannot be force-stopped by this manager.
+
+Java `SubagentManager` follows the same request semantics for its legacy
+manager: queued cancellation skips the runner, running cancellation signals the
+cooperative `BooleanSupplier` seam and keeps `running` until the runner settles,
+late output or errors do not replace `canceled`, terminal snapshots are
+preserved, and `update` rejects after a cancel request. `CompletableFuture`
+cancellation does not interrupt the runner thread, so callers must bound
+`wait` and runners must observe the cancellation supplier. No governed Java
+manager behavior or cross-language governance claim changes with this local
+lifecycle correction.
+
+Rust `SubagentManager` and C# `SubagentManager` apply the same request semantics:
+queued cancellation skips the runner when it occurs before start; a running
+task remains `running` after cancel until the runner returns, then becomes
+`canceled` with late output or errors discarded; terminal snapshots are
+preserved; updates reject after a cancel request. Their legacy runner seams do
+not receive a cancellation signal, so the manager cannot force-stop a runner;
+callers must bound wait timeouts. These are local lifecycle corrections and do
+not change governed delegation or cross-language governance claims.
+
+Ruby `Delegation::SubagentManager` applies the same request semantics: queued
+cancellation skips the runner, running cancellation keeps `running` until the
+runner returns, late output or errors become `canceled` without publication,
+terminal snapshots are preserved, and updates reject after a cancel request.
+Its legacy runner also has no cancel-signal seam and cannot be force-stopped.
+
+Elixir `Praxo.SubagentManager` stops the runner process with `:kill` and only
+records `canceled` after observing the process exit, or on completion raced
+with a cancel request while suppressing late output or errors. If the exit
+cannot be observed within the local 30-second observation window, the task
+remains non-terminal rather than claiming cancellation confirmation. Terminal
+snapshots are preserved. These are local lifecycle corrections and do not
+change governed delegation or cross-language governance claims.
+
+The governed manager releases canceled queued slots without refunding cumulative
+`childRuns`. Its bounded `close` reports incomplete while entered work is still
+active. This is local lifecycle evidence, not remote stop, rollback, effect
+certainty or a durable audit record. These safety corrections add no wire
+fields, states or public API symbols and do not change the frozen `0.4.0`
+artifacts. They require release/migration review before publication; they are
+not claims about previously published packages or other languages. The legacy
+entry still does not inherit governance: sharing lifecycle code does not make it
+equivalent to the governed entry.
+
 ## Retrieval
 
 A retriever seam maps a query and limit to documents:

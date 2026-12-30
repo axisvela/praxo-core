@@ -22,6 +22,8 @@ test_obs01_metric_labels();
 test_tool_binding();
 test_on_stream();
 test_execution_deadline_outcome();
+test_execution_correlation();
+test_strict_policy();
 disp('test_candidate passed');
 end
 
@@ -1153,9 +1155,185 @@ end
 assert(rejected);
 end
 
+function test_strict_policy()
+malformed = {[], 'false', 0, 1, {}, struct(), struct('allowed', 'true'), ...
+    struct('allowed', 1), struct('allowed', true, 'reason', 7)};
+for index = 1:numel(malformed)
+    decision = malformed{index};
+    kinds = {'model.generate', 'tool.invoke'};
+    for kind_index = 1:numel(kinds)
+        kind = kinds{kind_index};
+        invoked = containers.Map();
+        invoked('n') = 0;
+        call = struct('id', 'c1', 'name', 'echo', ...
+            'arguments', praxo.parse_json('{}'));
+        [model, counter] = scripted({struct('content', '', 'toolCalls', {{call}}), ...
+            struct('content', 'done')});
+        options = praxo.agent_options(model);
+        options.policy = @(action) strict_policy(action, kind, decision);
+        options.tools = {praxo.tool('echo', '', @(args) counted_tool(invoked))};
+        agent = praxo.candidate_agent(options, praxo.execution_controls( ...
+            'toolScope', {'echo'}));
+        expect_failure('AGENT_POLICY_FAILED', 'policy.authorize', ...
+            @() praxo.candidate_run('go', agent));
+        assert(invoked('n') == 0);
+        if strcmp(kind, 'model.generate')
+            assert(counter('calls') == 0);
+        else
+            assert(counter('calls') == 1);
+        end
+    end
+end
+
+for edit_index = 1:2
+    edit = {'middleware', 'hitl'};
+    invoked = containers.Map();
+    invoked('n') = 0;
+    call = struct('id', 'c1', 'name', 'echo', ...
+        'arguments', praxo.parse_json('{"value":"original"}'));
+    [model, counter] = scripted({struct('content', '', 'toolCalls', {{call}}), ...
+        struct('content', 'done')});
+    options = praxo.agent_options(model);
+    options.policy = @(action) strict_edit_policy(action);
+    options.tools = {praxo.tool('echo', '', @(args) counted_tool(invoked))};
+    if strcmp(edit{edit_index}, 'middleware')
+        options.middleware = {struct('beforeTool', @(c) strict_edit_call(c))};
+    else
+        options.interruptOn = {'echo'};
+        options.onInterruptDecision = @(interrupt) struct('action', 'edit', ...
+            'arguments', praxo.parse_json('{"value":"changed"}'));
+    end
+    agent = praxo.candidate_agent(options, praxo.execution_controls( ...
+        'toolScope', {'echo'}));
+    expect_failure('AGENT_POLICY_FAILED', 'policy.authorize', ...
+        @() praxo.candidate_run('go', agent));
+    assert(invoked('n') == 0);
+end
+end
+
+function decision = strict_policy(action, kind, decision_value)
+if strcmp(action.kind, kind)
+    decision = decision_value;
+else
+    decision = struct('allowed', true, 'reason', 'ok');
+end
+end
+
+function decision = strict_edit_policy(action)
+decision = struct('allowed', true, 'reason', 'ok');
+if isfield(action, 'kind') && strcmp(action.kind, 'tool.invoke')
+    [node, found] = praxo.json_field(action.arguments, 'value');
+    if found && ischar(node.value) && strcmp(node.value, 'changed')
+        decision = struct('allowed', 'false');
+    end
+end
+end
+
+function call = strict_edit_call(call)
+call.arguments = praxo.parse_json('{"value":"changed"}');
+end
+
 function response = slow_model(request)
 start = tic;
 while toc(start) < 0.05
 end
 response = struct('content', 'late');
+end
+
+function test_execution_correlation()
+global PRAXO_OCTAVE_CANDIDATE_CORRELATION
+assert(isempty(praxo.current_correlation()));
+PRAXO_OCTAVE_CANDIDATE_CORRELATION = struct('step', 0, 'parent_seen', [], ...
+    'parent_after', [], 'child_seen', [], 'child_result_id', '', ...
+    'error_seen', [], 'policy_seen', {{}}, 'tool_seen', {{}});
+echo = praxo.tool('echo', '', @candidate_corr_tool);
+options = praxo.agent_options(@candidate_corr_model);
+options.sessionId = 'parent-session';
+options.policy = @candidate_corr_policy;
+options.tools = {echo};
+agent = praxo.candidate_agent(options, praxo.execution_controls('toolScope', {'echo'}));
+result = praxo.candidate_run('go', agent);
+assert(isempty(praxo.current_correlation()));
+S = PRAXO_OCTAVE_CANDIDATE_CORRELATION;
+assert(isstruct(S.parent_seen));
+assert(strcmp(S.parent_seen.runId, result.runId));
+assert(strcmp(S.parent_seen.rootRunId, result.runId));
+assert(isempty(S.parent_seen.parentRunId));
+assert(strcmp(S.parent_seen.sessionId, 'parent-session'));
+assert(isequal(S.parent_after, S.parent_seen));
+assert(~isempty(S.policy_seen));
+for i = 1:numel(S.policy_seen)
+    assert(isequal(S.policy_seen{i}, S.parent_seen));
+end
+assert(numel(S.tool_seen) == 1 && isequal(S.tool_seen{1}, S.parent_seen));
+assert(isstruct(S.child_seen));
+assert(~isempty(S.child_result_id));
+assert(~strcmp(S.child_seen.runId, S.parent_seen.runId));
+assert(strcmp(S.child_seen.runId, S.child_result_id));
+assert(strcmp(S.child_seen.rootRunId, S.parent_seen.runId));
+assert(strcmp(S.child_seen.parentRunId, S.parent_seen.runId));
+assert(strcmp(S.child_seen.sessionId, 'child-session'));
+
+err_options = praxo.agent_options(@candidate_corr_error_model);
+err_options.sessionId = 'error-session';
+err_options.policy = @(action) true;
+err_options.tools = {};
+err_agent = praxo.candidate_agent(err_options, ...
+    praxo.execution_controls('toolScope', {}, 'allowWithoutPolicy', true));
+expect_failure('AGENT_MODEL_FAILED', 'model.generate', ...
+    @() praxo.candidate_run('go', err_agent));
+S = PRAXO_OCTAVE_CANDIDATE_CORRELATION;
+assert(isstruct(S.error_seen));
+assert(strcmp(S.error_seen.sessionId, 'error-session'));
+assert(isempty(praxo.current_correlation()));
+end
+
+function response = candidate_corr_model(request)
+global PRAXO_OCTAVE_CANDIDATE_CORRELATION
+PRAXO_OCTAVE_CANDIDATE_CORRELATION.parent_seen = praxo.current_correlation();
+PRAXO_OCTAVE_CANDIDATE_CORRELATION.step = ...
+    PRAXO_OCTAVE_CANDIDATE_CORRELATION.step + 1;
+if PRAXO_OCTAVE_CANDIDATE_CORRELATION.step == 1
+    child_options = praxo.agent_options(@candidate_corr_child_model);
+    child_options.sessionId = 'child-session';
+    child_options.policy = @(action) true;
+    child_options.tools = {};
+    child = praxo.candidate_agent(child_options, ...
+        praxo.execution_controls('toolScope', {}, 'allowWithoutPolicy', true));
+    child_result = praxo.candidate_run('child', child);
+    assert(isempty(child_result.errorCode) && strcmp(child_result.output, 'child'));
+    PRAXO_OCTAVE_CANDIDATE_CORRELATION.child_result_id = child_result.runId;
+    PRAXO_OCTAVE_CANDIDATE_CORRELATION.parent_after = praxo.current_correlation();
+    call = struct('id', 'c1', 'name', 'echo', ...
+        'arguments', praxo.parse_json('{}'));
+    response = struct('content', '', 'toolCalls', {{call}});
+else
+    response = struct('content', 'done');
+end
+end
+
+function response = candidate_corr_child_model(request)
+global PRAXO_OCTAVE_CANDIDATE_CORRELATION
+PRAXO_OCTAVE_CANDIDATE_CORRELATION.child_seen = praxo.current_correlation();
+response = struct('content', 'child');
+end
+
+function decision = candidate_corr_policy(action)
+global PRAXO_OCTAVE_CANDIDATE_CORRELATION
+PRAXO_OCTAVE_CANDIDATE_CORRELATION.policy_seen{end + 1} = ...
+    praxo.current_correlation();
+decision = struct('allowed', true, 'reason', 'ok');
+end
+
+function value = candidate_corr_tool(arguments)
+global PRAXO_OCTAVE_CANDIDATE_CORRELATION
+PRAXO_OCTAVE_CANDIDATE_CORRELATION.tool_seen{end + 1} = ...
+    praxo.current_correlation();
+value = praxo.json_make_string('ok');
+end
+
+function response = candidate_corr_error_model(request)
+global PRAXO_OCTAVE_CANDIDATE_CORRELATION
+PRAXO_OCTAVE_CANDIDATE_CORRELATION.error_seen = praxo.current_correlation();
+error('test:model', 'candidate correlation failure');
 end

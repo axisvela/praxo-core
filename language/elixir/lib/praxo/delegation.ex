@@ -46,7 +46,17 @@ defmodule Praxo.SubagentManager do
           updated_at: now
         }
 
-        {{id, task}, %{current | sequence: sequence, tasks: Map.put(current.tasks, id, %{task: task, pid: nil})}}
+        {{id, task},
+         %{
+           current
+           | sequence: sequence,
+             tasks:
+               Map.put(current.tasks, id, %{
+                 task: task,
+                 pid: nil,
+                 cancel_requested: false
+               })
+         }}
       end)
 
     deadline_context = Praxo.Execution.deadline_context()
@@ -89,29 +99,52 @@ defmodule Praxo.SubagentManager do
         message: "agent: subagent update unsupported"
     end
 
-    task = check(%__MODULE__{state: state}, task_id)
+    entry = Agent.get(state, fn current -> Map.get(current.tasks, task_id) end)
+
     cond do
-      task == nil ->
+      entry == nil ->
         raise Praxo.Error, code: "SUBAGENT_NOT_FOUND",
           message: "agent: unknown subagent task \"#{task_id}\""
-      task.status != "running" ->
+
+      entry.task.status != "running" or entry.cancel_requested ->
         raise Praxo.Error, code: "SUBAGENT_NOT_RUNNING",
           message: "agent: subagent task \"#{task_id}\" is not running"
+
       true ->
         update.(task_id, prompt)
     end
   end
 
   def cancel(%__MODULE__{state: state}, task_id) do
-    entry = Agent.get(state, fn current -> Map.get(current.tasks, task_id) end)
-    if entry == nil do
-      raise Praxo.Error, code: "SUBAGENT_NOT_FOUND",
-        message: "agent: unknown subagent task \"#{task_id}\""
-    end
+    result =
+      Agent.get_and_update(state, fn current ->
+        case Map.get(current.tasks, task_id) do
+          nil ->
+            {:missing, current}
 
-    if entry.task.status not in @terminal do
-      if is_pid(entry.pid), do: Process.exit(entry.pid, :kill)
-      set(state, task_id, "canceled")
+          entry ->
+            if entry.task.status in @terminal or entry.cancel_requested do
+              {:noop, current}
+            else
+              entry = %{entry | cancel_requested: true}
+
+              {entry.pid,
+               %{current | tasks: Map.put(current.tasks, task_id, entry)}}
+            end
+        end
+      end)
+
+    case result do
+      :missing ->
+        raise Praxo.Error, code: "SUBAGENT_NOT_FOUND",
+          message: "agent: unknown subagent task \"#{task_id}\""
+
+      :noop ->
+        :ok
+
+      pid ->
+        cancel_pid(state, task_id, pid)
+        :ok
     end
   end
 
@@ -132,36 +165,89 @@ defmodule Praxo.SubagentManager do
     end
   end
 
-  defp execute(manager, task_id, request) do
-    set(manager.state, task_id, "running")
+  defp cancel_pid(state, task_id, pid) do
+    spawn(fn ->
+      if is_pid(pid) and Process.alive?(pid) do
+        ref = Process.monitor(pid)
+        Process.exit(pid, :kill)
 
-    try do
-      result = manager.run.(request)
-      set(manager.state, task_id, "completed", output: result.output)
-    rescue
-      error ->
-        set(manager.state, task_id, "failed", error: Exception.message(error))
+        receive do
+          {:DOWN, ^ref, :process, ^pid, _reason} ->
+            finish(state, task_id, "canceled")
+        after
+          30_000 ->
+            Process.demonitor(ref, [:flush])
+        end
+      else
+        finish(state, task_id, "canceled")
+      end
+    end)
+  end
+
+  defp execute(manager, task_id, request) do
+    if start(manager.state, task_id) do
+      try do
+        result = manager.run.(request)
+        finish(manager.state, task_id, "completed", output: result.output)
+      rescue
+        error ->
+          finish(manager.state, task_id, "failed",
+            error: Exception.message(error)
+          )
+      end
     end
   end
 
-  defp set(state, task_id, status, opts \\ []) do
+  defp start(state, task_id) do
+    Agent.get_and_update(state, fn current ->
+      entry = Map.get(current.tasks, task_id)
+
+      cond do
+        entry == nil or entry.task.status in @terminal ->
+          {false, current}
+
+        entry.cancel_requested ->
+          entry = put_task(entry, "canceled", "", "")
+          {false, %{current | tasks: Map.put(current.tasks, task_id, entry)}}
+
+        true ->
+          entry = put_task(entry, "running", "", "")
+          {true, %{current | tasks: Map.put(current.tasks, task_id, entry)}}
+      end
+    end)
+  end
+
+  defp finish(state, task_id, status, opts \\ []) do
     Agent.update(state, fn current ->
       entry = Map.get(current.tasks, task_id)
 
       if entry == nil or entry.task.status in @terminal do
         current
       else
-        task = %{
-          entry.task
-          | status: status,
-            output: Keyword.get(opts, :output, ""),
-            error: Keyword.get(opts, :error, ""),
-            updated_at: timestamp()
-        }
+        {status, output, error} =
+          if entry.cancel_requested do
+            {"canceled", "", ""}
+          else
+            {status, Keyword.get(opts, :output, ""),
+             Keyword.get(opts, :error, "")}
+          end
 
-        %{current | tasks: Map.put(current.tasks, task_id, %{entry | task: task})}
+        entry = put_task(entry, status, output, error)
+        %{current | tasks: Map.put(current.tasks, task_id, entry)}
       end
     end)
+  end
+
+  defp put_task(entry, status, output, error) do
+    task = %{
+      entry.task
+      | status: status,
+        output: output,
+        error: error,
+        updated_at: timestamp()
+    }
+
+    %{entry | task: task}
   end
 
   defp timestamp, do: DateTime.utc_now() |> DateTime.to_iso8601()

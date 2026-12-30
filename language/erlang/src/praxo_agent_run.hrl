@@ -120,9 +120,51 @@ run_agent(Options0, Session, Prompt) ->
     case validate_options(Options0) of
         ok ->
             RunId = unique_run_id(),
-            run_agent_with_deadline(Options0, Session, Prompt, RunId);
+            with_correlation(RunId, maps:get(id, Session, <<>>), fun() ->
+                run_agent_with_deadline(Options0, Session, Prompt, RunId)
+            end);
         {error, Code} ->
             {error, Code, Options0}
+    end.
+
+with_correlation(RunId, SessionId, Fun) ->
+    Parent = praxo_execution_correlation:current(),
+    {RootRunId, ParentRunId} =
+        case Parent of
+            #{run_id := ParentId, root_run_id := ParentRoot}
+                when is_binary(ParentId), byte_size(ParentId) > 0 ->
+                Root =
+                    case ParentRoot of
+                        Value when is_binary(Value), byte_size(Value) > 0 -> Value;
+                        _ -> ParentId
+                    end,
+                {Root, ParentId};
+            _ ->
+                {RunId, <<>>}
+        end,
+    Correlation = #{
+        run_id => RunId,
+        root_run_id => RootRunId,
+        parent_run_id => ParentRunId,
+        session_id => SessionId
+    },
+    Previous = Parent,
+    put(?PRAXO_CORRELATION_KEY, Correlation),
+    try
+        Fun()
+    after
+        case Previous of
+            undefined -> erase(?PRAXO_CORRELATION_KEY);
+            _ -> put(?PRAXO_CORRELATION_KEY, Previous)
+        end
+    end.
+
+with_worker_correlation(undefined, Fun) ->
+    Fun();
+with_worker_correlation(Correlation, Fun) ->
+    put(?PRAXO_CORRELATION_KEY, Correlation),
+    try Fun()
+    after erase(?PRAXO_CORRELATION_KEY)
     end.
 
 run_agent_with_deadline(Options0, Session, Prompt, RunId) ->
@@ -338,10 +380,29 @@ allowed(Options, Name) ->
 
 authorize(Options, _Action) when map_get(policy, Options) == undefined -> ok;
 authorize(Options, Action) ->
-    case (maps:get(policy, Options))(Action) of
-        #{allowed := true} -> ok;
-        _ -> {error, <<"AGENT_POLICY_DENIED">>}
+    Result = try (maps:get(policy, Options))(Action)
+    catch _:_ -> invalid
+    end,
+    case authorize_decision(Result) of
+        allow -> ok;
+        deny -> {error, <<"AGENT_POLICY_DENIED">>};
+        invalid -> {error, <<"AGENT_POLICY_FAILED">>}
     end.
+
+authorize_decision(#{allowed := Allowed} = Decision) when is_boolean(Allowed) ->
+    case maps:find(reason, Decision) of
+        error ->
+            decision_status(Allowed);
+        {ok, Reason} when is_binary(Reason) ->
+            decision_status(Allowed);
+        _ ->
+            invalid
+    end;
+authorize_decision(_) ->
+    invalid.
+
+decision_status(true) -> allow;
+decision_status(false) -> deny.
 
 to_code(Reason) when is_binary(Reason) -> Reason;
 to_code(Reason) -> praxo_util:to_bin(io_lib:format("~p", [Reason])).
