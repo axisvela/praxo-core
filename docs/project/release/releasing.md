@@ -42,11 +42,16 @@ or workflow changes force the full matrix. The complete matrix runs nightly and
 on manual dispatch; release workflows run their own gates on language tags.
 Skipped language jobs are intentional for unaffected paths.
 
-`pr-gate` is the branch-protection required check. For changed Go, Python,
-TypeScript, and Java core paths (and contract `spec/` or `pr-gate.yml` changes) it
-runs build, conformance, API snapshot, and public self-tests on its own Ubuntu
-job, including TypeScript checks without any external KELIVELA SDK checkout,
-plus shared release and registry metadata consistency checks.
+`pr-gate` is the branch-protection required check. Its `changes` job classifies
+changed paths with `scripts.ci.ci_changes` and fans out to direct `docs-build`,
+`core-runtime`, `python-runtime`, `typescript-runtime`, and `java-runtime`
+jobs. Each runtime job runs build, conformance, API snapshot, and public
+self-tests on its own Ubuntu job for its selected scope, including TypeScript
+checks without any external KELIVELA SDK checkout. The final `pr-gate` job runs
+`scripts.ci.evaluate_pr_gate` with the GitHub `needs` context and fails closed
+when a selected job is missing, skipped, failed, or cancelled, or when an
+unselected job reports failure; docs-only changes require only `changes` and
+`docs-build`.
 
 The root `release.yml` workflow (root `v*` tags) and the Go
 `release-go.yml` workflow (`go/v*` tags) each require successful `ci` and `docs`
@@ -54,7 +59,27 @@ push workflows for the tagged commit's exact SHA on `main`, before a separate
 job receives release-write permissions. Missing, unfinished, skipped,
 cancelled, or failed runs block publication; an older successful attempt cannot
 mask a newer failed attempt. Checks from another commit, branch, repository, or
-pull request do not satisfy this requirement.
+pull request do not satisfy this requirement. The release gate also verifies
+same-commit `ci-core`, `ci-security`, `ci-adapters`, `ci-python`,
+`ci-typescript`, and `ci-java` runs when present: `changes` and the required
+runtime or conformance jobs (`test`, `spec-conformance`, `module-security`,
+`adapters`, `python-conformance`, `typescript-conformance`,
+`java-conformance`) must succeed, and a skipped required job blocks release.
+
+`spec/published-package-bindings.json` records which source tag and contract
+version each recorded published package version represents, including lagging
+registries such as Java Maven Central and MATLAB; it is validated by
+`scripts.checks.check_published_package_bindings` and does not replace
+source-version metadata. Publish workflows for crates.io, NuGet, RubyGems,
+LuaRocks, Maven Central, and npm verify post-publication registry retrieval and
+artifact digest with `scripts.release.post_publish_registry_smoke`; a failed
+retrieval fails the workflow. When a hosted runner cancels a job before
+acquisition, inspect the run with
+`python -m scripts.ci.rerun_unacquired_jobs --repo axisvela/praxo-core --run-id <id>`;
+the command defaults to dry-run, selects only cancelled jobs with an empty
+`runner_name` and zero steps (or a capacity annotation), blocks mixed runs that
+would also rerun unrelated failed jobs unless `--allow-mixed-run` is explicit,
+and posts a rerun only with `--execute`.
 
 Documentation builds run for every push to `main`, including source-only changes,
 so the same-commit requirement is attainable. Pull-request documentation builds

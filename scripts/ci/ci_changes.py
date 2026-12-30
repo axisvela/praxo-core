@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -45,7 +46,7 @@ SHARED_CONSUMER_FILES = {
     "scripts/consumers/upgrade_baseline.py": {"go", "python", "typescript", "java"},
 }
 DISCOVERY_INPUTS = {"language/discovery.json", "language/registry-metadata.json", "spec/languages.md",
-                    "spec/implementation-bindings.json"}
+                    "spec/implementation-bindings.json", "spec/published-package-bindings.json"}
 LANGUAGE_DOC_FILES = {"README.md", "README.zh-CN.md", "README.pod", "REGISTRY.md", "llms.md", "llms.txt",
                       "PUBLISHING.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE.md", "AGENTS.md"}
 DOC_MARKDOWN_PATTERNS = [f"language/**/{name}" for name in sorted(LANGUAGE_DOC_FILES) if name.endswith(".md")]
@@ -98,10 +99,10 @@ def changed_files() -> list[str]:
     return git_diff("HEAD^", "HEAD")
 
 
-def workflow_execution_changed(name: str) -> bool:
-    event = os.environ.get("EVENT_NAME", "")
-    head = os.environ.get("HEAD_SHA", "")
-    base = os.environ.get("PR_BASE_SHA" if event == "pull_request" else "PUSH_BEFORE", "")
+def workflow_execution_changed(name: str, *, event: str | None = None, base: str | None = None, head: str | None = None) -> bool:
+    event = os.environ.get("EVENT_NAME", "") if event is None else event
+    head = os.environ.get("HEAD_SHA", "") if head is None else head
+    base = os.environ.get("PR_BASE_SHA" if event == "pull_request" else "PUSH_BEFORE", "") if base is None else base
     if not base or not head or set(base) == {"0"}:
         return True
     try:
@@ -124,12 +125,12 @@ def workflow_execution_changed(name: str) -> bool:
     return execution[0] != execution[1]
 
 
-def proposal_only_contract_change(name: str) -> bool:
+def proposal_only_contract_change(name: str, *, event: str | None = None, base: str | None = None, head: str | None = None) -> bool:
     if name != "spec/contract-versions.json":
         return False
-    event = os.environ.get("EVENT_NAME", "")
-    base = os.environ.get("PR_BASE_SHA" if event == "pull_request" else "PUSH_BEFORE", "")
-    head = os.environ.get("HEAD_SHA", "")
+    event = os.environ.get("EVENT_NAME", "") if event is None else event
+    base = os.environ.get("PR_BASE_SHA" if event == "pull_request" else "PUSH_BEFORE", "") if base is None else base
+    head = os.environ.get("HEAD_SHA", "") if head is None else head
     if event not in {"pull_request", "push"} or not base or not head or set(base) == {"0"}:
         return False
     try:
@@ -149,11 +150,20 @@ def proposal_only_contract_change(name: str) -> bool:
         return False
 
 
-def main() -> int:
-    event = os.environ.get("EVENT_NAME", "")
-    ref_type = os.environ.get("REF_TYPE", "")
+def classify(
+    files: list[str] | None = None,
+    *,
+    event: str | None = None,
+    ref_type: str | None = None,
+    workflow_file: str | None = None,
+    base: str | None = None,
+    head: str | None = None,
+) -> dict[str, str]:
+    event = os.environ.get("EVENT_NAME", "") if event is None else event
+    ref_type = os.environ.get("REF_TYPE", "") if ref_type is None else ref_type
+    workflow_file = os.environ.get("WORKFLOW_FILE") if workflow_file is None else workflow_file
     full = event in {"schedule", "workflow_dispatch"} or ref_type == "tag"
-    files = changed_files() if not full else []
+    files = changed_files() if files is None and not full else list(files or [])
     languages = set(LANGUAGES) if full else set()
     core = full
     docs = full
@@ -196,7 +206,7 @@ def main() -> int:
             languages.update({"c", "cpp", "d", "delphi", "go", "java", "nim", "objc", "ocaml",
                               "python", "swift", "typescript", "v", "zig"})
             continue
-        if name == "spec/README.md" or proposal_only_contract_change(name):
+        if name == "spec/README.md" or proposal_only_contract_change(name, event=event, base=base, head=head):
             docs = True
             continue
         if name == "spec/parity.md" or (name.startswith("spec/parity/") and name.endswith(".md")):
@@ -225,7 +235,7 @@ def main() -> int:
         if name.startswith(LAB_SCRIPT_PREFIXES):
             labs = True
             continue
-        if name == os.environ.get("WORKFLOW_FILE") and not workflow_execution_changed(name):
+        if name == workflow_file and not workflow_execution_changed(name, event=event, base=base, head=head):
             docs = True
             continue
         for language, prefixes in APPLICATION_SOURCE_PREFIXES.items():
@@ -260,7 +270,7 @@ def main() -> int:
             example_languages.add("go")
         if name.startswith("docs/") or name.endswith(".md"):
             docs = True
-        if name.startswith(("spec/", "scripts/", ".github/actions/")) or name == os.environ.get("WORKFLOW_FILE"):
+        if name.startswith(("spec/", "scripts/", ".github/actions/")) or name == workflow_file:
             full = True
             core = True
         if go_core or name.startswith(("bindings/", "tests/")) or name == "Makefile":
@@ -313,6 +323,11 @@ def main() -> int:
         chosen = available if full or (labs and not selected) else selected
         values[f"{lab}_languages"] = json.dumps(
             [language for language in available if language in chosen], separators=(",", ":"))
+    return values
+
+
+def main() -> int:
+    values = classify()
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as stream:
@@ -324,5 +339,23 @@ def main() -> int:
     return 0
 
 
+def cli(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Classify changed files into CI routing outputs")
+    parser.add_argument("--json", action="store_true", help="print routing values as one JSON object")
+    parser.add_argument("--files", nargs="*", help="explicit changed file paths")
+    parser.add_argument("--base", help="base revision for git diff")
+    parser.add_argument("--head", default="HEAD", help="head revision for git diff")
+    args = parser.parse_args(argv)
+    if args.json or args.files is not None or args.base:
+        files = None
+        if args.files is not None:
+            files = [item for chunk in args.files for item in re.split(r"[\n,]+", chunk) if item]
+        elif args.base:
+            files = git_diff(args.base, args.head)
+        print(json.dumps(classify(files), separators=(",", ":")))
+        return 0
+    return main()
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(cli())

@@ -6,13 +6,19 @@ import subprocess
 import sys
 
 WORKFLOWS = ("ci", "docs")
-OPTIONAL_WORKFLOWS = ("ci-core", "ci-security", "ci-adapters")
+OPTIONAL_WORKFLOWS = (
+    "ci-core", "ci-security", "ci-adapters",
+    "ci-python", "ci-typescript", "ci-java",
+)
 REQUIRED_JOBS = {
     "ci": ("changes",),
     "docs": ("build",),
-    "ci-core": ("changes",),
-    "ci-security": ("changes",),
-    "ci-adapters": ("changes",),
+    "ci-core": ("changes", "spec-conformance", "test"),
+    "ci-security": ("changes", "module-security"),
+    "ci-adapters": ("changes", "adapters"),
+    "ci-python": ("changes", "python-conformance"),
+    "ci-typescript": ("changes", "typescript-conformance"),
+    "ci-java": ("changes", "java-conformance"),
 }
 
 
@@ -96,8 +102,13 @@ def verify_run_jobs(repo, run_id, name, attempt=1, required_jobs=()):
     if len(jobs) != total:
         raise GateError(f"{name}: absent or incomplete jobs")
     for required in required_jobs:
-        matching = [job for job in jobs if job["name"] == required]
-        if len(matching) != 1 or matching[0]["conclusion"] != "success":
+        matching = [
+            job for job in jobs
+            if job["name"] == required or job["name"].startswith(required + " (")
+        ]
+        plain = [job for job in jobs if job["name"] == required]
+        if (not matching or len(plain) > 1
+                or any(job["conclusion"] != "success" for job in matching)):
             raise GateError(f"{name}: required job {required} missing, duplicated or not successful")
     message = f"{name}: {len(jobs)} jobs verified"
     skipped = sum(job["conclusion"] == "skipped" for job in jobs)
