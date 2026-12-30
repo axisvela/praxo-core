@@ -94,6 +94,7 @@ jobs:
           language/objc/src/PraxoJSON.m language/objc/src/PraxoJsonSchema.m
           language/objc/src/PraxoPlugin.m language/objc/src/PraxoWire.m
           language/objc/src/PraxoCore.m language/objc/src/PraxoAgent.m
+          language/objc/src/PraxoExecutionCorrelation.m
           language/objc/src/PraxoHitl.m language/objc/src/PraxoHTTP.m
           language/objc/src/PraxoOpenAI.m
           language/objc/src/PraxoAnthropic.m language/objc/src/PraxoGemini.m
