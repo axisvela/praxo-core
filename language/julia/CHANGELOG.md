@@ -16,10 +16,9 @@ Source tag `julia/v0.24.0`.
 
 Source tag `julia/v0.23.0`.
 
-- Staged source release `0.23.0` with public runtime `SPEC_VERSION` `0.4.0`;
-  Julia General Registry publication remains pending at the prior published
-  surface (`0.22.0` is the previous source version), and no tag is created by
-  this change.
+- Source release `0.23.0` with public runtime `SPEC_VERSION` `0.4.0` (source tag
+  pushed, created 2026-12-26); Julia General Registry publication remains pending
+  and unregistered (`0.22.0` was the previous source version at that bump).
 - Add public native `PraxoCore.Contract04` for portable configuration and
   host-bound MCP assembly: strict bounded UTF-8 JSON parsing with duplicate-key,
   unknown-field, integer-range, bool-as-integer and nested non-finite rejection;

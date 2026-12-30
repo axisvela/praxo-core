@@ -3,7 +3,8 @@
 Framework Implementations of PRAXO-CORE live in this directory, following the
 shared contract with native language APIs. They are not clients for a required
 Go service. Brand, package names, and import paths remain unchanged.
-Go remains the reference implementation at the repository root.
+Go remains the reference implementation in `language/go/` (module
+`github.com/axisvela/praxo-core-go/v2`).
 
 Start with the [Framework Implementation directory](../docs/languages/index.md) for language-specific
 installation, build instructions, and limitations, or the
