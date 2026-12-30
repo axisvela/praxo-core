@@ -183,7 +183,7 @@
       }
     },
     "C": {
-      "releaseTag": "c/v0.30.0",
+      "releaseTag": "c/v0.30.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,

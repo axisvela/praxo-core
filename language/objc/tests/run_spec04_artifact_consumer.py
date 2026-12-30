@@ -22,7 +22,7 @@ WINDOWS = os.name == "nt"
 
 MARKERS = [
     "SPEC04-OBJC-PASS",
-    "governance=11 manifest=40 scenarios=8 traces=17 realAgent=5 lifecycle=5",
+    "governance=11 manifest=40 scenarios=8 traces=17 realAgent=10 lifecycle=5",
     "token=spec04-objc-all-suites-passed",
 ]
 
@@ -298,7 +298,7 @@ def main() -> int:
             if exes:
                 raise RuntimeError(f"no-exe artifact validation created executable files: {exes}")
         print(f"SPEC04 Objective-C artifact consumer passed: governance=11 manifest=40 "
-              f"scenarios=8 traces=17 realAgent=5 lifecycle=5 mode={mode} "
+              f"scenarios=8 traces=17 realAgent=10 lifecycle=5 mode={mode} "
               f"omission=1 restoration=1 generatedExe=0")
     return 0
 

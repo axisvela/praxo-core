@@ -63,7 +63,7 @@
         "Java": "java/v0.28.0",
         "Rust": "rust/v0.27.0",
         "C#": "csharp/v0.25.0",
-        "C": "c/v0.30.0",
+        "C": "c/v0.30.1",
         "PHP": "php/v0.27.0",
         "Ruby": "ruby/v0.26.0",
         "Lua": "lua/v0.23.0",
@@ -104,6 +104,11 @@
     }
   ],
   "historicalReleaseBindings": [
+    {
+      "language": "C",
+      "releaseTag": "c/v0.30.0",
+      "specVersion": "0.4.0"
+    },
     {
       "language": "Go",
       "releaseTag": "go/v2.24.0",

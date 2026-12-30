@@ -1,0 +1,18 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-30",
+  "target_spec_version": "0.4.0",
+  "note": "C source-test portability correction after the macOS Objective-C prerequisite build exposed unavailable pthread barriers. Keep c/v0.30.0 immutable; runtime API and SPEC remain unchanged.",
+  "languages": {
+    "C": {
+      "current": "0.30.0",
+      "target": "0.30.1",
+      "source_tag": "c/v0.30.1",
+      "mirror_repo": "axisvela/praxo-core-c",
+      "mirror_tag": "v0.30.1",
+      "registry_workflow": null,
+      "bump": "patch"
+    }
+  }
+}

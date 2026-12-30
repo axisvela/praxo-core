@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.30.1 - 2026-12-30
+
+Source version `0.30.1`.
+
+- Replace the correlation concurrency test's POSIX barrier with a mutex/condition
+  barrier supported by macOS. Keep concurrent correlation assertions instead of
+  skipping the test. Runtime declarations and SPEC `0.4.0` are unchanged.
+- Keep `c/v0.30.0` immutable; this patch corrects its source-test portability.
+
 ## 0.30.0 - 2026-12-28
 
 Source version `0.30.0`.

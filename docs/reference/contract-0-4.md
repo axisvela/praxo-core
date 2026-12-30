@@ -296,7 +296,7 @@ plus twelve Bridge/Sample snapshots. Superseded Core tags are retained under
 | Java | `0.28.0` | `java/v0.28.0` | `0.4.0` |
 | Rust | `0.27.0` | `rust/v0.27.0` | `0.4.0` |
 | C# | `0.25.0` | `csharp/v0.25.0` | `0.4.0` |
-| C | `0.30.0` | `c/v0.30.0` | `0.4.0` |
+| C | `0.30.1` | `c/v0.30.1` | `0.4.0` |
 | PHP | `0.27.0` | `php/v0.27.0` | `0.4.0` |
 | Ruby | `0.26.0` | `ruby/v0.26.0` | `0.4.0` |
 | Lua | `0.23.0-1` | `lua/v0.23.0` | `0.4.0` |
