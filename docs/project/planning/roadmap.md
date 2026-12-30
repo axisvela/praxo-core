@@ -4,7 +4,7 @@ Current core release: `2.24.0` (published root tag `v2.24.0` and GitHub Release 
 
 ## Current Source and Distribution
 
-**Status reconciliation: 2026-12-27.** The active source contract is
+**Status reconciliation: 2026-12-30.** The active source contract is
 `SPEC_VERSION` `0.4.0`. Go `agent.New` requires an explicit tool scope and rejects
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
@@ -18,9 +18,10 @@ Go reference implementation has moved to `language/go/` with module path
 `v2.19.1` and new Go module releases are published from the
 `axisvela/praxo-core-go` repository. All 31 released Core Framework Implementations
 are bound to `0.4.0` in current source metadata; the prior 31 source tags exist
-on origin (verified 2026-12-27), while the 31 new minor source tags (Go `2.26.0`,
+on origin, and all 31 new minor source tags (Go `2.26.0`,
 Python `0.28.0`, TypeScript `0.28.0`, Java `0.28.0`, C `0.30.0`, C++ `0.25.0`, R `0.27.0`,
-etc.) are staged in source metadata and not created.
+etc.) are pushed. C additionally has patch `c/v0.30.1`; `c/v0.30.0` remains immutable.
+Go module `v2.26.0`, PyPI `0.28.0` and npm `0.28.0` passed published-package consumer checks.
 MATLAB shares code exercised under GNU Octave 11.3.0; native MATLAB remains
 unverified. The 12 released Bridge/Sample entries carry new `0.4.0` tags while
 their old `0.2.0` bindings remain historical, and six planned entries have no
@@ -34,9 +35,8 @@ the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
 monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate and is
 tracked in the [Language Release Index](../../languages/registry-status.md);
-Java current source is staged at `0.28.0`; the prior `java/v0.27.0` source tag
-was built by the release workflow, Maven Central publishes `0.20.0` (verified against
-Central metadata on 2026-12-25), and source and registry versions remain
+Java `java/v0.28.0` has JAR/Release assets; Maven Central publication is excluded
+and remains at `0.20.0`. Source and registry versions remain
 separate claims. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
 claims. See [Support](../../languages/support.md) and

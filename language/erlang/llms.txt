@@ -9,7 +9,7 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 - package: `praxo_core_erlang`
 - registry: [Hex](https://hex.pm/packages/praxo_core_erlang)
 - version: `0.25.0`
-- install: `{praxo_core, "0.24.0", {pkg, praxo_core_erlang}}`
+- install: `{praxo_core, "0.25.0", {pkg, praxo_core_erlang}}`
 - install_source: `{praxo_core, {path, "language/erlang"}}`
 - source_tag: `erlang/v0.25.0`
 - tier: Core

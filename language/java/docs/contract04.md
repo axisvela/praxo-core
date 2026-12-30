@@ -3,7 +3,7 @@
 PRAXO-CORE (praxo-core, praxocore) provides native SPEC `0.4.0`
 configuration/MCP and governed delegation in the Java package
 `com.axisvela.praxo.portableconfig` of source version `0.28.0` (source tag
-`java/v0.28.0` is staged in source metadata and not created; Maven Central
+`java/v0.28.0` is pushed to origin; Maven Central
 remains at `0.20.0` and earlier source tags retain their earlier claim). Existing package APIs remain governed by their
 immutable release snapshots and the legacy portable loader accepts only `0.3.0`.
 

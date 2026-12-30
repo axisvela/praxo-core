@@ -356,27 +356,27 @@ class CurrentStatusTests(unittest.TestCase):
         self.mutate(root, "spec/parity/d.md", "- SPEC_VERSION: 0.4.0", "- SPEC_VERSION: 0.3.0")
         self.assertTrue(any("parity contract differs" in e for e in check_current_status.validate(root)))
 
-        staged_root = self.copied_root()
+        unpushed_root = self.copied_root()
         self.mutate(
-            staged_root, "spec/parity/d.md",
-            "Source tag `d/v0.22.0` (version `0.22.0`, staged tag not created on origin)",
-            "Pushed source tag `d/v0.22.0`",
+            unpushed_root, "spec/parity/d.md",
+            "source tag pushed to origin",
+            "staged source tag `d/v0.22.0` not created on origin",
         )
         self.assertTrue(
-            any("stale pushed current source tag" in e for e in check_current_status.validate(staged_root))
+            any("stale unpushed current source tag" in e for e in check_current_status.validate(unpushed_root))
         )
 
-        pushed_root = self.copied_root()
-        runners_path = pushed_root / "spec/release-records/0.4.0/runners.json"
+        planned_root = self.copied_root()
+        runners_path = planned_root / "spec/release-records/0.4.0/runners.json"
         runners = json.loads(runners_path.read_text(encoding="utf-8"))
         row = next(
             item for item in runners["runners"]
             if item["releaseTag"] == "d/v0.22.0"
         )
-        row["sourceTagStatus"] = "pushed-source-tag"
+        row["sourceTagStatus"] = "planned-source-tag-not-created"
         runners_path.write_text(json.dumps(runners, indent=2) + "\n", encoding="utf-8")
         self.assertTrue(
-            any("stale unpushed current source tag" in e for e in check_current_status.validate(pushed_root))
+            any("stale pushed current source tag" in e for e in check_current_status.validate(planned_root))
         )
 
         bullet_root = self.copied_root()

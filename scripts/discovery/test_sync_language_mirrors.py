@@ -1,4 +1,5 @@
 import fnmatch
+import json
 import os
 import re
 import tempfile
@@ -217,10 +218,24 @@ class MirrorSyncTests(unittest.TestCase):
                 else:
                     self.assertIn(f"https://github.com/axisvela/praxo-core/tree/{entry['tag']}", text)
                     self.assertIn(f"https://github.com/axisvela/praxo-core/tree/{entry['tag']}", text_zh)
-        self.assertGreater(staged_checked, 0)
+        self.assertEqual(staged_checked, 0)
         self.assertFalse(is_staged_source_tag("custom/v9.9.9", sync.ROOT))
         with tempfile.TemporaryDirectory() as tmp:
             self.assertFalse(is_staged_source_tag("go/v2.26.0", Path(tmp)))
+            root = Path(tmp)
+            inventory = root / "spec/release-records/0.4.0/runners.json"
+            inventory.parent.mkdir(parents=True)
+            inventory.write_text(json.dumps({"runners": [{
+                "releaseTag": "go/v2.26.0",
+                "sourceTagStatus": "planned-source-tag-not-created",
+            }]}), encoding="utf-8")
+            entry = {row["key"]: row for row in sync.mirror_entries()}["go"]
+            self.assertTrue(is_staged_source_tag(entry["tag"], root))
+            text = mr.mirror_readme(entry, root=root)
+            text_zh = mrzh.mirror_readme_zh(entry, root=root)
+            self.assertIn(f"`{entry['tag']}` (staged, not created)", text)
+            self.assertIn("（暂存，尚未创建）", text_zh)
+            self.assertNotIn(f"/tree/{entry['tag']}", text)
 
     def test_readme_resolves_intro_and_catalog_links_at_original_sources(self):
         entry = {entry["key"]: entry for entry in sync.mirror_entries()}["dart"]

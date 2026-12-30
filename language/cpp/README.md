@@ -97,7 +97,7 @@ a dependency-free test runner.
 
 ### 0.4.0 contract
 
-Source version `0.25.0`, staged source tag `cpp/v0.25.0`, adds the public
+Source version `0.25.0`, pushed source tag `cpp/v0.25.0`, adds the public
 `praxo/contract04.hpp` entry points. xmake upstream currently indexes `0.17.0`;
 the `0.24.1` xmake recipe update is in open PR [xmake-io/xmake-repo#11589](https://github.com/xmake-io/xmake-repo/pull/11589).
 

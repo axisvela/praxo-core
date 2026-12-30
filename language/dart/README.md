@@ -80,7 +80,7 @@ These are deterministic local checks, not live-provider or production evidence.
 
 ## Scope
 
-Source `0.22.0`, staged tag `dart/v0.22.0`, adds governance, portable
+Source `0.22.0`, published tag `dart/v0.22.0`, adds governance, portable
 configuration/MCP and governed delegation under contract `0.4.0`. The pub.dev
 package is published at `0.21.0`.
 
@@ -296,7 +296,7 @@ and typed call errors.
 
 ## Release
 
-Tag shape: `dart/v0.22.0`. The staged source tag targets `SPEC_VERSION` `0.4.0`.
+Tag shape: `dart/v0.22.0`. The pushed source tag targets `SPEC_VERSION` `0.4.0`.
 
 ## Registry and Coding-Agent Entry
 

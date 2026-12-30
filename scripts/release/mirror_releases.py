@@ -205,6 +205,8 @@ def ensure_tag(entry: ReleaseEntry, apply: bool) -> None:
             "api", f"repos/{entry.mirror_repo}/git/tags", "-f",
             f"tag={entry.mirror_tag}", "-f", f"message={annotation}", "-f",
             f"object={sha}", "-f", "type=commit",
+            "-f", "tagger[name]=hanhuiwen",
+            "-f", "tagger[email]=hanhuiwen@axisvela.com",
         ])
         if not isinstance(tag_object, dict) or not tag_object.get("sha"):
             raise RuntimeError(

@@ -210,6 +210,8 @@ class MirrorReleaseTests(unittest.TestCase):
         )
         self.assertIn(f"tag={entry().mirror_tag}", tag_call)
         self.assertIn(f"object={MIRROR}", tag_call)
+        self.assertIn("tagger[name]=hanhuiwen", tag_call)
+        self.assertIn("tagger[email]=hanhuiwen@axisvela.com", tag_call)
         message = next(arg for arg in tag_call if arg.startswith("message="))
         self.assertIn(f"source_tag: {entry().source_tag}", message)
         self.assertIn(f"source_commit: {SOURCE}", message)

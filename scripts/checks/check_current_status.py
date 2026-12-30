@@ -145,7 +145,7 @@ def validate(root: Path = ROOT) -> list[str]:
                 if re.search(r"staged source(?: tag)?\s+`" + re.escape(tag) + r"`|tag not created|planned source tag", text, re.I):
                     errors.append(f"{parity}: stale unpushed current source tag")
             elif status == "planned-source-tag-not-created":
-                if re.search(r"pushed source(?: tag)?\s+`?" + re.escape(tag) + r"|source tag is pushed", text, re.I):
+                if re.search(r"pushed source(?: tag)?\s+`?" + re.escape(tag) + r"|source tag (?:is )?pushed", text, re.I):
                     errors.append(f"{parity}: stale pushed current source tag")
             expected_source = metadata[ALIASES.get(name, name)]["source_version"].removeprefix("v")
             for bullet in re.findall(r"^- Source version: ([^\s(]+)", text, re.M):

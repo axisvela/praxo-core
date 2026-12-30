@@ -2,7 +2,7 @@
 
 PRAXO-CORE (praxo-core, praxocore) exposes native SPEC `0.4.0`
 configuration/MCP and governed delegation through `praxo.contract04` in source
-version `0.28.0` (source tag `python/v0.28.0` is staged in source metadata
+version `0.28.0` (source tag `python/v0.28.0` is pushed to origin
 and not created; PyPI `praxo-core==0.27.0` is published; earlier `0.26.0`
 retains its earlier claim). Existing
 `praxo.portable_config` `0.3.0` behavior is unchanged.

@@ -241,7 +241,7 @@ asynchronous manager or durable worker is required.
 
 ## Release
 
-Tag shape: `d/v0.22.0`. Source tag `d/v0.22.0` is staged in source metadata and not created; DUB publishes `praxo-core` `0.21.0`, targeting `SPEC_VERSION` `0.4.0`.
+Tag shape: `d/v0.22.0`. Source tag `d/v0.22.0` is pushed; the last recorded DUB version is `praxo-core` `0.21.0`, targeting `SPEC_VERSION` `0.4.0`.
 
 
 ## Registry and Coding-Agent Entry

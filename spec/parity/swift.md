@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.4.0
 
-Source `0.24.0` (source tag `swift/v0.24.0` staged tag not created on origin)
+Source `0.24.0` (source tag `swift/v0.24.0` source tag pushed to origin)
 carries the core loop and execution contract 0.4.0. The
 Core passes all eleven vector groups at `SPEC_VERSION` 0.4.0, its core and
 execution-contract tests, the active SPEC 0.4.0 governance, configuration/MCP
