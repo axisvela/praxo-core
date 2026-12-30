@@ -89,6 +89,12 @@ Stream 投影按加法演进。使用方必须忽略未知 kind 和未知 data �
 若实现的事件 Sink 接口不能抛出错误，则丢弃该事件。不支持的值类型按原样复制；
 使用自定义 Sink 时仍应审慎选择导出字段。
 
+
+
+## 生命周期观测钩子
+
+Go 参考实现还会发出可选的 `agent.LifecycleObserver` 起止观测，覆盖 run、策略求值、模型/工具逻辑 action 与 attempt。观测携带 correlation ID、action/attempt ID、时间戳、受限 outcome 与受限错误类别；不携带 prompt、arguments、output、token 或原始错误消息。Core 不导入任何遥测适配器。可选的 0.5.0 `lifecycle-v1` OTel 适配器消费这些钩子（见 [OpenTelemetry Sink](otel-sink.md#生命周期观测模式)）；上述逐事件投影仍是旧模式。其他 Core 实现目前仍只提供逐事件投影，属于待完成的 0.5.0 语言波次。
+
 ## OpenTelemetry 映射
 
 `adapters/otel` 将一个事件映射为一个 span：

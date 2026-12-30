@@ -113,6 +113,20 @@ unknown data fields.
 - No event payload is a durable audit record. Products that need durability must
   persist events before acknowledging the run.
 
+
+
+## Lifecycle Observation Hooks
+
+The Go reference also emits optional `agent.LifecycleObserver` start/end
+observations for runs, policy evaluations, model/tool logical actions and
+attempts. They carry correlation IDs, action/attempt IDs, timestamps, bounded
+outcomes and bounded error classes; they never carry prompts, arguments,
+outputs, tokens or raw error messages. Core imports no telemetry adapter. The
+optional 0.5.0 `lifecycle-v1` OTel adapter consumes these hooks (see
+[OpenTelemetry Sink](otel-sink.md#lifecycle-observation-mode)); the event-sink
+projection above remains the legacy mode. Other Core implementations still emit
+only the event projection and remain a pending 0.5.0 language wave.
+
 ## OpenTelemetry Mapping
 
 `adapters/otel` maps one event to one span:
