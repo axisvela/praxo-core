@@ -87,6 +87,15 @@ jobs:
           version="$(grep -oP '(?<=<Version>)[^<]+' language/csharp/Praxo.Core/Praxo.Core.csproj)"
           dotnet nuget push "dist/Praxo.Core.${version}.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
+      - name: Verify post-publish registry retrieval
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'publish')
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          version="$(grep -oP '(?<=<Version>)[^<]+' language/csharp/Praxo.Core/Praxo.Core.csproj)"
+          artifact="$(sha256sum "dist/Praxo.Core.${version}.nupkg" | awk '{print $1}')"
+          python3 -m scripts.release.post_publish_registry_smoke --registry nuget --package Praxo.Core --version "${version}" --expected-sha256 "${artifact}" --attempts 12 --delay 10
+
   kelivela-open:
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'kelivela-open'
     runs-on: ubuntu-latest

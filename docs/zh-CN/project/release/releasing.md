@@ -35,16 +35,35 @@ GitHub Release JAR，同样区别于尚未打标签的工作区源码。
 路径变更会强制运行完整矩阵。完整矩阵在 nightly 和手动触发时运行；语言 tag
 由各 release workflow 自行执行发布门禁。未受影响语言 job 的跳过是预期行为。
 
-`pr-gate` 是分支保护的必需检查。当 Go、Python、TypeScript 或 Java 核心路径
-（以及契约 `spec/` 或 `pr-gate.yml` 本身）发生变更时，它在自己的 Ubuntu job
-中运行构建、conformance、API 快照与公开自检，包括不检出外部 KELIVELA SDK
-的 TypeScript 检查，并始终运行共享发布与注册表元数据一致性检查。
+`pr-gate` 是分支保护的必需检查。其 `changes` job 通过 `scripts.ci.ci_changes`
+分类变更路径，并分发给直接的 `docs-build`、`core-runtime`、`python-runtime`、
+`typescript-runtime` 和 `java-runtime` job。每个 runtime job 在自己的 Ubuntu
+job 中按所选范围运行构建、conformance、API 快照与公开自检，包括不检出外部
+KELIVELA SDK 的 TypeScript 检查。最终 `pr-gate` job 使用 GitHub `needs` 上下文
+运行 `scripts.ci.evaluate_pr_gate`，当选中的 job 缺失、跳过、失败或取消，或未选中
+的 job 报告失败时按 fail-closed 处理；仅文档变更只要求 `changes` 与 `docs-build`。
 
 根 `release.yml` 工作流（根 `v*` 标签）与 Go `release-go.yml` 工作流
 （`go/v*` 标签）在授予独立发布任务写权限之前，都要求标签所指提交的完整 SHA
 在 `main` 上具有成功的 `ci` 和 `docs` push 工作流。缺失、未结束、跳过、取消
 或失败都会阻断发布；较早的成功不能掩盖较新的失败尝试。其他提交、分支、仓库
-或 pull request 的检查不能代替。
+或 pull request 的检查不能代替。发布门禁还会验证同提交的 `ci-core`、
+`ci-security`、`ci-adapters`、`ci-python`、`ci-typescript` 和 `ci-java` 运行
+（如存在）：`changes` 以及必需的 runtime 或 conformance job（`test`、
+`spec-conformance`、`module-security`、`adapters`、`python-conformance`、
+`typescript-conformance`、`java-conformance`）必须成功，被跳过的必需 job 会阻断
+发布。
+
+`spec/published-package-bindings.json` 记录每个已记录的已发布包版本对应的源码
+标签与契约版本，包括 Java Maven Central 和 MATLAB 等滞后注册表；该文件由
+`scripts.checks.check_published_package_bindings` 校验，不替代源码版本元数据。
+crates.io、NuGet、RubyGems、LuaRocks、Maven Central 与 npm 的发布工作流通过
+`scripts.release.post_publish_registry_smoke` 验证发布后注册表可检索性与工件摘要；
+检索失败会使工作流失败。托管 runner 在获取前取消 job 时，可用
+`python -m scripts.ci.rerun_unacquired_jobs --repo axisvela/praxo-core --run-id <id>`
+检查该运行；命令默认只做 dry-run，仅选择 `runner_name` 为空且步数为零（或带容量
+标注）的取消 job，若重跑会同时重跑无关失败 job 则阻断混合运行，除非显式传入
+`--allow-mixed-run`，并且只有 `--execute` 才会提交重跑请求。
 
 文档构建覆盖 `main` 的每次 push，包括仅修改源码的提交，避免同 SHA 要求无法
 满足；pull request 的文档构建仍按路径过滤。检查只观察验证时的 Actions 状态，
