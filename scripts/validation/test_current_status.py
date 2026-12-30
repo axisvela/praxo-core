@@ -51,7 +51,7 @@ class CurrentStatusTests(unittest.TestCase):
                 files.add(f"spec/parity/{entry['tag'].split('/')[0]}.md")
         for prefix in ("", "zh-CN/"):
             for page in (*check_current_status.status_pages(active), "languages/support.md",
-                         "project/evaluation/verification-evidence.md"):
+                         "project/evaluation/verification-evidence.md", "security/index.md"):
                 files.add(f"docs/{prefix}{page}")
         for relative in files:
             target = root / relative
@@ -210,13 +210,14 @@ class CurrentStatusTests(unittest.TestCase):
 
         readme_root = self.copied_root()
         self.append_text(readme_root, "README.md", "The current line is a staged source build.")
-        self.assertTrue(any("staged source" in e for e in check_current_status.validate(readme_root)))
+        self.assertTrue(any("stale staged-source phrase" in e for e in check_current_status.validate(readme_root)))
 
         cl_root = self.copied_root()
         path = cl_root / "CHANGELOG.md"
         text = path.read_text(encoding="utf-8")
-        head, rest = text.split("\n## [", 1)
-        path.write_text(head + f"\n{go_tag} has not been created.\n## [" + rest, encoding="utf-8")
+        pos = text.index("## [")
+        line_end = text.index("\n", pos)
+        path.write_text(text[:line_end] + f"\n{go_tag} has not been created." + text[line_end:], encoding="utf-8")
         self.assertTrue(any("CHANGELOG.md: stale unpushed-tag statement" in e for e in check_current_status.validate(cl_root)))
 
     def test_rejects_baseline_pair_and_stab_contradictions(self):
@@ -235,19 +236,16 @@ class CurrentStatusTests(unittest.TestCase):
         self.assertTrue(any("stale blanket pending STAB statement" in e for e in errors))
 
     def test_rejects_stale_matrix_published_pins(self):
-        for language, pattern, wrong in (
-            ("Go", check_current_status.PUBLISHED_PIN_PATTERNS["Go"], "`v9.9.9`"),
-            ("Haskell", check_current_status.PUBLISHED_PIN_PATTERNS["Haskell"], "praxo-core==9.9.9"),
-            ("PowerShell", check_current_status.PUBLISHED_PIN_PATTERNS["PowerShell"], "praxo-core-ps==9.9.9"),
-        ):
+        for language in ("Go", "Haskell", "PowerShell"):
             root = self.copied_root()
             path = root / "spec/languages.md"
             text = path.read_text(encoding="utf-8")
             line = next(item for item in text.splitlines() if item.startswith(f"| {language} |"))
-            match = re.search(pattern, line)
+            match = re.search(check_current_status.PUBLISHED_PIN_PATTERNS[language], line)
             self.assertIsNotNone(match)
             old_full = match.group(0)
-            new_full = old_full.replace(match.group(1), wrong.strip("`"))
+            replacement = "v9.9.9" if match.group(1).startswith("v") else "9.9.9"
+            new_full = old_full.replace(match.group(1), replacement)
             self.assertNotEqual(old_full, new_full)
             self.mutate(root, "spec/languages.md", line, line.replace(old_full, new_full, 1))
             self.assertTrue(any(f"{language} Notes published version" in e for e in check_current_status.validate(root)))
