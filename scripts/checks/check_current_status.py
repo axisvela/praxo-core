@@ -342,9 +342,11 @@ def validate(root: Path = ROOT) -> list[str]:
     for prefix in ("", "zh-CN/"):
         page = f"docs/{prefix}project/status/contract-status.md"
         rows = _rows(_text(root, page))
+        other_versions = sorted({e["boundSpecVersion"] for e in other})
+        other_version = other_versions[0] if len(other_versions) == 1 else active
         wanted_rows = [
             (LABELS[prefix]["core"], active, len(active_core)),
-            (LABELS[prefix]["other"], active, len(other)),
+            (LABELS[prefix]["other"], other_version, len(other)),
             (LABELS[prefix]["planned"], "none", len(planned)),
         ]
         for key in dict.fromkeys(claim_keys):
