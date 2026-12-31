@@ -1,8 +1,9 @@
 # Execution Contract 0.4.0
 
-**Status:** active, 2026-12-25. `spec/SPEC_VERSION` is `0.4.0`; `0.3.0` is
-`supported` on its frozen `vectors-0.3.0`, `wire-0.3.0` and `execution-0.3.0`
-directories. Activation of a specification does not by itself publish a package or
+**Status:** supported, 2026-12-30. `0.4.0` is retained as a supported
+contract on frozen `vectors-0.4.0`, `wire-0.4.0`, `execution-0.4.0` and
+`contract-0.4.0`; the active `SPEC_VERSION` is now `0.5.0`
+([0.5.0 contract](contract-0-5.md)). Activation of a specification does not by itself publish a package or
 upgrade an installed release.
 
 The [0.4.0 specification record](https://github.com/axisvela/praxo-core/blob/main/spec/release-records/0.4.0/README.md)
@@ -295,21 +296,21 @@ plus twelve Bridge/Sample snapshots. Superseded Core tags are retained under
 | Language | Source version | Source tag (bound to `0.4.0`) | `SPEC_VERSION` |
 | --- | --- | --- | --- |
 | Go | `v2.27.0` | `go/v2.27.0` | `0.4.0` |
-| Python | `0.28.0` | `python/v0.28.0` | `0.4.0` |
-| TypeScript | `0.28.0` | `typescript/v0.28.0` | `0.4.0` |
-| Java | `0.28.0` | `java/v0.28.0` | `0.4.0` |
-| Rust | `0.27.0` | `rust/v0.27.0` | `0.4.0` |
-| C# | `0.25.0` | `csharp/v0.25.0` | `0.4.0` |
+| Python | `0.29.0` | `python/v0.29.0` | `0.4.0` |
+| TypeScript | `0.29.0` | `typescript/v0.29.0` | `0.4.0` |
+| Java | `0.29.0` | `java/v0.29.0` | `0.4.0` |
+| Rust | `0.28.0` | `rust/v0.28.0` | `0.4.0` |
+| C# | `0.26.0` | `csharp/v0.26.0` | `0.4.0` |
 | C | `0.30.1` | `c/v0.30.1` | `0.4.0` |
-| PHP | `0.27.0` | `php/v0.27.0` | `0.4.0` |
-| Ruby | `0.26.0` | `ruby/v0.26.0` | `0.4.0` |
+| PHP | `0.28.0` | `php/v0.28.0` | `0.4.0` |
+| Ruby | `0.27.0` | `ruby/v0.27.0` | `0.4.0` |
 | Lua | `0.23.0-1` | `lua/v0.23.0` | `0.4.0` |
 | C++ | `0.25.0` | `cpp/v0.25.0` | `0.4.0` |
 | COBOL | `0.21.0` | `cobol/v0.21.0` | `0.4.0` |
-| D | `0.22.0` | `d/v0.22.0` | `0.4.0` |
-| Dart | `0.22.0` | `dart/v0.22.0` | `0.4.0` |
-| Delphi | `0.23.0` | `delphi/v0.23.0` | `0.4.0` |
-| Elixir | `0.26.0` | `elixir/v0.26.0` | `0.4.0` |
+| D | `0.23.0` | `d/v0.23.0` | `0.4.0` |
+| Dart | `0.23.0` | `dart/v0.23.0` | `0.4.0` |
+| Delphi | `0.24.0` | `delphi/v0.24.0` | `0.4.0` |
+| Elixir | `0.27.0` | `elixir/v0.27.0` | `0.4.0` |
 | Erlang | `0.25.0` | `erlang/v0.25.0` | `0.4.0` |
 | Fortran | `0.24.0` | `fortran/v0.24.0` | `0.4.0` |
 | Haskell | `0.23.0` | `haskell/v0.23.0` | `0.4.0` |
@@ -320,10 +321,10 @@ plus twelve Bridge/Sample snapshots. Superseded Core tags are retained under
 | Objective-C | `0.22.1` | `objc/v0.22.1` | `0.4.0` |
 | Octave | `0.23.0` | `octave/v0.23.0` | `0.4.0` |
 | Perl | `0.22.0` | `perl/v0.22.0` | `0.4.0` |
-| PowerShell | `0.21.0` | `powershell/v0.21.0` | `0.4.0` |
+| PowerShell | `0.22.0` | `powershell/v0.22.0` | `0.4.0` |
 | R | `0.27.0` | `r/v0.27.0` | `0.4.0` |
-| Swift | `0.24.0` | `swift/v0.24.0` | `0.4.0` |
-| V | `0.22.0` | `v/v0.22.0` | `0.4.0` |
+| Swift | `0.25.0` | `swift/v0.25.0` | `0.4.0` |
+| V | `0.23.0` | `v/v0.23.0` | `0.4.0` |
 | Zig | `0.23.0` | `zig/v0.23.0` | `0.4.0` |
 
 SDK manifests, `SPEC_VERSION` constants, API snapshots, `spec/languages.md`,

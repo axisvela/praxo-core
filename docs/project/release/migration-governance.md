@@ -37,6 +37,14 @@ design.
   `0.27.0` are published; Java source tag `java/v0.27.0` was built while Maven
   Central remains at `0.20.0`. Historical tags and release notes retain their
   recorded versions. Planned implementations remain without release bindings.
+- **Staged 2026-12-30 source versions:** the 14 implementations that removed
+  legacy `SubagentManager` after their last published tags are staged for the
+  next 0.x minor source version without rewriting any published API snapshot:
+  Python/TypeScript/Java `0.29.0`, Rust `0.28.0`, C# `0.26.0`,
+  PowerShell `0.22.0`, PHP `0.28.0`, Swift `0.25.0`, D `0.23.0`, Dart `0.23.0`,
+  Delphi `0.24.0`, Elixir `0.27.0`, Ruby `0.27.0`, and V `0.23.0`. Published
+  versioned snapshots remain immutable; new source snapshots are generated at
+  the target version and the staged source tags are not created.
 
 ## Go
 

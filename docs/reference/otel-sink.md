@@ -98,7 +98,11 @@ other status is an error containing the status and a bounded body.
 The event-per-span projection above remains the legacy event-sink contract. The
 0.5.0 profile also defines an explicit `lifecycle-v1` observation mode. The Go
 reference implements it in `adapters/otel.NewLifecycle` using Core lifecycle
-observation hooks; Core emits hooks without importing adapter code.
+observation hooks; Core emits hooks without importing adapter code. Python,
+TypeScript, Java, Rust, C, C++, C#, D, Elixir, Julia, MATLAB/Octave, PHP, R,
+Ruby, Swift, V, Dart, Delphi, Erlang, Fortran, Haskell, Lua, Nim, Objective-C,
+OCaml, Perl, PowerShell and Zig also contain transport-seam lifecycle
+observer/adapter sources.
 
 - Spans: `agent.run`, `policy.evaluate`, `model.generate`, `model.attempt`,
   `tool.invoke`, `tool.attempt`, with real start/end times and nested
@@ -117,9 +121,50 @@ observation hooks; Core emits hooks without importing adapter code.
   excluded by default and invalid headers fail closed.
 - Go tests exercise a local loopback OTLP/HTTP receiver and decode the exported
   protobuf for COR-13 local evidence. A real external collector is not run.
-- Python, TypeScript, Java, Rust and the other Core Framework Implementations
-  still provide only the event-projection sink; their lifecycle adapters remain
-  a pending 0.5.0 wave item.
+- PHP lifecycle tests run through `language/php/tests/run.php` or standalone
+  `language/php/tests/lifecycle_otel.php`. Swift's
+  `LifecycleOtelTests.swift` runs through SwiftPM discovery and the Windows
+  contract runner. Local verification on 2026-12-31 passed the PHP suite and
+  59 Windows XCTest cases, including seven lifecycle tests. These checks use
+  injected transports for lifecycle OTLP, not an external collector; they do
+  not establish full SwiftPM/macOS or native MATLAB acceptance.
+- Ruby's `language/ruby/tests/lifecycle_otel_test.rb` runs from the regular suite
+  and isolated built-gem consumer, including a local OTLP/HTTP receiver.
+- Dart, Lua, Ruby, Perl, Erlang, Delphi/Free Pascal, Fortran, Haskell, Nim,
+  Objective-C, PowerShell, Zig and the remaining active Core implementations
+  have native lifecycle adapter tests wired into their regular gates; Lua also
+  passes an isolated LuaRocks consumer. Local results on 2026-12-31 include:
+  Lua 358 assertions plus full/isolated runs; Dart full suite; Perl 985 core
+  assertions; Erlang full suite; Delphi/Free Pascal full gate; Fortran full gate
+  including 37 lifecycle assertions; Haskell full gate;
+  Nim full gate; Objective-C 1,833 checks; PowerShell full gate; Zig lifecycle
+  and OTel tests plus conformance; OCaml full gate including its lifecycle test
+  with the existing VS 2022 BuildTools environment. PowerShell inherits the
+  shared C# Core boundary that ModelMiddleware-internal
+  provider retries are one shared attempt; it does not fabricate attempts.
+  These are deterministic and injected-transport checks, not external collector,
+  Apple Foundation, commercial Delphi, or native MATLAB acceptance.
+- COBOL remains bound to 0.4.0 and is not part of the active 0.5.0 lifecycle
+  claim.
+
+### Ruby Lifecycle Export
+
+Set `options.lifecycle` to `Praxo::Adapters::OtelLifecycle.new(...)` on ordinary
+or governed Ruby Agent options. The adapter implements `observe_lifecycle`;
+a custom observer may implement that method or be a callable.
+
+Observation does not perform HTTP requests. Call `adapter.flush` explicitly
+after execution or during host shutdown. The pending request queue is bounded
+by `max_pending` (default 1024); further requests are dropped and counted by
+`adapter.dropped`. A failed flush retains the failed request for an explicit
+retry, which is not an exactly-once delivery guarantee.
+
+The adapter supports `transport`, `include_correlation_ids`, `metrics_enabled`,
+`traceparent`, `tracestate` and a `links` callback. `OtelW3CPropagator` provides
+strict `extract` / `inject` / `with_context` helpers and excludes baggage.
+`OtelLegacyProjectionDedup` can wrap a legacy sink with
+`skip_lifecycle_covered_events: true` to avoid duplicating covered lifecycle
+events; remaining event deduplication is bounded by `max_seen`.
 
 ## Baseline Status
 
@@ -127,10 +172,11 @@ The canonical per-language list is the
 [adapter status](../languages/adapter-status.md#opentelemetry) table. Go maps
 events through `adapters/otel` and a `trace.Tracer`. Python, TypeScript, Java,
 Rust, R, C#, Ruby, PHP, Elixir, Lua, C, C++, Fortran, Haskell, OCaml, Swift, Dart, Perl, D, Delphi/Free Pascal, Objective-C, Nim, V, Zig, Julia, MATLAB/Octave, Erlang, and COBOL provide
-transport-seam sinks over a caller-supplied OTLP/HTTP transport. Other
-implementations do not have an in-tree OTel sink yet. All
-current implementations use deterministic fixtures or an in-memory exporter in
-tests; no live collector, sampling policy, or vendor backend is claimed.
+transport-seam sinks over a caller-supplied OTLP/HTTP transport. Shared-runtime
+samples inherit their host Core; no other implementation has an in-tree OTel
+sink. All current implementations use deterministic fixtures or an in-memory
+exporter in tests; no live collector, sampling policy, or vendor backend is
+claimed.
 
 Metrics projection is available in Go and the Python, TypeScript, Java, Rust,
 C#, C++, Swift, Dart, Elixir, Ruby, OCaml, Perl, C, Erlang, Julia, Fortran,

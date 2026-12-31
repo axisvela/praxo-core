@@ -84,7 +84,7 @@ method、URL、headers 和 body。Transport 返回状态码和有界响应 body�
 
 ## 生命周期观测模式
 
-上述逐事件 span 投影仍是旧事件 sink 契约。0.5.0 profile 另定义显式 `lifecycle-v1` 观测模式。Go 参考实现通过 `adapters/otel.NewLifecycle` 消费 Core 生命周期观测钩子实现；Core 只发出钩子，不导入适配器代码。
+上述逐事件 span 投影仍是旧事件 sink 契约。0.5.0 profile 另定义显式 `lifecycle-v1` 观测模式。Go 参考实现通过 `adapters/otel.NewLifecycle` 消费 Core 生命周期观测钩子实现；Core 只发出钩子，不导入适配器代码。Python、TypeScript、Java、Rust、C、C++、C#、D、Elixir、Julia、MATLAB/Octave、PHP、R、Ruby、Swift、V、Dart、Delphi、Erlang、Fortran、Haskell、Lua、Nim、Objective-C、OCaml、Perl、PowerShell 与 Zig 也包含 transport-seam 生命周期观察器/适配器源码。
 
 - Span：`agent.run`、`policy.evaluate`、`model.generate`、`model.attempt`、`tool.invoke`、`tool.attempt`，具备真实起止时间与嵌套父子拓扑。
 - `LifecycleOptions.Links` 为异步、fan-in、恢复边提供 W3C span links，不伪造单一父节点。
@@ -93,7 +93,28 @@ method、URL、headers 和 body。Transport 返回状态码和有界响应 body�
 - 默认不导出 correlation 标识；不采集 prompt、arguments、output、grant、approval token、凭证或 provider body。
 - `NewW3CPropagator` 处理严格 W3C `traceparent`/`tracestate`；默认忽略 baggage，非法 header 失败关闭。
 - Go 测试包含本地回环 OTLP/HTTP 接收端并解码导出 protobuf，验证 trace/span/parent ID、时长、links、状态与隐私默认值（COR-13 本地范围）；真实外部 collector 未运行。
-- Python、TypeScript、Java、Rust 及其他 Core 实现目前仍只有逐事件投影 sink，其生命周期适配器仍属于待完成的 0.5.0 波次。
+- PHP 生命周期测试已接入 `language/php/tests/run.php`，也可单独运行 `language/php/tests/lifecycle_otel.php`。Swift 的 `LifecycleOtelTests.swift` 由 SwiftPM 自动发现，并纳入 Windows contract runner。2026-12-31 本地 PHP 测试套件及 59 项 Windows XCTest 均通过，其中包含 7 项生命周期测试。这些生命周期 OTLP 检查使用注入 transport，不代表外部 collector、完整 SwiftPM/macOS 或原生 MATLAB 验收。
+- Ruby 的 `language/ruby/tests/lifecycle_otel_test.rb` 已接入常规套件及隔离的构建后 gem 消费测试，并覆盖本地 OTLP/HTTP 接收端。
+- Dart、Lua、Ruby、Perl、Erlang、Delphi/Free Pascal、Fortran、Haskell、Nim、Objective-C、PowerShell、Zig 及其余活动 Core 实现均已将原生生命周期适配器测试接入常规门禁；Lua 还通过隔离 LuaRocks 消费验证。2026-12-31 本地结果包括：Lua 358 项断言及完整/隔离运行；Dart 全套；Perl 985 项核心断言；Erlang 全套；Delphi/Free Pascal 全套；Fortran 全套（含 37 项 lifecycle 断言）；Haskell 全套；Nim 全套；Objective-C 1,833 项检查；PowerShell 全套；Zig 生命周期与 OTel 测试及 conformance；OCaml 全套（通过现有 VS 2022 BuildTools 环境运行，含 lifecycle 套件）。PowerShell 继承共享 C# Core 的边界：ModelMiddleware 内部 provider 重试仍记为一次共享 attempt，不伪造尝试。以上均为确定性或注入 transport 检查，不宣称外部 collector、Apple Foundation、商业 Delphi 或原生 MATLAB 验收。
+- COBOL 仍绑定 0.4.0，不属于活动 0.5.0 生命周期声明范围。
+
+### Ruby 生命周期导出
+
+在普通或受治理的 Ruby Agent options 上，将 `options.lifecycle` 设置为
+`Praxo::Adapters::OtelLifecycle.new(...)`。适配器实现 `observe_lifecycle`；
+自定义 observer 可以实现该方法，也可以是 callable。
+
+观测期间不执行 HTTP 请求。执行后或宿主关闭时须显式调用 `adapter.flush`。
+待导出请求队列受 `max_pending` 限制（默认 1024）；超限的新请求被丢弃，
+通过 `adapter.dropped` 计数。flush 失败会保留失败请求以供显式重试，
+不提供恰好一次交付保证。
+
+适配器支持 `transport`、`include_correlation_ids`、`metrics_enabled`、
+`traceparent`、`tracestate` 与 `links` callback。`OtelW3CPropagator` 提供严格的
+`extract` / `inject` / `with_context`，默认排除 baggage。
+可用 `OtelLegacyProjectionDedup` 包装旧 sink，并设置
+`skip_lifecycle_covered_events: true`，避免重复投影已覆盖的生命周期事件；
+其余事件的去重由 `max_seen` 限定容量。
 
 ## 基线状态
 

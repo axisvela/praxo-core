@@ -363,6 +363,19 @@ production exporter, or vendor backend. Event data is excluded by default;
 selected keys must be allowlisted explicitly. Session/run correlation
 identifiers are omitted unless explicitly enabled.
 
+The separate 0.5.0 `lifecycle-v1` observation mode uses explicit Core lifecycle
+hooks and real run/policy/model/tool/attempt spans. Source lifecycle adapters
+exist in all 30 active Core implementations (Go, Python, TypeScript, Java, Rust,
+C, C++, C#, D, Elixir, Julia, MATLAB/Octave, PHP, R, Ruby, Swift, V, Dart,
+Delphi, Erlang, Fortran, Haskell, Lua, Nim, Objective-C, OCaml, Perl,
+PowerShell and Zig); local lifecycle tests run for them with injected
+transports. Swift uses the targeted Windows XCTest runner; Ruby includes an
+isolated built-gem consumer and a local OTLP HTTP receiver; Lua includes an
+isolated LuaRocks consumer. OCaml's full gate including its lifecycle test
+passes with the existing VS 2022 BuildTools environment; PowerShell inherits
+the shared C# Core hidden-retry attempt boundary. COBOL remains bound to 0.4.0
+and is not in the active claim. No live external collector is claimed.
+
 ## Delegation
 
 | Language | Status | Notes |
