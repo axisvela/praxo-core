@@ -1,8 +1,8 @@
 # PRAXO-CORE OCaml Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed AI agent framework. This package is its
-native OCaml Core with source tag `ocaml/v0.24.0`, bound to execution contract
-`SPEC_VERSION` `0.4.0` with public governance, portable configuration/MCP and
+native OCaml Core with source tag `ocaml/v0.25.0`, bound to execution contract
+`SPEC_VERSION` `0.5.0` with public governance, portable configuration/MCP and
 governed delegation entry points. It passes all eleven vector groups, the core, candidate,
 contract04 and execution native tests on OCaml 4.14.2 bytecode and includes the native agent
 loop, governed execution entry, memory store,

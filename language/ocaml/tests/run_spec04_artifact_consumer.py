@@ -199,7 +199,7 @@ def main() -> int:
                 env["OCAMLLIB"] = candidate
                 break
     version = (PACKAGE / "VERSION").read_text(encoding="utf-8").strip()
-    if version != "0.24.0":
+    if version != "0.25.0":
         raise RuntimeError("unexpected OCaml VERSION")
     temp_parent = os.environ.get("PRAXO_TEST_TEMP")
     with tempfile.TemporaryDirectory(prefix="praxo-ocaml-spec04-artifact-", dir=temp_parent) as tmp:
@@ -227,7 +227,7 @@ def main() -> int:
         for rel in required:
             if not (installed / rel).is_file():
                 raise RuntimeError(f"canonical staged package missing {rel}")
-        if 'let spec_version = "0.4.0"' not in (installed / "src" / "praxo_types.ml").read_text(encoding="utf-8"):
+        if 'let spec_version = "0.5.0"' not in (installed / "src" / "praxo_types.ml").read_text(encoding="utf-8"):
             raise RuntimeError("staged package SPEC version mismatch")
         compile_case(compiler, runtime, installed, temp, env, mode, "baseline", True)
         delegation = installed / "src" / "praxo_contract04_delegation.ml"

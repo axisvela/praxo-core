@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Add lifecycle-v1 observation hooks and OTLP adapter modules with bounded export, W3C propagation and lifecycle tests; compile observation module before agent loop.
+
+## 0.25.0 - 2026-12-31
+
+Source tag `ocaml/v0.25.0`.
+
+- Add native SPEC 0.5.0 ExecutionCorrelation profile in `Praxo_correlation`
+  (backed by `praxo_correlation_types`, `_state`, `_propagation`, and
+  `_mapping`): snapshot/ref/causal validation and untrusted handling;
+  `start_run`, `start_action`, `start_attempt`, `authorize_retry`,
+  `resume_run`, `add_causal_link`, `add_domain_ref`, `resolve_context`, and
+  `project`; strict W3C traceparent/tracestate validation and observation
+  codecs; bounded envelope/worker/MCP `_meta` codecs and worker/MCP context
+  adoption; product mappings for NOMIVELA, EIDOVELA, SYMBIVELA, RHEOVELA,
+  AEGIVELA, Harmovela, ONTOVELA, and Kelivela; `Correlation_error` with
+  `AGENT_CORRELATION_INVALID` and `AGENT_CORRELATION_CONFLICT` codes.
+- Add native OCaml tests consuming all 56 SPEC 0.5.0 hand vectors and 24
+  `cor.json` scenarios, plus a local no-exe runner
+  (`tests/run_spec05_local_noexe.py`). Record exported declarations in
+  `api/0.5.0-pending.txt` for the next version bump; keep the published
+  `api/0.24.0.txt` snapshot and runtime `SPEC_VERSION` `0.4.0` unchanged.
+
 ## 0.24.0 - 2026-12-28
 
 Source tag `ocaml/v0.24.0`.

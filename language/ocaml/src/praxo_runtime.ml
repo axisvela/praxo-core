@@ -17,9 +17,7 @@ let with_execution_correlation correlation thunk =
   Fun.protect ~finally:(fun () -> execution_correlation_state := previous) thunk
 
 let new_run_id () =
-  incr run_sequence;
-  "run-" ^ string_of_int (int_of_float (Unix.gettimeofday () *. 1_000_000_000.))
-  ^ "-" ^ string_of_int !run_sequence
+  Praxo_observation.uuid ()
 
 let run_correlation run_id session_id =
   match current_correlation () with

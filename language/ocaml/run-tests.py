@@ -24,6 +24,11 @@ SPEC04_TEST_MODULES = [
     "praxo_spec04_delegation", "praxo_spec04_delegation_agent",
     "praxo_spec04_run", "praxo_spec04_tests",
 ]
+CORRELATION_MODULES = [
+    "praxo_correlation_types", "praxo_correlation_state",
+    "praxo_correlation_propagation", "praxo_correlation_mapping",
+    "praxo_correlation",
+]
 
 
 def main():
@@ -57,12 +62,17 @@ def main():
     subprocess.run([compiler, "-g", "-c", "-o", build_path("praxo_core.cmi"),
                     "src/praxo_core.mli"], cwd=ROOT, check=True)
     modules = [
-        "praxo_types", "praxo_json", "praxo_toolcall", "praxo_portable_types", "praxo_portable_pattern", "praxo_schema",
+        "praxo_types", "praxo_observation", "praxo_json", "praxo_toolcall", "praxo_portable_types", "praxo_portable_pattern", "praxo_schema",
         "praxo_manifest", "praxo_message", "praxo_provider_util",
         "praxo_openai", "praxo_anthropic", "praxo_gemini", "praxo_plugin",
         "praxo_runtime_text", "praxo_runtime", "praxo_middleware", "praxo_agent", "praxo_seams",
     ]
     for module in modules:
+        mli = ROOT / "src" / (module + ".mli")
+        if mli.is_file():
+            subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                            build_path(module + ".cmi"), str(mli)],
+                           cwd=ROOT, check=True)
         subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
                         build_path(module + ".cmo"), f"src/{module}.ml"],
                        cwd=ROOT, check=True)
@@ -84,6 +94,9 @@ def main():
                     build_path("praxo_candidate_support.cmo"),
                     "src/praxo_candidate_support.ml"], cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_candidate_options.cmo"),
+                    "src/praxo_candidate_options.ml"], cwd=ROOT, check=True)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
                     build_path("praxo_candidate.cmi"),
                     "src/praxo_candidate.mli"], cwd=ROOT, check=True)
     subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
@@ -101,12 +114,30 @@ def main():
         subprocess.run([compiler, "-g", "-thread", "-c", "-I", str(build), "-o",
                         build_path(module + ".cmo"), f"src/{module}.ml"],
                        cwd=ROOT, check=True)
+    for module in CORRELATION_MODULES:
+        mli = ROOT / "src" / (module + ".mli")
+        if mli.is_file():
+            subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                            build_path(module + ".cmi"), str(mli)],
+                           cwd=ROOT, check=True)
+        subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                        build_path(module + ".cmo"), f"src/{module}.ml"],
+                       cwd=ROOT, check=True)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_otlp.cmi"),
+                    "src/adapters/praxo_otlp.mli"], cwd=ROOT, check=True)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_otlp.cmo"),
+                    "src/adapters/praxo_otlp.ml"], cwd=ROOT, check=True)
     archive_modules = ([build_path(module + ".cmo") for module in modules] +
                        [build_path("praxo_core.cmo"),
                         build_path("praxo_candidate_contract.cmo"),
                         build_path("praxo_candidate_support.cmo"),
+                        build_path("praxo_candidate_options.cmo"),
                         build_path("praxo_candidate.cmo"),
-                        build_path("praxo_kelivela.cmo")])
+                        build_path("praxo_kelivela.cmo")] +
+                       [build_path(module + ".cmo") for module in CORRELATION_MODULES] +
+                       [build_path("praxo_otlp.cmo")])
     subprocess.run([*link, "-g", "-a", "-o", build_path("praxo_core.cma"), "-I", str(build)] +
                    archive_modules,
                    cwd=ROOT, check=True)
@@ -181,6 +212,29 @@ def main():
                    [build_path(module + ".cmo") for module in SPEC04_TEST_MODULES],
                    cwd=ROOT, check=True)
     subprocess.run([str(spec04)], cwd=ROOT, check=True, timeout=180)
+    for module in ("praxo_spec05_support", "praxo_spec05_cor", "praxo_spec05_correlation"):
+        subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                        build_path(module + ".cmo"), f"tests/{module}.ml"],
+                       cwd=ROOT, check=True)
+    spec05 = build / ("praxo_spec05_tests.exe" if os.name == "nt" else "praxo_spec05_tests")
+    subprocess.run([*link, "-g", "-o", str(spec05), "-I", str(build),
+                    "unix.cma"] + archive_modules +
+                   [build_path("praxo_spec05_support.cmo"),
+                    build_path("praxo_spec05_cor.cmo"),
+                    build_path("praxo_spec05_correlation.cmo")],
+                   cwd=ROOT, check=True)
+    spec05_env = dict(os.environ)
+    spec05_env["PRAXO_SPEC_ROOT"] = str(spec_dir)
+    subprocess.run([str(spec05)], cwd=ROOT, env=spec05_env, check=True, timeout=180)
+    subprocess.run([compiler, "-g", "-c", "-I", str(build), "-o",
+                    build_path("praxo_lifecycle.cmo"),
+                    "tests/praxo_lifecycle.ml"], cwd=ROOT, check=True)
+    lifecycle_test = build / ("praxo_lifecycle.exe" if os.name == "nt" else "praxo_lifecycle")
+    subprocess.run([*link, "-g", "-o", str(lifecycle_test), "-I", str(build),
+                    "unix.cma"] + archive_modules +
+                   [build_path("praxo_lifecycle.cmo")],
+                   cwd=ROOT, check=True)
+    subprocess.run([str(lifecycle_test)], cwd=ROOT, check=True, timeout=120)
     pipe_test = build / ("plugin_pipe.exe" if os.name == "nt" else "plugin_pipe")
     subprocess.run([*link, "-o", str(pipe_test), "unix.cma", "tests/plugin_pipe.ml"],
                    cwd=ROOT, check=True)

@@ -1547,10 +1547,10 @@ let test_candidate () =
   let legacy = { (agent_options static) with agent_tools = [echo] } in
   check ((run_agent legacy session "legacy").result_output = "done")
     "legacy permissive default unchanged";
-  check (spec_version = "0.4.0") "released contract version";
+  check (spec_version = "0.5.0") "released contract version";
   check (target_spec_version = "0.3.0") "candidate target contract";
   check (released_spec_version = "0.4.0") "released contract binding";
-  check (candidate_version = "0.24.0") "candidate metadata version";
+  check (candidate_version = "0.25.0") "candidate metadata version";
   print_endline "test_candidate passed"
 
 let test_gov_04_retained_configuration () =
