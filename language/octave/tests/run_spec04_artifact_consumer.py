@@ -32,8 +32,8 @@ if isempty(layer), layer = which('praxo.candidate_options'); end
 assert(~isempty(layer), 'missing installed candidate layer');
 assert(strncmpi(normalize_path_local(layer), origin, numel(origin)), ...
     ['source checkout loaded for candidate layer: ' layer]);
-assert(strcmp(praxo.sdk_version(), '0.23.0'));
-assert(strcmp(praxo.spec_version(), '0.4.0'));
+assert(strcmp(praxo.sdk_version(), '0.24.0'));
+assert(strcmp(praxo.spec_version(), '0.5.0'));
 test_contract04_governance();
 test_contract04_config();
 test_contract04_mcp_lifecycle();

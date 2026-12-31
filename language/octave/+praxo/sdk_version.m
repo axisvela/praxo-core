@@ -1,3 +1,3 @@
 function value = sdk_version()
-value = '0.23.0';
+value = '0.24.0';
 end
