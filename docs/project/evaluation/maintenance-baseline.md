@@ -1,7 +1,7 @@
 # Current Maintenance Baseline Evidence
 
 **Status:** version-scoped maintainer evidence for named releases (recorded 2026-12-24 through 2026-12-30); this page records maintenance and STAB evidence for specific versions and is not a `1.0.0` release or production certification.
-Active contract: `0.4.0` (activated 2026-12-24 with root `2.24.0` / `go/v2.24.0`; see [0.4.0](../../reference/contract-0-4.md)); `0.3.0` is supported on frozen snapshots.
+Active contract: `0.5.0` (activated 2026-12-30; see [0.5.0](../../reference/contract-0-5.md)); `0.4.0`, `0.3.0` and `0.2.0` are supported on frozen snapshots.
 Historical 2026-12-24 runs used the working tree based on `00812fc5d` plus the
 status, specification and test-harness changes; they do not verify an immutable
 new release tag. Source checks added on 2026-12-27 use working tree
@@ -10,13 +10,14 @@ source tags current on 2026-12-27 (`go/v2.25.0`, `python/v0.27.0`, `typescript/v
 `java/v0.27.0`); they remain revision-scoped maintainer evidence for those
 versions, not verification of current `0.28.0` / Go `2.26.0` tags, an immutable-tag CI run or new STAB approval.
 
-**Binding reconciliation: 2026-12-30.** The current inventory contains 124
-`(language, releaseTag)` pairs: 12 bound to `0.2.0`, 31 to `0.3.0`, 43 current
-entries bound to `0.4.0` (31 Core and 12 Bridge/Sample snapshots) and 37 retained
-historical `0.4.0` Core bindings. The twelve Bridge/Sample snapshot tags and the
-prior 31 Core tags exist on origin; all 31 original minor Core source tags and the C
-`c/v0.30.1` patch tag are pushed. Objective-C CocoaPods patch `objc/v0.22.1` is also pushed. This metadata/tag check does not refresh the
-historical runtime or STAB results below.
+**Binding reconciliation: 2026-12-30.** The current inventory contains 153
+`(language, releaseTag)` pairs: 12 bound to `0.2.0`, 31 to `0.3.0`, 13 entries
+bound to `0.4.0` (COBOL and 12 Bridge/Sample snapshots), 30 Core entries bound to
+`0.5.0`, and 67 retained historical `0.4.0` Core bindings. The twelve Bridge/Sample
+snapshot tags, COBOL, the prior Core tags and C `c/v0.30.1` patch tag exist on
+origin; the 30 new minor Core source tags are staged in source metadata and not
+created. Objective-C CocoaPods patch `objc/v0.22.1` is also pushed. This
+metadata/tag check does not refresh the historical runtime or STAB results below.
 
 ## Current-Source Checks (2026-12-27)
 
@@ -156,7 +157,7 @@ Since then, the `0.4.0` activation change froze `0.3.0` on `vectors-0.3.0`,
 `wire-0.3.0` and `execution-0.3.0`, updated `spec/SPEC_VERSION` to `0.4.0`,
 completed error mapping review, `runnerInventories` (the historical pre-activation snapshot
 recorded 47 `(language, releaseTag)` pairs; later expansion snapshots recorded 53
-and 62 pairs, before the current 124-pair inventory above), additive `0.4.0`
+and 62 pairs, before the current 153-pair inventory above), additive `0.4.0`
 release bindings for new source tags (leaving all prior
 bindings unchanged), migration review and declared-scope native/artifact checks
 (`spec/release-records/0.4.0/contract.json` `activation` gates are all `complete`). This

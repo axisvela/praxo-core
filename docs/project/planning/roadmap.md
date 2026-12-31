@@ -1,11 +1,11 @@
 # Public Roadmap
 
-Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` staged in source metadata and not created; latest published module `v2.26.0`) (`go/v2.26.0` and Go module proxy `v2.26.0`, verified 2026-12-30). Contract `0.4.0` is active.
+Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` staged in source metadata and not created; latest published module `v2.26.0`) (`go/v2.26.0` and Go module proxy `v2.26.0`, verified 2026-12-30). Contract `0.5.0` is active.
 
 ## Current Source and Distribution
 
 **Status reconciliation: 2026-12-30.** The active source contract is
-`SPEC_VERSION` `0.4.0`. Go `agent.New` requires an explicit tool scope and rejects
+`SPEC_VERSION` `0.5.0`. Go `agent.New` requires an explicit tool scope and rejects
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
 
@@ -17,18 +17,17 @@ tags remain immutable. `go/v2.24.0` was the Go source release that activated
 Go reference implementation has moved to `language/go/` with module path
 `github.com/axisvela/praxo-core-go/v2`; the legacy module path remains frozen at
 `v2.19.1` and new Go module releases are published from the
-`axisvela/praxo-core-go` repository. All 31 released Core Framework Implementations
-are bound to `0.4.0` in current source metadata; the prior 31 source tags exist
-on origin, and all 31 new minor source tags (Go `2.26.0`,
-Python `0.28.0`, TypeScript `0.28.0`, Java `0.28.0`, C `0.30.0`, C++ `0.25.0`, R `0.27.0`,
-etc.) are pushed. C additionally has patch `c/v0.30.1`; `c/v0.30.0` remains immutable.
+`axisvela/praxo-core-go` repository. All 30 released Core Framework Implementations are bound to `0.5.0` in current source metadata; their 30 new minor source tags
+are staged in source metadata and not created, while prior Core source tags remain historical bindings.
+COBOL remains bound to supported `0.4.0`. C patch `c/v0.30.1` remains immutable history; `c/v0.30.0` remains immutable.
 Go module `v2.26.0`, PyPI `0.28.0` and npm `0.28.0` passed published-package consumer checks.
 MATLAB shares code exercised under GNU Octave 11.3.0; native MATLAB remains
 unverified. The 12 released Bridge/Sample entries carry new `0.4.0` tags while
 their old `0.2.0` bindings remain historical, and six planned entries have no
-release binding. All 31 Core implementations claim public configuration/MCP and
-governed delegation for their current 0.4.0 bindings; historical tags retain
-their recorded earlier scope.
+release binding. All 30 active Core implementations claim public
+configuration/MCP, governed delegation and execution correlation for their
+current 0.5.0 bindings; COBOL and historical tags retain their recorded earlier
+scope.
 See [release binding coverage](../status/contract-status.md#release-binding-coverage).
 
 Version streams are independent: root `VERSION` and root `vX.Y.Z` tags version
@@ -90,7 +89,7 @@ capabilities are prohibited.
 
 The immediate stabilization boundary is declared-scope maintenance acceptance,
 artifact acceptance and upgrade verification for selected Framework Implementations
-bound to the active `SPEC_VERSION` `0.4.0`.
+bound to the active `SPEC_VERSION` `0.5.0`.
 The [0.4.0 contract](../../reference/contract-0-4.md) activates approval integrity,
 portable configuration/MCP declarations and governed delegation for declared scopes
 with first-party consumer owner `praxo-core`. Unmigrated releases stay on their bound

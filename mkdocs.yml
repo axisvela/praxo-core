@@ -333,7 +333,8 @@ nav:
       - Delegation and Retrieval: reference/delegation-and-retrieval.md
       - Embodied Integration: reference/embodied-integration.md
       - Contract Evolution: reference/contract-evolution.md
-      - Contract 0.4.0 Candidate: reference/contract-0-4.md
+      - Contract 0.4.0: reference/contract-0-4.md
+      - Contract 0.5.0: reference/contract-0-5.md
   - Security:
       - Security Model: security/index.md
       - Boundary Hardening: security/boundary-hardening.md

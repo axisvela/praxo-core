@@ -15,18 +15,16 @@ Go `v2.26.0` 是最新已发布模块版本；源标签 `go/v2.27.0` 暂存于�
 [语言 Registry 与编程 Agent 入口](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md)。这些是源码入口，
 不是 Registry 页面已刷新的证据。
 
-Go `2.26.0`、Python `0.28.0`、TypeScript `0.28.0`、Java `0.28.0` 为当前源码版本，
-对应源码标签（`go/v2.27.0`、`python/v0.28.0`、`typescript/v0.28.0`、`java/v0.28.0`）
-均已推送。已发布包包括 Go 模块代理 `v2.26.0`、PyPI `0.28.0`
-与 npm `0.28.0`；Java Maven Central 仍为 `0.20.0`，本次不发布。
-Rust `0.27.0`、C# `0.25.0`、C `0.30.1`、PHP `0.27.0`、Ruby `0.26.0` 与 Lua `0.23.0-1`
-是绑定契约 `0.4.0` 的第二批源码版本；这些源码标签均已推送。
-已记录注册表元数据包括 crates.io `0.27.0`、NuGet `0.25.0`、RubyGems `0.26.0`、
-LuaRocks `0.23.0-1` 与 Packagist `0.27.0`（C 的 xmake 仍为已记录的 `0.16.0`）。
-Haskell 路径策略的 `IO` 迁移属于本次发布，迁移说明见各实现 changelog。
+当前 30 个活动 Core 实现的源码版本记录在 `language/registry-metadata.json`；30 个新的
+minor 源码标签暂存于源码元数据，尚未创建；此前的 Core 源码标签保持已推送。
+已记录发布包保持各自注册表版本：Go 模块代理 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0`、
+crates.io `0.27.0`、NuGet `0.25.0`、RubyGems `0.26.0`、LuaRocks `0.23.0-1`、
+Packagist `0.27.0`，C xmake 为 `0.16.0`；Java Maven Central 仍为 `0.20.0`，
+`java/v0.28.0` 仅有 JAR/Release 资产。COBOL 仍为源码 `0.21.0`、绑定契约 `0.4.0`。
+各语言源码与注册表版本见各实现 changelog 及下表。
 
-全部 31 个已发布 Core 框架实现均绑定 `0.4.0`（当前源码元数据）：31 个新的 Core minor
-源码标签均已推送；此前的 Core 标签保留为历史绑定。
+全部 30 个已发布 Core 框架实现均绑定 `0.5.0`（当前源码元数据）：30 个新的 Core minor
+源码标签暂存于源码元数据，尚未创建；此前的 Core 标签保留为历史绑定。COBOL 仍绑定 supported `0.4.0`。
 12 个 Bridge/Sample 快照携带 `0.4.0` 标签，旧 `0.2.0` 标签保留为历史。
 已记录发布版包括 Dart `0.22.0`、Elixir `0.26.0`、Perl `0.22.0`、R `0.27.0`、
 Erlang `0.25.0`、PowerShell `0.21.0`、Swift `0.23.0` 与 Haskell `0.23.0`。
@@ -99,11 +97,11 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 
 | 语言 | 源码标签 | 注册表状态 |
 | --- | --- | --- |
-| Fortran | `fortran/v0.24.0`（源码标签已推送） | fpm registry 上游暂停 |
+| Fortran | `fortran/v0.25.0`（源码标签已推送） | fpm registry 上游暂停 |
 | COBOL | `cobol/v0.21.0`（源码标签已推送） | 无主流注册表 |
-| OCaml | `ocaml/v0.24.0`（源码与 split tag `v0.24.0` 已发布） | 未发布到 opam；下载的 tag 压缩包与全部 140 个生成文件逐字节一致；规范包 CI 在 OCaml 4.14.2 与 5.5.0 下通过 opam 安装测试 |
-| Objective-C | `objc/v0.22.1`（源码 Release 与镜像 `v0.22.1` 已发布） | 不可变标签上的 pod lint 已通过（run `52714175408`）；保留 `objc/v0.22.0` 不变；CocoaPods Trunk 不再作为发布目标（维护者无本地 macOS/iOS 发布环境） |
-| Zig | `zig/v0.23.0`（源码标签已推送） | 无中央注册表 |
+| OCaml | `ocaml/v0.25.0`（源码与 split tag `v0.24.0` 已发布） | 未发布到 opam；下载的 tag 压缩包与全部 140 个生成文件逐字节一致；规范包 CI 在 OCaml 4.14.2 与 5.5.0 下通过 opam 安装测试 |
+| Objective-C | `objc/v0.23.0`（源码 Release 与镜像 `v0.22.1` 已发布） | 不可变标签上的 pod lint 已通过（run `52714175408`）；保留 `objc/v0.22.0` 不变；CocoaPods Trunk 不再作为发布目标（维护者无本地 macOS/iOS 发布环境） |
+| Zig | `zig/v0.24.0`（源码标签已推送） | 无中央注册表 |
 | Tcl / Lisp / Prolog | `tcl/v0.2.0`、`lisp/v0.2.0`、`prolog/v0.2.0` | 桥接源码标签；历史 `0.1.x` 标签（`tcl/v0.1.0`、`lisp/v0.1.0`、`prolog/v0.1.1`）对应的包未发布到包注册表，当前 `0.2.0` 快照同样没有独立 registry 包 |
 
 成熟度、行为证据和 consumer smoke 的区别见[支持政策](support.md)。

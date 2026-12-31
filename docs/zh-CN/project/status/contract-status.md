@@ -40,12 +40,13 @@ Release 资产、注册表可获取性与消费者验收仍是独立声明；旧
 | 领域 | 状态 | 范围与限制 |
 | --- | --- | --- |
 | Standard Embedding | 源码已实现 `SPEC_VERSION` `0.4.0`；验证仍绑定 revision | Go `agent.New` 要求 Policy，除非显式设置 `AllowNoPolicy`；要求显式 `Scope` 或旧式具名 `AllowedTools`。显式空范围只暴露零工具；`NewLegacy` 在迁移期间保留宽松默认值。旧发布包保留各自契约；不是安全认证 |
-| Governance `0.4.0`（GOV4） | 声明范围内 active；全部 31 个 Core 实现在 `0.4.0` 组绑定 | 全部 31 个 Core 实现在真实公开 Agent 路径上覆盖 11 条 common 治理向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明）；扩展证据包括原生 CI 套件与含缺文件负控的隔离制品检查。MATLAB 与 Octave 共享核心代码并在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。31 个新 minor 源码标签及 C 补丁 `c/v0.30.1` 均已推送；Go 模块 `v2.26.0`、PyPI/npm `0.28.0` 已发布；Java `java/v0.28.0` 仅有 JAR/Release，Maven Central 仍为 `0.20.0`。历史标签保留各自原声明 |
-| Portable configuration / MCP `0.4.0`（CONFIG4） | 声明范围内 active；31 个已推送当前源码 tag 的公开 release claim | Go、Python、TypeScript 与 Java 提供公开原生配置/MCP 入口（`contract04`、`praxo.contract04`、`dist/contract04`、`portableconfig.Contract04`），并为当前 0.4.0 源码标签声明该组件；Go 模块 `v2.26.0` 与 PyPI/npm `0.28.0` 已发布，Java Maven Central 仍为 `0.20.0`。原生 config-manifest/configuration/MCP fixture 测试与含缺项负控的隔离制品检查覆盖；legacy `0.3.0` loader 拒绝不兼容的版本声明 |
-| Governed delegation `0.4.0`（DELEG4） | 声明范围内 active；31 个已推送当前源码 tag 的公开 release claim | 全部 31 个 Core 对当前 0.4.0 绑定声明受治理委派，源码标签均已推送。受控委派通过各实现的 `contract04` 引擎提供共享预算、深度与策略继承；旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go 及 14 个实现移除，共享 DTO 与其余 16 个实现的同步 helper seam 按文档保留，不属于受治理委派。MATLAB/Octave、Fortran 与 COBOL 如实记录原生串行准入与串行任务执行 |
+| Execution correlation `0.5.0`（COR） | 声明范围内 active；Go 参考源码候选 `go/v2.27.0` 与 29 个非 Go Core 源码实现绑定，COBOL 仍绑定 supported `0.4.0` | `spec/contract-0.5.0/` 绑定可信 snapshot/run/action/attempt 身份、因果与域引用、跨进程 HTTP/worker/MCP 传播编解码、严格 W3C traceparent/tracestate 校验与产品映射 fixture。全部 30 个活动实现通过 56 条向量与 24 条 COR 模型场景；lifecycle-v1 OTel 源码适配器存在于 Go、Python、TypeScript、Java、Rust、C、C++、C#、D、Elixir、Julia、MATLAB/Octave、PHP、R、Swift 与 V，其中 Go、Python、TypeScript、Java、Rust、C、C++、C#、D、Elixir、Julia、MATLAB/Octave、R 与 V 的本地测试通过。真实跨产品服务、sandbox、身份/策略/世界状态系统、原生 MATLAB 与真实 OTLP collector 验收仍为 unrun-live |
+| Governance `0.4.0`（GOV4） | 声明范围内 active；绑定 `0.5.0` 的 30 个 Core 实现保留 GOV4，COBOL 仍绑定 `0.4.0` | 全部 30 个活动 Core 实现在真实公开 Agent 路径上覆盖 11 条 common 治理向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明），并在 0.5.0 源码绑定下保留 GOV4；COBOL 保留其已记录的 0.4.0 治理范围。扩展证据包括原生 CI 套件与含缺文件负控的隔离制品检查。MATLAB 与 Octave 共享核心代码并在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。30 个新的 minor Core 源码标签暂存于源码元数据，尚未创建；此前标签与 C 补丁 `c/v0.30.1` 保持已推送。Go 模块 `v2.26.0`、PyPI/npm `0.28.0` 已发布；Java `java/v0.29.0` 源码发布及此前 `0.28.0` JAR/Release 资产存在但未发布到 Maven Central，后者仍为 `0.20.0`。历史标签保留各自原声明 |
+| Portable configuration / MCP `0.4.0`（CONFIG4） | 声明范围内 active；基于暂存 0.5.0 源码候选的 30 个公开 release claim（保留 0.4.0 配置/MCP 表面）；COBOL 仍为 `0.4.0` | Go、Python、TypeScript 与 Java 提供公开原生配置/MCP 入口（`contract04`、`praxo.contract04`、`dist/contract04`、`portableconfig.Contract04`），全部 30 个活动 Core 为当前源码版本声明该保留组件；新的源码标签暂存于源码元数据，尚未创建。Go 模块 `v2.26.0` 与 PyPI/npm `0.28.0` 已发布，Java Maven Central 仍为 `0.20.0`。原生 config-manifest/configuration/MCP fixture 测试与含缺项负控的隔离制品检查覆盖；legacy `0.3.0` loader 拒绝不兼容的版本声明 |
+| Governed delegation `0.4.0`（DELEG4） | 声明范围内 active；基于暂存 0.5.0 源码候选的 30 个公开 release claim（保留 0.4.0 受治理委派表面）；COBOL 仍为 `0.4.0` | 全部 30 个活动 Core 为当前源码候选声明受治理委派，新源码标签暂存于源码元数据，尚未创建。受控委派通过各实现的 `contract04` 引擎提供共享预算、深度与策略继承；旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go 及 14 个实现移除，共享 DTO 与其余 16 个实现的同步 helper seam 按文档保留，不属于受治理委派。MATLAB/Octave、Fortran 与 COBOL 如实记录原生串行准入与串行任务执行 |
 | Execution Correctness Suite | 清单提案；已实现 EC-D 局部机制 runner；完整套件未运行 | EC-01 至 EC-14，EC-D/EC-I/EC-O 分轨；runner 覆盖 EC-01/03/04/06/08/10/14 的局部机制（EC-14 仅为恢复顺序）以及独立的 EC-11 本地 containment scope，不是完整套件或 Profile 通过。Core 的期限、副作用确定性与次级错误保留和可选 outcome ledger 属于本地观察边界；持久 outcome/effect ledger、审批恢复、lease/fencing 与 exactly-once 仍由应用负责（见[执行错误](../../reference/execution-errors.md#deadline-outcome-ledger-and-durable-execution-boundary)） |
 | Go 参考 API 与共享 Wire 产物（事件、错误、JSON Schema 子集、插件） | 已实现；按发布 revision 验证 | `spec/` 中的规范文件与向量；不证明真实 provider 或产品部署 |
-| Tool、Model、Checkpoint Wire 描述 | 已实现；`SPEC_VERSION` 0.4.0 的描述性文件 | 共享 Tool/Model 形状与 Checkpoint allowlist envelope 属于 Wire；Go checkpoint 与解析后 tool-call 投影标记为 `"wire": false`，不是冻结的跨语言契约 |
+| Tool、Model 与 Checkpoint wire 描述 | 已实现；在 `SPEC_VERSION` 0.5.0 下为描述性 | 共享 Tool/Model 形状与 checkpoint allowlist envelope 属于 Wire；Go checkpoint 与解析后的 tool-call 投影记录为 `"wire": false`，不是冻结的跨语言契约 |
 | Go、Python、TypeScript、Java 独立消费者 | 已实现；在各自标注 revision 验证 | 发布包安装、构建与确定性允许/拒绝检查；属于集成证据，不是采用证据 |
 | Ruby、PHP、Elixir、Lua 独立消费者 | 已实现；四个源码模式本地检查通过；RubyGems、Hex、LuaRocks、Composer 的已发布版本安装均本地通过，PHP `0.4.1` Starter 无需 autoload 桥接 | 发布包安装、构建与确定性允许/拒绝检查；消费者 Starter，不属于四语言治理试点 |
 | Python 发布包升级 | 已实现；由 CI 验证 | 安装 PyPI `0.2.4`，将不变消费者升级到 `0.3.0`，并重跑治理兼容检查；仅一个版本对，不是通用升级保证 |
@@ -110,12 +111,13 @@ PowerShell 是 C# 共享运行时 Core wrapper，不是独立 Agent loop。
 
 | 范围 | 契约 | 当前条目数 |
 | --- | --- | ---: |
-| 已发布 Core 框架实现 | `0.4.0` | 31 |
+| 已发布 Core 框架实现 | `0.5.0` | 30 |
 | 已发布 Bridge/Sample 快照 | `0.4.0` | 12 |
 | 无发布绑定的 planned 条目 | none | 6 |
-| 治理公开 release claim | `0.4.0` | 31 |
-| 配置/MCP 公开 release claim | `0.4.0` | 31 |
-| 受治理委派公开 release claim | `0.4.0` | 31 |
+| 治理公开 release claim | `0.5.0` | 30 |
+| 配置/MCP 公开 release claim | `0.5.0` | 30 |
+| 受治理委派公开 release claim | `0.5.0` | 30 |
+| 执行关联公开 release claim | `0.5.0` | 30 |
 
 四个 Bridge 是 Shell、Lisp、TCL、Prolog；八个 Sample 是 Visual Basic、JavaScript、
 Kotlin、Scala、F#、Clojure、OpenCL、Groovy。新快照绑定位于 0.4.0 且不声明 Core 能力；
@@ -123,8 +125,7 @@ Kotlin、Scala、F#、Clojure、OpenCL、Groovy。新快照绑定位于 0.4.0 �
 planned，不是已实现发布。全部 31 个 Core 实现均声明治理、配置/MCP 与受治理委派；早于该扩展的
 历史标签保留各自记录的较窄声明。
 
-因此所有已发布矩阵条目均绑定 `0.4.0`；6 个 planned 条目没有发布标签，也没有契约绑定。新源码标签与已发布注册表包不是同一项声明。绑定只表示声明
-范围的一致性，不等于全部可选能力、原生 MATLAB 验证、稳定 `1.0` 验收或生产就绪。
+因此 30 个已发布 Core 条目绑定活动 `0.5.0`，COBOL 与 12 个 Bridge/Sample 条目绑定 `0.4.0`，6 个 planned 条目没有发布标签，也没有契约绑定。新源码标签与已发布注册表包不是同一项声明。绑定只表示声明范围的一致性，不等于全部可选能力、原生 MATLAB 验证、稳定 `1.0` 验收或生产就绪。
 
 ## 引用证据
 

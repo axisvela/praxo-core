@@ -1,6 +1,6 @@
 # PRAXO-CORE Roadmap
 
-Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25; contract `0.4.0` active since 2026-12-24).
+Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25; contract `0.5.0` active since 2026-12-30).
 
 Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` staged in source metadata and not created; latest published module `2.26.0`) (monorepo tag `go/v2.26.0`, split module tag `v2.26.0` on `axisvela/praxo-core-go` and Go module proxy `v2.26.0`, verified 2026-12-30).
 
@@ -15,14 +15,20 @@ security, correctness, compatibility, dependency updates and reliable published
 packages over new languages, APIs or application counts. Independent Framework Implementations move
 toward `1.0` individually; Go remains on its existing `v2` module line.
 
-The active source contract is `SPEC_VERSION` `0.4.0`, including governed
-defaults and explicit migration escapes. This does not upgrade older installed
+The active source contract is `SPEC_VERSION` `0.5.0`, including execution
+correlation plus retained `0.4.0` governance, portable configuration/MCP and
+governed delegation surfaces with explicit migration escapes. This does not upgrade older installed
 packages. See [governance migration](docs/project/release/migration-governance.md).
 
-All 31 released Core Framework Implementations are bound to `0.4.0` in current source metadata; the prior 31 source tags and all 31 new minor source tags exist on origin (pushed), and C patch `c/v0.30.1` and Objective-C patch `objc/v0.22.1` are also pushed. All 31 claim
-governance, configuration/MCP and governed delegation; historical tags retain
-their recorded narrower claims. The 12 Bridge/Sample snapshots carry `0.4.0`
-tags with old `0.2.0` bindings retained. This is not full registry, artifact or adoption acceptance; see
+All 30 released Core Framework Implementations in the active 0.5.0 source group
+are bound to `0.5.0` in current source metadata; their 30 new minor source tags
+are staged in source metadata and not created. COBOL remains bound to supported
+`0.4.0`. The prior 31 Core source tags, C patch `c/v0.30.1` and Objective-C
+patch `objc/v0.22.1` remain pushed. The 30 active Core implementations claim
+governance, configuration/MCP, governed delegation and execution correlation;
+COBOL and historical tags retain their recorded narrower claims. The 12
+Bridge/Sample snapshots carry `0.4.0` tags with old `0.2.0` bindings retained.
+This is not full registry, artifact or adoption acceptance; see
 [contract coverage](docs/project/status/contract-status.md#release-binding-coverage)
 and [support and distribution](docs/languages/support.md).
 

@@ -21,21 +21,20 @@ Each language source directory also has a registry-facing `REGISTRY.md`,
 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
 entries, not evidence that a registry page has been refreshed.
 
-Go source is `2.27.0` with source tag `go/v2.27.0` staged in source metadata and not created; Python `0.28.0`, TypeScript `0.28.0`, and Java `0.28.0` are current
-source versions; their source tags (`go/v2.27.0`, `python/v0.28.0`,
-`typescript/v0.28.0`, `java/v0.28.0`) are pushed.
-Published packages are Go module proxy `v2.26.0`, PyPI `0.28.0` and npm `0.28.0`;
-Java Maven Central remains at `0.20.0`, with publication excluded from this release.
-Rust `0.27.0`, C# `0.25.0`, C `0.30.1`, PHP `0.27.0`, Ruby `0.26.0`, and Lua
-`0.23.0-1` are batch-2 source versions bound to contract `0.4.0`; their source tags
-are pushed. Recorded registry metadata contains
-crates.io `0.27.0`, NuGet `0.25.0`, RubyGems `0.26.0`, LuaRocks `0.23.0-1` and
-Packagist `0.27.0` (C xmake remains at its recorded `0.16.0`). Haskell's path-policy
-`IO` migration is part of this release; see each implementation's changelog.
+Current source versions for the 30 active Core implementations are recorded in
+`language/registry-metadata.json`; their 30 new minor source tags are staged in
+source metadata and not created. The prior Core source tags remain pushed.
+Published packages remain at their recorded registry versions: Go module proxy
+`v2.26.0`, PyPI `0.28.0` and npm `0.28.0`, crates.io `0.27.0`, NuGet `0.25.0`,
+RubyGems `0.26.0`, LuaRocks `0.23.0-1`, Packagist `0.27.0`, and C xmake `0.16.0`;
+Java Maven Central remains at `0.20.0` with `java/v0.28.0` JAR/Release assets only.
+COBOL remains on source `0.21.0` bound to contract `0.4.0`. See each
+implementation's changelog and the tables below for per-language source and
+registry versions.
 
-All 31 released Core Framework Implementations are bound to `0.4.0` in current
-source metadata: all 31 new minor Core source tags are pushed,
-while the prior Core tags remain historical bindings. The 12
+All 30 released Core Framework Implementations are bound to `0.5.0` in current
+source metadata: all 30 new minor Core source tags are staged in source metadata and not created,
+while the prior Core tags remain historical bindings. COBOL remains bound to supported `0.4.0`. The 12
 Bridge/Sample snapshots carry `0.4.0` tags while their old `0.2.0` tags remain
 historical. Recorded published versions include Dart `0.22.0`, Elixir `0.26.0`,
 Perl `0.22.0`, R `0.27.0`, Erlang `0.25.0`, PowerShell `0.21.0`, Swift `0.23.0`
@@ -112,11 +111,11 @@ builder and isolated Composer checks pass 8 checks, alongside 166 native tests.
 
 | Language | Source tag | Registry state |
 | --- | --- | --- |
-| Fortran | `fortran/v0.24.0` | fpm registry upstream paused |
+| Fortran | `fortran/v0.25.0` (staged in source metadata and not created) | fpm registry upstream paused |
 | COBOL | `cobol/v0.21.0` | no mainstream registry |
-| OCaml | `ocaml/v0.24.0` | source tag `ocaml/v0.24.0` and split tag `v0.24.0` published; downloaded tag archive matches all 140 generated files; canonical package CI passed opam install on 4.14.2 and 5.5.0; opam not published |
-| Objective-C | `objc/v0.22.1` (source Release and mirror `v0.22.1` published) | tagged pod lint passed (run `52714175408`); `objc/v0.22.0` kept immutable; CocoaPods Trunk retired as a release target (no maintainer macOS/iOS release environment) |
-| Zig | `zig/v0.23.0` | no central registry |
+| OCaml | `ocaml/v0.25.0` | source tag `ocaml/v0.24.0` and split tag `v0.24.0` published; downloaded tag archive matches all 140 generated files; canonical package CI passed opam install on 4.14.2 and 5.5.0; opam not published |
+| Objective-C | `objc/v0.23.0` (staged in source metadata and not created; prior source Release and mirror `v0.22.1` published) | tagged pod lint passed (run `52714175408`); `objc/v0.22.0` kept immutable; CocoaPods Trunk retired as a release target (no maintainer macOS/iOS release environment) |
+| Zig | `zig/v0.24.0` (staged in source metadata and not created) | no central registry |
 | Tcl / Lisp / Prolog | `tcl/v0.2.0`, `lisp/v0.2.0`, `prolog/v0.2.0` | bridge source tags; packages for the historical `0.1.x` tags (`tcl/v0.1.0`, `lisp/v0.1.0`, `prolog/v0.1.1`) were not published to package registries, and the current `0.2.0` snapshots likewise have no separate registry package |
 
 Use the [support policy](support.md) for maturity, behavior evidence, and

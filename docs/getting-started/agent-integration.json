@@ -1,5 +1,5 @@
 {
-  "specVersion": "0.4.0",
+  "specVersion": "0.5.0",
   "status": "Public package map for coding agents. Re-check the registry before installing; registry pages are release snapshots and may lag source documentation.",
   "languages": [
     {
@@ -28,7 +28,7 @@
       "guide": "docs/getting-started/consumer-python.md",
       "verify": "python -I -m unittest discover -s . -v",
       "governed": "python -I -m unittest discover -s . -p \"test_governed.py\" -v",
-      "sourceVersion": "0.28.0"
+      "sourceVersion": "0.29.0"
     },
     {
       "language": "TypeScript",
@@ -42,7 +42,7 @@
       "guide": "docs/getting-started/consumer-typescript.md",
       "verify": "npm test",
       "governed": "node --test governed.test.js",
-      "sourceVersion": "0.28.0"
+      "sourceVersion": "0.29.0"
     },
     {
       "language": "Java",
@@ -56,7 +56,7 @@
       "guide": "docs/getting-started/consumer-java.md",
       "verify": "mvn -B test",
       "governed": "mvn -B -Dtest=GovernedAcceptanceTest test",
-      "sourceVersion": "0.28.0"
+      "sourceVersion": "0.29.0"
     },
     {
       "language": "Ruby",
@@ -71,7 +71,7 @@
       "verify": "bundle exec ruby test_starter.rb",
       "governed": null,
       "scope": "Consumer starter; the governed negative matrix is not included.",
-      "sourceVersion": "0.26.0"
+      "sourceVersion": "0.27.0"
     },
     {
       "language": "PHP",
@@ -86,7 +86,7 @@
       "verify": "composer test",
       "governed": null,
       "scope": "Consumer starter; the governed negative matrix is not included.",
-      "sourceVersion": "0.27.0"
+      "sourceVersion": "0.28.0"
     },
     {
       "language": "Elixir",
@@ -101,7 +101,7 @@
       "verify": "mix run test_starter.exs",
       "governed": null,
       "scope": "Consumer starter; the governed negative matrix is not included.",
-      "sourceVersion": "0.26.0"
+      "sourceVersion": "0.27.0"
     },
     {
       "language": "Lua",
@@ -116,7 +116,7 @@
       "verify": "lua test_starter.lua",
       "governed": null,
       "scope": "Consumer starter; the governed negative matrix is not included.",
-      "sourceVersion": "0.23.0-1"
+      "sourceVersion": "0.24.0-1"
     },
     {
       "language": "C#",
@@ -131,7 +131,7 @@
       "verify": "dotnet run --project language/csharp/examples/consumer",
       "governed": null,
       "scope": "Deterministic allow/deny starter; governed negative matrix is not included.",
-      "sourceVersion": "0.25.0"
+      "sourceVersion": "0.26.0"
     },
     {
       "language": "Rust",
@@ -146,7 +146,7 @@
       "verify": "cargo run --manifest-path language/rust/examples/consumer/Cargo.toml",
       "governed": null,
       "scope": "Deterministic allow/deny starter; governed negative matrix is not included.",
-      "sourceVersion": "0.27.0"
+      "sourceVersion": "0.28.0"
     },
     {
       "language": "R",
@@ -161,7 +161,7 @@
       "verify": "Rscript language/r/examples/consumer/test_starter.R",
       "governed": null,
       "scope": "Deterministic allow/deny starter; governed negative matrix is not included.",
-      "sourceVersion": "0.27.0"
+      "sourceVersion": "0.28.0"
     }
   ],
   "integrationContract": [
