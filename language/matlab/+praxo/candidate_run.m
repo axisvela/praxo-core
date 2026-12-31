@@ -44,9 +44,16 @@ PRAXO_EXECUTION_CORRELATION = struct('runId', run_id, ...
     'rootRunId', root_run_id, 'parentRunId', parent_run_id, ...
     'sessionId', session_id);
 correlation_cleanup = onCleanup(@() restore_correlation(previous_correlation));
+lifecycle_observer = praxo.lifecycle.core('observer', effective);
+lifecycle_scope = praxo.lifecycle.core('scope', run_id, root_run_id, ...
+    parent_run_id, session_id, lifecycle_observer);
+lifecycle_cleanup = onCleanup(@() praxo.lifecycle.core('cleanup_run', run_id));
+praxo.lifecycle.core('start_run', run_id, lifecycle_scope, lifecycle_observer);
 try
-    result = execute_inner(effective, prompt, run_id);
+    result = execute_inner(effective, prompt, run_id, lifecycle_scope);
 catch err
+    praxo.lifecycle.core('end_run', run_id, ...
+        praxo.candidate_classify(err, 'run.execute'));
     if ~isempty(deadline_ms)
         praxo.CandidateInternal.deadline_leave(previous);
     end
@@ -55,10 +62,19 @@ end
 if ~isempty(deadline_ms)
     praxo.CandidateInternal.deadline_leave(previous);
 end
+if isfield(result, 'failure') && ~isempty(result.failure)
+    praxo.lifecycle.core('end_run', run_id, result.failure);
+elseif isfield(result, 'errorCode') && ~isempty(result.errorCode)
+    praxo.lifecycle.core('end_run', run_id, result.errorCode);
+else
+    praxo.lifecycle.core('end_run', run_id, []);
+end
 result = praxo.CandidateInternal.finalize_run_outcome(result, ledger);
 end
 
-function result = execute_inner(effective, prompt, run_id)
+function result = execute_inner(effective, prompt, run_id, lifecycle_scope)
+lifecycle_observer = lifecycle_scope.observer;
+current_model_action = '';
 model = effective.model;
 policy = praxo.CandidateInternal.opt(effective, 'policy', []);
 tools = praxo.CandidateInternal.opt(effective, 'tools', {});
@@ -150,6 +166,19 @@ if ~isempty(sink_failure)
     result.outcome = praxo.candidate_outcome(sink_failure);
 end
 
+    function stop_model_action(failure)
+    if isempty(current_model_action)
+        return;
+    end
+    info = [];
+    if ~isempty(failure)
+        info = praxo.lifecycle.core('error_info', failure);
+    end
+    praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAction', ...
+        lifecycle_scope, current_model_action, '', info);
+    current_model_action = '';
+    end
+
     function fail(failure)
     if strcmp(failure.code, 'AGENT_CANCELLED')
         try
@@ -179,22 +208,40 @@ end
                 return;
             end
         end
+        current_model_action = [run_id ':model:' num2str(step)];
+        praxo.lifecycle.core('emit_start', lifecycle_observer, 'modelAction', ...
+            lifecycle_scope, current_model_action, '');
+        policy_attempt = praxo.lifecycle.core('next_attempt', run_id, ...
+            current_model_action, 'policy');
+        praxo.lifecycle.core('emit_start', lifecycle_observer, 'policy', ...
+            lifecycle_scope, current_model_action, policy_attempt);
         [allowed, reason, failure] = praxo.CandidateInternal.authorize(policy, ...
             'model.generate', session_id, '', praxo.json_make_null());
         if ~isempty(failure)
+            info = praxo.lifecycle.core('error_info', failure);
+            praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+                lifecycle_scope, current_model_action, policy_attempt, info);
+            stop_model_action(failure);
             finished = true;
             return;
         end
         if ~allowed
             failure = praxo.CandidateInternal.boundary_failure('AGENT_POLICY_DENIED', ...
                 'policy.authorize', praxo.contract04.policy_cause(reason));
+            info = praxo.lifecycle.core('error_info', failure);
+            praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+                lifecycle_scope, current_model_action, policy_attempt, info);
+            stop_model_action(failure);
             finished = true;
             return;
         end
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+            lifecycle_scope, current_model_action, policy_attempt, []);
         if ~isempty(limit)
             [limit, code] = praxo.call_limit_model(limit);
             if ~isempty(code)
                 failure = praxo.CandidateInternal.boundary_failure(code, 'model.generate', []);
+                stop_model_action(failure);
                 finished = true;
                 return;
             end
@@ -209,12 +256,17 @@ end
             if isempty(streaming)
                 failure = praxo.CandidateInternal.boundary_failure( ...
                     'MODEL_OPERATION_UNSUPPORTED', 'model.stream', []);
+                stop_model_action(failure);
                 finished = true;
                 return;
             end
             callback = @(delta) praxo.CandidateInternal.deliver_delta(on_delta, delta);
             request.onDelta = callback;
         end
+        model_attempt = praxo.lifecycle.core('next_attempt', run_id, ...
+            current_model_action, 'model');
+        praxo.lifecycle.core('emit_start', lifecycle_observer, 'modelAttempt', ...
+            lifecycle_scope, current_model_action, model_attempt);
         [response, failure] = praxo.CandidateInternal.call_model(model, request, ...
             streaming, callback, model_middleware);
         if isempty(failure) && praxo.CandidateInternal.deadline_expired()
@@ -222,6 +274,10 @@ end
                 'AGENT_DEADLINE_EXCEEDED', 'run.execute', []);
         end
         if ~isempty(failure)
+            info = praxo.lifecycle.core('error_info', failure);
+            praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAttempt', ...
+                lifecycle_scope, current_model_action, model_attempt, info);
+            stop_model_action(failure);
             finished = true;
             return;
         end
@@ -232,9 +288,16 @@ end
                 ~praxo.CandidateInternal.valid_limit(output_tokens) || ~iscell(calls)
             failure = praxo.CandidateInternal.boundary_failure('MODEL_RESPONSE', ...
                 'model.generate', []);
+            info = praxo.lifecycle.core('error_info', failure);
+            praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAttempt', ...
+                lifecycle_scope, current_model_action, model_attempt, info);
+            stop_model_action(failure);
             finished = true;
             return;
         end
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAttempt', ...
+            lifecycle_scope, current_model_action, model_attempt, []);
+        stop_model_action([]);
         praxo.CandidateInternal.emit_stream(on_stream, result.runId, session_id, ...
             'messages', step, response);
         result.steps = step;
@@ -263,7 +326,7 @@ end
         end
         prepared = cell(1, numel(calls));
         for i = 1:numel(calls)
-            [prepared{i}, failure] = prepare_call(calls{i});
+            [prepared{i}, failure] = prepare_call(calls{i}, i, step);
             if ~isempty(failure)
                 finished = true;
                 return;
@@ -279,6 +342,7 @@ end
         first_error = [];
         for i = 1:numel(prepared)
             item = prepared{i};
+            tool_action = [run_id ':tool:' num2str(step) ':' num2str(i)];
             if item.skip
                 value = item.result;
                 tool_failure = [];
@@ -301,9 +365,19 @@ end
                     finished = true;
                     return;
                 end
+                praxo.lifecycle.core('emit_start', lifecycle_observer, 'toolAction', ...
+                    lifecycle_scope, tool_action, '');
+                tool_attempt = praxo.lifecycle.core('next_attempt', run_id, ...
+                    tool_action, 'tool');
+                praxo.lifecycle.core('emit_start', lifecycle_observer, 'toolAttempt', ...
+                    lifecycle_scope, tool_action, tool_attempt);
                 try
                     value = registry_tools{item.index}.invoke(item.call.arguments);
                     tool_failure = [];
+                    praxo.lifecycle.core('emit_end', lifecycle_observer, 'toolAttempt', ...
+                        lifecycle_scope, tool_action, tool_attempt, []);
+                    praxo.lifecycle.core('emit_end', lifecycle_observer, 'toolAction', ...
+                        lifecycle_scope, tool_action, '', []);
                     task_end = struct('status', 'end', 'name', item.call.name);
                     task_end.result = value;
                     praxo.CandidateInternal.emit_stream(on_stream, result.runId, ...
@@ -311,6 +385,11 @@ end
                 catch err
                     value = [];
                     tool_failure = praxo.candidate_classify(err, 'tool.invoke');
+                    tool_error = praxo.lifecycle.core('error_info', tool_failure);
+                    praxo.lifecycle.core('emit_end', lifecycle_observer, 'toolAttempt', ...
+                        lifecycle_scope, tool_action, tool_attempt, tool_error);
+                    praxo.lifecycle.core('emit_end', lifecycle_observer, 'toolAction', ...
+                        lifecycle_scope, tool_action, '', tool_error);
                     task_end = struct('status', 'end', 'name', item.call.name, ...
                         'result', praxo.json_make_null(), 'error', err.message);
                     praxo.CandidateInternal.emit_stream(on_stream, result.runId, ...
@@ -358,7 +437,7 @@ end
     finished = true;
     end
 
-    function [item, failure] = prepare_call(raw)
+    function [item, failure] = prepare_call(raw, call_index, step_index)
     item = struct('call', raw, 'skip', false, 'result', [], 'index', 0);
     failure = [];
     call = raw;
@@ -402,16 +481,29 @@ end
         return;
     end
     item.index = index;
+    tool_action = [run_id ':tool:' num2str(step_index) ':' num2str(call_index)];
+    policy_attempt = praxo.lifecycle.core('next_attempt', run_id, ...
+        tool_action, 'policy');
+    praxo.lifecycle.core('emit_start', lifecycle_observer, 'policy', ...
+        lifecycle_scope, tool_action, policy_attempt);
     [allowed, reason, failure] = praxo.CandidateInternal.authorize(policy, 'tool.invoke', ...
         session_id, call.name, call.arguments);
     if ~isempty(failure)
+        info = praxo.lifecycle.core('error_info', failure);
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+            lifecycle_scope, tool_action, policy_attempt, info);
         return;
     end
     if ~allowed
         failure = praxo.CandidateInternal.boundary_failure('AGENT_POLICY_DENIED', ...
             'policy.authorize', praxo.contract04.policy_cause(reason));
+        info = praxo.lifecycle.core('error_info', failure);
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+            lifecycle_scope, tool_action, policy_attempt, info);
         return;
     end
+    praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+        lifecycle_scope, tool_action, policy_attempt, []);
     if ~item.skip && ~isempty(limit)
         [limit, code] = praxo.call_limit_tool(limit);
         if ~isempty(code)
