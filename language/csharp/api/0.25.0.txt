@@ -240,6 +240,13 @@ System.Threading.Tasks.Task`1[Praxo.Core.Delegation.SubagentResult] RunAsync(Pra
 ### Praxo.Core.Delegation.PreparedDelegationCall04
 System.Object Dispatch(System.Threading.CancellationToken cancellationToken)
 System.Void Release()
+### Praxo.Core.Delegation.SubagentManager
+Praxo.Core.Delegation.SubagentTask Check(System.String taskId)
+Praxo.Core.Delegation.SubagentTask Launch(Praxo.Core.Delegation.SubagentRequest request)
+SubagentManager(Praxo.Core.Delegation.SubagentRunner runner)
+System.Threading.Tasks.Task UpdateAsync(System.String taskId, System.String prompt)
+System.Threading.Tasks.Task`1[Praxo.Core.Delegation.SubagentTask] WaitAsync(System.String taskId, System.TimeSpan? timeout)
+System.Void Cancel(System.String taskId)
 ### Praxo.Core.Delegation.SubagentMode
 Praxo.Core.Delegation.SubagentMode Fork
 Praxo.Core.Delegation.SubagentMode Isolated

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Praxo.Core;
 
 namespace Praxo.Conformance;
@@ -50,7 +51,15 @@ internal static class Program
             Console.Error.WriteLine("cannot find repository root");
             return 2;
         }
-        var path = Path.Combine(root, "language", "csharp", "api-snapshot.txt");
+        var project = Path.Combine(root, "language", "csharp", "Praxo.Core", "Praxo.Core.csproj");
+        var versionMatch = Regex.Match(File.ReadAllText(project), @"<Version>([^<]+)</Version>");
+        if (!versionMatch.Success)
+        {
+            Console.Error.WriteLine($"cannot read package version: {project}");
+            return 2;
+        }
+        var version = versionMatch.Groups[1].Value;
+        var path = Path.Combine(root, "language", "csharp", "api", $"{version}.txt");
         if (!File.Exists(path))
         {
             Console.Error.WriteLine($"missing API snapshot: {path}");
@@ -63,7 +72,7 @@ internal static class Program
             Console.WriteLine("api snapshot ok");
             return 0;
         }
-        Console.Error.WriteLine("api snapshot mismatch; run: dotnet run --project csharp/Praxo.Conformance -- --api-snapshot > csharp/api-snapshot.txt");
+        Console.Error.WriteLine($"api snapshot mismatch; run: dotnet run --project language/csharp/Praxo.Conformance -- --api-snapshot > language/csharp/api/{version}.txt");
         return 1;
     }
 

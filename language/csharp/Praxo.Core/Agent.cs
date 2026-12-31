@@ -109,6 +109,20 @@ public sealed class Agent
         var runId = $"run-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-"
             + $"{Environment.ProcessId}-{Interlocked.Increment(ref _runSequence)}";
         using var correlationScope = ExecutionCorrelation.Enter(runId, session.Id);
+        var correlation = ExecutionCorrelation.Current!;
+        var lifecycleScope = new LifecycleScope(
+            runId, correlation.RootRunId, correlation.ParentRunId, session.Id);
+        var lifecycleRunStarted = false;
+        void EndLifecycleRun(Exception? runError)
+        {
+            if (!lifecycleRunStarted)
+            {
+                return;
+            }
+            lifecycleRunStarted = false;
+            ObserveLifecycle(
+                LifecycleKinds.Run, LifecyclePhases.End, lifecycleScope, "", "", runError);
+        }
         var messages = session.Messages.Select(Clone).ToList();
         if (!string.IsNullOrEmpty(_systemPrompt))
         {
@@ -127,6 +141,9 @@ public sealed class Agent
             AfterRun(entered, null, AsPraxoException(startupError));
             throw;
         }
+        lifecycleRunStarted = true;
+        ObserveLifecycle(
+            LifecycleKinds.Run, LifecyclePhases.Start, lifecycleScope, "", "", null);
             var afterRunInvoked = false;
             var completionStarted = false;
             var outcomeRecorded = false;
@@ -140,79 +157,124 @@ public sealed class Agent
             Emit("run.started", session.Id, runId, null);
             for (var step = 1; step <= maxSteps; step++)
             {
-                ThrowIfCancelled();
-                Authorize(new Action
+                var modelActionId = $"{runId}:model:{step}";
+                ObserveLifecycle(
+                    LifecycleKinds.ModelAction, LifecyclePhases.Start,
+                    lifecycleScope, modelActionId, "", null);
+                var modelActionEnded = false;
+                void EndModelAction(Exception? actionError)
                 {
-                    Kind = "model.generate",
-                    SessionId = session.Id,
-                });
-                messages = Compact(messages);
-                var request = new Request
-                {
-                    Messages = messages,
-                    Tools = ToolSpecs(),
-                    ToolChoice = _options.ToolChoice,
-                    ResponseFormat = _options.ResponseFormat,
-                };
-                var call = new ModelCall
-                {
-                    RunId = runId,
-                    SessionId = session.Id,
-                    Request = request,
-                };
-                BeforeModel(call);
+                    if (modelActionEnded)
+                    {
+                        return;
+                    }
+                    modelActionEnded = true;
+                    ObserveLifecycle(
+                        LifecycleKinds.ModelAction, LifecyclePhases.End,
+                        lifecycleScope, modelActionId, "", actionError);
+                }
                 Response response;
-                if (call.Skip)
+                try
                 {
-                    response = call.Response ?? throw new PraxoException(
-                        "AGENT_MIDDLEWARE", "agent: model middleware skipped without a response");
-                }
-                else
-                {
-                    response = Generate(call.Request, onDelta);
-                }
-                ThrowIfCancelled();
-                AfterModel(call, response);
-                EmitStream(runId, session.Id, StreamKinds.Messages, step, Json.From(response.Message));
-                usage = usage.Plus(response.Usage);
-                if (_options.MaxTokens > 0
-                    && usage.InputTokens + usage.OutputTokens > _options.MaxTokens)
-                {
-                    throw PraxoException.MaxTokens();
-                }
-                if (response.Message.ToolCalls.Count == 0)
-                {
-                    messages.Add(response.Message);
-                    var result = new RunResult
+                    ThrowIfCancelled();
+                    Authorize(new Action
+                    {
+                        Kind = "model.generate",
+                        SessionId = session.Id,
+                    }, lifecycleScope, modelActionId);
+                    messages = Compact(messages);
+                    var request = new Request
+                    {
+                        Messages = messages,
+                        Tools = ToolSpecs(),
+                        ToolChoice = _options.ToolChoice,
+                        ResponseFormat = _options.ResponseFormat,
+                    };
+                    var call = new ModelCall
                     {
                         RunId = runId,
-                        Output = response.Message.Content ?? "",
-                        Steps = step,
-                        Usage = usage,
+                        SessionId = session.Id,
+                        Request = request,
                     };
-                    afterRunInvoked = true;
-                    var cleanupError = AfterRun(entered, result, null);
-                    if (cleanupError != null)
+                    BeforeModel(call);
+                    if (call.Skip)
                     {
-                        throw cleanupError;
+                        response = call.Response ?? throw new PraxoException(
+                            "AGENT_MIDDLEWARE", "agent: model middleware skipped without a response");
+                    }
+                    else
+                    {
+                        var attemptId = lifecycleScope.NextAttemptId(modelActionId, "model");
+                        ObserveLifecycle(
+                            LifecycleKinds.ModelAttempt, LifecyclePhases.Start,
+                            lifecycleScope, modelActionId, attemptId, null);
+                        try
+                        {
+                            response = Generate(call.Request, onDelta);
+                            ObserveLifecycle(
+                                LifecycleKinds.ModelAttempt, LifecyclePhases.End,
+                                lifecycleScope, modelActionId, attemptId, null);
+                        }
+                        catch (Exception attemptError)
+                        {
+                            ObserveLifecycle(
+                                LifecycleKinds.ModelAttempt, LifecyclePhases.End,
+                                lifecycleScope, modelActionId, attemptId, attemptError);
+                            throw;
+                        }
                     }
                     ThrowIfCancelled();
-                    EmitStream(
-                        runId, session.Id, StreamKinds.Checkpoint, result.Steps, new JsonObject
+                    AfterModel(call, response);
+                    EmitStream(runId, session.Id, StreamKinds.Messages, step, Json.From(response.Message));
+                    usage = usage.Plus(response.Usage);
+                    if (_options.MaxTokens > 0
+                        && usage.InputTokens + usage.OutputTokens > _options.MaxTokens)
+                    {
+                        throw PraxoException.MaxTokens();
+                    }
+                    if (response.Message.ToolCalls.Count == 0)
+                    {
+                        messages.Add(response.Message);
+                        var result = new RunResult
                         {
-                            ["runId"] = result.RunId,
-                            ["output"] = result.Output,
-                            ["steps"] = result.Steps,
-                            ["usage"] = Json.From(result.Usage),
-                        });
-                    completionStarted = true;
-                    Emit("run.completed", session.Id, runId, null);
-                    outcomeRecorded = true;
-                    RecordOutcome(runId, session.Id, "succeeded", "OK");
-                    return result;
+                            RunId = runId,
+                            Output = response.Message.Content ?? "",
+                            Steps = step,
+                            Usage = usage,
+                        };
+                        EndModelAction(null);
+                        afterRunInvoked = true;
+                        var cleanupError = AfterRun(entered, result, null);
+                        if (cleanupError != null)
+                        {
+                            throw cleanupError;
+                        }
+                        ThrowIfCancelled();
+                        EmitStream(
+                            runId, session.Id, StreamKinds.Checkpoint, result.Steps, new JsonObject
+                            {
+                                ["runId"] = result.RunId,
+                                ["output"] = result.Output,
+                                ["steps"] = result.Steps,
+                                ["usage"] = Json.From(result.Usage),
+                            });
+                        completionStarted = true;
+                        Emit("run.completed", session.Id, runId, null);
+                        outcomeRecorded = true;
+                        RecordOutcome(runId, session.Id, "succeeded", "OK");
+                        EndLifecycleRun(null);
+                        return result;
+                    }
+                    EndModelAction(null);
+                }
+                catch (Exception modelError)
+                {
+                    EndModelAction(modelError);
+                    throw;
                 }
                 var batch = InvokeTools(
-                    response.Message.ToolCalls, runId, session.Id, step, messages.Count);
+                    response.Message.ToolCalls, runId, session.Id, step, messages.Count,
+                    lifecycleScope);
                 response.Message.ToolCalls = batch.Calls;
                 messages.Add(response.Message);
                 messages.AddRange(batch.Messages);
@@ -273,6 +335,7 @@ public sealed class Agent
                     MemoryOutcomeLedger.AttachSecondary(finalError, ledgerError);
                 }
             }
+            EndLifecycleRun(finalError);
             throw finalError;
         }
     }
@@ -428,13 +491,14 @@ public sealed class Agent
         string runId,
         string sessionId,
         int step,
-        int baseMessageCount)
+        int baseMessageCount,
+        LifecycleScope lifecycle)
     {
         if (_options.MaxParallelTools <= 1 || calls.Count <= 1)
         {
-            return InvokeToolsSequential(calls, runId, sessionId, step, baseMessageCount);
+            return InvokeToolsSequential(calls, runId, sessionId, step, baseMessageCount, lifecycle);
         }
-        return InvokeToolsParallel(calls, runId, sessionId, step, baseMessageCount);
+        return InvokeToolsParallel(calls, runId, sessionId, step, baseMessageCount, lifecycle);
     }
 
     private (List<Message> Messages, List<ToolCall> Calls) InvokeToolsSequential(
@@ -442,14 +506,44 @@ public sealed class Agent
         string runId,
         string sessionId,
         int step,
-        int baseMessageCount)
+        int baseMessageCount,
+        LifecycleScope lifecycle)
     {
         var sequentialMessages = new List<Message>();
         var effective = new List<ToolCall>();
-        foreach (var call in calls)
+        for (var callIndex = 0; callIndex < calls.Count; callIndex++)
         {
-            var prepared = PrepareTool(call, runId, sessionId, step);
-            var result = ExecutePrepared(prepared);
+            var call = calls[callIndex];
+            var actionId = $"{runId}:tool:{step}:{callIndex}";
+            var prepared = PrepareTool(call, runId, sessionId, step, lifecycle, actionId);
+            ToolResult result;
+            if (prepared.Skip)
+            {
+                result = ExecutePrepared(prepared, lifecycle);
+            }
+            else
+            {
+                ObserveLifecycle(
+                    LifecycleKinds.ToolAction, LifecyclePhases.Start,
+                    lifecycle, actionId, "", null);
+                Exception? actionError = null;
+                try
+                {
+                    result = ExecutePrepared(prepared, lifecycle);
+                    actionError = result.Error;
+                }
+                catch (Exception error)
+                {
+                    actionError = error;
+                    throw;
+                }
+                finally
+                {
+                    ObserveLifecycle(
+                        LifecycleKinds.ToolAction, LifecyclePhases.End,
+                        lifecycle, actionId, "", actionError);
+                }
+            }
             AfterTool(prepared.MiddlewareCall, result);
             EmitTaskEnd(prepared, result, runId, sessionId, step);
             if (result.Error != null)
@@ -473,25 +567,49 @@ public sealed class Agent
         string runId,
         string sessionId,
         int step,
-        int baseMessageCount)
+        int baseMessageCount,
+        LifecycleScope lifecycle)
     {
         var prepared = calls
-            .Select(call => PrepareTool(call, runId, sessionId, step))
+            .Select((call, index) =>
+            {
+                var actionId = $"{runId}:tool:{step}:{index}";
+                return PrepareTool(call, runId, sessionId, step, lifecycle, actionId);
+            })
             .ToList();
         var results = new ToolResult[prepared.Count];
+        foreach (var item in prepared.Where(item => !item.Skip))
+        {
+            ObserveLifecycle(
+                LifecycleKinds.ToolAction, LifecyclePhases.Start,
+                lifecycle, item.LifecycleActionId, "", null);
+        }
         using var permits = new SemaphoreSlim(
             Math.Min(_options.MaxParallelTools, prepared.Count));
         var tasks = prepared
             .Select((item, index) => Task.Run(() =>
             {
                 permits.Wait();
+                Exception? actionError = null;
                 try
                 {
-                    results[index] = ExecutePrepared(item);
+                    results[index] = ExecutePrepared(item, lifecycle);
+                    actionError = results[index].Error;
+                }
+                catch (Exception error)
+                {
+                    actionError = error;
+                    throw;
                 }
                 finally
                 {
                     permits.Release();
+                    if (!item.Skip)
+                    {
+                        ObserveLifecycle(
+                            LifecycleKinds.ToolAction, LifecyclePhases.End,
+                            lifecycle, item.LifecycleActionId, "", actionError);
+                    }
                 }
             }))
             .ToArray();
@@ -577,7 +695,8 @@ public sealed class Agent
     }
 
     private PreparedTool PrepareTool(
-        ToolCall call, string runId, string sessionId, int step)
+        ToolCall call, string runId, string sessionId, int step,
+        LifecycleScope lifecycle, string actionId)
     {
         ThrowIfCancelled();
         if (!ToolAllowed(call.Name))
@@ -593,7 +712,7 @@ public sealed class Agent
             SessionId = sessionId,
             ToolName = originalName,
             Arguments = (JsonObject)originalArguments.DeepClone(),
-        });
+        }, lifecycle, actionId);
         var middlewareCall = new MiddlewareToolCall
         {
             RunId = runId,
@@ -617,6 +736,7 @@ public sealed class Agent
                 Skip = true,
                 Value = middlewareCall.Result,
                 Error = middlewareCall.Error,
+                LifecycleActionId = actionId,
             };
         }
         var interrupt = ApplyInterrupt(middlewareCall, runId, sessionId);
@@ -630,6 +750,7 @@ public sealed class Agent
                 Execution = finalCall,
                 Skip = true,
                 Value = interrupt.Value,
+                LifecycleActionId = actionId,
             };
         }
         if (!ToolAllowed(finalCall.Name))
@@ -647,7 +768,7 @@ public sealed class Agent
                 SessionId = sessionId,
                 ToolName = finalCall.Name,
                 Arguments = (JsonObject)finalCall.Arguments.DeepClone(),
-            });
+            }, lifecycle, actionId);
         }
         var execution = new ToolCall
         {
@@ -673,6 +794,7 @@ public sealed class Agent
             Active = finalCall,
             Execution = execution,
             Tool = tool,
+            LifecycleActionId = actionId,
         };
     }
 
@@ -772,7 +894,7 @@ public sealed class Agent
             && left.Name == right.Name
             && Json.Stringify(left.Arguments) == Json.Stringify(right.Arguments);
 
-    private ToolResult ExecutePrepared(PreparedTool prepared)
+    private ToolResult ExecutePrepared(PreparedTool prepared, LifecycleScope lifecycle)
     {
         if (prepared.Skip)
         {
@@ -783,6 +905,11 @@ public sealed class Agent
             };
         }
         ThrowIfCancelled();
+        var attemptId = lifecycle.NextAttemptId(prepared.LifecycleActionId, "tool");
+        ObserveLifecycle(
+            LifecycleKinds.ToolAttempt, LifecyclePhases.Start,
+            lifecycle, prepared.LifecycleActionId, attemptId, null);
+        Exception? attemptError = null;
         try
         {
             var value = prepared.Tool!.Invoke(
@@ -790,13 +917,22 @@ public sealed class Agent
             ThrowIfCancelled();
             return new ToolResult { Value = value };
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException error)
         {
+            attemptError = error;
             throw;
         }
         catch (Exception caught)
         {
-            return new ToolResult { Error = AsPraxoException(caught) };
+            var failure = AsPraxoException(caught);
+            attemptError = failure;
+            return new ToolResult { Error = failure };
+        }
+        finally
+        {
+            ObserveLifecycle(
+                LifecycleKinds.ToolAttempt, LifecyclePhases.End,
+                lifecycle, prepared.LifecycleActionId, attemptId, attemptError);
         }
     }
 
@@ -833,36 +969,66 @@ public sealed class Agent
         }
     }
 
-    private void Authorize(Action action)
+    private void Authorize(
+        Action action,
+        LifecycleScope? lifecycle = null,
+        string actionId = "")
     {
         if (_options.Policy == null)
         {
             return;
         }
-        Decision? decision;
+        var policyAttemptId = lifecycle == null
+            ? ""
+            : lifecycle.NextAttemptId(actionId, "policy");
+        if (lifecycle != null)
+        {
+            ObserveLifecycle(
+                LifecycleKinds.Policy, LifecyclePhases.Start,
+                lifecycle, actionId, policyAttemptId, null);
+        }
+        Exception? policyError = null;
         try
         {
-            decision = _options.Policy.Authorize(action);
-        }
-        catch (PraxoException)
-        {
-            throw;
+            Decision? decision;
+            try
+            {
+                decision = _options.Policy.Authorize(action);
+            }
+            catch (PraxoException)
+            {
+                throw;
+            }
+            catch (Exception error)
+            {
+                var failure = new PraxoException("POLICY_ERROR", "policy backend failed");
+                failure.Data["praxo.cause"] = error;
+                throw failure;
+            }
+            if (decision == null)
+            {
+                throw new PraxoException("POLICY_ERROR", "policy: invalid authorization decision");
+            }
+            if (!decision.Allowed)
+            {
+                throw new PraxoException(
+                    "AGENT_POLICY_DENIED",
+                    $"agent: {action.Kind} denied: {decision.Reason}");
+            }
         }
         catch (Exception error)
         {
-            var failure = new PraxoException("POLICY_ERROR", "policy backend failed");
-            failure.Data["praxo.cause"] = error;
-            throw failure;
+            policyError = error;
+            throw;
         }
-        if (decision == null)
+        finally
         {
-            throw new PraxoException("POLICY_ERROR", "policy: invalid authorization decision");
-        }
-        if (!decision.Allowed)
-        {
-            throw new PraxoException(
-                "AGENT_POLICY_DENIED",
-                $"agent: {action.Kind} denied: {decision.Reason}");
+            if (lifecycle != null)
+            {
+                ObserveLifecycle(
+                    LifecycleKinds.Policy, LifecyclePhases.End,
+                    lifecycle, actionId, policyAttemptId, policyError);
+            }
         }
     }
 
@@ -951,6 +1117,90 @@ public sealed class Agent
         return firstError;
     }
 
+    private static string LifecycleOperation(string kind)
+        => kind switch
+        {
+            LifecycleKinds.Policy => "policy.authorize",
+            LifecycleKinds.ModelAction or LifecycleKinds.ModelAttempt => "model.generate",
+            LifecycleKinds.ToolAction or LifecycleKinds.ToolAttempt => "tool.invoke",
+            _ => "run.execute",
+        };
+
+    private static string LifecycleOutcomeFor(Exception error)
+    {
+        if (error is PraxoException praxo)
+        {
+            if (praxo.Code is "AGENT_POLICY_DENIED" or "AGENT_APPROVAL_DENIED")
+            {
+                return LifecycleOutcomes.PolicyDenied;
+            }
+            if (praxo.Code == "AGENT_CANCELLED")
+            {
+                return LifecycleOutcomes.Cancelled;
+            }
+            if (praxo.Code == "AGENT_DEADLINE_EXCEEDED")
+            {
+                return LifecycleOutcomes.Timeout;
+            }
+        }
+        if (error is OperationCanceledException)
+        {
+            return LifecycleOutcomes.Cancelled;
+        }
+        return LifecycleOutcomes.Failed;
+    }
+
+    private void ObserveLifecycle(
+        string kind,
+        string phase,
+        LifecycleScope scope,
+        string actionId,
+        string attemptId,
+        Exception? error)
+    {
+        var observer = _options.Lifecycle;
+        if (observer == null)
+        {
+            return;
+        }
+        var classified = error == null
+            ? null
+            : ErrorClassifier.Classify(error, LifecycleOperation(kind));
+        var outcome = error != null
+            ? LifecycleOutcomeFor(error)
+            : phase == LifecyclePhases.End
+                ? LifecycleOutcomes.Completed
+                : "";
+        var lifecycleEvent = new LifecycleEvent
+        {
+            Kind = kind,
+            Phase = phase,
+            RunId = scope.RunId,
+            RootRunId = scope.RootRunId,
+            ParentRunId = scope.ParentRunId,
+            ActionId = actionId,
+            AttemptId = attemptId,
+            SessionId = scope.SessionId,
+            At = DateTimeOffset.UtcNow,
+            Outcome = outcome,
+            Error = classified == null
+                ? null
+                : new LifecycleError
+                {
+                    Code = classified.Code,
+                    Category = classified.Category,
+                    Operation = classified.Operation,
+                },
+        };
+        try
+        {
+            observer.ObserveLifecycle(lifecycleEvent);
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     private void Emit(string kind, string sessionId, string runId, JsonObject? data)
     {
         _options.Events?.Emit(new Event(kind, sessionId).WithRun(runId)
@@ -1003,6 +1253,8 @@ public sealed class Agent
         public ToolCall Execution { get; init; } = new();
 
         public ITool? Tool { get; init; }
+
+        public string LifecycleActionId { get; init; } = "";
 
         public bool Skip { get; init; }
 

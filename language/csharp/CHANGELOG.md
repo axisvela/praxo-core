@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Add public native SPEC `0.5.0` execution correlation profile
+  (`Praxo.Core.Correlation`) covering snapshot/ref/causal-link validation,
+  transitions, strict W3C trace context, observation, worker/MCP envelope
+  propagation and adoption, product mappings, and JSON operation helpers.
+- Native tests pass all 56 contract correlation vectors and all 24 COR
+  scenarios, including `AGENT_CORRELATION_INVALID` and
+  `AGENT_CORRELATION_CONFLICT` failure checks.
+
+## 0.26.0 - 2026-12-30
+
+Source tag `csharp/v0.26.0`.
+
 - Remove the legacy ungoverned `Delegation.SubagentManager`; use
   `Praxo.Core.Delegation.GovernedDelegation04` with the shared
   `SubagentRequest`, `SubagentResult`, `SubagentTask`, and runner contracts.

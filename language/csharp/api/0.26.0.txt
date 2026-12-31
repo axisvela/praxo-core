@@ -1,0 +1,1199 @@
+# SPEC_VERSION 0.5.0
+### Praxo.Core.Action
+Action()
+System.String Kind { get; set; }
+System.String SessionId { get; set; }
+System.String ToolName { get; set; }
+System.Text.Json.Nodes.JsonObject Arguments { get; set; }
+### Praxo.Core.Agent
+Agent(Praxo.Core.AgentOptions options)
+Praxo.Core.RunResult Run(Praxo.Core.Session session, System.String prompt)
+Praxo.Core.RunResult RunStream(Praxo.Core.Session session, System.String prompt, System.Action`1[System.String] onDelta)
+### Praxo.Core.AgentOptions
+AgentOptions(Praxo.Core.IModel model)
+Praxo.Core.ContextBudget Context { get; set; }
+Praxo.Core.IContextCompactor Compactor { get; set; }
+Praxo.Core.IEventSink Events { get; set; }
+Praxo.Core.IInterruptApproval OnInterrupt { get; set; }
+Praxo.Core.IInterruptHandler OnInterruptDecision { get; set; }
+Praxo.Core.ILifecycleObserver Lifecycle { get; set; }
+Praxo.Core.IModel FallbackModel { get; set; }
+Praxo.Core.IModel Model { get; }
+Praxo.Core.IPolicyHook Policy { get; set; }
+Praxo.Core.IToolSelector ToolSelector { get; set; }
+Praxo.Core.OutcomeLedger OutcomeLedger { get; set; }
+Praxo.Core.PiiRedactor PiiRedactor { get; set; }
+Praxo.Core.ResponseFormat ResponseFormat { get; set; }
+Praxo.Core.StructuredOutput StructuredOutput { get; set; }
+Praxo.Core.ToolRegistry Tools { get; set; }
+Praxo.Core.ToolScope Scope { get; set; }
+System.Action`1[Praxo.Core.StreamPart] OnStream { get; set; }
+System.Boolean AllowNoPolicy { get; set; }
+System.Boolean RequirePolicy { get; set; }
+System.Boolean RequireToolScope { get; set; }
+System.Collections.Generic.List`1[Praxo.Core.IMiddleware] Middleware { get; set; }
+System.Collections.Generic.List`1[Praxo.Core.ModelMiddleware] ModelMiddleware { get; set; }
+System.Collections.Generic.List`1[System.String] AllowedTools { get; set; }
+System.Collections.Generic.List`1[System.String] InterruptOn { get; set; }
+System.Collections.Generic.List`1[System.String] MemoryFiles { get; set; }
+System.Int32 MaxParallelTools { get; set; }
+System.Int32 MaxSteps { get; set; }
+System.Int32 ModelCallLimit { get; set; }
+System.Int32 ToolCallLimit { get; set; }
+System.Int64 MaxTokens { get; set; }
+System.String SystemPrompt { get; set; }
+System.String ToolChoice { get; set; }
+System.Threading.CancellationToken CancellationToken { get; set; }
+System.TimeSpan Deadline { get; set; }
+### Praxo.Core.AgentOptions+Legacy
+Legacy(Praxo.Core.IModel model)
+### Praxo.Core.AnthropicModel
+AnthropicModel(System.Net.Http.HttpClient client, Praxo.Core.AnthropicOptions options)
+Praxo.Core.Response Generate(Praxo.Core.Request request)
+Praxo.Core.Response GenerateStream(Praxo.Core.Request request, System.Action`1[System.String] onDelta)
+### Praxo.Core.AnthropicOptions
+AnthropicOptions()
+System.Int32 MaxTokens { get; set; }
+System.String ApiKey { get; set; }
+System.String BaseUrl { get; set; }
+System.String Model { get; set; }
+System.String Version { get; set; }
+System.TimeSpan Timeout { get; set; }
+### Praxo.Core.CallLimitMiddleware
+CallLimitMiddleware(System.Int32 modelLimit, System.Int32 toolLimit)
+System.String Name { get; }
+System.Void AfterRun(Praxo.Core.RunResult result, Praxo.Core.PraxoException error)
+System.Void BeforeModel(Praxo.Core.ModelCall call)
+System.Void BeforeRun(Praxo.Core.RunState state)
+System.Void BeforeTool(Praxo.Core.MiddlewareToolCall call)
+### Praxo.Core.CheckpointAllowlist
+CheckpointAllowlist()
+System.String Marshal(System.String typeName, System.Text.Json.Nodes.JsonNode value)
+System.Text.Json.Nodes.JsonNode Unmarshal(System.String data)
+System.Void Register(System.String typeName)
+### Praxo.Core.Clock
+System.String NowIso()
+### Praxo.Core.Config04.ConfigAssembly04Result
+Praxo.Core.Agent Agent { get; }
+Praxo.Core.Config04.ConfigAssemblyReport04 Report { get; }
+System.Boolean Succeeded { get; }
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] Diagnostics { get; }
+### Praxo.Core.Config04.ConfigAssemblyReport04
+ConfigAssemblyReport04()
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] Release(System.TimeSpan? timeout)
+System.Collections.Generic.IReadOnlyList`1[System.String] Extensions { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] McpServers { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] SkippedExtensions { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] SkippedMcpServers { get; }
+System.String Revision { get; }
+System.Threading.Tasks.Task`1[System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04]] ReleaseAsync(System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+### Praxo.Core.Config04.ConfigDiagnostic04
+ConfigDiagnostic04(System.String stage, System.String code, System.Collections.Generic.IEnumerable`1[System.String] path, System.String message)
+Praxo.Core.Config04.ConfigDiagnostic04 Copy()
+System.Collections.Generic.IReadOnlyList`1[System.String] Path { get; }
+System.String Code { get; }
+System.String Message { get; }
+System.String Stage { get; }
+### Praxo.Core.Config04.ConfigModelHints04
+ConfigModelHints04()
+System.Int64? TimeoutMs { get; set; }
+System.String BaseUrl { get; set; }
+System.String CredentialEnv { get; set; }
+### Praxo.Core.Config04.ExtensionPlan04
+ExtensionPlan04()
+System.Collections.Generic.IReadOnlyList`1[System.String] Permissions { get; set; }
+System.String Digest { get; set; }
+System.String Id { get; set; }
+System.String Version { get; set; }
+### Praxo.Core.Config04.IConfigBindings04
+Praxo.Core.Config04.McpServerBinding04 McpServer(System.String id, System.String binding)
+Praxo.Core.IModel Model(System.String adapter, System.String name)
+Praxo.Core.IModel ModelWithHints(System.String adapter, System.String name, Praxo.Core.Config04.ConfigModelHints04 hints)
+Praxo.Core.IPolicyHook Policy(System.String binding)
+Praxo.Core.ITool Tool(System.String name, System.String binding)
+System.Boolean SupportsCapability(System.String id)
+System.Boolean SupportsExtension(System.String id)
+### Praxo.Core.Config04.IConfigExtensionInstaller04
+Praxo.Core.Config04.ExtensionPlan04 Plan(System.String id, System.Text.Json.Nodes.JsonObject config)
+System.Object Install(Praxo.Core.Config04.ExtensionPlan04 plan)
+System.Void Activate(System.Object installed)
+System.Void Cleanup(System.Object installed, System.Threading.CancellationToken cancellationToken)
+System.Void Verify(Praxo.Core.Config04.ExtensionPlan04 plan)
+### Praxo.Core.Config04.IMcpServerPlanner04
+Praxo.Core.Config04.McpServerPlan04 PlanMcpServer(System.String id, System.String binding)
+### Praxo.Core.Config04.IMcpTransport04
+System.Void Close(System.Threading.CancellationToken cancellationToken)
+### Praxo.Core.Config04.McpBindingAbsent04Exception
+McpBindingAbsent04Exception(System.String message)
+### Praxo.Core.Config04.McpServerBinding04
+McpServerBinding04()
+System.Collections.Generic.IReadOnlyList`1[System.String] Capabilities { get; set; }
+System.Object Value { get; set; }
+System.String Binding { get; set; }
+System.String Id { get; set; }
+### Praxo.Core.Config04.McpServerPlan04
+McpServerPlan04(Praxo.Core.Config04.McpServerBinding04 binding, System.Func`2[System.Threading.CancellationToken,Praxo.Core.Config04.IMcpTransport04] open)
+Praxo.Core.Config04.McpServerBinding04 Binding { get; }
+System.Func`2[System.Threading.CancellationToken,Praxo.Core.Config04.IMcpTransport04] Open { get; }
+### Praxo.Core.Config04.PartialResourceException
+PartialResourceException(System.Object resource, System.String message)
+PartialResourceException(System.Object resource, System.String message, System.Exception innerException)
+System.Object Resource { get; }
+### Praxo.Core.Config04.PortableConfig04
+Praxo.Core.Config04.ConfigAssembly04Result Assemble(System.Byte[] data, Praxo.Core.Config04.IConfigBindings04 bindings, System.Boolean hostAllowNoPolicy, System.Int32? maxStepsCeiling, System.String installedContract, System.TimeSpan? openTimeout, System.TimeSpan? cleanupTimeout, System.Threading.CancellationToken cancellationToken)
+Praxo.Core.Config04.ConfigAssembly04Result Assemble(System.String json, Praxo.Core.Config04.IConfigBindings04 bindings, System.Boolean hostAllowNoPolicy, System.Int32? maxStepsCeiling, System.String installedContract, System.TimeSpan? openTimeout, System.TimeSpan? cleanupTimeout, System.Threading.CancellationToken cancellationToken)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] Validate(System.Byte[] data, System.Boolean hostAllowNoPolicy)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] Validate(System.String json, System.Boolean hostAllowNoPolicy)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] ValidateFile(System.String path, System.Boolean hostAllowNoPolicy)
+System.String ContractVersion
+System.Threading.Tasks.Task`1[Praxo.Core.Config04.ConfigAssembly04Result] AssembleAsync(System.Byte[] data, Praxo.Core.Config04.IConfigBindings04 bindings, System.Boolean hostAllowNoPolicy, System.Int32? maxStepsCeiling, System.String installedContract, System.TimeSpan? openTimeout, System.TimeSpan? cleanupTimeout, System.Threading.CancellationToken cancellationToken)
+System.ValueTuple`2[Praxo.Core.Agent,Praxo.Core.Config04.ConfigAssemblyReport04] Load(System.Byte[] data, Praxo.Core.Config04.IConfigBindings04 bindings, System.Boolean hostAllowNoPolicy, System.Int32? maxStepsCeiling)
+### Praxo.Core.Config04.PortableConfig04Exception
+PortableConfig04Exception(System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] diagnostics, Praxo.Core.Config04.ConfigAssemblyReport04 report)
+Praxo.Core.Config04.ConfigAssemblyReport04 Report { get; }
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Config04.ConfigDiagnostic04] Diagnostics { get; }
+### Praxo.Core.ContentBlock
+ContentBlock()
+Praxo.Core.ContentBlock TextBlock(System.String text)
+System.String Data { get; set; }
+System.String ImageUrl { get; set; }
+System.String Text { get; set; }
+System.String Type { get; set; }
+### Praxo.Core.ContextBudget
+ContextBudget(System.Int32 maxTokens, System.Int32 keepRecent)
+System.Int32 KeepRecent { get; }
+System.Int32 MaxTokens { get; }
+System.ValueTuple`2[System.Collections.Generic.List`1[Praxo.Core.Message],System.Boolean] Compact(System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Message] messages)
+### Praxo.Core.ContextEstimator
+System.Int32 EstimateTokens(System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Message] messages)
+System.String CompactMarkerPrefix
+System.String TruncateToTokens(System.String value, System.Int32 tokens)
+### Praxo.Core.Correlation.CausalLink
+CausalLink()
+CausalLink(System.String type, Praxo.Core.Correlation.CorrelationRef target)
+Praxo.Core.Correlation.CorrelationRef Target { get; set; }
+System.String Type { get; set; }
+System.Text.Json.Nodes.JsonObject ToJson(System.Boolean includeVerified)
+### Praxo.Core.Correlation.CorrelationEnvelope
+CorrelationEnvelope()
+Praxo.Core.Correlation.CorrelationRef CheckpointRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef CorrelationRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef ProcessRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef SessionRef { get; set; }
+System.Collections.Generic.List`1[Praxo.Core.Correlation.CausalLink] CausalLinks { get; set; }
+System.Collections.Generic.List`1[Praxo.Core.Correlation.CorrelationRef] DomainRefs { get; set; }
+System.String Kind { get; set; }
+System.String RootRunId { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+System.String Version { get; set; }
+System.Text.Json.Nodes.JsonObject ToJson()
+### Praxo.Core.Correlation.CorrelationException
+CorrelationException(System.String code, System.String detail)
+### Praxo.Core.Correlation.CorrelationHostContext
+CorrelationHostContext()
+Praxo.Core.Correlation.CorrelationRef CorrelationRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef ProcessRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef ScopeRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef SessionRef { get; set; }
+### Praxo.Core.Correlation.CorrelationObservation
+CorrelationObservation()
+System.Boolean Sampled { get; set; }
+System.String Flags { get; set; }
+System.String SpanId { get; set; }
+System.String TraceId { get; set; }
+System.String TraceState { get; set; }
+System.Text.Json.Nodes.JsonObject ToJson()
+### Praxo.Core.Correlation.CorrelationProfile
+Praxo.Core.Correlation.CausalLink ValidateLink(Praxo.Core.Correlation.CausalLink link, System.Boolean untrusted)
+Praxo.Core.Correlation.CausalLink ValidateLinkJson(System.Text.Json.Nodes.JsonObject value, System.Boolean untrusted)
+Praxo.Core.Correlation.CorrelationEnvelope EncodeEnvelope(Praxo.Core.Correlation.CorrelationSnapshot snapshot)
+Praxo.Core.Correlation.CorrelationObservation DecodeObservation(System.Collections.Generic.IDictionary`2[System.String,System.String] headers)
+Praxo.Core.Correlation.CorrelationProjection Project(Praxo.Core.Correlation.CorrelationSnapshot snapshot, System.Boolean includeScopeRef, System.Boolean includeDomainRefs)
+Praxo.Core.Correlation.CorrelationRef ProjectRef(Praxo.Core.Correlation.CorrelationRef reference)
+Praxo.Core.Correlation.CorrelationRef ValidateRef(Praxo.Core.Correlation.CorrelationRef reference, System.Collections.Generic.IEnumerable`1[System.String] allowedTypes, System.Boolean untrusted)
+Praxo.Core.Correlation.CorrelationRef ValidateRefJson(System.Text.Json.Nodes.JsonObject value, System.Collections.Generic.IEnumerable`1[System.String] allowedTypes, System.Boolean untrusted)
+Praxo.Core.Correlation.CorrelationRetryDecision AuthorizeRetry(Praxo.Core.Correlation.CorrelationRetryInput input)
+Praxo.Core.Correlation.CorrelationRetryDecision AuthorizeRetry(System.Text.Json.Nodes.JsonObject input)
+Praxo.Core.Correlation.CorrelationSnapshot AddCausalLink(Praxo.Core.Correlation.CorrelationSnapshot snapshot, Praxo.Core.Correlation.CausalLink link, System.Boolean untrusted)
+Praxo.Core.Correlation.CorrelationSnapshot AddDomainRef(Praxo.Core.Correlation.CorrelationSnapshot snapshot, Praxo.Core.Correlation.CorrelationRef reference, System.Boolean untrusted)
+Praxo.Core.Correlation.CorrelationSnapshot AdoptContext(Praxo.Core.Correlation.CorrelationSnapshot incoming, System.String localRunId, System.String sessionId, Praxo.Core.Correlation.CorrelationRef hostScopeRef)
+Praxo.Core.Correlation.CorrelationSnapshot AdoptMcpContext(System.Text.Json.Nodes.JsonObject meta, System.String localRunId, System.String sessionId, Praxo.Core.Correlation.CorrelationRef hostScopeRef)
+Praxo.Core.Correlation.CorrelationSnapshot AdoptWorkerContext(System.String payload, System.String localRunId, System.String sessionId, Praxo.Core.Correlation.CorrelationRef hostScopeRef)
+Praxo.Core.Correlation.CorrelationSnapshot DecodeEnvelope(System.Text.Json.Nodes.JsonObject value)
+Praxo.Core.Correlation.CorrelationSnapshot DecodeMcpMeta(System.Text.Json.Nodes.JsonObject meta)
+Praxo.Core.Correlation.CorrelationSnapshot DecodeWorker(System.String payload)
+Praxo.Core.Correlation.CorrelationSnapshot ResolveContext(Praxo.Core.Correlation.CorrelationSnapshot explicitSnapshot, Praxo.Core.Correlation.CorrelationSnapshot ambient, System.Boolean untrustedExplicit)
+Praxo.Core.Correlation.CorrelationSnapshot ResumeRun(Praxo.Core.Correlation.CorrelationSnapshot previous, System.String newRunId, Praxo.Core.Correlation.CorrelationRef checkpointRef, System.String relation, Praxo.Core.Correlation.CorrelationRef hostScopeRef)
+Praxo.Core.Correlation.CorrelationSnapshot StartAction(Praxo.Core.Correlation.CorrelationSnapshot snapshot, System.String actionId)
+Praxo.Core.Correlation.CorrelationSnapshot StartAttempt(Praxo.Core.Correlation.CorrelationSnapshot snapshot, System.String attemptId)
+Praxo.Core.Correlation.CorrelationSnapshot StartRun(Praxo.Core.Correlation.CorrelationSnapshot parent, System.String runId, System.String sessionId, Praxo.Core.Correlation.CorrelationHostContext host)
+Praxo.Core.Correlation.CorrelationSnapshot ValidateSnapshot(Praxo.Core.Correlation.CorrelationSnapshot snapshot, System.Boolean untrusted)
+Praxo.Core.Correlation.CorrelationSnapshot ValidateSnapshotJson(System.Text.Json.Nodes.JsonObject value, System.Boolean untrusted)
+Praxo.Core.Correlation.TraceParent ValidateTraceParent(System.String value)
+System.Collections.Generic.Dictionary`2[System.String,System.String] EncodeObservation(System.String traceId, System.String spanId, System.String flags, System.String tracestate, System.String traceparent)
+System.Collections.Generic.Dictionary`2[System.String,System.String] EncodeObservationFromTraceParent(System.String traceparent, System.String tracestate)
+System.Collections.Generic.List`1[Praxo.Core.Correlation.TraceStateMember] ValidateTraceState(System.String value)
+System.Int32 MaxBaggageBytes
+System.Int32 MaxBaggageMembers
+System.Int32 MaxCausalLinks
+System.Int32 MaxDomainRefs
+System.Int32 MaxEnvelopeBytes
+System.Int32 MaxIdLength
+System.Int32 MaxPropagationCausalLinks
+System.Int32 MaxPropagationLinks
+System.Int32 MaxRefIdLength
+System.Int32 MaxRefSourceLength
+System.Int32 MaxRefTypeLength
+System.Int32 MaxRefVersionLength
+System.Int32 MaxSessionIdLength
+System.Int32 MaxSnapshotBytes
+System.Int32 MaxTraceStateBytes
+System.Int32 MaxTraceStateMembers
+System.Int32 MaxWorkerEnvelopeDomainRefs
+System.String EncodeWorker(Praxo.Core.Correlation.CorrelationSnapshot snapshot)
+System.String ErrorCodeConflict
+System.String ErrorCodeInvalid
+System.String FormatTraceParent(System.String traceId, System.String spanId, System.String flags)
+System.String FormatTraceState(System.Collections.Generic.IEnumerable`1[Praxo.Core.Correlation.TraceStateMember] members)
+System.String McpMetaKey
+System.String ProfileName
+System.String PropagationKind
+System.String PropagationVersion
+System.String SpecVersion
+System.String ValidateId(System.String value)
+System.Text.Json.Nodes.JsonNode Execute(System.String operation, System.Text.Json.Nodes.JsonNode input)
+System.Text.Json.Nodes.JsonObject EncodeMcpMeta(Praxo.Core.Correlation.CorrelationSnapshot snapshot)
+System.Text.Json.Nodes.JsonObject MapAegivelaRecord(System.Text.Json.Nodes.JsonObject record)
+System.Text.Json.Nodes.JsonObject MapEidovelaContext(System.Text.Json.Nodes.JsonObject record, System.String profile)
+System.Text.Json.Nodes.JsonObject MapHarmovelaEnvelope(System.Text.Json.Nodes.JsonObject record)
+System.Text.Json.Nodes.JsonObject MapKelivelaRecord(System.Text.Json.Nodes.JsonObject record)
+System.Text.Json.Nodes.JsonObject MapNomivelaEvidence(System.Text.Json.Nodes.JsonObject record)
+System.Text.Json.Nodes.JsonObject MapOntovelaAssertion(System.Text.Json.Nodes.JsonObject record)
+System.Text.Json.Nodes.JsonObject MapOntovelaEffect(System.Text.Json.Nodes.JsonObject record)
+System.Text.Json.Nodes.JsonObject MapRef(System.String product, System.String kind, System.Text.Json.Nodes.JsonObject record, System.Boolean trusted)
+System.Text.Json.Nodes.JsonObject MapRheovelaRecord(System.Text.Json.Nodes.JsonObject record)
+System.Text.Json.Nodes.JsonObject MapSymbivelaRecord(System.Text.Json.Nodes.JsonObject record)
+### Praxo.Core.Correlation.CorrelationProjection
+CorrelationProjection()
+Praxo.Core.Correlation.CorrelationRef CheckpointRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef CorrelationRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef ProcessRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef ScopeRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef SessionRef { get; set; }
+System.Collections.Generic.List`1[Praxo.Core.Correlation.CausalLink] CausalLinks { get; set; }
+System.Collections.Generic.List`1[Praxo.Core.Correlation.CorrelationRef] DomainRefs { get; set; }
+System.String ActionId { get; set; }
+System.String AttemptId { get; set; }
+System.String ParentRunId { get; set; }
+System.String RootRunId { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+System.String SpecVersion { get; set; }
+System.Text.Json.Nodes.JsonObject ToJson()
+### Praxo.Core.Correlation.CorrelationRef
+CorrelationRef()
+CorrelationRef(System.String source, System.String type, System.String id, System.String version, System.Boolean verified)
+Praxo.Core.Correlation.CorrelationRef Copy(System.Boolean? verified)
+System.Boolean Verified { get; set; }
+System.String Id { get; set; }
+System.String Source { get; set; }
+System.String Type { get; set; }
+System.String Version { get; set; }
+System.Text.Json.Nodes.JsonObject ToJson(System.Boolean includeVerified)
+### Praxo.Core.Correlation.CorrelationRetryDecision
+CorrelationRetryDecision()
+System.Boolean AllowRetry { get; set; }
+System.String Reason { get; set; }
+System.Text.Json.Nodes.JsonObject ToJson()
+### Praxo.Core.Correlation.CorrelationRetryInput
+CorrelationRetryInput()
+System.Boolean EffectConfirmedAbsent { get; set; }
+System.Boolean HasIdempotencyKey { get; set; }
+System.Boolean Idempotent { get; set; }
+System.Boolean Reconciled { get; set; }
+System.String EffectCertainty { get; set; }
+### Praxo.Core.Correlation.CorrelationSnapshot
+CorrelationSnapshot()
+Praxo.Core.Correlation.CorrelationRef CheckpointRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef CorrelationRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef ProcessRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef ScopeRef { get; set; }
+Praxo.Core.Correlation.CorrelationRef SessionRef { get; set; }
+Praxo.Core.Correlation.CorrelationSnapshot Copy()
+System.Collections.Generic.List`1[Praxo.Core.Correlation.CausalLink] CausalLinks { get; set; }
+System.Collections.Generic.List`1[Praxo.Core.Correlation.CorrelationRef] DomainRefs { get; set; }
+System.String ActionId { get; set; }
+System.String AttemptId { get; set; }
+System.String ParentRunId { get; set; }
+System.String RootRunId { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+System.Text.Json.Nodes.JsonObject ToJson()
+### Praxo.Core.Correlation.TraceParent
+System.Boolean Sampled { get; set; }
+System.String Flags { get; set; }
+System.String SpanId { get; set; }
+System.String TraceId { get; set; }
+System.String Version { get; set; }
+System.Text.Json.Nodes.JsonObject ToJson()
+TraceParent()
+### Praxo.Core.Correlation.TraceStateMember
+System.String Key { get; set; }
+System.String Value { get; set; }
+System.Text.Json.Nodes.JsonObject ToJson()
+TraceStateMember()
+### Praxo.Core.Decision
+Decision()
+Praxo.Core.Decision Allow(System.String reason)
+Praxo.Core.Decision Deny(System.String reason)
+System.Boolean Allowed { get; set; }
+System.String Reason { get; set; }
+### Praxo.Core.Delegation.ControllableRunner
+System.Threading.Tasks.Task UpdateAsync(System.String taskId, System.String prompt)
+### Praxo.Core.Delegation.DelegationException04
+DelegationException04(System.String reason, System.String message, System.String code)
+System.String Code { get; }
+System.String Reason { get; }
+### Praxo.Core.Delegation.DelegationHandle04
+System.String Id { get; }
+### Praxo.Core.Delegation.DelegationLimits04
+DelegationLimits04(System.Int32 childRuns, System.Int32 modelCalls, System.Int32 toolCalls, System.Int32 maxDepth)
+Praxo.Core.Delegation.DelegationLimits04 ParseLimits(System.Byte[] data)
+Praxo.Core.Delegation.DelegationLimits04 ParseLimits(System.String json)
+Praxo.Core.Delegation.DelegationLimits04 ParseRootLimits(System.Byte[] data)
+Praxo.Core.Delegation.DelegationLimits04 ParseRootLimits(System.String json)
+System.Int32 ChildRuns { get; }
+System.Int32 MaxDepth { get; }
+System.Int32 MaxPortableInt
+System.Int32 ModelCalls { get; }
+System.Int32 ToolCalls { get; }
+### Praxo.Core.Delegation.DelegationNode04
+Praxo.Core.Decision Authorize(Praxo.Core.Action action)
+Praxo.Core.Delegation.DelegationNode04 CreateChild(System.Collections.Generic.IEnumerable`1[System.String] scope, Praxo.Core.IPolicyHook additionalPolicy)
+Praxo.Core.Delegation.DelegationNode04 CreateRoot(Praxo.Core.IModel model, System.Collections.Generic.IEnumerable`1[Praxo.Core.ITool] tools, System.Collections.Generic.IEnumerable`1[System.String] delegable, System.Collections.Generic.IEnumerable`1[System.String] ceiling, Praxo.Core.IPolicyHook policy, Praxo.Core.Delegation.DelegationLimits04 limits, System.Threading.CancellationToken cancellationToken)
+Praxo.Core.Delegation.DelegationNode04 Parent { get; }
+Praxo.Core.Delegation.DelegationUsage04 Usage { get; }
+Praxo.Core.Delegation.PreparedDelegationCall04 PrepareModel(Praxo.Core.Request request)
+Praxo.Core.Delegation.PreparedDelegationCall04 PrepareTool(System.String name, System.Text.Json.Nodes.JsonObject arguments, System.String sessionId)
+Praxo.Core.RunResult Run(Praxo.Core.Session session, System.String prompt, System.Threading.CancellationToken cancellationToken)
+System.Boolean IsCancelled { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] DelegableNames { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] ScopeNames { get; }
+System.Int32 Depth { get; }
+System.Threading.CancellationToken CancellationToken { get; }
+System.Void Cancel()
+### Praxo.Core.Delegation.DelegationRunContext04
+Praxo.Core.Delegation.DelegationNode04 Node { get; }
+Praxo.Core.Delegation.SubagentRequest Request { get; }
+System.String TaskId { get; }
+### Praxo.Core.Delegation.DelegationUsage04
+DelegationUsage04(System.Int32 ChildRuns, System.Int32 ModelCalls, System.Int32 ToolCalls)
+Praxo.Core.Delegation.DelegationUsage04 <Clone>$()
+System.Boolean Equals(Praxo.Core.Delegation.DelegationUsage04 other)
+System.Boolean Equals(System.Object obj)
+System.Int32 ChildRuns { get; set; }
+System.Int32 GetHashCode()
+System.Int32 ModelCalls { get; set; }
+System.Int32 ToolCalls { get; set; }
+System.String ToString()
+System.Void Deconstruct(System.Int32& ChildRuns, System.Int32& ModelCalls, System.Int32& ToolCalls)
+### Praxo.Core.Delegation.GovernedDelegation04
+GovernedDelegation04(Praxo.Core.Delegation.DelegationNode04 root, System.Int32 workers, System.Int32 capacity, Praxo.Core.Delegation.IDelegationRunner04 runner, System.Action beforeClaim)
+Praxo.Core.Delegation.DelegationHandle04 Launch(Praxo.Core.Delegation.DelegationHandle04 parent, System.String prompt, System.Collections.Generic.IEnumerable`1[System.String] scope, Praxo.Core.IPolicyHook additionalPolicy)
+Praxo.Core.Delegation.DelegationHandle04 LaunchJson(Praxo.Core.Delegation.DelegationHandle04 parent, System.String json)
+Praxo.Core.Delegation.DelegationHandle04 Root { get; }
+Praxo.Core.Delegation.DelegationLimits04 ParseLimits(System.String json)
+Praxo.Core.Delegation.SubagentTask Check(Praxo.Core.Delegation.DelegationHandle04 handle)
+Praxo.Core.Delegation.SubagentTask Wait(Praxo.Core.Delegation.DelegationHandle04 handle, System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.Boolean Close(System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.Threading.Tasks.Task`1[Praxo.Core.Delegation.SubagentTask] WaitAsync(Praxo.Core.Delegation.DelegationHandle04 handle, System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.Threading.Tasks.Task`1[System.Boolean] CloseAsync(System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.ValueTuple`2[System.String,System.String[]] ParseLaunch(System.String json)
+System.Void Cancel(Praxo.Core.Delegation.DelegationHandle04 handle)
+### Praxo.Core.Delegation.IDelegationRunner04
+System.Threading.Tasks.Task`1[Praxo.Core.Delegation.SubagentResult] RunAsync(Praxo.Core.Delegation.DelegationRunContext04 context, System.Threading.CancellationToken cancellationToken)
+### Praxo.Core.Delegation.PreparedDelegationCall04
+System.Object Dispatch(System.Threading.CancellationToken cancellationToken)
+System.Void Release()
+### Praxo.Core.Delegation.SubagentMode
+Praxo.Core.Delegation.SubagentMode Fork
+Praxo.Core.Delegation.SubagentMode Isolated
+System.Int32 value__
+### Praxo.Core.Delegation.SubagentRequest
+Praxo.Core.Delegation.SubagentMode Mode { get; set; }
+SubagentRequest()
+System.Collections.Generic.Dictionary`2[System.String,System.Object] Context { get; set; }
+System.Collections.Generic.List`1[Praxo.Core.Message] History { get; set; }
+System.String AgentId { get; set; }
+System.String ParentSessionId { get; set; }
+System.String Prompt { get; set; }
+### Praxo.Core.Delegation.SubagentResult
+Praxo.Core.Usage Usage { get; set; }
+SubagentResult()
+System.String AgentId { get; set; }
+System.String Output { get; set; }
+System.String TaskId { get; set; }
+### Praxo.Core.Delegation.SubagentRunner
+System.Threading.Tasks.Task`1[Praxo.Core.Delegation.SubagentResult] RunAsync(Praxo.Core.Delegation.SubagentRequest request)
+### Praxo.Core.Delegation.SubagentStatus
+Praxo.Core.Delegation.SubagentStatus Canceled
+Praxo.Core.Delegation.SubagentStatus Completed
+Praxo.Core.Delegation.SubagentStatus Failed
+Praxo.Core.Delegation.SubagentStatus Queued
+Praxo.Core.Delegation.SubagentStatus Running
+System.Int32 value__
+### Praxo.Core.Delegation.SubagentTask
+Praxo.Core.Delegation.SubagentMode Mode { get; set; }
+Praxo.Core.Delegation.SubagentStatus Status { get; set; }
+SubagentTask()
+System.DateTimeOffset CreatedAt { get; set; }
+System.DateTimeOffset UpdatedAt { get; set; }
+System.String AgentId { get; set; }
+System.String Error { get; set; }
+System.String Id { get; set; }
+System.String Output { get; set; }
+System.String ParentSessionId { get; set; }
+### Praxo.Core.Delegation.SubagentValues
+System.Boolean Terminal(Praxo.Core.Delegation.SubagentStatus status)
+System.String Wire(Praxo.Core.Delegation.SubagentMode mode)
+System.String Wire(Praxo.Core.Delegation.SubagentStatus status)
+### Praxo.Core.EffectAssessment
+EffectAssessment(Praxo.Core.EffectCertainty EffectCertainty, System.Boolean RetryAuthorized)
+Praxo.Core.EffectAssessment <Clone>$()
+Praxo.Core.EffectCertainty EffectCertainty { get; set; }
+System.Boolean Equals(Praxo.Core.EffectAssessment other)
+System.Boolean Equals(System.Object obj)
+System.Boolean RetryAuthorized { get; set; }
+System.Int32 GetHashCode()
+System.String ToString()
+System.Void Deconstruct(Praxo.Core.EffectCertainty& EffectCertainty, System.Boolean& RetryAuthorized)
+### Praxo.Core.EffectCertainty
+Praxo.Core.EffectCertainty Committed
+Praxo.Core.EffectCertainty NoEffect
+Praxo.Core.EffectCertainty Unknown
+System.Int32 value__
+### Praxo.Core.ErrorClass
+ErrorClass(System.String Code, System.String Category, System.String Operation)
+Praxo.Core.ErrorClass <Clone>$()
+System.Boolean Equals(Praxo.Core.ErrorClass other)
+System.Boolean Equals(System.Object obj)
+System.Int32 GetHashCode()
+System.String Category { get; set; }
+System.String Code { get; set; }
+System.String Operation { get; set; }
+System.String ToString()
+System.Void Deconstruct(System.String& Code, System.String& Category, System.String& Operation)
+### Praxo.Core.ErrorClassifier
+Praxo.Core.ErrorClass Classify(System.Exception error, System.String operation)
+### Praxo.Core.Event
+Event(System.String type, System.String sessionId)
+Praxo.Core.Event WithData(System.Text.Json.Nodes.JsonObject data)
+Praxo.Core.Event WithRun(System.String runId)
+System.String At { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+System.String Type { get; set; }
+System.Text.Json.Nodes.JsonObject Data { get; set; }
+### Praxo.Core.ExecutionCorrelation
+Praxo.Core.ExecutionCorrelation Current { get; }
+System.String ParentRunId { get; }
+System.String RootRunId { get; }
+System.String RunId { get; }
+System.String SessionId { get; }
+### Praxo.Core.ExecutionDeadline
+System.Boolean Active { get; }
+System.Boolean Expired { get; }
+System.Boolean Owned { get; }
+System.IDisposable Enter(System.TimeSpan timeout)
+System.TimeSpan? Remaining { get; }
+### Praxo.Core.ExecutionEffects
+Praxo.Core.EffectAssessment Assess(System.Boolean effectVerified, System.Boolean preEffectVerified, System.Boolean retrySafe)
+### Praxo.Core.ExecutionMetricLabels
+System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.String] FromFailure(Praxo.Core.ErrorClass failure)
+System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.String] Project(System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.String] labels)
+System.String[] Fields
+### Praxo.Core.ExecutionOutcome
+ExecutionOutcome(System.String State, System.String Reason, Praxo.Core.EffectCertainty EffectCertainty, System.Boolean RetryAuthorized)
+Praxo.Core.EffectCertainty EffectCertainty { get; set; }
+Praxo.Core.ExecutionOutcome <Clone>$()
+Praxo.Core.ExecutionOutcome FromEvidence(System.String state, System.String reason, System.Boolean effectVerified, System.Boolean preEffectVerified, System.Boolean retrySafe)
+System.Boolean Equals(Praxo.Core.ExecutionOutcome other)
+System.Boolean Equals(System.Object obj)
+System.Boolean RetryAuthorized { get; set; }
+System.Int32 GetHashCode()
+System.String Reason { get; set; }
+System.String State { get; set; }
+System.String ToString()
+System.Void Deconstruct(System.String& State, System.String& Reason, Praxo.Core.EffectCertainty& EffectCertainty, System.Boolean& RetryAuthorized)
+### Praxo.Core.FilterSink
+FilterSink(Praxo.Core.IEventSink sink, System.Func`2[Praxo.Core.Event,System.Boolean] predicate)
+System.Void Emit(Praxo.Core.Event event)
+### Praxo.Core.FuncTool
+FuncTool(System.String name, System.String description, System.Func`2[System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonNode] function)
+System.String Description { get; }
+System.String Name { get; }
+System.Text.Json.Nodes.JsonNode Invoke(System.Text.Json.Nodes.JsonObject arguments)
+### Praxo.Core.GeminiModel
+GeminiModel(System.Net.Http.HttpClient client, Praxo.Core.GeminiOptions options)
+Praxo.Core.Response Generate(Praxo.Core.Request request)
+Praxo.Core.Response GenerateStream(Praxo.Core.Request request, System.Action`1[System.String] onDelta)
+### Praxo.Core.GeminiOptions
+GeminiOptions()
+System.Int32 MaxOutputTokens { get; set; }
+System.String ApiKey { get; set; }
+System.String BaseUrl { get; set; }
+System.String Model { get; set; }
+System.TimeSpan Timeout { get; set; }
+### Praxo.Core.HarmovelaHttpRequest
+HarmovelaHttpRequest()
+System.Collections.Generic.Dictionary`2[System.String,System.String] Headers { get; set; }
+System.String Body { get; set; }
+System.String Method { get; set; }
+System.String Url { get; set; }
+### Praxo.Core.HarmovelaHttpResponse
+HarmovelaHttpResponse()
+System.Int32 StatusCode { get; set; }
+System.String Body { get; set; }
+### Praxo.Core.HarmovelaSink
+HarmovelaSink(Praxo.Core.HarmovelaSinkOptions options)
+HarmovelaSink(Praxo.Core.HarmovelaSinkOptions options, Praxo.Core.HarmovelaTransport transport)
+System.Void Emit(Praxo.Core.Event event)
+### Praxo.Core.HarmovelaSinkOptions
+HarmovelaSinkOptions()
+System.String BaseUrl { get; set; }
+System.String Source { get; set; }
+System.String SpecVersion { get; set; }
+System.TimeSpan Timeout { get; set; }
+### Praxo.Core.HarmovelaTransport
+HarmovelaTransport(System.Object object, System.IntPtr method)
+Praxo.Core.HarmovelaHttpResponse EndInvoke(System.IAsyncResult result)
+Praxo.Core.HarmovelaHttpResponse Invoke(Praxo.Core.HarmovelaHttpRequest request)
+System.IAsyncResult BeginInvoke(Praxo.Core.HarmovelaHttpRequest request, System.AsyncCallback callback, System.Object object)
+### Praxo.Core.IContextCompactor
+System.Collections.Generic.List`1[Praxo.Core.Message] Compact(System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Message] messages, Praxo.Core.ContextBudget budget)
+### Praxo.Core.IEventSink
+System.Void Emit(Praxo.Core.Event event)
+### Praxo.Core.IInterruptApproval
+System.Boolean Approve(Praxo.Core.Interrupt interrupt)
+### Praxo.Core.IInterruptHandler
+Praxo.Core.InterruptDecision Decide(Praxo.Core.Interrupt interrupt)
+### Praxo.Core.ILifecycleObserver
+System.Void ObserveLifecycle(Praxo.Core.LifecycleEvent lifecycleEvent)
+### Praxo.Core.IMcpTransport
+System.Boolean HasExited { get; }
+System.Int32? ProcessId { get; }
+System.Text.Json.Nodes.JsonObject Request(System.String method, System.Text.Json.Nodes.JsonObject parameters, System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken)
+System.Void Close()
+System.Void Notify(System.String method, System.Text.Json.Nodes.JsonObject parameters)
+System.Void Send(System.Text.Json.Nodes.JsonObject message)
+System.Void Start()
+### Praxo.Core.IMemoryStore
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.MemoryRecord] Search(System.String sessionId, System.String query, System.Int32 limit)
+System.Void Put(System.String sessionId, Praxo.Core.MemoryRecord record)
+### Praxo.Core.IMiddleware
+System.String Name { get; }
+System.Void AfterModel(Praxo.Core.ModelCall call, Praxo.Core.Response response)
+System.Void AfterRun(Praxo.Core.RunResult result, Praxo.Core.PraxoException error)
+System.Void AfterTool(Praxo.Core.MiddlewareToolCall call, Praxo.Core.ToolResult result)
+System.Void BeforeModel(Praxo.Core.ModelCall call)
+System.Void BeforeRun(Praxo.Core.RunState state)
+System.Void BeforeTool(Praxo.Core.MiddlewareToolCall call)
+### Praxo.Core.IModel
+Praxo.Core.Response Generate(Praxo.Core.Request request)
+### Praxo.Core.IPolicyHook
+Praxo.Core.Decision Authorize(Praxo.Core.Action action)
+### Praxo.Core.IStreamingModel
+Praxo.Core.Response GenerateStream(Praxo.Core.Request request, System.Action`1[System.String] onDelta)
+### Praxo.Core.ITool
+System.String Description { get; }
+System.String Name { get; }
+System.Text.Json.Nodes.JsonNode Invoke(System.Text.Json.Nodes.JsonObject arguments)
+### Praxo.Core.IToolSelector
+System.Collections.Generic.List`1[System.String] Select(System.String query, System.Collections.Generic.IReadOnlyList`1[Praxo.Core.ToolSpec] tools)
+### Praxo.Core.IToolSpecProvider
+Praxo.Core.ToolSpec Spec()
+### Praxo.Core.InMemoryMemoryStore
+InMemoryMemoryStore()
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.MemoryRecord] Search(System.String sessionId, System.String query, System.Int32 limit)
+System.Void Put(System.String sessionId, Praxo.Core.MemoryRecord record)
+### Praxo.Core.Interrupt
+Interrupt()
+Praxo.Core.ToolCall Call { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+### Praxo.Core.InterruptAction
+System.String Approve
+System.String Edit
+System.String Reject
+System.String Respond
+### Praxo.Core.InterruptDecision
+InterruptDecision()
+System.String Action { get; set; }
+System.String Reason { get; set; }
+System.String Response { get; set; }
+System.Text.Json.Nodes.JsonObject Arguments { get; set; }
+### Praxo.Core.Json
+System.Boolean DeepEquals(System.Text.Json.Nodes.JsonNode left, System.Text.Json.Nodes.JsonNode right)
+System.Boolean GetBool(System.Text.Json.Nodes.JsonNode node, System.String name, System.Boolean fallback)
+System.Boolean TryParseObject(System.String raw, System.Text.Json.Nodes.JsonObject& obj)
+System.Double GetNumber(System.Text.Json.Nodes.JsonNode node, System.String name, System.Double fallback)
+System.Int32 GetInt(System.Text.Json.Nodes.JsonNode node, System.String name, System.Int32 fallback)
+System.String GetString(System.Text.Json.Nodes.JsonNode node, System.String name)
+System.String Stringify(System.Text.Json.Nodes.JsonNode node)
+System.Text.Json.JsonSerializerOptions Options
+System.Text.Json.Nodes.JsonArray Array(System.Text.Json.Nodes.JsonNode node)
+System.Text.Json.Nodes.JsonNode From(T value)
+System.Text.Json.Nodes.JsonNode Get(System.Text.Json.Nodes.JsonNode node, System.String name)
+System.Text.Json.Nodes.JsonNode Parse(System.String text)
+System.Text.Json.Nodes.JsonObject Object(System.Text.Json.Nodes.JsonNode node)
+### Praxo.Core.JsonSchema
+System.Collections.Generic.List`1[Praxo.Core.ValidationError] Validate(System.Text.Json.Nodes.JsonNode schema, System.Text.Json.Nodes.JsonNode data)
+### Praxo.Core.LifecycleError
+LifecycleError()
+System.String Category { get; set; }
+System.String Code { get; set; }
+System.String Operation { get; set; }
+### Praxo.Core.LifecycleEvent
+LifecycleEvent()
+Praxo.Core.LifecycleError Error { get; set; }
+System.DateTimeOffset At { get; set; }
+System.String ActionId { get; set; }
+System.String AttemptId { get; set; }
+System.String Kind { get; set; }
+System.String Outcome { get; set; }
+System.String ParentRunId { get; set; }
+System.String Phase { get; set; }
+System.String RootRunId { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+### Praxo.Core.LifecycleKinds
+System.String ModelAction
+System.String ModelAttempt
+System.String Policy
+System.String Run
+System.String ToolAction
+System.String ToolAttempt
+### Praxo.Core.LifecycleModes
+System.String LegacyEventProjection
+System.String LifecycleV1
+### Praxo.Core.LifecycleObserverFunc
+LifecycleObserverFunc(System.Action`1[Praxo.Core.LifecycleEvent] observe)
+System.Void ObserveLifecycle(Praxo.Core.LifecycleEvent lifecycleEvent)
+### Praxo.Core.LifecycleOutcomes
+System.String Cancelled
+System.String Completed
+System.String Failed
+System.String PolicyDenied
+System.String Timeout
+System.String Unknown
+### Praxo.Core.LifecyclePhases
+System.String End
+System.String Start
+### Praxo.Core.McpClient
+McpClient(Praxo.Core.IMcpTransport transport, System.TimeSpan? timeout, System.String clientName, System.String clientVersion, System.String protocolVersion)
+McpClient(Praxo.Core.McpServerOptions options, System.TimeSpan? timeout, System.String clientName, System.String clientVersion, System.String protocolVersion)
+Praxo.Core.McpClient Connect(System.Threading.CancellationToken cancellationToken)
+System.Boolean Connected { get; }
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.McpToolAdapter] RegisterTools(Praxo.Core.ToolRegistry registry, System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.McpTool] ListTools(System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.Int32? ProcessId { get; }
+System.String DefaultProtocolVersion
+System.String ProtocolVersion { get; }
+System.Text.Json.Nodes.JsonNode CallTool(System.String name, System.Text.Json.Nodes.JsonObject arguments, System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken)
+System.Text.Json.Nodes.JsonObject ServerCapabilities { get; }
+System.Text.Json.Nodes.JsonObject ServerInfo { get; }
+System.Void Close()
+System.Void Dispose()
+### Praxo.Core.McpServerOptions
+McpServerOptions()
+System.Collections.Generic.Dictionary`2[System.String,System.String] Env { get; set; }
+System.Collections.Generic.List`1[System.String] Args { get; set; }
+System.String Command { get; set; }
+System.String WorkingDirectory { get; set; }
+System.TimeSpan CloseTimeout { get; set; }
+### Praxo.Core.McpStdioTransport
+McpStdioTransport(Praxo.Core.McpServerOptions options)
+System.Boolean HasExited { get; }
+System.Int32? ProcessId { get; }
+System.Text.Json.Nodes.JsonObject Request(System.String method, System.Text.Json.Nodes.JsonObject parameters, System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken)
+System.Void Close()
+System.Void Dispose()
+System.Void Notify(System.String method, System.Text.Json.Nodes.JsonObject parameters)
+System.Void Send(System.Text.Json.Nodes.JsonObject message)
+System.Void Start()
+### Praxo.Core.McpStreamableHttpOptions
+McpStreamableHttpOptions()
+System.Collections.Generic.Dictionary`2[System.String,System.String] Headers { get; set; }
+System.Net.Http.HttpClient HttpClient { get; set; }
+System.String Endpoint { get; set; }
+System.String ProtocolVersion { get; set; }
+### Praxo.Core.McpStreamableHttpTransport
+McpStreamableHttpTransport(Praxo.Core.McpStreamableHttpOptions options)
+System.Boolean HasExited { get; }
+System.Int32? ProcessId { get; }
+System.Text.Json.Nodes.JsonObject Request(System.String method, System.Text.Json.Nodes.JsonObject parameters, System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken)
+System.Void Close()
+System.Void Dispose()
+System.Void Notify(System.String method, System.Text.Json.Nodes.JsonObject parameters)
+System.Void Send(System.Text.Json.Nodes.JsonObject message)
+System.Void Start()
+### Praxo.Core.McpTool
+McpTool()
+System.String Description { get; set; }
+System.String Name { get; set; }
+System.String Title { get; set; }
+System.Text.Json.Nodes.JsonObject Annotations { get; set; }
+System.Text.Json.Nodes.JsonObject InputSchema { get; set; }
+### Praxo.Core.McpToolAdapter
+McpToolAdapter(Praxo.Core.McpClient client, Praxo.Core.McpTool tool, System.TimeSpan? timeout)
+Praxo.Core.ToolSpec Spec()
+System.String Description { get; }
+System.String Name { get; }
+System.Text.Json.Nodes.JsonNode Invoke(System.Text.Json.Nodes.JsonObject arguments)
+System.Text.Json.Nodes.JsonObject Parameters { get; }
+### Praxo.Core.MemoryOutcomeLedger
+MemoryOutcomeLedger()
+Praxo.Core.OutcomeRecord LoadOutcome(System.String runId)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.OutcomeRecord] AllRecords()
+System.Collections.Generic.IReadOnlyList`1[System.Exception] SecondaryErrors(System.Exception error)
+System.Exception AttachSecondary(System.Exception primary, System.Exception secondary)
+System.Void RecordOutcome(Praxo.Core.OutcomeRecord record)
+System.Void ValidateOutcome(Praxo.Core.OutcomeRecord record)
+### Praxo.Core.MemoryRecord
+MemoryRecord()
+System.String Content { get; set; }
+System.String CreatedAt { get; set; }
+System.String Frame { get; set; }
+System.String Id { get; set; }
+System.Text.Json.Nodes.JsonObject Metadata { get; set; }
+### Praxo.Core.Message
+Message()
+Praxo.Core.Message Assistant(System.String content, System.Collections.Generic.IEnumerable`1[Praxo.Core.ToolCall] toolCalls)
+Praxo.Core.Message Text(System.String role, System.String content)
+Praxo.Core.Message Tool(System.String content, System.String toolId)
+System.Collections.Generic.List`1[Praxo.Core.ContentBlock] ContentBlocks { get; set; }
+System.Collections.Generic.List`1[Praxo.Core.ToolCall] ToolCalls { get; set; }
+System.String Content { get; set; }
+System.String Role { get; set; }
+System.String ToolId { get; set; }
+### Praxo.Core.MiddlewareChain
+System.Collections.Generic.List`1[Praxo.Core.IMiddleware] Merge(System.Collections.Generic.IEnumerable`1[Praxo.Core.IMiddleware] items)
+### Praxo.Core.MiddlewareToolCall
+MiddlewareToolCall()
+Praxo.Core.PraxoException Error { get; set; }
+Praxo.Core.ToolCall Call { get; set; }
+System.Boolean Skip { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+System.Text.Json.Nodes.JsonNode Result { get; set; }
+### Praxo.Core.ModelCall
+ModelCall()
+Praxo.Core.Request Request { get; set; }
+Praxo.Core.Response Response { get; set; }
+System.Boolean Skip { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+### Praxo.Core.ModelFallback
+Praxo.Core.ModelMiddleware Fallback(Praxo.Core.IModel fallback)
+Praxo.Core.ModelMiddleware FallbackWithContent(System.String content)
+### Praxo.Core.ModelHandler
+ModelHandler(System.Object object, System.IntPtr method)
+Praxo.Core.Response EndInvoke(System.IAsyncResult result)
+Praxo.Core.Response Invoke(Praxo.Core.Request request)
+System.IAsyncResult BeginInvoke(Praxo.Core.Request request, System.AsyncCallback callback, System.Object object)
+### Praxo.Core.ModelMiddleware
+ModelMiddleware(System.Object object, System.IntPtr method)
+Praxo.Core.ModelHandler EndInvoke(System.IAsyncResult result)
+Praxo.Core.ModelHandler Invoke(Praxo.Core.ModelHandler next)
+System.IAsyncResult BeginInvoke(Praxo.Core.ModelHandler next, System.AsyncCallback callback, System.Object object)
+### Praxo.Core.ModelSummarizer
+ModelSummarizer(Praxo.Core.IModel model, System.String prompt, System.Int32 maxSummaryTokens)
+System.Collections.Generic.List`1[Praxo.Core.Message] Compact(System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Message] messages, Praxo.Core.ContextBudget budget)
+System.String DefaultSummaryPrompt
+System.String SummaryMarkerPrefix
+### Praxo.Core.MultiSink
+MultiSink(System.Collections.Generic.IEnumerable`1[Praxo.Core.IEventSink] sinks)
+System.Void Emit(Praxo.Core.Event event)
+### Praxo.Core.OpenAiCompatibleModel
+OpenAiCompatibleModel(System.Net.Http.HttpClient client, Praxo.Core.OpenAiCompatibleOptions options)
+Praxo.Core.Response Generate(Praxo.Core.Request request)
+Praxo.Core.Response GenerateStream(Praxo.Core.Request request, System.Action`1[System.String] onDelta)
+### Praxo.Core.OpenAiCompatibleOptions
+OpenAiCompatibleOptions()
+System.String ApiKey { get; set; }
+System.String BaseUrl { get; set; }
+System.String Model { get; set; }
+System.TimeSpan Timeout { get; set; }
+### Praxo.Core.OtelHttpRequest
+OtelHttpRequest()
+System.Collections.Generic.Dictionary`2[System.String,System.String] Headers { get; set; }
+System.String Body { get; set; }
+System.String Method { get; set; }
+System.String Url { get; set; }
+### Praxo.Core.OtelHttpResponse
+OtelHttpResponse()
+System.Int32 StatusCode { get; set; }
+System.String Body { get; set; }
+### Praxo.Core.OtelInMemoryTransport
+OtelInMemoryTransport()
+Praxo.Core.OtelHttpResponse Handle(Praxo.Core.OtelHttpRequest request)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.OtelHttpRequest] Requests { get; }
+System.Int32 Count { get; }
+System.Void Clear()
+### Praxo.Core.OtelLegacyProjectionDedup
+OtelLegacyProjectionDedup(Praxo.Core.IEventSink inner, System.Boolean skipLifecycleCoveredEvents, System.Int32 maxSeen)
+System.Void Emit(Praxo.Core.Event event)
+### Praxo.Core.OtelLifecycle
+OtelLifecycle(Praxo.Core.OtelLifecycleOptions options)
+OtelLifecycle(Praxo.Core.OtelLifecycleOptions options, Praxo.Core.OtelInMemoryTransport transport)
+OtelLifecycle(Praxo.Core.OtelLifecycleOptions options, Praxo.Core.OtelTransport transport)
+System.Boolean Flush(System.TimeSpan? timeout)
+System.Int32 PendingCount { get; }
+System.Void Dispose()
+System.Void ObserveLifecycle(Praxo.Core.LifecycleEvent lifecycleEvent)
+### Praxo.Core.OtelLifecycleOptions
+OtelLifecycleOptions()
+System.Boolean EnableMetrics { get; set; }
+System.Boolean IncludeCorrelationIds { get; set; }
+System.Func`2[Praxo.Core.LifecycleEvent,System.Collections.Generic.IEnumerable`1[Praxo.Core.OtelSpanLink]] Links { get; set; }
+System.String Endpoint { get; set; }
+System.String MetricsEndpoint { get; set; }
+System.String Mode { get; set; }
+System.String ServiceName { get; set; }
+System.String TraceParent { get; set; }
+System.String TraceState { get; set; }
+System.TimeSpan Timeout { get; set; }
+### Praxo.Core.OtelMetrics
+OtelMetrics(Praxo.Core.OtelMetricsOptions options)
+OtelMetrics(Praxo.Core.OtelMetricsOptions options, Praxo.Core.OtelTransport transport)
+System.Void RecordFailure(System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.String] labels)
+### Praxo.Core.OtelMetricsOptions
+OtelMetricsOptions()
+System.String Endpoint { get; set; }
+System.String ServiceName { get; set; }
+System.TimeSpan Timeout { get; set; }
+### Praxo.Core.OtelSink
+OtelSink(Praxo.Core.OtelSinkOptions options)
+OtelSink(Praxo.Core.OtelSinkOptions options, Praxo.Core.OtelTransport transport)
+System.Void Emit(Praxo.Core.Event event)
+### Praxo.Core.OtelSinkOptions
+OtelSinkOptions()
+System.Boolean IncludeCorrelationIds { get; set; }
+System.Collections.Generic.List`1[System.String] AllowedDataKeys { get; set; }
+System.String Endpoint { get; set; }
+System.String ServiceName { get; set; }
+System.TimeSpan Timeout { get; set; }
+### Praxo.Core.OtelSpanLink
+OtelSpanLink()
+OtelSpanLink(System.String traceId, System.String spanId, System.Boolean sampled)
+Praxo.Core.OtelSpanLink FromTraceParent(System.String traceParent, System.String traceState)
+System.Boolean Sampled { get; set; }
+System.String SpanId { get; set; }
+System.String TraceId { get; set; }
+System.Text.Json.Nodes.JsonObject ToJson()
+### Praxo.Core.OtelTraceContext
+OtelTraceContext()
+System.Boolean Sampled { get; }
+System.String Flags { get; set; }
+System.String SpanId { get; set; }
+System.String TraceId { get; set; }
+System.String TraceState { get; set; }
+### Praxo.Core.OtelTransport
+OtelTransport(System.Object object, System.IntPtr method)
+Praxo.Core.OtelHttpResponse EndInvoke(System.IAsyncResult result)
+Praxo.Core.OtelHttpResponse Invoke(Praxo.Core.OtelHttpRequest request)
+System.IAsyncResult BeginInvoke(Praxo.Core.OtelHttpRequest request, System.AsyncCallback callback, System.Object object)
+### Praxo.Core.OtelW3CPropagator
+OtelW3CPropagator()
+Praxo.Core.OtelTraceContext Extract(System.Collections.Generic.IReadOnlyDictionary`2[System.String,System.String] headers)
+System.Collections.Generic.Dictionary`2[System.String,System.String] Inject(Praxo.Core.OtelTraceContext context)
+### Praxo.Core.OutcomeLedger
+System.Void RecordOutcome(Praxo.Core.OutcomeRecord record)
+### Praxo.Core.OutcomeRecord
+OutcomeRecord(System.String RunId, System.String SessionId, System.String State, System.String Reason, Praxo.Core.EffectCertainty EffectCertainty, System.Boolean RetryAuthorized)
+Praxo.Core.EffectCertainty EffectCertainty { get; set; }
+Praxo.Core.OutcomeRecord <Clone>$()
+System.Boolean Equals(Praxo.Core.OutcomeRecord other)
+System.Boolean Equals(System.Object obj)
+System.Boolean RetryAuthorized { get; set; }
+System.Int32 GetHashCode()
+System.String Reason { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+System.String State { get; set; }
+System.String ToString()
+System.Void Deconstruct(System.String& RunId, System.String& SessionId, System.String& State, System.String& Reason, Praxo.Core.EffectCertainty& EffectCertainty, System.Boolean& RetryAuthorized)
+### Praxo.Core.ParsedToolCall
+ParsedToolCall()
+System.String CallId { get; set; }
+System.String IdempotencyKey { get; set; }
+System.String Name { get; set; }
+System.String Operation { get; set; }
+System.String Reason { get; set; }
+System.String Resource { get; set; }
+System.String Risk { get; set; }
+System.Text.Json.Nodes.JsonObject Input { get; set; }
+### Praxo.Core.PathChecker
+PathChecker(System.Collections.Generic.IEnumerable`1[Praxo.Core.PathGrant] grants)
+Praxo.Core.Decision Check(System.String target, System.String need)
+System.Boolean Allowed(System.String target, System.String need)
+### Praxo.Core.PathGrant
+PathGrant()
+System.String Access { get; set; }
+System.String Root { get; set; }
+### Praxo.Core.PiiBlockPolicy
+PiiBlockPolicy(Praxo.Core.PiiFieldPolicy imageUrl, Praxo.Core.PiiFieldPolicy data)
+Praxo.Core.PiiBlockPolicy Defaults()
+Praxo.Core.PiiFieldPolicy Data { get; }
+Praxo.Core.PiiFieldPolicy ImageUrl { get; }
+### Praxo.Core.PiiFieldPolicy
+Praxo.Core.PiiFieldPolicy Drop
+Praxo.Core.PiiFieldPolicy Keep
+Praxo.Core.PiiFieldPolicy Reject
+System.Int32 value__
+### Praxo.Core.PiiMiddleware
+PiiMiddleware(Praxo.Core.PiiRedactor redactor)
+PiiMiddleware(Praxo.Core.PiiRedactor redactor, Praxo.Core.PiiBlockPolicy blockPolicy)
+System.String Name { get; }
+System.Void AfterTool(Praxo.Core.MiddlewareToolCall call, Praxo.Core.ToolResult result)
+System.Void BeforeModel(Praxo.Core.ModelCall call)
+### Praxo.Core.PiiRedactedSink
+PiiRedactedSink(Praxo.Core.IEventSink sink, Praxo.Core.PiiRedactor redactor)
+System.Void Emit(Praxo.Core.Event event)
+### Praxo.Core.PiiRedactor
+PiiRedactor(System.Collections.Generic.IEnumerable`1[Praxo.Core.PiiRule] rules)
+Praxo.Core.PiiRedactor Defaults()
+System.String Redact(System.String text)
+System.Text.Json.Nodes.JsonNode RedactValue(System.Text.Json.Nodes.JsonNode value)
+### Praxo.Core.PiiRule
+PiiRule(System.String name, System.String pattern, System.String replacement)
+System.String Name { get; }
+System.String Replacement { get; }
+System.Text.RegularExpressions.Regex Pattern { get; }
+### Praxo.Core.Plugin
+Praxo.Core.PluginManifest ParseManifest(System.String raw)
+System.String[] Kinds
+System.Void ValidateTrust(Praxo.Core.PluginManifest manifest, System.String profile)
+### Praxo.Core.PluginManifest
+PluginManifest()
+System.Collections.Generic.List`1[System.String] Capabilities { get; set; }
+System.Int32 SchemaVersion { get; set; }
+System.String Id { get; set; }
+System.String Isolation { get; set; }
+System.String Kind { get; set; }
+System.String Protocol { get; set; }
+System.String Sbom { get; set; }
+System.String Version { get; set; }
+System.Text.Json.Nodes.JsonObject Entrypoint { get; set; }
+System.Text.Json.Nodes.JsonObject Health { get; set; }
+System.Text.Json.Nodes.JsonObject Limits { get; set; }
+System.Text.Json.Nodes.JsonObject Permissions { get; set; }
+System.Text.Json.Nodes.JsonObject Signature { get; set; }
+### Praxo.Core.PluginProcessConfig
+PluginProcessConfig()
+System.Collections.Generic.Dictionary`2[System.String,System.String] Env { get; set; }
+System.Collections.Generic.List`1[System.String] Args { get; set; }
+System.Int32 MaxFrameBytes { get; set; }
+System.String Dir { get; set; }
+System.String Path { get; set; }
+System.String PluginId { get; set; }
+System.String Token { get; set; }
+System.String TokenEnvVar { get; set; }
+System.TimeSpan GracePeriod { get; set; }
+System.TimeSpan InvokeTimeout { get; set; }
+System.TimeSpan StartTimeout { get; set; }
+### Praxo.Core.PluginProcessException
+PluginProcessException(System.String code, System.String message)
+System.String Code { get; }
+### Praxo.Core.PluginProcessHost
+PluginProcessHost(Praxo.Core.PluginProcessConfig config)
+System.Boolean IsActive { get; }
+System.Byte[] Invoke(System.String service, System.String method, System.Byte[] payload)
+System.Byte[] Invoke(System.String service, System.String method, System.Byte[] payload, System.TimeSpan timeout)
+System.Int32 ProtocolVersion
+System.String CancelMethod
+System.String ControlService
+System.String HealthMethod
+System.String PluginId { get; }
+System.String ShutdownMethod
+System.String StderrText { get; }
+System.Void Dispose()
+System.Void Start()
+System.Void Stop()
+### Praxo.Core.PraxoException
+Praxo.Core.PraxoException ApprovalDenied(System.String message)
+Praxo.Core.PraxoException Checkpoint(System.String message)
+Praxo.Core.PraxoException ContextBudget()
+Praxo.Core.PraxoException InterruptDecisionInvalid(System.String message)
+Praxo.Core.PraxoException InterruptUnhandled()
+Praxo.Core.PraxoException MaxSteps()
+Praxo.Core.PraxoException MaxTokens()
+Praxo.Core.PraxoException McpCancelled(System.String message)
+Praxo.Core.PraxoException McpClosed(System.String message)
+Praxo.Core.PraxoException McpDuplicateTool(System.String message)
+Praxo.Core.PraxoException McpHandshake(System.String message)
+Praxo.Core.PraxoException McpPagination(System.String message)
+Praxo.Core.PraxoException McpProtocol(System.String message)
+Praxo.Core.PraxoException McpRpc(System.String message)
+Praxo.Core.PraxoException McpTimeout(System.String message)
+Praxo.Core.PraxoException McpToolError(System.String message)
+Praxo.Core.PraxoException McpTransport(System.String message)
+Praxo.Core.PraxoException ModelCallLimit()
+Praxo.Core.PraxoException Plugin(System.String message)
+Praxo.Core.PraxoException Policy(System.String message)
+Praxo.Core.PraxoException StructuredOutput(System.String message)
+Praxo.Core.PraxoException ToolCallLimit()
+Praxo.Core.PraxoException ToolNotFound(System.String message)
+Praxo.Core.PraxoException ToolNotSelected()
+Praxo.Core.PraxoException TypeNotAllowed(System.String message)
+PraxoException(System.String code, System.String message)
+System.Collections.Generic.List`1[System.Exception] SecondaryErrors { get; }
+System.String Code { get; }
+System.Void AddSecondary(System.Exception error)
+### Praxo.Core.PraxoSpec
+System.String SPEC_VERSION
+System.String SpecVersion
+### Praxo.Core.Request
+Praxo.Core.Request Of(System.Collections.Generic.IEnumerable`1[Praxo.Core.Message] messages)
+Praxo.Core.ResponseFormat ResponseFormat { get; set; }
+Request()
+System.Collections.Generic.List`1[Praxo.Core.Message] Messages { get; set; }
+System.Collections.Generic.List`1[Praxo.Core.ToolSpec] Tools { get; set; }
+System.Double Temperature { get; set; }
+System.String ToolChoice { get; set; }
+### Praxo.Core.Response
+Praxo.Core.Message Message { get; set; }
+Praxo.Core.Usage Usage { get; set; }
+Response()
+System.String FinishReason { get; set; }
+### Praxo.Core.ResponseFormat
+ResponseFormat()
+System.String Name { get; set; }
+System.Text.Json.Nodes.JsonObject Schema { get; set; }
+### Praxo.Core.Retriever.Document
+Document()
+System.Collections.Generic.Dictionary`2[System.String,System.String] Metadata { get; set; }
+System.Double Score { get; set; }
+System.String Content { get; set; }
+System.String Id { get; set; }
+### Praxo.Core.Retriever.FuncRetriever
+FuncRetriever(System.Func`3[System.String,System.Int32,System.Threading.Tasks.Task`1[System.Collections.Generic.List`1[Praxo.Core.Retriever.Document]]] retrieve)
+System.Threading.Tasks.Task`1[System.Collections.Generic.List`1[Praxo.Core.Retriever.Document]] RetrieveAsync(System.String query, System.Int32 limit)
+### Praxo.Core.Retriever.Retriever
+System.Threading.Tasks.Task`1[System.Collections.Generic.List`1[Praxo.Core.Retriever.Document]] RetrieveAsync(System.String query, System.Int32 limit)
+### Praxo.Core.Roles
+System.String Assistant
+System.String System
+System.String Tool
+System.String User
+### Praxo.Core.RunResult
+Praxo.Core.Usage Usage { get; set; }
+RunResult()
+System.Int32 Steps { get; set; }
+System.String Output { get; set; }
+System.String RunId { get; set; }
+### Praxo.Core.RunState
+RunState()
+System.String Prompt { get; set; }
+System.String RunId { get; set; }
+### Praxo.Core.Session
+Session(System.String id)
+System.Collections.Generic.List`1[Praxo.Core.Message] Messages { get; set; }
+System.String Id { get; set; }
+System.String TenantId { get; set; }
+System.String WorkspaceId { get; set; }
+### Praxo.Core.StaticModel
+Praxo.Core.Response Generate(Praxo.Core.Request request)
+StaticModel(System.String content)
+### Praxo.Core.StreamKinds
+System.String Checkpoint
+System.String Debug
+System.String Messages
+System.String Tasks
+System.String Updates
+System.String Values
+System.String[] All
+### Praxo.Core.StreamPart
+StreamPart()
+System.Int32 Step { get; set; }
+System.String At { get; set; }
+System.String Kind { get; set; }
+System.String RunId { get; set; }
+System.String SessionId { get; set; }
+System.Text.Json.Nodes.JsonNode Data { get; set; }
+### Praxo.Core.StructuredOutput
+StructuredOutput(System.Text.Json.Nodes.JsonObject schema, System.String name, System.String strategy, System.Int32 maxRepairs)
+System.Func`3[System.String,Praxo.Core.PraxoException,System.String] Repairer { get; set; }
+System.Int32 MaxRepairs { get; }
+System.String Name { get; }
+System.String OutputName { get; }
+System.String Strategy { get; }
+System.String StrategyAuto
+System.String StrategyProvider
+System.String StrategyTool
+System.Text.Json.Nodes.JsonNode ExtractJson(System.String output)
+System.Text.Json.Nodes.JsonObject Schema { get; }
+System.Void AfterRun(Praxo.Core.RunResult result, Praxo.Core.PraxoException error)
+System.Void Apply(Praxo.Core.RunResult result)
+System.Void BeforeModel(Praxo.Core.ModelCall call)
+### Praxo.Core.ToolCall
+System.String Id { get; set; }
+System.String Name { get; set; }
+System.Text.Json.Nodes.JsonObject Arguments { get; set; }
+ToolCall()
+### Praxo.Core.ToolCallParser
+Praxo.Core.ParsedToolCall Parse(System.String content)
+System.String StripMarkup(System.String content)
+System.Text.Json.Nodes.JsonObject ParseInputJson(System.String raw)
+### Praxo.Core.ToolRegistry
+Praxo.Core.ITool Get(System.String name)
+System.Boolean Contains(System.String name)
+System.Collections.Generic.IReadOnlyList`1[Praxo.Core.ToolSpec] Specs()
+System.Int32 Count { get; }
+System.Void Register(Praxo.Core.ITool tool)
+ToolRegistry()
+### Praxo.Core.ToolResult
+Praxo.Core.PraxoException Error { get; set; }
+System.Text.Json.Nodes.JsonNode Value { get; set; }
+ToolResult()
+### Praxo.Core.ToolScope
+Praxo.Core.ToolScope AllRegistered()
+Praxo.Core.ToolScope Named(System.String[] names)
+Praxo.Core.ToolScope None()
+Praxo.Core.ToolScopeMode Mode { get; }
+System.Collections.Generic.IReadOnlyList`1[System.String] Names { get; }
+### Praxo.Core.ToolScopeMode
+Praxo.Core.ToolScopeMode AllRegistered
+Praxo.Core.ToolScopeMode Named
+Praxo.Core.ToolScopeMode None
+System.Int32 value__
+### Praxo.Core.ToolSelectionMiddleware
+System.String LastUserMessage(System.Collections.Generic.IReadOnlyList`1[Praxo.Core.Message] messages)
+System.String Name { get; }
+System.Void AfterRun(Praxo.Core.RunResult result, Praxo.Core.PraxoException error)
+System.Void BeforeModel(Praxo.Core.ModelCall call)
+System.Void BeforeTool(Praxo.Core.MiddlewareToolCall call)
+ToolSelectionMiddleware(Praxo.Core.IToolSelector selector)
+### Praxo.Core.ToolSpec
+System.String Description { get; set; }
+System.String Name { get; set; }
+System.String Risk { get; set; }
+System.Text.Json.Nodes.JsonObject Parameters { get; set; }
+ToolSpec()
+### Praxo.Core.Usage
+Praxo.Core.Usage Plus(Praxo.Core.Usage other)
+System.Int64 CachedTokens { get; set; }
+System.Int64 InputTokens { get; set; }
+System.Int64 OutputTokens { get; set; }
+Usage()
+### Praxo.Core.ValidationError
+Praxo.Core.ValidationError <Clone>$()
+System.Boolean Equals(Praxo.Core.ValidationError other)
+System.Boolean Equals(System.Object obj)
+System.Int32 GetHashCode()
+System.String Message { get; set; }
+System.String Path { get; set; }
+System.String ToString()
+System.Void Deconstruct(System.String& Path, System.String& Message)
+ValidationError(System.String Path, System.String Message)
