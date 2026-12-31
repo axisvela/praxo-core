@@ -283,8 +283,8 @@ fn upgrade_contract_bytes(raw: &[u8]) -> Vec<u8> {
 
 #[test]
 fn spec_version_and_versions_are_0_4_0() {
-    assert_eq!(praxo_core::SPEC_VERSION, "0.4.0");
-    assert_eq!(praxo_core::SDK_VERSION, "0.27.0");
+    assert_eq!(praxo_core::SPEC_VERSION, "0.5.0");
+    assert_eq!(praxo_core::SDK_VERSION, "0.28.0");
     assert_eq!(legacy::SUPPORTED_CONTRACT, "0.3.0");
     assert_eq!(config::CONTRACT_VERSION, "0.4.0");
 }

@@ -5,6 +5,7 @@ use crate::errors::{PraxoError, Result};
 use crate::policy::Action;
 use crate::tool::{Registry, Tool};
 
+use super::lifecycle::{self, LifecycleKind, LifecyclePhase};
 use super::types::{AgentOptions, CancellationToken, ToolScope, ToolScopeMode};
 use super::Agent;
 
@@ -122,27 +123,65 @@ impl Agent {
         let Some(policy) = &self.options.policy else {
             return Ok(());
         };
+        let policy_context = lifecycle::next_attempt("policy");
+        lifecycle::observe(
+            self.options.lifecycle.as_ref(),
+            policy_context.as_ref(),
+            LifecycleKind::Policy,
+            LifecyclePhase::Start,
+            None,
+        );
         let decision = match policy.authorize(action) {
             Ok(decision) => decision,
             Err(error)
                 if error.code == "AGENT_CANCELLED"
                     || error.code == "AGENT_DEADLINE_EXCEEDED" =>
             {
+                lifecycle::observe(
+                    self.options.lifecycle.as_ref(),
+                    policy_context.as_ref(),
+                    LifecycleKind::Policy,
+                    LifecyclePhase::End,
+                    Some(&error),
+                );
                 return Err(error);
             }
             Err(error) => {
-                return Err(PraxoError::policy(format!(
+                let wrapped = PraxoError::policy(format!(
                     "agent: {} policy backend failed: {}",
                     action.kind, error.message
-                )))
+                ));
+                lifecycle::observe(
+                    self.options.lifecycle.as_ref(),
+                    policy_context.as_ref(),
+                    LifecycleKind::Policy,
+                    LifecyclePhase::End,
+                    Some(&wrapped),
+                );
+                return Err(wrapped);
             }
         };
         if !decision.allowed {
-            return Err(PraxoError::new(
+            let denied = PraxoError::new(
                 "AGENT_POLICY_DENIED",
                 format!("agent: {} denied: {}", action.kind, decision.reason),
-            ));
+            );
+            lifecycle::observe(
+                self.options.lifecycle.as_ref(),
+                policy_context.as_ref(),
+                LifecycleKind::Policy,
+                LifecyclePhase::End,
+                Some(&denied),
+            );
+            return Err(denied);
         }
+        lifecycle::observe(
+            self.options.lifecycle.as_ref(),
+            policy_context.as_ref(),
+            LifecycleKind::Policy,
+            LifecyclePhase::End,
+            None,
+        );
         Ok(())
     }
 }

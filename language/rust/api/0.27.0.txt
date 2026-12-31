@@ -801,6 +801,16 @@ impl Reservation
 method pub fn is_pending(&self) -> bool
 method pub fn release(&self) -> Result<(), DelegationError>
 
+## struct praxo_core::delegation::SubagentManager
+pub struct SubagentManager { /* private fields */ }
+impl SubagentManager
+method pub fn cancel(&self, task_id: &str) -> Result<()>
+method pub fn check(&self, task_id: &str) -> Option<SubagentTask>
+method pub fn launch(&self, request: SubagentRequest) -> Result<SubagentTask>
+method pub fn new(runner: Arc<dyn SubagentRunner>) -> Self
+method pub fn update(&self, task_id: &str, prompt: &str) -> Result<()>
+method pub fn wait( &self, task_id: &str, timeout: Option<Duration>, ) -> Result<SubagentTask>
+
 ## struct praxo_core::delegation::SubagentRequest
 pub struct SubagentRequest { pub parent_session_id: String, pub agent_id: String, pub prompt: String, pub context: HashMap<String, Value>, pub mode: SubagentMode, pub history: Vec<Message>, }
 impl Clone for SubagentRequest
