@@ -3,8 +3,8 @@
 **Native C++ Framework for PRAXO-CORE.** C++20 implementation of the governed agent contract. The normative contract
 is [`spec/`](../../spec/README.md); Go remains the reference implementation.
 
-- `SPEC_VERSION`: `0.4.0`
-- Framework version: `0.25.0`
+- `SPEC_VERSION`: `0.5.0`
+- Framework version: `0.26.0`
 - Tier: core
 - License: MIT
 - Dependencies: C++20 standard library; the optional `ProcessPluginHost` links
@@ -97,7 +97,7 @@ a dependency-free test runner.
 
 ### 0.4.0 contract
 
-Source version `0.25.0`, pushed source tag `cpp/v0.25.0`, adds the public
+Source version `0.25.0`, pushed source tag `cpp/v0.26.0`, adds the public
 `praxo/contract04.hpp` entry points. xmake upstream currently indexes `0.17.0`;
 the `0.24.1` xmake recipe update is in open PR [xmake-io/xmake-repo#11589](https://github.com/xmake-io/xmake-repo/pull/11589).
 
@@ -322,7 +322,7 @@ zig c++ -std=c++20 -Iinclude src/agent.cpp src/jsonschema.cpp src/middleware.cpp
 
 ### Release
 
-Tag shape: `cpp/v0.25.0`. The source tag targets `SPEC_VERSION` `0.4.0`. See
+Tag shape: `cpp/v0.26.0`. The source tag targets `SPEC_VERSION` `0.5.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 </details>

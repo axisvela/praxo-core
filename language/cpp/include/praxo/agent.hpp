@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "praxo/execution.hpp"
+#include "praxo/lifecycle.hpp"
 #include "praxo/middleware.hpp"
 #include "praxo/models.hpp"
 #include "praxo/runtime.hpp"
@@ -127,6 +128,7 @@ public:
     bool require_tool_scope = false;
     std::optional<std::chrono::milliseconds> deadline;
     OutcomeLedgerOption outcome_ledger;
+    LifecycleObserver lifecycle;
 };
 
 class Agent {

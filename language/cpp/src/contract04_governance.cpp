@@ -5,7 +5,7 @@
 namespace praxo::contract04 {
 
 const char* spec_version() { return kSpecVersion; }
-const char* sdk_version() { return "0.25.0"; }
+const char* sdk_version() { return "0.26.0"; }
 
 AgentOptions governed_options(AgentOptions options,
                               const std::vector<std::string>& tools,

@@ -34,6 +34,16 @@ add_library(praxo_cpp STATIC
     src/contract04_ledger.cpp
     src/contract04_delegation.cpp
     src/contract04_delegation_agent.cpp
+    src/correlation_json.cpp
+    src/correlation_refs.cpp
+    src/correlation_transitions.cpp
+    src/correlation_propagation.cpp
+    src/correlation_mapping.cpp
+    src/correlation_mapping_records.cpp
+    src/lifecycle.cpp
+    src/otel_lifecycle.cpp
+    src/otel_lifecycle_payload.cpp
+    src/otel_lifecycle_propagation.cpp
 )
 target_compile_features(praxo_cpp PUBLIC cxx_std_20)
 target_link_libraries(praxo_cpp PUBLIC Threads::Threads)
@@ -67,7 +77,7 @@ configure_package_config_file(
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/praxo-cpp)
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-cpp-config-version.cmake
-    VERSION 0.25.0
+    VERSION 0.26.0
     COMPATIBILITY SameMajorVersion)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-cpp-config.cmake
@@ -90,6 +100,28 @@ set_tests_properties(praxo-cpp-contract04-tests PROPERTIES
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     ENVIRONMENT "PRAXO_SPEC_ROOT=${CMAKE_CURRENT_SOURCE_DIR}/../../spec"
     PASS_REGULAR_EXPRESSION "token=contract04-all-suites-passed")
+
+add_executable(praxo-cpp-correlation05-tests
+    tests/correlation05_main.cpp
+    tests/correlation05_cor.cpp
+    tests/correlation05_cor_scenarios.cpp
+    tests/correlation05_vectors.cpp)
+target_link_libraries(praxo-cpp-correlation05-tests PRIVATE praxo_cpp)
+add_test(NAME praxo-cpp-correlation05-tests
+    COMMAND praxo-cpp-correlation05-tests)
+set_tests_properties(praxo-cpp-correlation05-tests PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    ENVIRONMENT "PRAXO_SPEC_ROOT=${CMAKE_CURRENT_SOURCE_DIR}/../../spec"
+    PASS_REGULAR_EXPRESSION "token=correlation05-all-passed")
+
+add_executable(praxo-cpp-lifecycle-otel-tests tests/lifecycle_otel.cpp)
+target_include_directories(praxo-cpp-lifecycle-otel-tests PRIVATE src)
+target_link_libraries(praxo-cpp-lifecycle-otel-tests PRIVATE praxo_cpp)
+add_test(NAME praxo-cpp-lifecycle-otel-tests
+    COMMAND praxo-cpp-lifecycle-otel-tests)
+set_tests_properties(praxo-cpp-lifecycle-otel-tests PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    PASS_REGULAR_EXPRESSION "token=lifecycle-otel-all-passed")
 
 add_executable(praxo-cpp-conformance
     conformance/main.cpp

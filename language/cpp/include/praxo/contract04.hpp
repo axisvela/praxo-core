@@ -6,7 +6,7 @@
 
 namespace praxo::contract04 {
 
-inline constexpr const char* kSpecVersion = "0.4.0";
+inline constexpr const char* kSpecVersion = "0.5.0";
 
 const char* spec_version();
 const char* sdk_version();

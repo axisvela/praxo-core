@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 0.26.0 - 2026-12-31
+
+Source tag `cpp/v0.26.0`.
+
+- Add the SPEC `0.5.0` execution correlation profile in
+  `include/praxo/correlation.hpp` under `praxo::correlation`: validated
+  snapshot refs/links and transitions, W3C traceparent/tracestate observation
+  propagation, bounded envelope/worker/MCP adoption, and product record
+  mappings with `AGENT_CORRELATION_INVALID` /
+  `AGENT_CORRELATION_CONFLICT` errors via `CorrelationError`.
+- Add native `praxo-cpp-correlation05-tests` covering all 56 hand vectors and
+  all 24 COR model scenarios. New exported symbols for the next API snapshot
+  bump are recorded in `API-0.5.0-SYMBOLS.md`; `api/*.txt` snapshots remain
+  unchanged and `api-snapshot.py --check` is expected to stay stale until the
+  next version bump.
+- Add Task 4 O3 `lifecycle-v1` observation hooks in `include/praxo/lifecycle.hpp`
+  and `AgentOptions::lifecycle`: bounded run/policy/model/tool action and
+  attempt start/end events with correlation IDs, timestamps, outcomes and
+  bounded error classes, without prompts, arguments, results or raw messages.
+- Add transport-seam `praxo::OtelLifecycle` and strict `praxo::W3cPropagator`
+  in `include/praxo/otel_lifecycle.hpp`: OTLP/HTTP JSON spans on end with
+  parent-child topology, opt-in correlation attributes, links, status mapping,
+  non-blocking bounded errors, lifecycle metrics (`praxo.execution.runs`,
+  `praxo.execution.run.duration`, `praxo.execution.attempts`), no legacy
+  `praxo.execution.failures` metric, and legacy event projection dedup while
+  keeping `OtelSink`/`OtelMetrics` behavior unchanged.
+- Add native `praxo-cpp-lifecycle-otel-tests` covering core observer events,
+  policy denial/failure outcomes, all six spans, topology, durations, links,
+  W3C validation, privacy opt-in, metrics, non-blocking export, mode errors and
+  legacy dedup. New exported symbols are recorded in `API-0.5.0-SYMBOLS.md`;
+  `api/*.txt` snapshots remain unchanged.
+
 ## 0.25.0 - 2026-12-28
 
 Source tag `cpp/v0.25.0`.
