@@ -22,6 +22,12 @@ from .hitl import (
     Interrupt,
     InterruptDecision,
 )
+from .lifecycle import (
+    LIFECYCLE_TOOL_ACTION,
+    LIFECYCLE_TOOL_ATTEMPT,
+    _lifecycle_action,
+    _lifecycle_attempt,
+)
 from .middleware import ToolCall as MiddlewareToolCall, ToolResult, maybe_await
 from .model import ROLE_TOOL, Message
 from .policy import Action
@@ -66,6 +72,7 @@ class _PreparedTool:
     skip: bool = False
     result: Any = None
     error: BaseException | None = None
+    action_id: str = ""
 
 
 def tool_specs(agent: Any) -> list[Any]:
@@ -114,7 +121,7 @@ async def invoke_tools(
     if agent._execution_options.max_parallel_tools <= 1 or len(calls) <= 1:
         messages_out: list[Message] = []
         effective: list[Any] = []
-        for call in calls:
+        for index, call in enumerate(calls):
             message, active = await invoke_tool(
                 agent,
                 call,
@@ -122,20 +129,28 @@ async def invoke_tools(
                 session_id,
                 step,
                 base_messages + len(messages_out) + 1,
+                index,
             )
             messages_out.append(message)
             effective.append(active)
         return messages_out, effective
     prepared = [
-        await prepare_tool(agent, call, run_id, session_id, step)
-        for call in calls
+        await prepare_tool(agent, call, run_id, session_id, step, index)
+        for index, call in enumerate(calls)
     ]
     limit = min(agent._execution_options.max_parallel_tools, len(prepared))
     semaphore = asyncio.Semaphore(limit)
 
     async def run(item: _PreparedTool) -> ToolResult:
         async with semaphore:
-            return await execute_tool(agent, item)
+            if item.skip:
+                return await execute_tool(agent, item)
+            async with _lifecycle_action(
+                agent._execution_options.lifecycle,
+                LIFECYCLE_TOOL_ACTION,
+                item.action_id,
+            ):
+                return await execute_tool(agent, item)
 
     results = await asyncio.gather(*(run(item) for item in prepared))
     messages_out: list[Message] = []
@@ -176,9 +191,18 @@ async def invoke_tool(
     session_id: str,
     step: int,
     message_count: int,
+    index: int = 0,
 ) -> tuple[Message, Any]:
-    prepared = await prepare_tool(agent, call, run_id, session_id, step)
-    result = await execute_tool(agent, prepared)
+    prepared = await prepare_tool(agent, call, run_id, session_id, step, index)
+    if prepared.skip:
+        result = await execute_tool(agent, prepared)
+    else:
+        async with _lifecycle_action(
+            agent._execution_options.lifecycle,
+            LIFECYCLE_TOOL_ACTION,
+            prepared.action_id,
+        ):
+            result = await execute_tool(agent, prepared)
     message = await finish_tool(agent, prepared, result, step)
     await agent._emit_stream(
         StreamPart(
@@ -198,7 +222,9 @@ async def prepare_tool(
     run_id: str,
     session_id: str,
     step: int,
+    index: int = 0,
 ) -> _PreparedTool:
+    action_id = f"{run_id}:tool:{step}:{index}"
     original_name = call.name
     original_arguments = copy.deepcopy(call.arguments)
     if not tool_allowed(agent, original_name):
@@ -209,7 +235,8 @@ async def prepare_tool(
             session_id=session_id,
             tool_name=original_name,
             arguments=copy.deepcopy(original_arguments),
-        )
+        ),
+        action_id,
     )
     if agent._execution_options.tools is None:
         raise ToolNotFoundError(f"tool {original_name} is not registered")
@@ -224,6 +251,7 @@ async def prepare_tool(
             skip=True,
             result=tool_call.result,
             error=tool_call.error,
+            action_id=action_id,
         )
     skip, result = await apply_interrupt(agent, active, run_id, session_id)
     if skip:
@@ -233,6 +261,7 @@ async def prepare_tool(
             execution=active,
             skip=True,
             result=result,
+            action_id=action_id,
         )
     if not tool_allowed(agent, active.name):
         raise ValueError(f"agent: tool {active.name} is not allowed")
@@ -246,7 +275,8 @@ async def prepare_tool(
                 session_id=session_id,
                 tool_name=active.name,
                 arguments=copy.deepcopy(active.arguments),
-            )
+            ),
+            action_id,
         )
     execution = copy.deepcopy(active)
     tool = _resolve_tool(agent, execution.name)
@@ -279,6 +309,7 @@ async def prepare_tool(
         call=execution,
         execution=execution,
         tool=tool,
+        action_id=action_id,
     )
 
 
@@ -366,9 +397,14 @@ async def execute_tool(agent: Any, prepared: _PreparedTool) -> ToolResult:
     if prepared.skip:
         return ToolResult(value=prepared.result, error=prepared.error)
     try:
-        value = await prepared.tool.invoke(
-            copy.deepcopy(prepared.call.arguments)
-        )
+        async with _lifecycle_attempt(
+            agent._execution_options.lifecycle,
+            LIFECYCLE_TOOL_ATTEMPT,
+            "tool",
+        ):
+            value = await prepared.tool.invoke(
+                copy.deepcopy(prepared.call.arguments)
+            )
         return ToolResult(value=value)
     except Exception as exc:
         return ToolResult(value=None, error=exc)

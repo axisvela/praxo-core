@@ -24,6 +24,7 @@ MODULES = [
     "praxo.event",
     "praxo.hitl",
     "praxo.jsonschema",
+    "praxo.lifecycle",
     "praxo.memory",
     "praxo.middleware",
     "praxo.middleware.base",

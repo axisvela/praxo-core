@@ -550,6 +550,15 @@ method middleware() -> 'Middleware'
 method apply(result: 'Any') -> 'None'
 method validate_arguments(arguments: 'dict[str, Any]') -> 'None'
 
+## SubagentManager
+class SubagentManager
+constructor(runner: 'SubagentRunner') -> 'None'
+method launch(request: 'SubagentRequest') -> 'SubagentTask'
+method check(task_id: 'str') -> 'SubagentTask | None'
+method wait(task_id: 'str', timeout: 'float | None' = None) -> 'SubagentTask'
+method update(task_id: 'str', prompt: 'str') -> 'None'
+method cancel(task_id: 'str') -> 'None'
+
 ## SubagentMode
 class SubagentMode
 bases: str, Enum

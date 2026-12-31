@@ -39,6 +39,21 @@ from .execution import (
     deadline_scope,
 )
 from .event import Event, Sink
+from .lifecycle import (
+    LIFECYCLE_END,
+    LIFECYCLE_MODEL_ACTION,
+    LIFECYCLE_MODEL_ATTEMPT,
+    LIFECYCLE_POLICY,
+    LIFECYCLE_RUN,
+    LIFECYCLE_START,
+    LifecycleObserver,
+    _lifecycle_action,
+    _lifecycle_action_ids,
+    _lifecycle_attempt,
+    _lifecycle_scope,
+    _make_lifecycle_scope,
+    _observe_lifecycle,
+)
 from .hitl import (
     INTERRUPT_APPROVE,
     INTERRUPT_EDIT,
@@ -151,6 +166,7 @@ class AgentOptions:
     legacy: bool = False
     deadline: float | None = None
     outcome_ledger: OutcomeLedger | None = None
+    lifecycle: LifecycleObserver | None = None
 
 
 def _resolve_governed(options: AgentOptions) -> set[str]:
@@ -267,7 +283,13 @@ class Agent:
     async def run(self, session: Session, prompt: str) -> Result:
         run_id = _new_run_id()
         correlation = _run_correlation(run_id, session.id)
-        with _correlation_scope(correlation):
+        lifecycle_scope = _make_lifecycle_scope(
+            run_id,
+            correlation.root_run_id,
+            correlation.parent_run_id,
+            session.id,
+        )
+        with _correlation_scope(correlation), _lifecycle_scope(lifecycle_scope):
             timeout = self._execution_options.deadline
             if timeout is None:
                 return await self._run_impl(session, prompt, run_id)
@@ -305,6 +327,10 @@ class Agent:
         after_run_invoked = False
         completion_started = False
         outcome_recorded = False
+        lifecycle_error: BaseException | None = None
+        await _observe_lifecycle(
+            self._execution_options.lifecycle, LIFECYCLE_RUN, LIFECYCLE_START
+        )
         try:
             await self._emit_stream(
                 StreamPart(
@@ -316,27 +342,37 @@ class Agent:
             )
             await self._emit(Event("run.started", session.id, run_id))
             for step in range(1, max_steps + 1):
-                await self._authorize(
-                    Action(kind="model.generate", session_id=session.id)
-                )
-                messages = await self._compact(messages)
-                request = Request(
-                    messages=messages,
-                    tools=self._tool_specs(),
-                    tool_choice=self._execution_options.tool_choice,
-                    response_format=self._execution_options.response_format,
-                )
-                model_call = ModelCall(run_id, session.id, request)
-                await self._before_model(model_call)
-                if model_call.skip:
-                    if model_call.response is None:
-                        raise ValueError(
-                            "agent: model middleware skipped without a response"
-                        )
-                    response = model_call.response
-                else:
-                    response = await self._generate(model_call.request)
-                await self._after_model(model_call, response)
+                async with _lifecycle_action(
+                    self._execution_options.lifecycle,
+                    LIFECYCLE_MODEL_ACTION,
+                    f"{run_id}:model:{step}",
+                ):
+                    await self._authorize(
+                        Action(kind="model.generate", session_id=session.id)
+                    )
+                    messages = await self._compact(messages)
+                    request = Request(
+                        messages=messages,
+                        tools=self._tool_specs(),
+                        tool_choice=self._execution_options.tool_choice,
+                        response_format=self._execution_options.response_format,
+                    )
+                    model_call = ModelCall(run_id, session.id, request)
+                    await self._before_model(model_call)
+                    if model_call.skip:
+                        if model_call.response is None:
+                            raise ValueError(
+                                "agent: model middleware skipped without a response"
+                            )
+                        response = model_call.response
+                    else:
+                        async with _lifecycle_attempt(
+                            self._execution_options.lifecycle,
+                            LIFECYCLE_MODEL_ATTEMPT,
+                            "model",
+                        ):
+                            response = await self._generate(model_call.request)
+                    await self._after_model(model_call, response)
                 await self._emit_stream(
                     StreamPart(
                         run_id=run_id,
@@ -412,6 +448,7 @@ class Agent:
                     "agent: execution deadline exceeded"
                 )
                 final_exc.__cause__ = exc
+            lifecycle_error = final_exc
             cleanup_error = None
             if not after_run_invoked:
                 cleanup_error = await self._after_run(
@@ -465,6 +502,13 @@ class Agent:
             if final_exc is exc:
                 raise
             raise final_exc from exc
+        finally:
+            await _observe_lifecycle(
+                self._execution_options.lifecycle,
+                LIFECYCLE_RUN,
+                LIFECYCLE_END,
+                lifecycle_error,
+            )
 
     async def _record_outcome(
         self,
@@ -587,8 +631,22 @@ class Agent:
                     error = exc
         return first_error
 
-    async def _authorize(self, action: Action) -> None:
-        await _authorize_action(self._execution_options.policy, action)
+    async def _authorize(
+        self, action: Action, action_id: str | None = None
+    ) -> None:
+        if self._execution_options.policy is None:
+            return
+        if action_id is None:
+            async with _lifecycle_attempt(
+                self._execution_options.lifecycle, LIFECYCLE_POLICY, "policy"
+            ):
+                await _authorize_action(self._execution_options.policy, action)
+            return
+        with _lifecycle_action_ids(action_id):
+            async with _lifecycle_attempt(
+                self._execution_options.lifecycle, LIFECYCLE_POLICY, "policy"
+            ):
+                await _authorize_action(self._execution_options.policy, action)
 
     async def _emit(self, event: Event) -> None:
         if self._execution_options.events is None:

@@ -82,6 +82,7 @@ praxo.Sink
 praxo.SpecProvider
 praxo.StreamPart
 praxo.StructuredOutput
+praxo.SubagentManager
 praxo.SubagentMode
 praxo.SubagentRequest
 praxo.SubagentResult

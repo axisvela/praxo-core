@@ -24,8 +24,7 @@ class ConformanceTest(unittest.TestCase):
         source = Path(__file__).resolve().parents[3]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            vectors = root / "spec" / "vectors"
-            vectors.mkdir(parents=True)
+            (root / "spec").mkdir(parents=True)
             shutil.copyfile(
                 source / "spec" / "SPEC_VERSION",
                 root / "spec" / "SPEC_VERSION",
@@ -34,6 +33,9 @@ class ConformanceTest(unittest.TestCase):
                 source / "spec" / "contract-versions.json",
                 root / "spec" / "contract-versions.json",
             )
+            catalog = json.loads((root / "spec" / "contract-versions.json").read_text(encoding="utf-8"))
+            vectors = root / "spec" / catalog["versions"][praxo.SPEC_VERSION]["vectors"]
+            vectors.mkdir(parents=True)
             shutil.copyfile(
                 source / "spec" / "vectors" / "toolcall.json",
                 vectors / "toolcall.json",
@@ -51,7 +53,7 @@ class ConformanceTest(unittest.TestCase):
             self.fail("\n".join(failures))
 
     def test_version(self) -> None:
-        self.assertEqual(praxo.__version__, "0.28.0")
+        self.assertEqual(praxo.__version__, "0.29.0")
 
     def test_spec_version_matches_contract(self) -> None:
         from praxo.conformance_contract import select_vectors
