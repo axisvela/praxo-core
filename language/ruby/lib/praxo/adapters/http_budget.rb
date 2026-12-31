@@ -15,6 +15,9 @@ module Praxo
         body = +''
         http.request(request) do |current|
           response = current
+          if current.is_a?(Net::HTTPRedirection)
+            Praxo.error(error_code, 'redirect refused: redirects are never followed')
+          end
           limit = current.is_a?(Net::HTTPSuccess) ? success_limit : ERROR_LIMIT
           current.read_body do |chunk|
             append_chunk(body, chunk, limit, error_code, error_message)

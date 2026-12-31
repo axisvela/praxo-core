@@ -73,6 +73,7 @@ class Runner
 class ScriptModel
 class StaticModel
 class StructuredOutput
+class SubagentManager
 class ToolRegistry
 class ToolSelection
 class TracePolicy
@@ -171,6 +172,7 @@ def estimate_tokens
 def evaluate
 def evaluate_fixture
 def event
+def execute
 def execute_tool
 def extension
 def extract_json
@@ -213,6 +215,7 @@ def load_outcome
 def lookup_mcp_instance
 def map_deadline_error
 def mapping
+def mark
 def marshal
 def maybe_start_close
 def mcp_server
@@ -369,6 +372,7 @@ def truncate_to_tokens
 def union!
 def unique_items?
 def unmarshal
+def update
 def usage
 def valid_base_url?
 def validate

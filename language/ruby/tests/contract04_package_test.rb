@@ -64,6 +64,9 @@ module Contract04PackageTests
       unless output.include?('installed gem Contract04 suite passed')
         raise "installed gem consumer output incomplete:\n#{output}"
       end
+      unless output.include?('ruby lifecycle OTLP tests passed')
+        raise "installed gem lifecycle output incomplete:\n#{output}"
+      end
     end
     puts 'ruby installed-gem Contract04 consumer passed'
   end
@@ -86,6 +89,11 @@ module Contract04PackageTests
     required = [
       'lib/praxo.rb', 'lib/praxo/contract04.rb', 'lib/praxo/contract04/config_assembly.rb',
       'lib/praxo/contract04/delegation_manager.rb', 'lib/praxo/contract04/governance.rb',
+      'lib/praxo/lifecycle.rb', 'lib/praxo/lifecycle_runner.rb',
+      'lib/praxo/agent_runtime_helpers.rb', 'lib/praxo/adapters/otel_lifecycle.rb',
+      'lib/praxo/adapters/otel_lifecycle_payload.rb', 'lib/praxo/adapters/otel_propagation.rb',
+      'lib/praxo/adapters/otel_legacy_projection_dedup.rb',
+      'tests/lifecycle_otel_test.rb', 'tests/lifecycle_propagation_test.rb',
       "api/#{version}.txt", 'VERSION',
       'spec/contract-0.4.0/config-manifest.json', 'spec/contract-0.4.0/configuration.json',
       'spec/contract-0.4.0/delegation.json', 'spec/contract-0.4.0/governance.json',
@@ -116,11 +124,13 @@ module Contract04PackageTests
       end
       raise 'no praxo features recorded' if praxo_features.empty?
 
-      raise 'active SPEC_VERSION mismatch' unless Praxo::SPEC_VERSION == '0.4.0'
+      raise 'active SPEC_VERSION mismatch' unless Praxo::SPEC_VERSION == '0.5.0'
       raise 'Contract04 SPEC_VERSION mismatch' unless Praxo::Contract04::SPEC_VERSION == '0.4.0'
 
       require File.join(gem_dir, 'tests', 'contract04_suite')
       Contract04Suite.run
+      require File.join(gem_dir, 'tests', 'lifecycle_otel_test')
+      LifecycleOtelTests.run
       puts 'installed gem Contract04 suite passed'
     RUBY
   end

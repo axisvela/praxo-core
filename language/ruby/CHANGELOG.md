@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Add optional lifecycle-v1 Core observation for runs, policy decisions, model
+  actions/attempts and tool actions/attempts, including retries and parallel
+  worker identity without importing telemetry into Core.
+- Add `Adapters::OtelLifecycle`, strict `OtelW3CPropagator` and bounded legacy
+  projection deduplication. Export is explicit through `flush`, with a bounded
+  queue, default data/identifier omission and bounded outcome/metric labels.
+- Verify lifecycle behavior in the normal suite and isolated built-gem consumer,
+  including a local OTLP HTTP receiver; no external collector is claimed.
+- Explicitly refuse HTTP redirects in the bounded HTTP response helper before
+  reading bodies, keeping redirect targets unfollowed for providers and sinks.
+
+## 0.27.0 - 2026-12-30
+
+Source tag `ruby/v0.27.0`.
+
 - Remove the legacy ungoverned `Delegation::SubagentManager` symbols under the
   named 2026-12-30 compatibility exception and migrate to `Praxo::Contract04`
   governed delegation. Shared `Praxo::Delegation::SubagentRequest`,

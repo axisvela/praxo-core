@@ -1587,6 +1587,44 @@ end) do |target_port|
 end
 check(redirect_target_requests.zero?, 'event redirect target not followed')
 
+provider_redirect_target_requests = 0
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  provider_redirect_target_requests += 1
+  client.write "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"
+end) do |target_port|
+  source_handler = lambda do |client, _request_line, _headers, _body|
+    client.write "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:#{target_port}/capture\r\n" \
+                 "Content-Length: 0\r\n\r\n"
+  end
+  with_http_stub(source_handler) do |source_port|
+    base = "http://127.0.0.1:#{source_port}"
+    provider_request = M.request(messages: [M.message_text(M::USER, 'hi')])
+    providers = [
+      ['openai', Praxo::Adapters::OpenAICompatible.new(
+        base_url: "#{base}/v1", model: 'm', api_key: 'k', timeout: 0.2
+      )],
+      ['anthropic', Praxo::Adapters::Anthropic.new(
+        base_url: base, model: 'm', api_key: 'k', timeout: 0.2
+      )],
+      ['gemini', Praxo::Adapters::Gemini.new(
+        base_url: base, model: 'm', api_key: 'k', timeout: 0.2
+      )]
+    ]
+    providers.each do |name, adapter|
+      error = nil
+      begin
+        adapter.generate(provider_request)
+      rescue Praxo::Error => caught
+        error = caught
+      end
+      check(error&.code == 'PROVIDER_HTTP' &&
+            error.message.include?('redirect refused'),
+            "#{name} provider redirect refused")
+    end
+  end
+end
+check(provider_redirect_target_requests.zero?, 'provider redirect target not followed')
+
 with_http_stub(lambda do |client, _request_line, _headers, _body|
   sleep 0.4
   client.write "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nx"
@@ -1869,6 +1907,9 @@ ExecutionRuntimeTests.run
 require_relative 'correlation_test'
 CorrelationTests.run
 
+require_relative 'spec05_correlation'
+Spec05CorrelationTests.run
+
 require_relative 'contract04_suite'
 Contract04Suite.run
 
@@ -1927,5 +1968,8 @@ rescue Praxo::Error => caught
 end
 check(denied_error&.code == 'AGENT_POLICY_DENIED', 'ruby valid denial keeps AGENT_POLICY_DENIED')
 check(denied_model.calls.zero?, 'ruby valid denial has zero effects')
+
+require_relative 'lifecycle_otel_test'
+LifecycleOtelTests.run
 
 puts 'ruby core tests passed'

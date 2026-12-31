@@ -7,6 +7,8 @@ require_relative 'json'
 require_relative 'models'
 require_relative 'runtime'
 require_relative 'agent_options'
+require_relative 'lifecycle_runner'
+require_relative 'agent_runtime_helpers'
 
 module Praxo
   module Agent
@@ -91,6 +93,9 @@ module Praxo
     end
 
     class Runner
+      include RuntimeHelpers
+      prepend LifecycleRunner
+
       def initialize(options)
         if options.require_policy && options.policy.nil?
           Praxo.error('AGENT_INVALID_OPTIONS',
@@ -138,25 +143,13 @@ module Praxo
           raise DeadlineExceededError if Execution.deadline_expired?
 
           emit(options, 'run.started', session.id, run_id)
+          Lifecycle.current&.start('run', '', '')
           emit_stream(options, Models.stream_part(
             run_id: run_id, session_id: session.id, kind: 'values',
             step: 0, data: prompt.to_s
           ))
           (1..max_steps).each do |step|
-            check_cancelled(options)
-            authorize(options, Models.action(kind: 'model.generate', session_id: session.id))
-            if options.context
-              compacted, ok = options.context.compact(messages)
-              Praxo.error('AGENT_CONTEXT_BUDGET', 'context budget') unless ok
-              messages = compacted
-            end
-            request = Models.request(
-              messages: messages,
-              tools: options.tools ? options.tools.specs : [],
-              tool_choice: options.tool_choice
-            )
-            response = generate(options, request)
-            check_cancelled(options)
+            response, messages = model_response(options, messages, session.id)
             usage = usage.plus(response.usage || Models.usage)
             total = usage.input_tokens.to_i + usage.output_tokens.to_i
             if options.max_tokens.to_i.positive? && total > options.max_tokens
@@ -183,6 +176,7 @@ module Praxo
               Execution.record_outcome(
                 options, run_id, session.id, 'succeeded', 'OK', primary: result
               )
+              Lifecycle.current&.finish_run
               return result
             end
             effective_calls, tool_messages = invoke_tools(options, calls, run_id, session.id)
@@ -218,6 +212,7 @@ module Praxo
             end
           end
           Execution.record_failure_outcome(options, run_id, session.id, final_error)
+          Lifecycle.current&.finish_run(final_error)
           raise if final_error.equal?(e)
 
           raise final_error, cause: e
@@ -236,15 +231,18 @@ module Praxo
             prepare_tool(options, call, run_id, session_id)
           end
           outcomes = if limit <= 1
-                       prepared.map { |tool, call| run_prepared_tool(options, tool, call) }
+                       prepared.map { |tool, call, id| run_prepared_tool(options, tool, call, id) }
                      else
                        deadline_context = Execution.capture_deadline
-                       correlation = ExecutionCorrelation.current
-                       prepared.map do |tool, call|
-                         Thread.new do
-                           with_correlation(correlation) do
-                             Execution.with_deadline_context(deadline_context) do
-                               run_prepared_tool(options, tool, call)
+                        correlation = ExecutionCorrelation.current
+                        lifecycle = Lifecycle.current
+                        prepared.map do |tool, call, id|
+                          Thread.new do
+                            Lifecycle.with_context(lifecycle) do
+                              with_correlation(correlation) do
+                                Execution.with_deadline_context(deadline_context) do
+                                  run_prepared_tool(options, tool, call, id)
+                                end
                              end
                            end
                          end
@@ -418,9 +416,9 @@ module Praxo
       def generate(options, request)
         streaming = options.on_delta && options.model.respond_to?(:generate_stream)
         handler = if streaming
-                    ->(req) { options.model.generate_stream(req, options.on_delta) }
+                    ->(req) { Lifecycle.span('modelAttempt') { options.model.generate_stream(req, options.on_delta) } }
                   else
-                    ->(req) { options.model.generate(req) }
+                    ->(req) { Lifecycle.span('modelAttempt') { options.model.generate(req) } }
                   end
         Array(options.model_middleware).reverse_each do |middleware|
           handler = middleware.call(handler)
@@ -469,73 +467,6 @@ module Praxo
         Json.parse(Json.stringify(value))
       end
 
-      def with_run_correlation(run_id, session_id)
-        parent = ExecutionCorrelation.current
-        root_run_id =
-          if parent && !parent.root_run_id.to_s.empty?
-            parent.root_run_id
-          elsif parent
-            parent.run_id
-          else
-            run_id
-          end
-        correlation = ExecutionCorrelation.new(
-          run_id: run_id,
-          root_run_id: root_run_id,
-          parent_run_id: parent ? parent.run_id : '',
-          session_id: session_id
-        )
-        with_correlation(correlation) { yield correlation }
-      end
-
-      def with_correlation(correlation)
-        key = ExecutionCorrelation::CORRELATION_KEY
-        previous = Thread.current[key]
-        Thread.current[key] = correlation
-        yield
-      ensure
-        Thread.current[key] = previous
-      end
-
-      def before_run(options, entered, run_id, prompt)
-        state = { run_id: run_id, prompt: prompt }
-        options.middleware.each do |middleware|
-          entered << middleware
-          middleware.before_run(state) if middleware.respond_to?(:before_run)
-        end
-      end
-
-      def after_run(options, entered, result, error)
-        first_error = nil
-        entered.each do |middleware|
-          next unless middleware.respond_to?(:after_run)
-          begin
-            middleware.after_run(result, error)
-          rescue StandardError => caught
-            first_error = first_error ? Execution.attach_secondary(first_error, caught) : caught
-          end
-        end
-        first_error
-      end
-
-      def authorize(options, action)
-        return unless options.policy
-        decision = options.policy.call(action)
-        valid = decision.respond_to?(:allowed) &&
-                (decision.allowed == true || decision.allowed == false)
-        if valid && decision.respond_to?(:reason)
-          valid = decision.reason.nil? || decision.reason.is_a?(String)
-        end
-        Praxo.error('POLICY_ERROR', 'policy: invalid authorization decision') unless valid
-        Praxo.error('AGENT_POLICY_DENIED', 'policy denied the action') unless decision.allowed == true
-      end
-
-      def emit(options, type, session_id, run_id, data = nil)
-        return unless options.events
-        options.events.emit(Models.event(
-          type: type, session_id: session_id, run_id: run_id, data: data
-        ))
-      end
     end
 
     module_function
