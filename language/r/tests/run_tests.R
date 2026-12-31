@@ -24,7 +24,10 @@ if (requireNamespace("praxocore", quietly = TRUE)) {
   source(file.path(root, "language", "r", "R", "mcp.R"))
   source(file.path(root, "language", "r", "R", "kelivela.R"))
   for (file in c("config_parse.R", "config_schema.R", "config_legacy.R",
-                 "config04.R", "delegation04.R", "delegation04_agent.R")) {
+                 "config04.R", "delegation04.R", "delegation04_agent.R",
+                 "correlation_core.R", "correlation_state.R",
+                 "correlation_propagation.R", "correlation_mapping.R",
+                 "lifecycle.R", "otel_lifecycle.R")) {
     source(file.path(root, "language", "r", "R", file))
   }
 }

@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 0.28.0 - 2026-12-31
+
+Source tag `r/v0.28.0`.
+
+- Add native SPEC 0.5.0 ExecutionCorrelation profile functions
+  (`correlation_validate*`, `correlation_project*`,
+  `correlation_start_run`, `correlation_start_action`,
+  `correlation_start_attempt`, `correlation_authorize_retry`,
+  `correlation_resume_run`, `correlation_add_causal_link`,
+  `correlation_add_domain_ref`, `correlation_resolve_context`,
+  `correlation_project`): snapshot/ref/causal validation and untrusted
+  handling; strict W3C traceparent/tracestate validation and observation
+  codecs; bounded envelope/worker/MCP `_meta` codecs and worker/MCP adoption;
+  product mappings for NOMIVELA, EIDOVELA, SYMBIVELA, RHEOVELA, AEGIVELA,
+  Harmovela, ONTOVELA, and Kelivela; `AGENT_CORRELATION_INVALID` and
+  `AGENT_CORRELATION_CONFLICT` errors.
+- Add native R tests consuming all 56 SPEC 0.5.0 hand vectors and 24
+  `cor.json` scenarios (`tests/spec05_correlation.R`). New top-level exports
+  are recorded in `api/0.5.0-pending.txt` for the next version bump; the
+  published `api/0.27.0.txt` snapshot and runtime `SPEC_VERSION` `0.4.0`
+  remain unchanged.
+
 ## 0.27.0 - 2026-12-28
 
 Source tag `r/v0.27.0`.

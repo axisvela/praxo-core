@@ -1,5 +1,5 @@
-spec_version <- function() "0.4.0"
-sdk_version <- function() "0.27.0"
+spec_version <- function() "0.5.0"
+sdk_version <- function() "0.28.0"
 
 config04_load <- function(data, bindings, allow_no_policy = FALSE,
                           max_steps_ceiling = NULL,

@@ -83,8 +83,8 @@ def main():
         consumer = installed / "spec04" / "spec04.R"
         command([RSCRIPT, "--vanilla", "-e",
                  'p <- library(praxocore, lib.loc=Sys.getenv("PRAXO_LIBRARY"));'
-                 'stopifnot(as.character(packageVersion("praxocore")) == "0.27.0",'
-                 'spec_version() == "0.4.0", sdk_version() == "0.27.0");'
+                 'stopifnot(as.character(packageVersion("praxocore")) == "0.28.0",'
+                 'spec_version() == "0.5.0", sdk_version() == "0.28.0");'
                  'cat("isolated installed version and contract passed\\n")'], work, env)
         command([RSCRIPT, "--vanilla", consumer], work, env)
         module_spec = importlib.util.spec_from_file_location(
