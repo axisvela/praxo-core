@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Enforce the KELIVELA HTTPS-or-loopback origin allowlist with host-boundary
+  parsing so localhost and 127.x lookalike domains are rejected.
+
 ## 0.21.0 - 2026-12-28
 
 Source tag `cobol/v0.21.0`.

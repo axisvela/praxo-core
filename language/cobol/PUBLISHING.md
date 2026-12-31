@@ -2,8 +2,9 @@
 
 ## Status
 
-COBOL has no central package-registry publication. The release is a source tag,
-`cobol/v0.8.0`, plus the GitHub release/source archive.
+COBOL has no central package-registry publication. The current release is a
+source tag, `cobol/v0.21.0` (version `0.21.0`, `SPEC_VERSION` `0.4.0`), plus
+the GitHub release/source archive.
 
 ## Build and test
 
@@ -25,8 +26,8 @@ behavior, SSE, JSON, contract, tooling, and API snapshot checks.
 3. Create the source tag:
 
 ```bash
-git tag -a cobol/v0.8.0 -m "praxo-core COBOL v0.8.0"
-git push origin cobol/v0.8.0
+git tag -a cobol/v0.21.0 -m "praxo-core COBOL v0.21.0"
+git push origin cobol/v0.21.0
 ```
 
 ## Credentials and configuration

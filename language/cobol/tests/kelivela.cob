@@ -121,6 +121,24 @@ procedure division.
         stop run returning 1
     end-if
 
+    move "http://localhost.evil.test" to px-kelivela-endpoint
+    call "praxo-kelivela" using px-kelivela-options px-kelivela-result
+        px-status
+    if px-status not = "KELIVELA_INVALID_CONFIG"
+        display "expected localhost origin rejection, got: "
+            function trim(px-status)
+        stop run returning 1
+    end-if
+
+    move "http://127.evil.test" to px-kelivela-endpoint
+    call "praxo-kelivela" using px-kelivela-options px-kelivela-result
+        px-status
+    if px-status not = "KELIVELA_INVALID_CONFIG"
+        display "expected loopback prefix rejection, got: "
+            function trim(px-status)
+        stop run returning 1
+    end-if
+
     move "https://kelivela.test" to px-kelivela-endpoint
     move "detach" to px-kelivela-cleanup
     move "CLOSE" to px-kelivela-operation
