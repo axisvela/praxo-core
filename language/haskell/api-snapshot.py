@@ -12,7 +12,9 @@ def snapshot():
     sdk = re.search(r'^sdkVersion = "([^"]+)"$', wire, re.MULTILINE)[1]
     spec = re.search(r'^specVersion = "([^"]+)"$', wire, re.MULTILINE)[1]
     entries = ["# PRAXO-CORE Haskell Wire API " + sdk, "# SPEC_VERSION " + spec, ""]
-    for path in sorted((ROOT / "src/Praxo").rglob("*.hs")):
+    paths = sorted((ROOT / "src/Praxo").rglob("*.hs"))
+    paths += sorted((ROOT / "src").glob("PraxoCorrelation*.hs"))
+    for path in paths:
         text = path.read_text(encoding="utf-8")
         header = re.search(r"^module (\S+)\s+\((.*?)\)\s+where$", text, re.MULTILINE | re.DOTALL)
         if not header:
@@ -32,6 +34,24 @@ def snapshot():
                     text, re.MULTILINE)
                 if alt:
                     declaration = [re.sub(r"\s+", " ", alt.group(0)).strip()]
+            if not declaration:
+                for line in text.splitlines():
+                    if name in [part.strip() for part in line.split("::",1)[0].split(",")] and "::" in line:
+                        declaration = [line.strip()]
+                        break
+            if not declaration:
+                for other in sorted((ROOT / "src").rglob("*.hs")):
+                    other_text = other.read_text(encoding="utf-8")
+                    alt_other = re.search(pattern, other_text, re.MULTILINE)
+                    if alt_other:
+                        declaration = [alt_other.group(0)]
+                        break
+                    for line in other_text.splitlines():
+                        if "::" in line and name in [part.strip() for part in line.split("::", 1)[0].split(",")]:
+                            declaration = [line.strip()]
+                            break
+                    if declaration:
+                        break
             if not declaration:
                 raise ValueError("missing declaration: " + module + "." + name)
             entries.append(declaration[0])

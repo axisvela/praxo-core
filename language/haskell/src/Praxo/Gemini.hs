@@ -12,6 +12,7 @@ import Data.Char (isSpace)
 import Data.List (dropWhileEnd, stripPrefix)
 import Praxo.Agent (AgentError(..), Message(..), Response(..), SpecProvider(..), ToolCall(..), ToolSpec(..))
 import Praxo.Json (Json(..), asArray, asString, encodeJson, field, parseJson)
+import qualified Praxo.Lifecycle as LC
 import Praxo.OpenAICompatible (HttpRequest(..), HttpResponse(..), Transport(..))
 
 data GeminiTool = GeminiTool
@@ -153,10 +154,10 @@ parseGeminiResponse text = do
         _ -> Right (ToolCall "" "" (JObject []))
 
 generateGemini :: GeminiConfig -> [Message] -> IO (Either AgentError Response)
-generateGemini config messages =
+generateGemini config messages = LC.providerOperation $
     case buildGeminiRequest config messages of
         Left errorValue -> pure (Left errorValue)
-        Right httpRequest -> do
+        Right httpRequest -> LC.providerAttempt errorCode $ do
             result <- sendTransport (geminiTransport config) httpRequest
             pure $ case result of
                 Left errorValue -> Left errorValue
@@ -167,10 +168,10 @@ generateGemini config messages =
                     | otherwise -> parseGeminiResponse (httpResponseBody response)
 
 generateGeminiStream :: GeminiConfig -> [Message] -> (String -> IO ()) -> IO (Either AgentError Response)
-generateGeminiStream config messages onDelta =
+generateGeminiStream config messages onDelta = LC.providerOperation $
     case buildGeminiRequestWithStream True config messages of
         Left errorValue -> pure (Left errorValue)
-        Right httpRequest -> do
+        Right httpRequest -> LC.providerAttempt errorCode $ do
             result <- sendTransport (geminiTransport config) httpRequest
             case result of
                 Left errorValue -> pure (Left errorValue)

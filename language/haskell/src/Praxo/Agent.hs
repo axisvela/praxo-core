@@ -1,17 +1,14 @@
 module Praxo.Agent (AgentError(..), ToolCall(..), ToolSpec(..), SpecProvider(..), Tool(..), Action(..), Interrupt(..), InterruptDecision(..), InterruptHandler, InterruptApproval, interruptApprove, interruptEdit, interruptReject, interruptRespond, Message(..), Response(..), StreamPart(..), AgentOptions(..), RunResult(..), ExecutionCorrelation(..), currentCorrelation, runAgent) where
 
-import Control.Concurrent (ThreadId, myThreadId)
-import Control.Exception (Exception, SomeException, evaluate, finally, fromException, try)
-import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
-import Data.Map.Strict (Map)
-import qualified Data.Map.Strict as Map
+import Control.Exception (Exception, SomeException, evaluate, fromException, try)
 import Data.Maybe (isNothing)
 import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime)
 import Data.Time.Format (defaultTimeLocale, formatTime)
-import System.IO.Unsafe (unsafePerformIO)
 
 import Praxo.Json (Json(..), encodeJson)
 import qualified Praxo.Execution as EX
+import Praxo.Agent.Correlation
+import qualified Praxo.Lifecycle as LC
 
 interruptApprove :: String
 interruptApprove = "approve"
@@ -66,59 +63,6 @@ data StreamPart = StreamPart
     } deriving (Eq, Show)
 data AgentOptions = AgentOptions { generate :: [Message] -> IO (Either AgentError Response), invoke :: ToolCall -> IO (Either AgentError Json), emit :: String -> IO (Either AgentError ()), maxSteps :: Int, maxTokens :: Integer, policy :: Maybe (Action -> Bool), allowedTools :: [String], requirePolicy :: Bool, requireToolScope :: Bool, runId :: String, sessionId :: String, interruptOn :: [String], onInterruptDecision :: Maybe InterruptHandler, onInterrupt :: Maybe InterruptApproval, beforeTool :: Maybe (ToolCall -> IO (Either AgentError ToolCall)), onDelta :: Maybe (String -> IO ()), generateStream :: Maybe ([Message] -> (String -> IO ()) -> IO (Either AgentError Response)), onStream :: Maybe (StreamPart -> IO (Either AgentError ())), deadline :: Maybe Double, outcomeLedger :: Maybe EX.OutcomeLedger }
 data RunResult = RunResult { runOutput :: String, runSteps :: Int, runInputTokens :: Integer, runOutputTokens :: Integer, runMessages :: [Message] } deriving (Eq, Show)
-data ExecutionCorrelation = ExecutionCorrelation
-    { correlationRunId :: String
-    , correlationRootRunId :: String
-    , correlationParentRunId :: String
-    , correlationSessionId :: String
-    } deriving (Eq, Show)
-
-{-# NOINLINE correlationStateRef #-}
-correlationStateRef :: IORef (Map ThreadId (Maybe ExecutionCorrelation))
-correlationStateRef = unsafePerformIO (newIORef Map.empty)
-
-{-# NOINLINE correlationSequenceRef #-}
-correlationSequenceRef :: IORef Int
-correlationSequenceRef = unsafePerformIO (newIORef 0)
-
-currentCorrelation :: IO (Maybe ExecutionCorrelation)
-currentCorrelation = do
-    thread <- myThreadId
-    state <- readIORef correlationStateRef
-    pure (Map.findWithDefault Nothing thread state)
-
-withExecutionCorrelation :: ExecutionCorrelation -> IO a -> IO a
-withExecutionCorrelation correlation action = do
-    thread <- myThreadId
-    previous <- currentCorrelation
-    atomicModifyIORef' correlationStateRef (\state -> (Map.insert thread (Just correlation) state, ()))
-    action `finally` atomicModifyIORef' correlationStateRef (\state ->
-        let updated = case previous of
-                Nothing -> Map.delete thread state
-                Just value -> Map.insert thread (Just value) state
-        in (updated, ()))
-
-newRunId :: IO String
-newRunId = do
-    sequenceNumber <- atomicModifyIORef' correlationSequenceRef (\value -> (value + 1, value + 1))
-    now <- getPOSIXTime
-    pure ("run-" ++ show (round (now * 1000000000) :: Integer) ++ "-" ++ show sequenceNumber)
-
-correlationFor :: AgentOptions -> IO ExecutionCorrelation
-correlationFor options = do
-    parent <- currentCorrelation
-    let runIdValue = runId options
-        root = case parent of
-            Just value | not (null (correlationRootRunId value)) -> correlationRootRunId value
-            _ -> runIdValue
-        parentRunId = maybe "" correlationRunId parent
-    pure ExecutionCorrelation
-        { correlationRunId = runIdValue
-        , correlationRootRunId = root
-        , correlationParentRunId = parentRunId
-        , correlationSessionId = sessionId options
-        }
-
 data InterruptOutcome = InterruptOutcome
     { outcomeSkip :: Bool
     , outcomeResponse :: String
@@ -193,14 +137,15 @@ streamResultJson runIdValue result = JObject
 runAgent :: AgentOptions -> [Message] -> String -> IO (Either AgentError RunResult)
 runAgent options history prompt = do
     resolvedRunId <- if null (runId options) then newRunId else pure (runId options)
-    runAgentWith options { runId = resolvedRunId } history prompt
+    LC.observeEither "agent.run" resolvedRunId errorCode $
+        runAgentWith options { runId = resolvedRunId } history prompt
 
 runAgentWith :: AgentOptions -> [Message] -> String -> IO (Either AgentError RunResult)
 runAgentWith options history prompt =
     case validateOptions options of
         Just err -> pure (Left err)
         Nothing -> do
-            correlation <- correlationFor options
+            correlation <- correlationFor (runId options) (sessionId options)
             withExecutionCorrelation correlation $
                 EX.withMaybeExecutionDeadline (deadline options) execute
   where
@@ -278,7 +223,7 @@ runAgentWith options history prompt =
         | otherwise = Nothing
     authorize kind call = case policy options of
         Nothing -> pure (Right ())
-        Just hook -> do
+        Just hook -> LC.observeEither "policy.evaluate" "" errorCode $ do
             outcome <- try (evaluate (hook (Action kind (sessionId options) (toolCallName call) (toolCallArguments call)))) :: IO (Either SomeException Bool)
             pure $ case outcome of
                 Right True -> Right ()
@@ -296,10 +241,15 @@ runAgentWith options history prompt =
             expired <- EX.deadlineExpired
             if expired
                 then pure (Left deadlineError)
-                else ensureAllowed (authorize "model.generate" (ToolCall "" "" JNull)) $ do
-                    generated <- case (generateStream options, onDelta options) of
-                        (Just stream, Just delta) -> stream messages delta
-                        _ -> generate options messages
+                else do
+                    generated <- LC.observeEither "model.generate" "" errorCode $
+                        ensureAllowed (authorize "model.generate" (ToolCall "" "" JNull)) $
+                            LC.modelDispatch errorCode $ do
+                                response <- case (generateStream options, onDelta options) of
+                                    (Just stream, Just delta) -> stream messages delta
+                                    _ -> generate options messages
+                                expiredAfter <- EX.deadlineExpired
+                                pure (if expiredAfter then Left deadlineError else response)
                     expiredAfterModel <- EX.deadlineExpired
                     if expiredAfterModel
                         then pure (Left deadlineError)
@@ -337,7 +287,8 @@ runAgentWith options history prompt =
                 ProcessFailure err -> go (keepFirst firstErr err) messages rest
                 ProcessMessages updated -> go firstErr updated rest
         process _ _ [] = pure (ProcessMessages [])
-        process taskStep messages pending@(call:_) = do
+        process taskStep messages pending@(call:_) =
+          LC.observeExecution "tool.invoke" "" processCode $ do
             expired <- EX.deadlineExpired
             if expired
                 then pure (ProcessAbort deadlineError)
@@ -377,7 +328,10 @@ runAgentWith options history prompt =
                                                                         if expiredBeforeTool
                                                                             then pure (ProcessAbort deadlineError)
                                                                             else do
-                                                                                result <- invoke options final
+                                                                                result <- LC.observeEither "tool.attempt" "" errorCode $ do
+                                                                                    value <- invoke options final
+                                                                                    expiredAfter <- EX.deadlineExpired
+                                                                                    pure (if expiredAfter then Left deadlineError else value)
                                                                                 expiredAfterTool <- EX.deadlineExpired
                                                                                 if expiredAfterTool
                                                                                     then pure (ProcessAbort deadlineError)
@@ -411,6 +365,9 @@ runAgentWith options history prompt =
                                                                                                         case updatedEvent of
                                                                                                             Left err -> pure (ProcessAbort err)
                                                                                                             Right () -> pure (ProcessMessages updated)
+    processCode (ProcessMessages _) = ""
+    processCode (ProcessFailure err) = errorCode err
+    processCode (ProcessAbort err) = errorCode err
     keepFirst Nothing err = Just err
     keepFirst existing _ = existing
     finishSkipped taskStep assistantIndex messages pending final response = do

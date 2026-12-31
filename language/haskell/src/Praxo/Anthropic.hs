@@ -13,6 +13,7 @@ import Data.List (dropWhileEnd, intercalate, stripPrefix)
 import qualified Data.Map.Strict as Map
 import Praxo.Agent (AgentError(..), Message(..), Response(..), SpecProvider(..), ToolCall(..), ToolSpec(..))
 import Praxo.Json (Json(..), asArray, asString, encodeJson, field, parseJson)
+import qualified Praxo.Lifecycle as LC
 import Praxo.OpenAICompatible (HttpRequest(..), HttpResponse(..), Transport(..))
 
 data AnthropicTool = AnthropicTool
@@ -162,10 +163,10 @@ parseAnthropicResponse text = do
     emptyCall = ToolCall "" "" (JObject [])
 
 generateAnthropic :: AnthropicConfig -> [Message] -> IO (Either AgentError Response)
-generateAnthropic config messages =
+generateAnthropic config messages = LC.providerOperation $
     case buildAnthropicRequest config messages of
         Left errorValue -> pure (Left errorValue)
-        Right httpRequest -> do
+        Right httpRequest -> LC.providerAttempt errorCode $ do
             result <- sendTransport (anthropicTransport config) httpRequest
             pure $ case result of
                 Left errorValue -> Left errorValue
@@ -176,10 +177,10 @@ generateAnthropic config messages =
                     | otherwise -> parseAnthropicResponse (httpResponseBody response)
 
 generateAnthropicStream :: AnthropicConfig -> [Message] -> (String -> IO ()) -> IO (Either AgentError Response)
-generateAnthropicStream config messages onDelta =
+generateAnthropicStream config messages onDelta = LC.providerOperation $
     case buildAnthropicRequestWithStream True config messages of
         Left errorValue -> pure (Left errorValue)
-        Right httpRequest -> do
+        Right httpRequest -> LC.providerAttempt errorCode $ do
             result <- sendTransport (anthropicTransport config) httpRequest
             case result of
                 Left errorValue -> pure (Left errorValue)

@@ -34,6 +34,8 @@ import qualified Spec04Configuration
 import qualified Spec04Lifecycle
 import qualified Spec04Delegation
 import qualified Spec04DelegationAgent
+import qualified Spec05Correlation
+import qualified Spec05Observation
 import Praxo.Runtime
 import Praxo.ToolCall
 import Praxo.Wire
@@ -45,6 +47,7 @@ import System.IO.Unsafe (unsafePerformIO)
 
 main :: IO ()
 main = do
+    Spec05Observation.runSpec05Observation
     agentTests
     correlationTests
     streamTests
@@ -70,7 +73,7 @@ main = do
     seamTests
     pluginProcessTests
     PluginBoundaryTest.run
-    assert "contract version" (specVersion == "0.4.0" && sdkVersion == "0.23.0")
+    assert "contract version" (specVersion == "0.5.0" && sdkVersion == "0.24.0")
     forM_ ["", "01", "1.", "+1", "NaN", "1e", "[1,]", "{\"a\":1,}", "{}{}", "\"\\q\"", "\"\\ud800\"", "\"\\udc00\"", "\"\\ud800\\u0041\"", "\"line\nbreak\"", "true garbage"] $ \raw ->
         assert ("invalid JSON " ++ show raw) (isLeft (parseJson raw))
     assert "unicode escape" (parseJson "\"\\u00e9\\ud83d\\ude00\"" == Right (JString "\x00e9\x1f600"))

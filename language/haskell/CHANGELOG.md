@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Add lifecycle-v1 observer hooks and OTLP lifecycle observer with bounded flush and monotonic timing; add observation tests and include them in the GHC test runner.
+
+## 0.24.0 - 2026-12-31
+
+Source tag `haskell/v0.24.0`.
+
+- Add native SPEC 0.5.0 ExecutionCorrelation profile in `PraxoCorrelation`
+  (with `PraxoCorrelation.Types`, `.State`, `.Propagation`, and `.Mapping`):
+  snapshot/ref/causal validation and untrusted handling; `startRun`,
+  `startAction`, `startAttempt`, `authorizeRetry`, `resumeRun`,
+  `addCausalLink`, `addDomainRef`, `resolveContext`, and `project`; strict W3C
+  traceparent/tracestate validation and observation codecs; bounded
+  envelope/worker/MCP `_meta` codecs and worker/MCP context adoption; product
+  mappings for NOMIVELA, EIDOVELA, SYMBIVELA, RHEOVELA, AEGIVELA, Harmovela,
+  ONTOVELA, and Kelivela; typed
+  `AGENT_CORRELATION_INVALID` / `AGENT_CORRELATION_CONFLICT` errors.
+- Add native Haskell tests consuming all 56 SPEC 0.5.0 hand vectors and 24
+  `cor.json` scenarios, plus a local no-exe runner
+  (`tests/run_spec05_local_noexe.py`). Record exported symbols in
+  `api/0.5.0-pending.txt` for the next version bump; keep the published
+  `api/0.23.0.txt` snapshot and runtime `SPEC_VERSION` `0.4.0` unchanged.
+
 ## 0.23.0 - 2026-12-28
 
 Source tag `haskell/v0.23.0`.
