@@ -35,6 +35,12 @@ def _check_catalog_versions(catalog: dict, root: Path) -> None:
             if (not directory.is_relative_to(spec) or any(directory.is_relative_to(record) for record in record_dirs)
                     or not directory.is_dir()):
                 raise ValueError(f"{version} {key} escapes spec or is not a directory")
+            if key == "vectors" and entry["status"] == "active":
+                if entry[key] != key:
+                    raise ValueError(f"active {version} vectors must resolve to {key}")
+            if key == "vectors" and entry["status"] == "supported":
+                if entry[key] != f"{key}-{version}":
+                    raise ValueError(f"supported {version} must resolve to frozen {key}-{version}")
         vectors_dir = spec / entry["vectors"]
         for vector_file in sorted(vectors_dir.glob("*.json")):
             data = json.loads(vector_file.read_bytes().decode("utf-8"))
@@ -48,24 +54,27 @@ def check(root: Path = ROOT) -> None:
     catalog = json.loads((spec / "contract-versions.json").read_text(encoding="utf-8"))
     _check_catalog_versions(catalog, root)
     versions = catalog["versions"]
-    old = versions.get("0.3.0")
-    if not isinstance(old, dict):
-        return
-    active_paths = (old.get("vectors"), old.get("wire"), old.get("execution", "execution"))
-    if old["status"] == "active":
-        if active_paths != ("vectors", "wire", "execution"):
-            raise ValueError("active 0.3.0 must still resolve to active directories before activation")
-        for active_name, frozen_name in (("vectors", "vectors-0.3.0"), ("wire", "wire-0.3.0"), ("execution", "execution-0.3.0")):
-            if not (spec / frozen_name).is_dir():
-                raise ValueError(f"missing frozen snapshot {frozen_name}")
-            if _tree_bytes(spec / active_name) != _tree_bytes(spec / frozen_name):
-                raise ValueError(f"frozen {frozen_name} diverges from active {active_name}")
-    elif old["status"] == "supported":
-        expected = ("vectors-0.3.0", "wire-0.3.0", "execution-0.3.0")
-        if active_paths != expected:
-            raise ValueError("supported 0.3.0 must resolve to its frozen version-scoped directories")
-    else:
-        raise ValueError("0.3.0 contract must be active or supported")
+    for version, entry in versions.items():
+        if entry["status"] == "proposed":
+            continue
+        for key in ("vectors", "wire", "execution"):
+            if key not in entry:
+                continue
+            if entry["status"] == "supported":
+                expected = f"{key}-{version}"
+                if entry[key] != expected:
+                    raise ValueError(
+                        f"supported {version} must resolve to its frozen version-scoped directories"
+                    )
+                if not (spec / expected).is_dir():
+                    raise ValueError(f"missing frozen snapshot {expected}")
+            elif entry["status"] == "active":
+                if entry[key] != key:
+                    raise ValueError(f"active {version} {key} must resolve to {key}")
+                frozen_name = f"{key}-{version}"
+                if (spec / frozen_name).is_dir():
+                    if _tree_bytes(spec / key) != _tree_bytes(spec / frozen_name):
+                        raise ValueError(f"frozen {frozen_name} diverges from active {key}")
 
 
 def plan_catalog_activation(catalog: dict, old_version: str, new_version: str) -> dict:

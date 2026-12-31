@@ -21,7 +21,7 @@ def check_xmake_patches(root: Path, errors: list[str]) -> None:
             if not patch.is_file():
                 errors.append(f"{recipe}: patch for {version} is missing: {relative}")
                 continue
-            digest = hashlib.sha256(patch.read_bytes()).hexdigest()
+            digest = hashlib.sha256(patch.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
             if digest != expected.lower():
                 errors.append(
                     f"{patch}: sha256 {digest} does not match recipe {expected.lower()}"

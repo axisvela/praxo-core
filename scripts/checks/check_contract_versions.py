@@ -66,6 +66,22 @@ def validate(root: Path) -> None:
                         or len(common) != 11
                         or len(ids) != len(set(ids))):
                     raise ValueError("active 0.4.0 governance fixture must have 11 unique common vectors")
+            if version == "0.5.0":
+                for name in ("profile.json",):
+                    fixture = json.loads((directory / name).read_text(encoding="utf-8"))
+                    if fixture.get("specVersion") != "0.5.0" or fixture.get("profile") != "execution-correlation":
+                        raise ValueError(f"{name} must declare the 0.5.0 execution-correlation profile")
+                for name in ("correlation.json", "propagation.json", "mapping.json", "cor.json"):
+                    fixture = json.loads((directory / name).read_text(encoding="utf-8"))
+                    cases = fixture.get("cases")
+                    if fixture.get("specVersion") != "0.5.0" or not isinstance(cases, list) or not cases:
+                        raise ValueError(f"{name} must be a non-empty 0.5.0 fixture")
+                    ids = [case.get("id") for case in cases if isinstance(case, dict)]
+                    if len(ids) != len(cases) or len(ids) != len(set(ids)) or not all(isinstance(i, str) and i for i in ids):
+                        raise ValueError(f"{name} cases must have unique non-empty ids")
+                cor = json.loads((directory / "cor.json").read_text(encoding="utf-8"))
+                if [case.get("id") for case in cor["cases"]] != [f"COR-{i:02d}" for i in range(1, 25)]:
+                    raise ValueError("0.5.0 cor fixture must contain COR-01 through COR-24 in order")
         if status == "active":
             selected.append(version)
         if "wire" in entry:

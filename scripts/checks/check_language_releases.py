@@ -163,22 +163,23 @@ def _tag_parts(tag: str) -> list[str]:
     return [part.strip() for part in re.split(r"\s+and\s+", tag) if part.strip()]
 
 
-def _staged_source_tags(root: Path) -> set[str]:
-    path = root / "spec" / "release-records" / "0.4.0" / "contract.json"
-    if not path.is_file():
-        return set()
-    contract = json.loads(path.read_text(encoding="utf-8"))
-    tags = set()
-    for expansion in contract.get("expansions", []):
-        if not expansion.get("sourceTagsCreated", False):
-            tags.update(expansion.get("plannedSourceTags", {}).values())
-    for field in ("publicCapabilityExpansion", "deliverySnapshotExpansion", "minorSourceBump"):
-        expansion = contract.get(field)
-        if isinstance(expansion, dict) and not expansion.get("sourceTagsCreated", False):
-            tags.update(expansion.get("plannedSourceTags", {}).values())
-    staged = contract.get("stagedSourceTags", {})
-    if isinstance(staged, dict):
-        tags.update(value for value in staged.values() if isinstance(value, str))
+def _staged_source_tags (root: Path) -> set[str]:
+    tags: set[str] = set()
+    records = root / "spec" / "release-records"
+    if not records.is_dir():
+        return tags
+    for path in sorted(records.glob("*/contract.json")):
+        contract = json.loads(path.read_text(encoding="utf-8"))
+        for expansion in contract.get("expansions", []):
+            if not expansion.get("sourceTagsCreated", False):
+                tags.update(expansion.get("plannedSourceTags", {}).values())
+        for field in ("publicCapabilityExpansion", "deliverySnapshotExpansion", "minorSourceBump"):
+            expansion = contract.get(field)
+            if isinstance(expansion, dict) and not expansion.get("sourceTagsCreated", False):
+                tags.update(expansion.get("plannedSourceTags", {}).values())
+        staged = contract.get("stagedSourceTags", {})
+        if isinstance(staged, dict):
+            tags.update(value for value in staged.values() if isinstance(value, str))
     return tags
 
 

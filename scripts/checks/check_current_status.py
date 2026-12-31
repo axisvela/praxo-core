@@ -36,7 +36,7 @@ SOURCE_DECLARATIONS = {
     "Elixir": ("language/elixir/lib/praxo/spec_version.ex", "@spec_version"),
     "Erlang": ("language/erlang/src/praxo_models.erl", "spec_version"),
     "Nim": ("language/nim/src/praxo/version.nim", "praxoRuntimeSpecVersion"),
-    "V": ("language/v/praxo/contract04_meta.v", "contract04_spec_version"),
+    "V": ("language/v/praxo/contract04_meta.v", "spec_version"),
     "D": ("language/d/source/contract.d", "praxoSpecVersion"),
     "Zig": ("language/zig/src/contract04/spec.zig", "SPEC_VERSION"),
     "COBOL": ("language/cobol/SPEC_VERSION", None),
@@ -278,7 +278,12 @@ def validate(root: Path = ROOT) -> list[str]:
     planned = [e for e in entries if e["status"] == "planned"]
     records = record_dir(active)
     runners = {(r["language"], r["releaseTag"]): r for r in _json(root, f"{records}/runners.json")["runners"]}
-    claims = _json(root, f"{records}/migration.json")["releaseClaims"]
+    claims_by_version = {}
+    for record_path in sorted((root / "spec" / "release-records").glob("*/migration.json")):
+        claims_by_version[record_path.parent.name] = json.loads(
+            record_path.read_text(encoding="utf-8")
+        ).get("releaseClaims", {})
+    claims = claims_by_version.get(active, {})
     for entry in entries:
         name, bound = entry["language"], entry["boundSpecVersion"]
         if entry["status"] == "released" and bound is None:
@@ -294,7 +299,8 @@ def validate(root: Path = ROOT) -> list[str]:
         runner = runners.get((name, tag), {})
         if runner.get("boundSpecVersion") != bound:
             errors.append(f"{name}: current runner binding differs")
-        if claims.get(name, {}).get("releaseTag") != tag:
+        bound_claims = claims_by_version.get(bound, {})
+        if bound_claims.get(name, {}).get("releaseTag") != tag:
             errors.append(f"{name}: current release claim tag differs")
         parity = f"spec/parity/{tag.split('/')[0]}.md"
         if name not in {"Go", "Python", "TypeScript", "Java"}:

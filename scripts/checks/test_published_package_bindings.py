@@ -29,9 +29,12 @@ class PublishedPackageBindingTests(unittest.TestCase):
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
-        for rel in ("vectors-0.2.0", "vectors-0.3.0"):
-            target = self.root / "spec" / rel
-            target.mkdir(parents=True, exist_ok=True)
+        catalog = json.loads((ROOT / "spec/contract-versions.json").read_text(encoding="utf-8"))
+        for contract in catalog["versions"].values():
+            rel = contract.get("vectors")
+            if rel and rel != "vectors":
+                target = self.root / "spec" / rel
+                target.mkdir(parents=True, exist_ok=True)
         self.bindings = load_bindings(self.root)
 
     def validate(self):

@@ -96,14 +96,46 @@ def check_inventory(root: Path) -> None:
         raise ValueError("released implementation matrix must not be empty")
 
 
+def _staged_tags(root: Path) -> set[str]:
+    tags: set[str] = set()
+    records = root / "spec" / "release-records"
+    if not records.is_dir():
+        return tags
+    for contract_path in sorted(records.glob("*/contract.json")):
+        contract = json.loads(contract_path.read_text(encoding="utf-8"))
+        for expansion in contract.get("expansions", []):
+            if not expansion.get("sourceTagsCreated", False):
+                tags.update(expansion.get("plannedSourceTags", {}).values())
+        for field in ("publicCapabilityExpansion", "deliverySnapshotExpansion", "minorSourceBump"):
+            expansion = contract.get(field)
+            if isinstance(expansion, dict) and not expansion.get("sourceTagsCreated", False):
+                tags.update(expansion.get("plannedSourceTags", {}).values())
+        staged_declared = contract.get("stagedSourceTags", {})
+        if isinstance(staged_declared, dict):
+            tags.update(value for value in staged_declared.values() if isinstance(value, str))
+    return tags
+
+
+def _record_claims(root: Path, version: str) -> dict[str, dict]:
+    path = root / "spec" / "release-records" / version / "migration.json"
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    claims = data.get("releaseClaims", {})
+    if not isinstance(claims, dict):
+        raise ValueError(f"{path}: releaseClaims must be an object")
+    return claims
+
+
 def check_runner_inventory(root: Path) -> None:
     spec = root / "spec"
     catalog = json.loads((spec / "contract-versions.json").read_text(encoding="utf-8"))
     bindings = json.loads((spec / "implementation-bindings.json").read_text(encoding="utf-8"))
-    record = root / RECORD_DIR
+    active_path = spec / "SPEC_VERSION"
+    active = active_path.read_text(encoding="utf-8").strip() if active_path.is_file() else "0.4.0"
+    record = root / "spec" / "release-records" / active
     runners_doc = json.loads((record / "runners.json").read_text(encoding="utf-8"))
     contract = json.loads((record / "contract.json").read_text(encoding="utf-8"))
-    migration = json.loads((record / "migration.json").read_text(encoding="utf-8"))
 
     expected: dict[tuple[str, str], str] = {}
     for version, language, tag in all_binding_pairs(bindings):
@@ -122,37 +154,30 @@ def check_runner_inventory(root: Path) -> None:
         extra = sorted(set(actual) - set(expected))
         raise ValueError(f"runner inventory mismatch: missing={missing}, extra={extra}")
 
-    release_claims = migration.get("releaseClaims", {})
-    claim_tags = {entry["releaseTag"]: lang for lang, entry in release_claims.items()}
-    group_04 = next(
-        (g["releases"] for g in bindings["releaseGroups"] if g["specVersion"] == "0.4.0"), {}
-    )
-    if len(claim_tags) != len(release_claims) or set(claim_tags.values()) != set(group_04):
-        raise ValueError("releaseClaims must map one-to-one to languages in the 0.4.0 binding group")
-    if set(claim_tags) != set(group_04.values()):
-        raise ValueError("releaseClaims releaseTag set does not match the 0.4.0 binding group tags")
+    staged_tags = _staged_tags(root)
+    groups = {group["specVersion"]: group["releases"] for group in bindings["releaseGroups"]}
+    claims_by_version = {version: _record_claims(root, version) for version in groups}
+    for version, releases in groups.items():
+        if version not in {"0.4.0", active}:
+            continue
+        claims = claims_by_version.get(version, {})
+        claim_tags = {entry["releaseTag"]: lang for lang, entry in claims.items()}
+        if len(claim_tags) != len(claims) or set(claim_tags.values()) != set(releases):
+            raise ValueError(f"releaseClaims must map one-to-one to languages in the {version} binding group")
+        if set(claim_tags) != set(releases.values()):
+            raise ValueError(f"releaseClaims releaseTag set does not match the {version} binding group tags")
 
-    staged_tags = set()
-    for expansion in contract.get("expansions", []):
-        if not expansion.get("sourceTagsCreated", False):
-            staged_tags.update(expansion.get("plannedSourceTags", {}).values())
-    for field in ("publicCapabilityExpansion", "deliverySnapshotExpansion", "minorSourceBump"):
-        expansion = contract.get(field)
-        if isinstance(expansion, dict) and not expansion.get("sourceTagsCreated", False):
-            staged_tags.update(expansion.get("plannedSourceTags", {}).values())
-    staged_declared = contract.get("stagedSourceTags", {})
-    if isinstance(staged_declared, dict):
-        staged_tags.update(value for value in staged_declared.values() if isinstance(value, str))
+    claims_04 = claims_by_version.get("0.4.0", {})
     for key, version in expected.items():
         row = actual[key]
-        language = key[0]
+        language, tag = key
         if row["boundSpecVersion"] != version:
             raise ValueError(f"{key}: boundSpecVersion {row['boundSpecVersion']} != {version}")
         if row["currentVectorDirectory"] != catalog["versions"][version]["vectors"]:
             raise ValueError(f"{key}: currentVectorDirectory mismatch")
         if version == "0.4.0":
-            claims = release_claims[language]
-            current_row = claims["releaseTag"] == key[1]
+            claims = claims_04.get(language)
+            current_row = claims is not None and claims["releaseTag"] == tag
             if current_row:
                 if row.get("spec04Action") != "bound-0.4.0" or row.get("spec04TargetGroup") != "0.4.0":
                     raise ValueError(f"{key}: 0.4.0 row must use bound-0.4.0 action and target group")
@@ -174,13 +199,27 @@ def check_runner_inventory(root: Path) -> None:
                         isinstance(value, bool) for value in historical_claims.values()):
                     raise ValueError(f"{key}: historical release must retain boolean claims")
             expected_status = (
-                "planned-source-tag-not-created" if key[1] in staged_tags else "pushed-source-tag"
+                "planned-source-tag-not-created" if tag in staged_tags else "pushed-source-tag"
             )
             if row.get("sourceTagStatus") != expected_status:
                 raise ValueError(f"{key}: sourceTagStatus {row.get('sourceTagStatus')} != {expected_status}")
-        elif row.get("spec04Action") != "keep-bound-until-upgraded":
+            continue
+        if version == active:
+            claims = claims_by_version.get(active, {}).get(language)
+            if claims is None or claims["releaseTag"] != tag:
+                raise ValueError(f"{key}: missing {active} release claim for current tag")
+            if row.get("spec04Claims") != claims["publicReleaseClaims"]:
+                raise ValueError(f"{key}: spec04Claims != publicReleaseClaims")
+            if row.get("firstPartyPraxoCoreClaims") != claims["firstPartyPraxoCoreClaims"]:
+                raise ValueError(f"{key}: firstPartyPraxoCoreClaims mismatch")
+            expected_status = (
+                "planned-source-tag-not-created" if tag in staged_tags else "pushed-source-tag"
+            )
+            if row.get("sourceTagStatus") != expected_status:
+                raise ValueError(f"{key}: sourceTagStatus {row.get('sourceTagStatus')} != {expected_status}")
+            continue
+        if row.get("spec04Action") != "keep-bound-until-upgraded":
             raise ValueError(f"{key}: non-0.4.0 row must keep bound until upgraded")
-
 
 if __name__ == "__main__":
     check_inventory(ROOT)
