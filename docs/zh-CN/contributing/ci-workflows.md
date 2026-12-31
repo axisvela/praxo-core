@@ -20,7 +20,8 @@ CI 按路径拆分，语言专属改动不再运行完整矩阵。`ci.yml` 是�
 | `ci-dotnet.yml` | C# 一致性和 PowerShell Core | `language/csharp/**`、`language/powershell/**` |
 | `ci-ruby.yml`、`ci-php.yml`、`ci-elixir.yml`、`ci-erlang.yml`、`ci-lua.yml` | 每语言核心、消费者与打包检查 | 该语言源码路径 |
 | `ci-native.yml` | C、C++、Fortran、COBOL、OpenCL 示例 | 对应路径和 `language/opencl/examples/**` |
-| `ci-optional.yml` | Haskell、Swift、Dart、Julia、R | 对应 `language/<language>/**` |
+| `ci-swift.yml` | Swift 打包测试、conformance、API 快照与产物消费 | `language/swift/**` |
+| `ci-optional.yml` | Haskell、Dart、Julia、R | 对应 `language/<language>/**` |
 | `ci-optional2.yml` | MATLAB、Octave、OCaml、Objective-C、Nim、V、D、Zig、Perl | 对应 `language/<language>/**` |
 | `ci-adapters.yml` | Adapter 模块和 Adapter module-security | `adapters/**` |
 | `ci-examples-<language>.yml` | 单语言示例矩阵 | 该语言 `examples/**` 及共享运行时输入 |
