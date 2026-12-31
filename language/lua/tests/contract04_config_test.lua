@@ -152,7 +152,7 @@ local function test_strict_parser_and_negatives()
 end
 
 local function test_legacy_isolation()
-  check(spec.version == "0.4.0", "active spec version must be 0.4.0")
+  check(spec.version == "0.5.0", "active spec version must be 0.5.0")
   check(config.SUPPORTED_CONTRACT == "0.4.0", "0.4.0 loader SUPPORTED_CONTRACT")
   check(legacy.SUPPORTED_CONTRACT == "0.3.0", "legacy loader SUPPORTED_CONTRACT")
   check(candidate.TARGET_SPEC_VERSION == "0.3.0" and candidate.RELEASED_SPEC_VERSION == "0.3.0",
