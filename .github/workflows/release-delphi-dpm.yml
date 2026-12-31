@@ -6,7 +6,7 @@ on:
       dspec:
         description: Path to the DPM .dspec file
         required: true
-        default: language/delphi/PRAXO-CORE.dspec
+        default: ""
       version:
         description: Optional package version override
         required: false
