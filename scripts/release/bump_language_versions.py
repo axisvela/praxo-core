@@ -79,10 +79,8 @@ DIRS = {
 SNAPSHOT_SUFFIXES = {
     "Python": (".txt", ".signatures.txt"),
     "TypeScript": (".txt", ".signatures.txt"),
-    "C#": (),
 }
 IN_PLACE_SNAPSHOTS = {
-    "C#": ("language/csharp/api-snapshot.txt",),
     "Java": ("language/java/api/signatures.txt",),
 }
 
@@ -335,9 +333,7 @@ def _snapshot_ops(entry: ReleaseEntry, root: Path, write: bool, errors: list[str
     name = entry.name
     old_plain = entry.current
     new_plain = entry.target
-    directory = (Path(root) / "language/go/api") if name == "Go" else (
-        Path(root) / "language/csharp" if name == "C#" else Path(root) / DIRS[name] / "api"
-    )
+    directory = (Path(root) / "language/go/api") if name == "Go" else Path(root) / DIRS[name] / "api"
     for suffix in SNAPSHOT_SUFFIXES.get(name, (".txt",)):
         source = directory / f"{old_plain}{suffix}"
         target = directory / f"{new_plain}{suffix}"

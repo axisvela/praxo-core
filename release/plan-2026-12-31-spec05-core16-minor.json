@@ -1,0 +1,144 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-31",
+  "target_spec_version": "0.5.0",
+  "note": "Staged 0.5.0 source minor bumps for 15 remaining Core implementations after native execution-correlation migration; COBOL remains pending 0.5.0 correlation implementation and keeps its published 0.4.0 binding. Tags are staged only, not created.",
+  "languages": {
+    "C": {
+      "current": "0.30.1",
+      "target": "0.31.0",
+      "source_tag": "c/v0.31.0",
+      "mirror_repo": "axisvela/praxo-core-c",
+      "mirror_tag": "v0.31.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "C++": {
+      "current": "0.25.0",
+      "target": "0.26.0",
+      "source_tag": "cpp/v0.26.0",
+      "mirror_repo": "axisvela/praxo-core-cpp",
+      "mirror_tag": "v0.26.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "Lua": {
+      "current": "0.23.0",
+      "target": "0.24.0",
+      "source_tag": "lua/v0.24.0",
+      "mirror_repo": "axisvela/praxo-core-lua",
+      "mirror_tag": "v0.24.0",
+      "registry_workflow": "release-lua.yml",
+      "bump": "minor"
+    },
+    "Erlang": {
+      "current": "0.25.0",
+      "target": "0.26.0",
+      "source_tag": "erlang/v0.26.0",
+      "mirror_repo": "axisvela/praxo-core-erlang",
+      "mirror_tag": "v0.26.0",
+      "registry_workflow": "release-erlang.yml",
+      "bump": "minor"
+    },
+    "Perl": {
+      "current": "0.22.0",
+      "target": "0.23.0",
+      "source_tag": "perl/v0.23.0",
+      "mirror_repo": "axisvela/praxo-core-perl",
+      "mirror_tag": "v0.23.0",
+      "registry_workflow": "release-perl.yml",
+      "bump": "minor"
+    },
+    "R": {
+      "current": "0.27.0",
+      "target": "0.28.0",
+      "source_tag": "r/v0.28.0",
+      "mirror_repo": "axisvela/praxo-core-r",
+      "mirror_tag": "v0.28.0",
+      "registry_workflow": "release-r.yml",
+      "bump": "minor"
+    },
+    "MATLAB": {
+      "current": "0.23.0",
+      "target": "0.24.0",
+      "source_tag": "matlab/v0.24.0",
+      "mirror_repo": "axisvela/praxo-core-matlab",
+      "mirror_tag": "v0.24.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "GNU Octave": {
+      "current": "0.23.0",
+      "target": "0.24.0",
+      "source_tag": "octave/v0.24.0",
+      "mirror_repo": "axisvela/praxo-core-octave",
+      "mirror_tag": "v0.24.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "Nim": {
+      "current": "0.22.0",
+      "target": "0.23.0",
+      "source_tag": "nim/v0.23.0",
+      "mirror_repo": "axisvela/praxo-core-nim",
+      "mirror_tag": "v0.23.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "Objective-C": {
+      "current": "0.22.1",
+      "target": "0.23.0",
+      "source_tag": "objc/v0.23.0",
+      "mirror_repo": "axisvela/praxo-core-objc",
+      "mirror_tag": "v0.23.0",
+      "registry_workflow": "release-cocoapods.yml",
+      "bump": "minor"
+    },
+    "Zig": {
+      "current": "0.23.0",
+      "target": "0.24.0",
+      "source_tag": "zig/v0.24.0",
+      "mirror_repo": "axisvela/praxo-core-zig",
+      "mirror_tag": "v0.24.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "Fortran": {
+      "current": "0.24.0",
+      "target": "0.25.0",
+      "source_tag": "fortran/v0.25.0",
+      "mirror_repo": "axisvela/praxo-core-fortran",
+      "mirror_tag": "v0.25.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "Haskell": {
+      "current": "0.23.0",
+      "target": "0.24.0",
+      "source_tag": "haskell/v0.24.0",
+      "mirror_repo": "axisvela/praxo-core-haskell",
+      "mirror_tag": "v0.24.0",
+      "registry_workflow": "release-haskell.yml",
+      "bump": "minor"
+    },
+    "Julia": {
+      "current": "0.24.0",
+      "target": "0.25.0",
+      "source_tag": "julia/v0.25.0",
+      "mirror_repo": "axisvela/PraxoCore.jl",
+      "mirror_tag": "v0.25.0",
+      "registry_workflow": "release-julia.yml",
+      "bump": "minor"
+    },
+    "OCaml": {
+      "current": "0.24.0",
+      "target": "0.25.0",
+      "source_tag": "ocaml/v0.25.0",
+      "mirror_repo": "axisvela/praxo-core-ocaml",
+      "mirror_tag": "v0.25.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    }
+  }
+}
