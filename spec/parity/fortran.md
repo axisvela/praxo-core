@@ -1,9 +1,9 @@
 # Fortran Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source tag `fortran/v0.24.0` (source version `0.24.0`, source tag pushed to origin; no registry publication inferred) binds SPEC 0.4.0. All 65 vectors in eleven groups against active SPEC `0.4.0`, native
+Source tag `fortran/v0.25.0` (source version `0.24.0`, source tag not created yet (staged in source metadata); no registry publication inferred) binds SPEC 0.4.0. All 65 vectors in eleven groups against active SPEC `0.4.0`, native
 regression tests, the `spec04-tests` native suite, and the API declaration snapshot
 `api/0.24.0.txt` pass locally; the remote `fortran-conformance` job runs the same
 suite plus the native packaged-artifact consumer. `partial` marks a surface that
@@ -78,7 +78,7 @@ upstream RE2 within documented byte and memory budgets in current source.
 truncated or half-packet streams with `MODEL_STREAM`. `praxo_types.sdk_error`,
 `string_item`, `string_value`, and `same_string` support these native APIs.
 
-## SPEC 0.4.0 Contract Claims (`0.23.0`, source tag `fortran/v0.24.0`)
+## SPEC 0.4.0 Contract Claims (`0.23.0`, source tag `fortran/v0.25.0`)
 
 Primary declared `PRAXO_SPEC_VERSION` (`praxo_types`) is `0.4.0`; legacy candidate
 `0.3.0` and `contract04_legacy_030_load` remain isolated to `0.3.0` documents.
@@ -151,3 +151,20 @@ registered names, and the base advertised spec list is not filtered by scope. Ca
 callback targets and referenced data alive for the run and must serialize
 mutating access to a shared model, registry, memory store, or sink across
 threads. A tool-getter or per-tool identity binding is not part of this release.
+
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Language symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `praxo_lifecycle::lifecycle_event%kind` | partial | P2 |
+| `agent.LifecyclePhase` | `praxo_lifecycle::lifecycle_event%phase` | partial | P2 |
+| `agent.LifecycleOutcome` | `praxo_lifecycle::lifecycle_event%outcome` | partial | P2 |
+| `agent.LifecycleError` | `praxo_lifecycle::lifecycle_classify` | partial | P2 |
+| `agent.LifecycleEvent` | `praxo_lifecycle::lifecycle_event` | partial | P2 |
+| `agent.LifecycleObserver` | `agent_options%observe_lifecycle`, `lifecycle_observer` | partial | P2 |
+| `agent.Options.Lifecycle` | `praxo_agent` + `praxo_otel_lifecycle` | partial | P2 |
+| `correlation.ParseTraceParent` | `praxo_otel_w3c::otel_extract` | partial | P2 |
+| `correlation.FormatTraceParent` | `praxo_otel_w3c::otel_inject` | partial | P2 |
+| `correlation.ParseTraceState` | `praxo_otel_w3c::otel_tracestate_valid` | partial | P2 |
+
+`tests/lifecycle.f90` is wired into `run-tests.py`; local lifecycle assertions passed native/governed scopes, denial without attempts, failure isolation, W3C/links, privacy and bounded adapter queue. Full Fortran gate was run with the existing gfortran/RE2 toolchain; native wall-clock precision is integer nanoseconds in the adapter.

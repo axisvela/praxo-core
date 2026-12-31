@@ -274,7 +274,7 @@ published claims.
 
 ### Java Public Facade
 
-Source release `java/v0.28.0` provides the public
+Source release `java/v0.29.0` provides the public
 `com.axisvela.praxo.portableconfig.Contract04` facade and `Contract04Host`,
 `Contract04Manager`, `Contract04Node` for configuration/MCP and
 governed-delegation. The 40 configuration cases, eight MCP configuration

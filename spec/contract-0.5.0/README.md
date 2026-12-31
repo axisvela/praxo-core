@@ -1,14 +1,14 @@
-# Execution Correlation Profile — Proposal Only
+# Execution Correlation Profile - Contract 0.5.0
 
-**Status: proposed design input; not active, supported, frozen or implemented by
-this document. Target: a future independent contract activation, candidate
-`0.5.0`, with no runtime fixtures yet.**
-
-`SPEC_VERSION`, `contract-versions.json`, language bindings and parity claims
-remain unchanged until activation review. This proposal authorizes no wire/API
-addition, package release, tag or product integration. Product mapping remains
-with each product's canonical contract. This document owns the transport-neutral
-Core execution meanings only.
+**Status: active normative component specification for `SPEC_VERSION` `0.5.0`.**
+Machine fixtures in `correlation.json`, `propagation.json`, `mapping.json`,
+`cor.json` and `profile.json` are bound through `spec/contract-versions.json`
+(`"components": "contract-0.5.0"`). Go reference source `2.27.0` implements the
+profile as a staged source candidate. The Go reference source candidate and 29
+non-Go Core Framework Implementations carry active `0.5.0` source bindings with
+staged source tags; COBOL remains bound to the supported `0.4.0` contract.
+Product mapping remains with each product's canonical contract; this
+document owns the transport-neutral Core execution meanings only.
 
 ## 1. Authority and identity
 
@@ -28,8 +28,7 @@ supplies a snapshot; Core validates and freezes it per run. A caller-supplied
 external reference is retained as an external claim, not promoted to trusted
 parent, verified principal or effect acknowledgement.
 
-Proposed conceptual fields (wire names and Go/Python/TS/Java API shapes are not
-yet approved):
+Blocked fields (wire names and public API shapes are frozen in 0.5.0 fixtures):
 
 | Concept | Proposed meaning and lifetime |
 | --- | --- |
@@ -130,30 +129,16 @@ effects were stopped, rolled back, or never started.
   their products; this profile maps references only. Success, execution result,
   effect certainty and world-status observation are independent axes.
 
-## 5. Activation gates and impact (not yet met)
+## 5. Activation status and follow-ups
 
-1. Freeze names/format/limits for the minimal execution and reference objects
-   in a versioned profile. Decide timestamp/version, maximum lengths/counts,
-   error categories and unknown-version behavior; do not use an open map for
-   trusted identity.
-2. Add protocol-neutral correlation acceptance vectors focused on Core plus
-   explicit product mapping vectors with local fakes first. A product's own
-   schema/version can map later; product-specific world, registry, identity and
-   authorization facts remain domain references. Cross-product/real-OTLP
-   scenarios are separate evidence, not fulfilled here.
-3. Version review before activation: possible Go v3/module path and new API,
-   Python/TS minor breaking migration or compatibility accessor, Java records
-   are immutable so constructors/method overloads need an explicit migration,
-   event JSON/wire additions and SDK snapshots/parity. Do not edit frozen 0.4.0
-   or publish/tag under old versions. Activation/package releases need explicit
-   approval, not implied by this proposal or the earlier safety fix rounds.
-4. Public context contract must cover actual boundary ownership and failure
-   paths before broad migration: authorize, middleware, HITL, model/tool,
-   events, checkpoint/resume, delegation. Do not label a single runId field or
-   tracing header as full COR acceptance.
-5. The lifecycle changes for TS/Python delegation are local safety corrections
-   with migration guidance documented separately; this profile makes no claim
-   that all 31 implementations or current released packages have those changes.
+The 0.5.0 profile is active in the declared scope: versioned fixtures and
+machine checks are bound through `spec/contract-versions.json`; the Go reference
+and 29 non-Go Core Framework Implementations carry active `0.5.0` source
+bindings and staged source tags, while COBOL remains bound to supported
+`0.4.0`. Activation and source binding do not publish packages or create tags.
+Live product services, real external OTLP collectors, native MATLAB, and
+independent production acceptance remain unrun-live gates; released packages
+keep their recorded contract claims.
 
 ## References
 

@@ -1,9 +1,9 @@
 # Octave Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source `0.23.0` (source tag `octave/v0.23.0` source tag pushed to origin) binds
+Source `0.24.0` (source tag `octave/v0.24.0` source tag not created yet (staged in source metadata)) binds
 the shared MATLAB/Octave Core to active `SPEC_VERSION` 0.4.0. It adds public approval-integrity governance on the
 Agent path, strict portable configuration/MCP preflight and lifecycle, and
 governed delegation with shared root budgets, frozen scope, inherited policy,

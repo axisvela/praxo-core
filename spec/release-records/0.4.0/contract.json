@@ -1661,7 +1661,5 @@
     "sourceTagsCreated": true,
     "registryPublicationPerformed": false
   },
-  "stagedSourceTags": {
-    "Go": "go/v2.27.0"
-  }
+  "stagedSourceTags": {}
 }

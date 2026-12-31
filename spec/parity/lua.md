@@ -1,15 +1,15 @@
 # Lua Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source version `0.23.0` (distribution `0.23.0-1`,
-source tag `lua/v0.23.0` pushed to origin) targets `SPEC_VERSION` `0.4.0`
+Source version `0.24.0` (distribution `0.23.0-1`,
+source tag `lua/v0.24.0` not created yet (staged in source metadata)) targets `SPEC_VERSION` `0.4.0`
 with native support for the 11 common `0.4.0` governance vectors, public `0.4.0`
 portable configuration with host-bound MCP preflight/lifecycle, and public `0.4.0`
 governed delegation over real Agent runs (`praxo.contract04`).
 
-`lua/v0.1.0` shipped the core loop; source `0.23.0-1` (tag `lua/v0.23.0` pushed to
+`lua/v0.1.0` shipped the core loop; source `0.23.0-1` (tag `lua/v0.24.0` staged in source metadata and not created to
 origin) targets the `0.4.0` execution contract. The Core passes all eleven vector groups, its core and execution
 tests, its public API snapshot, and an isolated packaged consumer. `partial`
 marks a surface that covers the vector behavior and common path but not every
@@ -57,6 +57,27 @@ equivalent claim.
 | `agent.Options.Scope` | `candidate.options` `allowed_tools` | parity | P2 |
 | `agent.Options.AllowNoPolicy` | `candidate.options` `allow_no_policy` | parity | P2 |
 | `agent.ToolScopeAllRegistered` | `candidate.all_registered_tools` (assembly-time name snapshot) | parity | P2 |
+| `agent.LifecycleKind` | `praxo.lifecycle.KINDS` | partial | P2 |
+| `agent.LifecyclePhase` | Lifecycle event `phase` (`start` / `end`) | parity | P2 |
+| `agent.LifecycleOutcome` | `praxo.lifecycle.OUTCOMES`, `.outcome` | partial | P2 |
+| `agent.LifecycleError` | `praxo.lifecycle.classify` bounded projection | partial | P2 |
+| `agent.LifecycleEvent` | Observer event table | partial | P2 |
+| `agent.LifecycleObserver` | Callable or `observe_lifecycle` table | partial | P2 |
+| `agent.Options.Lifecycle` | `agent_options.lifecycle`, `praxo.adapters.otel_lifecycle.new` | partial | P2 |
+| `correlation.ParseTraceParent` | `praxo.adapters.otel_propagation.extract` | partial | P2 |
+| `correlation.FormatTraceParent` | `praxo.adapters.otel_propagation.inject` | partial | P2 |
+
+Lifecycle-v1 tests run through `tests/run.lua` and independently through
+`tests/lifecycle_otel.lua`. The isolated LuaRocks consumer in
+`tests/test_lifecycle_package.py` installs the canonical rockspec and repeats the
+allow/deny, retry, batch, privacy, status, metrics, W3C and export-failure tests
+without source fallback. The adapter uses explicit bounded `flush`, not HTTP
+inside observation. The default clock is wall time at one-second resolution;
+`agent_options.lifecycle_clock` can supply integer Unix nanoseconds. Generated
+trace identifiers are non-authoritative observation identifiers, not security
+tokens. External collectors and arbitrary host-batch execution semantics are
+not claimed.
+
 Released execution acceptance (not additional Go symbols):
 
 - EXEC-01 effective call history: `agent.run_agent` records final `tool_calls` and pairs results by final id.

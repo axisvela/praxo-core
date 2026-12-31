@@ -1,9 +1,9 @@
 # Nim Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source tag `nim/v0.22.0` (version `0.22.0`, source tag pushed to origin) binds execution contract 0.4.0 for governance,
+Source tag `nim/v0.23.0` (version `0.23.0`, source tag not created yet (staged in source metadata)) binds execution contract 0.4.0 for governance,
 portable configuration/MCP and governed delegation; registry acceptance is
 tracked separately. `nim/v0.20.0` shipped the core loop with released
 execution-contract 0.3.0 surface; the legacy 0.3.0 loader remains bound to 0.3.0
@@ -147,7 +147,7 @@ Public native entry points: `praxo.contract04.config_types` (`Bindings04`,
 
 Governed delegation workers require `--mm:atomicArc`: `language/nim/config.nims` selects it for Nim 2 projects built inside the package, and external consumers must pass it explicitly because default ORC/ARC non-atomic reference counting is unsafe for references shared across worker threads. Worker loops wait on `workCond`, task completion and close clear retained task parameters, and `closeDelegation04` cancels queued tasks, joins spawned workers, and is idempotent.
 
-Packaged-artifact acceptance (`language/nim/tests/run_spec04_artifact_consumer.py`) stages the canonical split package, executes all 0.4.0 suites from the isolated package with `--mm:atomicArc` and performs omission negative control on the staged delegation module. Local no-exe harness: `language/nim/tests/run_spec04_local_noexe.py` (DLL + ctypes, zero executable creation). Source tag `nim/v0.22.0` is pushed to origin.
+Packaged-artifact acceptance (`language/nim/tests/run_spec04_artifact_consumer.py`) stages the canonical split package, executes all 0.4.0 suites from the isolated package with `--mm:atomicArc` and performs omission negative control on the staged delegation module. Local no-exe harness: `language/nim/tests/run_spec04_local_noexe.py` (DLL + ctypes, zero executable creation). Source tag `nim/v0.23.0` is not created yet (staged in source metadata).
 
 Remaining gaps stay partial rather than claimed: full exporter privacy for
 arbitrary application sinks, remote framework code handling, live provider
@@ -155,3 +155,20 @@ verification and external registry publication. The Go reference tests remain
 reference evidence; the native Nim tests above establish the Nim behavior. The
 repository release binding and `spec/languages.md` matrix are updated by the
 release operator.
+
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Language symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `praxo/lifecycle.Kind` names | partial | P2 |
+| `agent.LifecyclePhase` | `LifecycleRecord.phase` | partial | P2 |
+| `agent.LifecycleOutcome` | `LifecycleRecord.outcome` | partial | P2 |
+| `agent.LifecycleError` | `LifecycleRecord.code/category/operation` | partial | P2 |
+| `agent.LifecycleEvent` | `LifecycleRecord` | partial | P2 |
+| `agent.LifecycleObserver` | `LifecycleObserver`, `AgentOptions.lifecycleObserver` | partial | P2 |
+| `agent.Options.Lifecycle` | `praxo/adapters/otel_lifecycle` | partial | P2 |
+| `correlation.ParseTraceParent` | `praxo/correlation/propagation.decodeObservation` | partial | P2 |
+| `correlation.FormatTraceParent` | `praxo/correlation/propagation.formatTraceParent` | partial | P2 |
+| `correlation.ParseTraceState` | `praxo/correlation/propagation.validateTracestate` | partial | P2 |
+
+`tests/lifecycle.nim` is imported by `tests/run_tests.nim` and covers real Agent/Candidate runs, denial, retries, privacy, W3C/links, bounded queues and transport failures. Local full Nim tests, conformance and both API snapshots passed. No external collector is claimed.

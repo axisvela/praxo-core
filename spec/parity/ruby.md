@@ -1,9 +1,9 @@
 # Ruby Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source `0.26.0` (source tag `ruby/v0.26.0` source tag pushed to origin)
+Source `0.27.0` (source tag `ruby/v0.27.0`, source tag not created yet; staged in source metadata)
 ships the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
 run-scoped call limits, the released 0.4.0 governance path, and public native
@@ -68,9 +68,34 @@ streams or malformed half packets. Parallel tool execution uses Ruby threads
 inside `Praxo::Agent::Runner`; tool implementations remain responsible for their
 own thread safety.
 
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Ruby symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `Praxo::Lifecycle::KINDS` | partial | P2 |
+| `agent.LifecyclePhase` | `Praxo::Lifecycle::Event#phase` (`start` / `end`) | parity | P2 |
+| `agent.LifecycleOutcome` | `Praxo::Lifecycle::OUTCOMES`, `.outcome` | partial | P2 |
+| `agent.LifecycleError` | `Praxo::Lifecycle::ErrorClass`, `.classify` | partial | P2 |
+| `agent.LifecycleEvent` | `Praxo::Lifecycle::Event` | partial | P2 |
+| `agent.LifecycleObserver` | `#observe_lifecycle` / callable observer | partial | P2 |
+| `agent.Options.Lifecycle` | `AgentOptions#lifecycle`, `Adapters::OtelLifecycle` | partial | P2 |
+| `correlation.ParseTraceParent` | `Adapters::OtelW3CPropagator#extract`, `Adapters::OtelTraceContext` | partial | P2 |
+| `correlation.FormatTraceParent` | `Adapters::OtelW3CPropagator#inject` | partial | P2 |
+| `correlation.ParseTraceState` | `Adapters::OtelW3CPropagator` strict tracestate validation | partial | P2 |
+
+`tests/lifecycle_otel_test.rb` runs standalone, from `tests/run.rb`, and in the
+isolated built-gem consumer. Coverage includes legacy/governed Agent execution,
+retry attempts under one model action, thread-propagated parallel tool identity,
+authorization-denied prepared actions without attempts, HITL respond without
+effects, cancellation/deadline outcomes, privacy, bounded metrics and queues,
+explicit export failure/retry, W3C context and links, and a local OTLP/HTTP receiver.
+The optional adapter-only `Adapters::OtelLegacyProjectionDedup` suppresses
+covered/duplicate legacy events. This is local evidence, not external collector
+acceptance or complete Go lifecycle feature parity.
+
 ## Execution Contract 0.4.0
 
-`ruby/v0.26.0` binds to `SPEC_VERSION` 0.4.0. `Praxo::Contract04` provides the
+`ruby/v0.27.0` binds to `SPEC_VERSION` 0.4.0. `Praxo::Contract04` provides the
 public native 0.4.0 governance path (all 11 common `v1.json` vectors on the real
 Agent path), portable configuration and host-bound MCP validation/preflight/
 lifecycle (`ConfigLoader`, `ConfigAssembler`, `ConfigPreflight`), and governed

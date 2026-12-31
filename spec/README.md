@@ -21,7 +21,8 @@ spec/
   wire/                         active JSON envelopes, events, errors, schema, plugin contract
   vectors/                      active language-neutral behavior fixtures
   execution/                    active execution-correctness requirements, error catalog, and vectors
-  contract-0.4.0/               active 0.4.0 component fixtures (governance, configuration, delegation)
+  contract-0.4.0/               supported 0.4.0 component fixtures (governance, configuration, delegation)
+  contract-0.5.0/               active 0.5.0 execution-correlation profile fixtures and mappings
   portable-config/              shared praxo.config/v1 schema and parser fixtures
   testdata/                     legacy candidate fixtures used by existing tests (not active vectors)
   wire-0.2.0/                   frozen wire artifacts for the supported 0.2.0 contract
@@ -29,7 +30,11 @@ spec/
   vectors-0.3.0/                frozen vectors for the supported 0.3.0 contract
   wire-0.3.0/                   frozen wire artifacts for the supported 0.3.0 contract
   execution-0.3.0/              frozen execution errors and requirements for the supported 0.3.0 contract
+  vectors-0.4.0/                frozen vectors for the supported 0.4.0 contract
+  wire-0.4.0/                   frozen wire artifacts for the supported 0.4.0 contract
+  execution-0.4.0/              frozen execution errors and requirements for the supported 0.4.0 contract
   release-records/0.4.0/        archived 0.4.0 activation, migration and review records (not runtime fixtures)
+  release-records/0.5.0/        archived 0.5.0 activation, migration and review records (not runtime fixtures)
   contract-versions.json        active/supported/proposed contract catalog
   implementation-bindings.json  language-to-release-tag bindings per contract version
 ```
@@ -87,25 +92,29 @@ experimental profile may reference these contracts but cannot relax them.
 
 ## Versioning
 
-- `SPEC_VERSION` starts at `0.1.0`; the current active contract is `0.4.0` (`0.3.0` and `0.2.0` are `supported`).
+- `SPEC_VERSION` starts at `0.1.0`; the current active contract is `0.5.0` (`0.4.0`, `0.3.0` and `0.2.0` are `supported`).
 - Additive contract changes bump the minor version.
 - Removing or renaming a wire artifact bumps the major version.
 - `spec/vX.Y.Z` tags never move.
 - Each Core implementation release declares the `SPEC_VERSION` it implements.
 
 `contract-versions.json` distinguishes active, supported and proposed contracts.
-The active `0.4.0` contract includes approval integrity/final reauthorization,
-portable configuration/MCP declarations and governed delegation scope, shared
-budgets and depth in declared scopes. Its active component fixtures live in
-[`contract-0.4.0/`](contract-0.4.0/README.md) and are bound by the `0.4.0` entry's
-`"components": "contract-0.4.0"` field; `release-records/` never supplies active
+The active `0.5.0` contract adds the execution correlation profile (trusted
+snapshot/run/action/attempt identities, causal and domain references,
+cross-process propagation codecs, strict W3C traceparent/tracestate handling and
+product mapping fixtures). Its active component fixtures live in
+[`contract-0.5.0/`](contract-0.5.0/README.md) and are bound by the `0.5.0` entry's
+`"components": "contract-0.5.0"` field; `release-records/` never supplies active
 contract fixtures.
 
-`0.3.0` is `supported` on its frozen `vectors-0.3.0`, `wire-0.3.0` and
-`execution-0.3.0` snapshots and declares `"execution": "execution-0.3.0"` in
-the catalog. `0.2.0` remains `supported` on `vectors-0.2.0` and `wire-0.2.0`.
-`python -m scripts.checks.check_contract_isolation` verifies supported `0.3.0`
-directory isolation and active `specVersion` labels.
+`0.4.0` is `supported` on its frozen `vectors-0.4.0`, `wire-0.4.0`,
+`execution-0.4.0` and `contract-0.4.0` snapshots and retains approval integrity/
+final reauthorization, portable configuration/MCP declarations and governed
+delegation scope. `0.3.0` is `supported` on its frozen `vectors-0.3.0`,
+`wire-0.3.0` and `execution-0.3.0` snapshots. `0.2.0` remains `supported` on
+`vectors-0.2.0` and `wire-0.2.0`.
+`python -m scripts.checks.check_contract_isolation` verifies supported
+version-scoped directory isolation and active `specVersion` labels.
 
 Validate it with `python -m scripts.checks.check_contract_versions`. A proposed
 entry cannot declare active vectors, wire, execution or components directories.
