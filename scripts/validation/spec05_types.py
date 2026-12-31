@@ -31,7 +31,7 @@ def conflict(detail: str = "") -> Spec05Error:
 
 def load_profile(root: Path | None = None) -> dict:
     base = root or ROOT
-    for rel in ("spec/contract-0.5.0/profile.json", "spec/proposals/0.5.0/profile.json"):
+    for rel in ("spec/contract-0.5.0/profile.json",):
         path = base / rel
         if path.is_file():
             return json.loads(path.read_text(encoding="utf-8"))

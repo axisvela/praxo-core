@@ -10,12 +10,12 @@ import unittest
 from scripts.validation import spec05_cor as cor
 
 ROOT = Path(__file__).resolve().parents[2]
-PROPOSAL = ROOT / "spec/proposals/0.5.0"
+CONTRACT = ROOT / "spec/contract-0.5.0"
 
 
 class Spec05CorTests(unittest.TestCase):
     def setUp(self):
-        self.fixture = json.loads((PROPOSAL / "cor.json").read_text(encoding="utf-8"))
+        self.fixture = json.loads((CONTRACT / "cor.json").read_text(encoding="utf-8"))
 
     def test_all_24_cor_scenarios_pass_and_cover_requirements(self):
         self.assertEqual(cor.run_fixture(self.fixture, "cor.json"), 24)
@@ -55,13 +55,13 @@ class Spec05CorTests(unittest.TestCase):
                 cor.run_fixture(bad, "bad")
 
     def test_default_directory_and_cli_exit_codes(self):
-        self.assertEqual(cor.default_directory(), PROPOSAL)
+        self.assertEqual(cor.default_directory(), CONTRACT)
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout):
             self.assertEqual(cor.main([]), 0)
         self.assertIn("passed: 24", stdout.getvalue())
         with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(cor.main(["--path", str(PROPOSAL / "missing.json")]), 1)
+            self.assertEqual(cor.main(["--path", str(CONTRACT / "missing.json")]), 1)
 
 
 if __name__ == "__main__":

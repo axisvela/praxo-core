@@ -13,19 +13,19 @@ import unittest
 from scripts.validation import spec05_runner as runner
 
 ROOT = Path(__file__).resolve().parents[2]
-PROPOSAL = ROOT / "spec/proposals/0.5.0"
+CONTRACT = ROOT / "spec/contract-0.5.0"
 
 
 class Spec05VectorTests(unittest.TestCase):
     def setUp(self):
         self.fixtures = {
             path.name: json.loads(path.read_text(encoding="utf-8"))
-            for path in runner.fixture_paths(PROPOSAL)
+            for path in runner.fixture_paths(CONTRACT)
         }
 
     def test_proposal_vectors_pass_and_cover_required_operations(self):
         self.assertEqual(set(self.fixtures), {"correlation.json", "propagation.json", "mapping.json"})
-        total = runner.run_directory(PROPOSAL)
+        total = runner.run_directory(CONTRACT)
         self.assertEqual(total, sum(len(item["cases"]) for item in self.fixtures.values()))
         self.assertGreaterEqual(total, 50)
         ops = {
@@ -127,7 +127,7 @@ class Spec05VectorTests(unittest.TestCase):
     def test_cli_runs_files_and_reports_failures(self):
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout):
-            self.assertEqual(runner.main([str(PROPOSAL / "correlation.json")]), 0)
+            self.assertEqual(runner.main([str(CONTRACT / "correlation.json")]), 0)
         self.assertIn("0.5.0 vectors passed", stdout.getvalue())
 
         with tempfile.TemporaryDirectory() as directory:
@@ -146,7 +146,7 @@ class Spec05VectorTests(unittest.TestCase):
         self.assertIn("0.5.0 vectors passed", result.stdout)
 
     def test_default_directory_prefers_contract_when_present(self):
-        self.assertEqual(runner.default_directory(), PROPOSAL)
+        self.assertEqual(runner.default_directory(), CONTRACT)
 
 
 if __name__ == "__main__":

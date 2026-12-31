@@ -24,7 +24,10 @@ class CurrentStatusTests(unittest.TestCase):
         other = [e for e in data["entries"] if e["status"] == "released" and not e["tier"].startswith("Core")]
         planned = [e for e in data["entries"] if e["status"] == "planned"]
         self.assertEqual(len(core), 31)
-        self.assertTrue(all(e["boundSpecVersion"] == data["activeSpecVersion"] for e in core))
+        active_core = [e for e in core if e["boundSpecVersion"] == data["activeSpecVersion"]]
+        self.assertEqual(len(active_core), 1)
+        self.assertEqual(active_core[0]["language"], "Go")
+        self.assertTrue(all(e["boundSpecVersion"] in {data["activeSpecVersion"], "0.4.0"} for e in core))
         self.assertEqual(len(other), 12)
         self.assertTrue(all(e["boundSpecVersion"] is not None for e in other))
         self.assertEqual(len(planned), 6)
@@ -41,6 +44,7 @@ class CurrentStatusTests(unittest.TestCase):
             "SECURITY.md", "mkdocs.yml", "docs/index.md", "docs/zh-CN/index.md",
             "spec/SPEC_VERSION", "spec/implementation-bindings.json", "spec/languages.md",
             f"{records}/runners.json", f"{records}/migration.json",
+            "spec/release-records/0.4.0/migration.json",
             "language/registry-metadata.json", "language/python/README.md", "ROADMAP.md",
         }
         for relative, _ in (*check_current_status.SOURCE_DECLARATIONS.values(),
@@ -76,23 +80,25 @@ class CurrentStatusTests(unittest.TestCase):
         for prefix in ("", "zh-CN/"):
             with self.subTest(language=prefix):
                 root = self.copied_root()
-                self.mutate(root, f"docs/{prefix}project/planning/roadmap.md",
-                            "31 released" if not prefix else "31 个已发布",
-                            "19 released" if not prefix else "19 个已发布")
+                old = "1 released" if not prefix else "\u5168\u90e8 1 \u4e2a\u5df2\u53d1\u5e03"
+                new = "19 released" if not prefix else "\u5168\u90e8 19 \u4e2a\u5df2\u53d1\u5e03"
+                self.mutate(root, f"docs/{prefix}project/planning/roadmap.md", old, new)
                 self.assertTrue(any("Core binding summary" in e for e in check_current_status.validate(root)))
 
     def test_rejects_source_declaration_drift_and_ignores_legacy_constant(self):
         root = self.copied_root()
         self.assertEqual(check_current_status.validate(root), [])
         active = self.active(root)
+        zig_bound = next(e["boundSpecVersion"] for e in check_current_status.inventory(root)["entries"] if e["language"] == "Zig")
         self.mutate(root, "language/zig/src/contract04/spec.zig",
-                    f'SPEC_VERSION = "{active}"', 'SPEC_VERSION = "0.3.0"')
+                    f'SPEC_VERSION = "{zig_bound}"', 'SPEC_VERSION = "0.3.0"')
         self.assertTrue(any("Zig: source/metadata" in e for e in check_current_status.validate(root)))
 
     def test_rejects_runner_source_contract_drift(self):
         root = self.copied_root()
         active = self.active(root)
-        self.mutate(root, "language/cpp/conformance/contract.hpp", f'"{active}"', '"0.3.0"')
+        cpp_bound = next(e["boundSpecVersion"] for e in check_current_status.inventory(root)["entries"] if e["language"] == "C++")
+        self.mutate(root, "language/cpp/conformance/contract.hpp", f'"{cpp_bound}"', '"0.3.0"')
         self.assertTrue(any("conformance runner declaration" in e for e in check_current_status.validate(root)))
 
     def test_rejects_stale_claim_count_and_binding_pair_count(self):
@@ -100,7 +106,7 @@ class CurrentStatusTests(unittest.TestCase):
         active = self.active(root)
         count = check_current_status.inventory(root)["bindingPairCount"]
         self.mutate(root, "docs/project/status/contract-status.md",
-                    f"| Configuration/MCP public release claims | `{active}` | 31 |",
+                    f"| Configuration/MCP public release claims | `{active}` | 1 |",
                     f"| Configuration/MCP public release claims | `{active}` | 27 |")
         self.mutate(root, "docs/zh-CN/project/evaluation/maintenance-baseline.md",
                     f"当前清单共 {count} 个", "当前清单共 74 个")
@@ -132,36 +138,36 @@ class CurrentStatusTests(unittest.TestCase):
         ):
             path = root / f"docs/{prefix}languages/registry-status.md"
             path.write_text(path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+        python_bound = next(e["boundSpecVersion"] for e in data["entries"] if e["language"] == "Python")
         self.mutate(root, "language/python/README.md",
-                    f"current source uses `{active}` vectors", "current source uses `0.3.0` vectors")
+                    f"current source uses `{python_bound}` vectors", "current source uses `0.3.0` vectors")
         errors = check_current_status.validate(root)
         self.assertTrue(any("staged source tag note" in e for e in errors))
         self.assertTrue(any("stale current vector contract" in e for e in errors))
 
     def test_rejects_parity_contract_and_tag_prose_drift(self):
         root = self.copied_root()
-        active = self.active(root)
-        self.mutate(root, "spec/parity/d.md", f"- SPEC_VERSION: {active}", "- SPEC_VERSION: 0.3.0")
+        d_bound = next(e["boundSpecVersion"] for e in check_current_status.inventory(root)["entries"] if e["language"] == "D")
+        self.mutate(root, "spec/parity/d.md", f"- SPEC_VERSION: {d_bound}", "- SPEC_VERSION: 0.3.0")
         self.assertTrue(any("parity contract differs" in e for e in check_current_status.validate(root)))
 
         unpushed_root = self.copied_root()
         self.mutate(
-            unpushed_root, "spec/parity/d.md",
+            unpushed_root, "spec/parity/nim.md",
             "source tag pushed to origin",
-            "staged source tag `d/v0.22.0` not created on origin",
+            "staged source tag `nim/v0.22.0` not created on origin",
         )
         self.assertTrue(
             any("stale unpushed current source tag" in e for e in check_current_status.validate(unpushed_root))
         )
 
         planned_root = self.copied_root()
-        active = self.active(planned_root)
         d_tag = next(e["tag"] for e in check_current_status.inventory(planned_root)["entries"] if e["language"] == "D")
-        runners_path = planned_root / check_current_status.record_dir(active) / "runners.json"
-        runners = json.loads(runners_path.read_text(encoding="utf-8"))
-        row = next(item for item in runners["runners"] if item["releaseTag"] == d_tag)
-        row["sourceTagStatus"] = "planned-source-tag-not-created"
-        runners_path.write_text(json.dumps(runners, indent=2) + "\n", encoding="utf-8")
+        self.mutate(
+            planned_root, "spec/parity/d.md",
+            "source tag not created yet; staged in source metadata",
+            "source tag pushed to origin",
+        )
         self.assertTrue(
             any("stale pushed current source tag" in e for e in check_current_status.validate(planned_root))
         )
@@ -204,14 +210,15 @@ class CurrentStatusTests(unittest.TestCase):
 
     def test_rejects_stale_pushed_tag_prose_and_staged_phrases(self):
         root = self.copied_root()
-        runners = {row["releaseTag"]: row for row in json.loads((root / "spec/release-records/0.4.0/runners.json").read_text(encoding="utf-8"))["runners"]}
+        active_record = check_current_status.record_dir(self.active(root))
+        runners = {row["releaseTag"]: row for row in json.loads((root / active_record / "runners.json").read_text(encoding="utf-8"))["runners"]}
         go_tag = next(e["tag"] for e in check_current_status.inventory(root)["entries"]
                       if e["status"] == "released" and runners.get(e["tag"], {}).get("sourceTagStatus") == "pushed-source-tag")
         self.append_text(root, "ROADMAP.md", f"Source tag `{go_tag}` has not been created.")
         self.assertTrue(any("ROADMAP.md: stale unpushed-tag statement" in e for e in check_current_status.validate(root)))
 
         readme_root = self.copied_root()
-        runners_path = readme_root / "spec/release-records/0.4.0/runners.json"
+        runners_path = readme_root / check_current_status.record_dir(self.active(readme_root)) / "runners.json"
         runners_data = json.loads(runners_path.read_text(encoding="utf-8"))
         for row in runners_data["runners"]:
             if row.get("sourceTagStatus") == "planned-source-tag-not-created":

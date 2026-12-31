@@ -10,7 +10,6 @@ from scripts.validation import spec05_propagation as propagation
 from scripts.validation import spec05_types as types
 
 ROOT = Path(__file__).resolve().parents[2]
-PROPOSAL_DIR = ROOT / "spec" / "proposals" / "0.5.0"
 CONTRACT_DIR = ROOT / "spec" / "contract-0.5.0"
 
 
@@ -438,7 +437,7 @@ def fixture_path(directory: Path) -> Path:
 def default_directory() -> Path:
     if (CONTRACT_DIR / "profile.json").is_file() and fixture_path(CONTRACT_DIR).is_file():
         return CONTRACT_DIR
-    return PROPOSAL_DIR
+    return CONTRACT_DIR
 
 
 def main(argv=None) -> int:

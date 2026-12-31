@@ -21,14 +21,18 @@ class Spec04Tests(unittest.TestCase):
         self.contract = json.loads((PROPOSAL / "contract.json").read_text(encoding="utf-8"))
         self.fixture = json.loads((ACTIVE / "delegation.json").read_text(encoding="utf-8"))
 
-    def test_catalog_activates_0_4_0_and_preserves_prior_bindings(self):
+    def test_catalog_activates_0_5_0_and_preserves_0_4_0_as_supported(self):
         from scripts.checks.check_implementation_bindings import release_binding
 
         catalog = json.loads((ROOT / "spec/contract-versions.json").read_text(encoding="utf-8"))
-        self.assertEqual((ROOT / "spec/SPEC_VERSION").read_text().strip(), "0.4.0")
-        self.assertEqual(catalog["versions"]["0.4.0"], {
+        self.assertEqual((ROOT / "spec/SPEC_VERSION").read_text().strip(), "0.5.0")
+        self.assertEqual(catalog["versions"]["0.5.0"], {
             "status": "active", "vectors": "vectors", "wire": "wire",
-            "execution": "execution", "components": "contract-0.4.0",
+            "execution": "execution", "components": "contract-0.5.0",
+        })
+        self.assertEqual(catalog["versions"]["0.4.0"], {
+            "status": "supported", "vectors": "vectors-0.4.0", "wire": "wire-0.4.0",
+            "execution": "execution-0.4.0", "components": "contract-0.4.0",
         })
         self.assertEqual(catalog["versions"]["0.3.0"], {
             "status": "supported", "vectors": "vectors-0.3.0", "wire": "wire-0.3.0",
@@ -39,14 +43,18 @@ class Spec04Tests(unittest.TestCase):
         })
         bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))
         groups = {g["specVersion"]: g["releases"] for g in bindings["releaseGroups"]}
+        self.assertEqual(groups["0.5.0"], {"Go": "go/v2.27.0"})
         initial04 = {
-            "Go": "go/v2.27.0", "Python": "python/v0.28.0",
-            "TypeScript": "typescript/v0.28.0", "Java": "java/v0.28.0",
-            "Rust": "rust/v0.27.0", "C#": "csharp/v0.25.0", "C": "c/v0.30.1",
-            "PHP": "php/v0.27.0", "Ruby": "ruby/v0.26.0", "Lua": "lua/v0.23.0",
+            "Python": "python/v0.29.0", "TypeScript": "typescript/v0.29.0",
+            "Java": "java/v0.29.0", "Rust": "rust/v0.28.0", "C#": "csharp/v0.26.0",
+            "C": "c/v0.30.1", "PHP": "php/v0.28.0", "Ruby": "ruby/v0.27.0",
+            "Lua": "lua/v0.23.0", "PowerShell": "powershell/v0.22.0",
+            "Swift": "swift/v0.25.0", "D": "d/v0.23.0", "Dart": "dart/v0.23.0",
+            "Delphi": "delphi/v0.24.0", "Elixir": "elixir/v0.27.0", "V": "v/v0.23.0",
         }
         for language, tag in initial04.items():
             self.assertEqual(groups["0.4.0"].get(language), tag)
+        self.assertNotIn("Go", groups["0.4.0"])
         snapshots04 = {
             "Visual Basic": "visual-basic/v0.10.0", "Shell": "shell/v0.2.0",
             "Lisp": "lisp/v0.2.0", "JavaScript": "javascript/v0.9.0",
@@ -89,13 +97,15 @@ class Spec04Tests(unittest.TestCase):
             "Go": "go/v2.24.0", "Python": "python/v0.26.0",
             "TypeScript": "typescript/v0.26.0", "Java": "java/v0.26.0",
         }.items():
-            self.assertEqual(release_binding(ROOT, language, old_tag), ("0.4.0", ROOT / "spec/vectors"))
+            self.assertEqual(release_binding(ROOT, language, old_tag), ("0.4.0", ROOT / "spec/vectors-0.4.0"))
         for language, tag in snapshots04.items():
-            self.assertEqual(release_binding(ROOT, language, tag), ("0.4.0", ROOT / "spec/vectors"))
+            self.assertEqual(release_binding(ROOT, language, tag), ("0.4.0", ROOT / "spec/vectors-0.4.0"))
         for language, tag in expected03.items():
             self.assertEqual(release_binding(ROOT, language, tag), ("0.3.0", ROOT / "spec/vectors-0.3.0"))
         for language, tag in groups["0.4.0"].items():
-            self.assertEqual(release_binding(ROOT, language, tag), ("0.4.0", ROOT / "spec/vectors"))
+            self.assertEqual(release_binding(ROOT, language, tag), ("0.4.0", ROOT / "spec/vectors-0.4.0"))
+        for language, tag in groups["0.5.0"].items():
+            self.assertEqual(release_binding(ROOT, language, tag), ("0.5.0", ROOT / "spec/vectors"))
 
     def test_candidate_scope_and_requirements_are_complete(self):
         from scripts.checks.check_implementation_bindings import release_binding
@@ -140,6 +150,8 @@ class Spec04Tests(unittest.TestCase):
                 lang for lang, entry in release_claims.items()
                 if entry["publicReleaseClaims"][key] is True
             }
+            expected_claimed.add("Go")
+            expected_public.add("Go")
             expected_not = set(release_claims) - expected_claimed
             self.assertEqual(len(item["claimedBy"]), len(set(item["claimedBy"])))
             self.assertEqual(len(item["publicReleaseClaimedBy"]), len(set(item["publicReleaseClaimedBy"])))
@@ -174,10 +186,11 @@ class Spec04Tests(unittest.TestCase):
                     self.assertEqual(group04.get(language), tag)
             for language in expansion["publicReleaseClaimsAllThree"]:
                 self.assertIn(language, planned)
-                claims = release_claims[language]["publicReleaseClaims"]
-                self.assertEqual(claims, {
-                    "governance": True, "portable-configuration": True, "governed-delegation": True,
-                })
+                if language in release_claims:
+                    claims = release_claims[language]["publicReleaseClaims"]
+                    self.assertEqual(claims, {
+                        "governance": True, "portable-configuration": True, "governed-delegation": True,
+                    })
         self.assertEqual(len(expansion_ids), len(set(expansion_ids)))
         bump = self.contract["minorSourceBump"]
         self.assertTrue(bump["sourceTagsCreated"])
@@ -424,14 +437,15 @@ class Spec04Tests(unittest.TestCase):
         check_runner_inventory(ROOT)
         bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))
         group04 = next(g["releases"] for g in bindings["releaseGroups"] if g["specVersion"] == "0.4.0")
-        inventory = json.loads((PROPOSAL / "runners.json").read_text(encoding="utf-8"))
-        target_04 = [r for r in inventory["runners"] if r["spec04TargetGroup"] == "0.4.0"]
+        active_record = ROOT / "spec/release-records/0.5.0"
+        inventory = json.loads((active_record / "runners.json").read_text(encoding="utf-8"))
+        target_04 = [r for r in inventory["runners"] if r["spec04Action"] == "bound-0.4.0"]
         self.assertEqual(len(inventory["runners"]),
                          sum(len(g["releases"]) for g in bindings["releaseGroups"])
                          + len(bindings.get("historicalReleaseBindings", [])))
         self.assertEqual(len(target_04), len(group04))
         self.assertEqual({r["language"] for r in target_04}, set(group04))
-        self.assertEqual(inventory["activeSpecVersion"], "0.4.0")
+        self.assertEqual(inventory["activeSpecVersion"], "0.5.0")
 
     def test_private_artifact_checks_exist_in_owner_ci_jobs_without_promoting_components(self):
         for relative in self.contract["preparation"]["privateArtifactChecks"] + self.contract["preparation"]["governanceArtifactChecks"]:
