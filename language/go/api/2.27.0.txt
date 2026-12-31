@@ -250,7 +250,6 @@ const (
 	LifecycleToolAction   LifecycleKind = "toolAction"
 	LifecycleToolAttempt  LifecycleKind = "toolAttempt"
 )
-
 type LifecycleObserver interface {
 	ObserveLifecycle(ctx context.Context, event LifecycleEvent)
 }
@@ -269,14 +268,12 @@ const (
 	LifecycleOutcomeTimeout      LifecycleOutcome = "timeout"
 	LifecycleOutcomeUnknown      LifecycleOutcome = "unknown"
 )
-
 type LifecyclePhase string
 
 const (
 	LifecycleStart LifecyclePhase = "start"
 	LifecycleEnd   LifecyclePhase = "end"
 )
-
 type MemoryOutcomeLedger struct {
 }
 
@@ -1375,16 +1372,21 @@ func WithSnapshotUntrusted(ctx context.Context, snapshot Snapshot) (context.Cont
 TYPES
 
 type AegivelaMapping struct {
-	Ref Ref `json:"ref"`
+	Ref           Ref  `json:"ref"`
+	EvaluationRef *Ref `json:"evaluationRef,omitempty"`
 }
 
 func MapAegivelaRecord(record AegivelaRecord) (AegivelaMapping, error)
 
 type AegivelaRecord struct {
-	Kind    string
-	ID      string
-	Version string
-	TraceID string
+	Kind               string
+	ID                 string
+	Version            string
+	TraceID            string
+	TraceIDCamel       string
+	DecisionID         string
+	EvaluationID       string
+	PolicyEvaluationID string
 }
 
 type CausalLink struct {
@@ -1393,22 +1395,60 @@ type CausalLink struct {
 }
 
 type EIDOVELAContext struct {
-	Issuer     string
-	Namespace  string
-	SubjectRef string
-	TenantID   string
-	Verified   bool
+	Issuer        string
+	Namespace     string
+	SubjectRef    string
+	TenantID      string
+	Verified      bool
+	AgentRef      string
+	AgentID       string
+	AgentClass    string
+	RegistryClass string
+	IdentityType  string
+	AgentState    string
+	IdentityState string
+	AgentEpoch    int
+	IdentityEpoch int
+	Tokenable     *bool
+	Instance      *EIDOVELAInstance
 }
 
 type EIDOVELAContextMapping struct {
-	Profile        string `json:"profile"`
-	Issuer         string `json:"issuer"`
-	PrincipalRef   Ref    `json:"principalRef"`
-	Namespace      string `json:"namespace"`
-	RawTenantClaim string `json:"rawTenantClaim,omitempty"`
+	Profile          string            `json:"profile"`
+	Issuer           string            `json:"issuer"`
+	PrincipalRef     *Ref              `json:"principalRef,omitempty"`
+	Namespace        string            `json:"namespace"`
+	RawTenantClaim   string            `json:"rawTenantClaim,omitempty"`
+	AgentRef         string            `json:"agentRef,omitempty"`
+	AgentID          string            `json:"agentId,omitempty"`
+	AgentClass       string            `json:"agentClass,omitempty"`
+	RegistryClass    string            `json:"registryClass,omitempty"`
+	IdentityType     string            `json:"identityType,omitempty"`
+	AgentState       string            `json:"agentState,omitempty"`
+	IdentityState    string            `json:"identityState,omitempty"`
+	AgentEpoch       int               `json:"agentEpoch,omitempty"`
+	IdentityEpoch    int               `json:"identityEpoch,omitempty"`
+	Tokenable        *bool             `json:"tokenable,omitempty"`
+	Instance         *EIDOVELAInstance `json:"instance,omitempty"`
+	AuthorityRootRef string            `json:"authorityRootRef,omitempty"`
+	SponsorRef       string            `json:"sponsorRef,omitempty"`
 }
 
 func MapEIDOVELAContext(record EIDOVELAContext, profile string) (EIDOVELAContextMapping, error)
+
+type EIDOVELAInstance struct {
+	InstanceID             string
+	AgentID                string
+	Namespace              string
+	WorkloadRegistrationID string
+	WorkloadID             string
+	ArtifactDigest         string
+	AttestationRef         string
+	LeaseExpiresAt         string
+	State                  string
+	Generation             int
+	Tokenable              bool
+}
 
 type Envelope struct {
 	Kind           string       `json:"kind"`
@@ -1437,19 +1477,48 @@ func (e *Error) Error() string
 
 func (e *Error) Unwrap() error
 
+type HarmovelaDelivery struct {
+	Mode     string
+	Sequence *int
+	Cursor   string
+	Ack      *bool
+}
+
+type HarmovelaEvidence struct {
+	Source string
+	ID     string
+}
+
 type HarmovelaMapping struct {
-	EventRef       Ref          `json:"eventRef"`
-	CorrelationRef *Ref         `json:"correlationRef,omitempty"`
-	CausalLinks    []CausalLink `json:"causalLinks"`
+	EventRef       Ref                 `json:"eventRef"`
+	CorrelationRef *Ref                `json:"correlationRef,omitempty"`
+	CausalLinks    []CausalLink        `json:"causalLinks"`
+	Target         string              `json:"target,omitempty"`
+	Topic          string              `json:"topic,omitempty"`
+	SessionID      string              `json:"session_id,omitempty"`
+	ConversationID string              `json:"conversation_id,omitempty"`
+	TaskID         string              `json:"task_id,omitempty"`
+	ParentTaskID   string              `json:"parent_task_id,omitempty"`
+	SourceTrust    string              `json:"sourceTrust,omitempty"`
+	EvidenceChain  []HarmovelaEvidence `json:"evidenceChain,omitempty"`
 }
 
 func MapHarmovelaEnvelope(record HarmovelaRecord) (HarmovelaMapping, error)
 
 type HarmovelaRecord struct {
-	ID            string
-	Source        string
-	CorrelationID string
-	CausationID   string
+	ID             string
+	Source         string
+	CorrelationID  string
+	CausationID    string
+	Target         string
+	Topic          string
+	SessionID      string
+	ConversationID string
+	TaskID         string
+	ParentTaskID   string
+	Delivery       *HarmovelaDelivery
+	SourceTrust    string
+	EvidenceChain  []HarmovelaEvidence
 }
 
 type HostContext struct {
@@ -1459,9 +1528,24 @@ type HostContext struct {
 	ProcessRef     *Ref
 }
 
+type KelivelaMapping struct {
+	Ref             Ref    `json:"ref"`
+	State           string `json:"state,omitempty"`
+	StopEvidence    string `json:"stopEvidence,omitempty"`
+	EffectCertainty string `json:"effectCertainty,omitempty"`
+	OutcomeUnknown  bool   `json:"outcomeUnknown,omitempty"`
+	RetryAuthorized *bool  `json:"retryAuthorized,omitempty"`
+}
+
+func MapKelivelaRecordDetailed(record KelivelaRecord) (KelivelaMapping, error)
+
 type KelivelaRecord struct {
-	Kind string
-	ID   string
+	Kind            string
+	ID              string
+	State           string
+	StopEvidence    string
+	EffectCertainty string
+	ExitCode        *int
 }
 
 type NomivelaEvidence struct {
@@ -1578,17 +1662,32 @@ type RetryInput struct {
 	EffectConfirmedAbsent bool   `json:"effectConfirmedAbsent,omitempty"`
 }
 
+type RheovelaLease struct {
+	Token        string
+	FencingToken string
+	FencingSnake string
+}
+
 type RheovelaMapping struct {
 	Ref               Ref    `json:"ref"`
 	OrderingAuthority string `json:"orderingAuthority"`
+	WorkItemID        string `json:"workItemId,omitempty"`
+	StreamID          string `json:"streamId,omitempty"`
+	LamportClock      int    `json:"lamportClock,omitempty"`
+	WallTime          string `json:"wallTime,omitempty"`
 }
 
 func MapRheovelaRecord(record RheovelaRecord) (RheovelaMapping, error)
 
 type RheovelaRecord struct {
-	Kind     string
-	ID       string
-	StreamID string
+	Kind         string
+	ID           string
+	StreamID     string
+	WorkItemID   string
+	Lamport      int
+	LamportClock int
+	WallTime     string
+	Lease        *RheovelaLease
 }
 
 type Snapshot struct {
@@ -1642,11 +1741,14 @@ func ValidateSnapshot(snapshot Snapshot) (Snapshot, error)
 func ValidateSnapshotUntrusted(snapshot Snapshot) (Snapshot, error)
 
 type SymbivelaRecord struct {
-	Kind       string
-	ApprovalID string
-	DecisionID string
-	ID         string
-	Version    string
+	Kind          string
+	ApprovalID    string
+	DecisionID    string
+	ID            string
+	Version       string
+	SourceSystem  string
+	SourceRef     string
+	ContextDigest string
 }
 
 type TraceParent struct {

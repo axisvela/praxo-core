@@ -216,7 +216,7 @@ func TestCORLoopbackProductFakesJointFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, ref := range []correlation.Ref{agentRef, identityMapping.PrincipalRef, decision.Ref, approval, human, operation, assertion.AssertionRef, envelope.EventRef} {
+	for _, ref := range []correlation.Ref{agentRef, *identityMapping.PrincipalRef, decision.Ref, approval, human, operation, assertion.AssertionRef, envelope.EventRef} {
 		attempt, err = correlation.AddDomainRef(attempt, ref, true)
 		if err != nil {
 			t.Fatal(err)
