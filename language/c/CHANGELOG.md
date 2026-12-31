@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+## 0.31.0 - 2026-12-31
+
+Source version `0.31.0`.
+
+- Add Core lifecycle observation hooks (`include/praxo_lifecycle.h`) with
+  run/policy/modelAction/modelAttempt/toolAction/toolAttempt start/end events,
+  correlation/action/attempt IDs, bounded outcomes and bounded error
+  classification. `PxAgentOptions` appends `on_lifecycle` and `lifecycle_ctx`;
+  existing positional initializers remain valid. Core imports no telemetry
+  adapter.
+- Add the transport-seam OTel `lifecycle-v1` adapter
+  (`include/praxo_otel_lifecycle.h`) producing OTLP/HTTP JSON spans and
+  lifecycle metrics (`praxo.execution.runs`, `praxo.execution.run.duration`,
+  `praxo.execution.attempts`), strict W3C `traceparent`/`tracestate`
+  inject/extract helpers with baggage excluded, default correlation-ID privacy
+  and bounded metric labels. Lifecycle mode does not emit legacy event spans
+  or the legacy `praxo.execution.failures` metric; transport failures are
+  recorded internally and never fail agent execution. Existing `PxOtelSink`
+  behavior is unchanged.
+- Add `tests/test_lifecycle_otel.c` covering Core observers, policy denial,
+  tool failure, cancellation, span topology/links/status/privacy, metrics,
+  non-blocking transport errors, validation, and W3C propagation.
+- Add the SPEC `0.5.0` execution correlation profile native C surface in
+  `include/praxo_correlation.h`: snapshot/ref/link validation, execution
+  transitions and context resolution, W3C observation and bounded envelope/
+  worker/MCP propagation, adoption, and product reference mappings, with
+  `AGENT_CORRELATION_INVALID`/`AGENT_CORRELATION_CONFLICT` fail-closed errors.
+- Add `tests/test_correlation05.c` covering all 56 `spec/contract-0.5.0`
+  correlation/propagation/mapping vectors and all 24 `cor.json` model
+  scenarios.
+- Keep published `api/*.txt` snapshots untouched; record the new header and
+  exported symbols in `API-0.5.0-SYMBOLS.md` for the next version bump. The C
+  API snapshot check is expected to stay stale until that bump.
+
 ## 0.30.1 - 2026-12-30
 
 Source version `0.30.1`.

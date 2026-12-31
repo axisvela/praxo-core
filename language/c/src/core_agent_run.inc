@@ -29,12 +29,28 @@ static void *agent_worker(void *raw) {
         agent_current_correlation = worker->correlation;
         agent_correlation_active = 1;
     }
+    AgentLifecycleScope *lifecycle = worker->lifecycle;
+    char attempt_buffer[384];
+    const char *attempt_id = "";
+    if (lifecycle != NULL && lifecycle->options != NULL
+            && lifecycle->options->on_lifecycle != NULL) {
+        attempt_id = agent_lifecycle_attempt_id(lifecycle,
+            worker->job->action_id, "tool", attempt_buffer,
+            sizeof(attempt_buffer));
+        agent_lifecycle_emit(lifecycle, PRAXO_LIFECYCLE_TOOL_ATTEMPT,
+            PRAXO_LIFECYCLE_START, worker->job->action_id, attempt_id, NULL);
+    }
     PxArena arena;
     px_arena_init(&arena);
     PxValue *arguments = px_parse(&arena, worker->job->arguments_json);
     PxValue *value = worker->options->invoke == NULL ? arguments
         : worker->options->invoke(&arena, worker->job->name, arguments,
             worker->options->ctx);
+    if (lifecycle != NULL && lifecycle->options != NULL
+            && lifecycle->options->on_lifecycle != NULL) {
+        agent_lifecycle_emit(lifecycle, PRAXO_LIFECYCLE_TOOL_ATTEMPT,
+            PRAXO_LIFECYCLE_END, worker->job->action_id, attempt_id, NULL);
+    }
     const char *json = value == NULL ? "null" : px_stringify(&arena, value);
     size_t length = strlen(json);
     worker->job->result_json = malloc(length + 1);
@@ -50,8 +66,9 @@ static void *agent_worker(void *raw) {
 #endif
 
 static const char *agent_run_impl(PxArena *arena,
-        const PxAgentOptions *options, PxValue *session_messages,
-        const char *prompt, PxAgentResult *result) {
+        const PxAgentOptions *options, AgentLifecycleScope *lifecycle,
+        PxValue *session_messages, const char *prompt,
+        PxAgentResult *result) {
     result->output = "";
     result->steps = 0;
     result->input_tokens = 0;
@@ -80,6 +97,11 @@ static const char *agent_run_impl(PxArena *arena,
             }
             return error;
         }
+    }
+    if (lifecycle != NULL) {
+        lifecycle->started = 1;
+        agent_lifecycle_emit(lifecycle, PRAXO_LIFECYCLE_RUN,
+            PRAXO_LIFECYCLE_START, "", "", NULL);
     }
     const char *cancelled = agent_stop_code(options);
     if (cancelled != NULL) {
@@ -114,29 +136,57 @@ static const char *agent_run_impl(PxArena *arena,
         if (cancelled != NULL) {
             return agent_fail_run(arena, options, entered, cancelled);
         }
-        const char *model_denied = agent_authorize(options, "model.generate",
-            "", "", NULL);
+        char model_action[320];
+        snprintf(model_action, sizeof(model_action), "%s:model:%d",
+            lifecycle != NULL && lifecycle->run_id != NULL
+                ? lifecycle->run_id : agent_correlation_run_id(), step);
+        agent_lifecycle_emit(lifecycle, PRAXO_LIFECYCLE_MODEL_ACTION,
+            PRAXO_LIFECYCLE_START, model_action, "", NULL);
+        const char *model_denied = agent_lifecycle_authorize(options,
+            lifecycle, model_action, "model.generate", "", "", NULL);
         if (model_denied != NULL) {
+            agent_lifecycle_emit(lifecycle, PRAXO_LIFECYCLE_MODEL_ACTION,
+                PRAXO_LIFECYCLE_END, model_action, "", model_denied);
             return agent_fail_run(arena, options, entered, model_denied);
         }
         cancelled = agent_stop_code(options);
         if (cancelled != NULL) {
+            agent_lifecycle_emit(lifecycle, PRAXO_LIFECYCLE_MODEL_ACTION,
+                PRAXO_LIFECYCLE_END, model_action, "", cancelled);
             return agent_fail_run(arena, options, entered, cancelled);
+        }
+        char model_attempt_buffer[384];
+        const char *model_attempt_id = "";
+        if (lifecycle != NULL && lifecycle->options != NULL
+                && lifecycle->options->on_lifecycle != NULL) {
+            model_attempt_id = agent_lifecycle_attempt_id(lifecycle,
+                model_action, "model", model_attempt_buffer,
+                sizeof(model_attempt_buffer));
+            agent_lifecycle_emit(lifecycle, PRAXO_LIFECYCLE_MODEL_ATTEMPT,
+                PRAXO_LIFECYCLE_START, model_action, model_attempt_id, NULL);
         }
         const char *stream_error = NULL;
         const char *(*on_delta)(const char *, void *) = options->on_delta;
         PxValue *response = agent_model_chain(options, 0, arena, messages,
             advertised_tools, on_delta, &stream_error);
+        const char *attempt_error = NULL;
         if (px_execution_deadline_expired()) {
-            return agent_fail_run(arena, options, entered,
-                "AGENT_DEADLINE_EXCEEDED");
+            attempt_error = "AGENT_DEADLINE_EXCEEDED";
+        } else if (stream_error != NULL) {
+            attempt_error = stream_error;
+        } else if (response == NULL || response->type != PX_OBJ) {
+            attempt_error = "MODEL_ERROR";
         }
-        if (stream_error != NULL) {
-            return agent_fail_run(arena, options, entered, stream_error);
+        agent_lifecycle_emit(lifecycle, PRAXO_LIFECYCLE_MODEL_ATTEMPT,
+            PRAXO_LIFECYCLE_END, model_action, model_attempt_id,
+            attempt_error);
+        if (attempt_error != NULL) {
+            agent_lifecycle_emit(lifecycle, PRAXO_LIFECYCLE_MODEL_ACTION,
+                PRAXO_LIFECYCLE_END, model_action, "", attempt_error);
+            return agent_fail_run(arena, options, entered, attempt_error);
         }
-        if (response == NULL || response->type != PX_OBJ) {
-            return agent_fail_run(arena, options, entered, "MODEL_ERROR");
-        }
+        agent_lifecycle_emit(lifecycle, PRAXO_LIFECYCLE_MODEL_ACTION,
+            PRAXO_LIFECYCLE_END, model_action, "", NULL);
         cancelled = agent_stop_code(options);
         if (cancelled != NULL) {
             return agent_fail_run(arena, options, entered, cancelled);
@@ -226,6 +276,11 @@ static const char *agent_run_impl(PxArena *arena,
                 return agent_fail_run(arena, options, entered, cancelled);
             }
             PxValue *call = calls->as.array.items[index];
+            snprintf(jobs[index].action_id, sizeof(jobs[index].action_id),
+                "%s:tool:%d:%zu",
+                lifecycle != NULL && lifecycle->run_id != NULL
+                    ? lifecycle->run_id : agent_correlation_run_id(),
+                step, index);
             if (call == NULL || call->type != PX_OBJ) {
                 free(jobs);
                 return agent_fail_run(arena, options, entered, "MODEL_ERROR");
@@ -241,8 +296,9 @@ static const char *agent_run_impl(PxArena *arena,
                 free(jobs);
                 return agent_fail_run(arena, options, entered, "AGENT_TOOL_NOT_ALLOWED");
             }
-            const char *denied = agent_authorize(options, "tool.invoke", "",
-                original_name, original_arguments);
+            const char *denied = agent_lifecycle_authorize(options, lifecycle,
+                jobs[index].action_id, "tool.invoke", "", original_name,
+                original_arguments);
             if (denied != NULL) {
                 free(jobs);
                 return agent_fail_run(arena, options, entered, denied);
@@ -290,8 +346,9 @@ static const char *agent_run_impl(PxArena *arena,
             }
             if (strcmp(active_name, original_name) != 0
                     || strcmp(active_json, original_json) != 0) {
-                denied = agent_authorize(options, "tool.invoke", "",
-                    active_name, active_arguments);
+                denied = agent_lifecycle_authorize(options, lifecycle,
+                    jobs[index].action_id, "tool.invoke", "", active_name,
+                    active_arguments);
                 if (denied != NULL) {
                     free(jobs);
                     return agent_fail_run(arena, options, entered, denied);
@@ -342,10 +399,19 @@ static const char *agent_run_impl(PxArena *arena,
                     return agent_fail_run(arena, options, entered, "AGENT_INTERNAL");
                 }
                 for (size_t item = 0; item < batch; item++) {
+                    CAgentJob *job = &jobs[offset + item];
+                    if (!job->skip) {
+                        agent_lifecycle_emit(lifecycle,
+                            PRAXO_LIFECYCLE_TOOL_ACTION,
+                            PRAXO_LIFECYCLE_START, job->action_id, "", NULL);
+                    }
+                }
+                for (size_t item = 0; item < batch; item++) {
                     contexts[item].options = options;
                     contexts[item].job = &jobs[offset + item];
                     contexts[item].correlation = agent_current_correlation;
                     contexts[item].has_correlation = agent_correlation_active;
+                    contexts[item].lifecycle = lifecycle;
                     if (pthread_create(&threads[item], NULL, agent_worker,
                             &contexts[item]) != 0) {
                         agent_worker(&contexts[item]);
@@ -355,6 +421,17 @@ static const char *agent_run_impl(PxArena *arena,
                 for (size_t item = 0; item < batch; item++) {
                     if (threads[item] != 0) {
                         pthread_join(threads[item], NULL);
+                    }
+                }
+                const char *batch_error = px_execution_deadline_expired()
+                    ? "AGENT_DEADLINE_EXCEEDED" : NULL;
+                for (size_t item = 0; item < batch; item++) {
+                    CAgentJob *job = &jobs[offset + item];
+                    if (!job->skip) {
+                        agent_lifecycle_emit(lifecycle,
+                            PRAXO_LIFECYCLE_TOOL_ACTION,
+                            PRAXO_LIFECYCLE_END, job->action_id, "",
+                            batch_error);
                     }
                 }
                 free(threads);
@@ -382,6 +459,21 @@ static const char *agent_run_impl(PxArena *arena,
                     }
                     continue;
                 }
+                agent_lifecycle_emit(lifecycle,
+                    PRAXO_LIFECYCLE_TOOL_ACTION, PRAXO_LIFECYCLE_START,
+                    jobs[index].action_id, "", NULL);
+                char tool_attempt_buffer[384];
+                const char *tool_attempt_id = "";
+                if (lifecycle != NULL && lifecycle->options != NULL
+                        && lifecycle->options->on_lifecycle != NULL) {
+                    tool_attempt_id = agent_lifecycle_attempt_id(lifecycle,
+                        jobs[index].action_id, "tool", tool_attempt_buffer,
+                        sizeof(tool_attempt_buffer));
+                    agent_lifecycle_emit(lifecycle,
+                        PRAXO_LIFECYCLE_TOOL_ATTEMPT,
+                        PRAXO_LIFECYCLE_START, jobs[index].action_id,
+                        tool_attempt_id, NULL);
+                }
                 const char *tool_code = NULL;
                 if (options->tool_error != NULL) {
                     PxValue *arguments = px_parse(arena,
@@ -405,6 +497,12 @@ static const char *agent_run_impl(PxArena *arena,
                     jobs[index].result_json = px_arena_strdup(arena,
                         value == NULL ? "null" : px_stringify(arena, value));
                 }
+                agent_lifecycle_emit(lifecycle,
+                    PRAXO_LIFECYCLE_TOOL_ATTEMPT, PRAXO_LIFECYCLE_END,
+                    jobs[index].action_id, tool_attempt_id, tool_code);
+                agent_lifecycle_emit(lifecycle,
+                    PRAXO_LIFECYCLE_TOOL_ACTION, PRAXO_LIFECYCLE_END,
+                    jobs[index].action_id, "", tool_code);
                 if (options->on_tool_result != NULL) {
                     options->on_tool_result(jobs[index].id, jobs[index].name,
                         jobs[index].result_json, jobs[index].error,
@@ -569,6 +667,15 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
     }
     agent_current_correlation = next_correlation;
     agent_correlation_active = 1;
+    AgentLifecycleScope lifecycle = {
+        .options = options,
+        .run_id = next_correlation.run_id,
+        .root_run_id = next_correlation.root_run_id,
+        .parent_run_id = next_correlation.parent_run_id,
+        .session_id = next_correlation.session_id,
+        .sequence = 0,
+        .started = 0,
+    };
     if (options != NULL && options->deadline_provided
             && options->deadline_ms <= 0) {
         const char *code = "AGENT_DEADLINE_EXCEEDED";
@@ -587,14 +694,18 @@ const char *px_agent_run(PxArena *arena, const PxAgentOptions *options,
     PxAgentResult *previous_result = agent_current_result;
     agent_current_arena = arena;
     agent_current_result = result;
-    const char *code = agent_run_impl(arena, options, session_messages, prompt,
-        result);
+    const char *code = agent_run_impl(arena, options, &lifecycle,
+        session_messages, prompt, result);
     agent_current_arena = previous_arena;
     agent_current_result = previous_result;
     if (entered_deadline) {
         px_execution_deadline_leave(&scope);
     }
     agent_record_outcome(arena, options, result, code);
+    if (lifecycle.started) {
+        agent_lifecycle_emit(&lifecycle, PRAXO_LIFECYCLE_RUN,
+            PRAXO_LIFECYCLE_END, "", "", code);
+    }
     agent_current_correlation = previous_correlation;
     agent_correlation_active = previous_correlation_active;
     return code;

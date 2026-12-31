@@ -5,8 +5,9 @@
 #include <stddef.h>
 
 #include "praxo.h"
+#include "praxo_lifecycle.h"
 
-#define PRAXO_CORE_VERSION "0.30.1"
+#define PRAXO_CORE_VERSION "0.31.0"
 
 typedef struct {
     const char *session;
@@ -248,6 +249,8 @@ typedef struct {
     long long deadline_ms;
     const PxOutcomeLedger *outcome_ledger;
     const char *session_id;
+    PxLifecycleObserver on_lifecycle;
+    void *lifecycle_ctx;
 } PxAgentOptions;
 
 const char *px_parse_sse_stream(PxArena *arena, const char *text,

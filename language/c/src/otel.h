@@ -7,6 +7,9 @@
 #include "praxo.h"
 #include "praxo_core.h"
 
+#ifndef PRAXO_OTEL_TRANSPORT_TYPES
+#define PRAXO_OTEL_TRANSPORT_TYPES
+
 typedef struct {
     int status;
     const char *body;
@@ -15,6 +18,8 @@ typedef struct {
 typedef bool (*PxOtelTransport)(const char *method, const char *url,
     const char *content_type, const char *body, void *ctx,
     PxOtelResponse *response, const char **error);
+
+#endif
 
 typedef struct {
     const char *endpoint;
