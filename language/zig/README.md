@@ -4,9 +4,9 @@ Zig 0.17 implementation of the PRAXO-CORE AI agent framework contract. The norma
 contract is [`spec/`](../../spec/README.md); Go remains the reference
 implementation.
 
-- `SPEC_VERSION`: `0.4.0`
-- Core version: `0.23.0`
-- Planned source tag: `zig/v0.23.0`
+- `SPEC_VERSION`: `0.5.0`
+- Core version: `0.24.0`
+- Planned source tag: `zig/v0.24.0`
 - Tier: core
 - License: MIT
 - Dependencies: Zig standard library only

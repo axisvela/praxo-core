@@ -1,0 +1,64 @@
+pub const support = @import("support.zig");
+pub const types = @import("types.zig");
+pub const propagation = @import("propagation.zig");
+pub const mapping = @import("mapping.zig");
+
+pub const Allocator = support.Allocator;
+pub const Json = support.Json;
+pub const SpecVersion = support.SpecVersion;
+pub const ProfileName = support.ProfileName;
+pub const PropagationVersion = support.PropagationVersion;
+pub const PropagationKind = support.PropagationKind;
+pub const MCPMetaKey = support.MCPMetaKey;
+pub const ErrorCodeInvalid = support.ErrorCodeInvalid;
+pub const ErrorCodeConflict = support.ErrorCodeConflict;
+pub const Error = support.Error;
+pub const RefTypes = support.RefTypes;
+
+pub const validateRef = types.validateRef;
+pub const validateLink = types.validateLink;
+pub const validateSnapshot = types.validateSnapshot;
+pub const validateSnapshotUntrusted = types.validateSnapshotUntrusted;
+pub const startRun = types.startRun;
+pub const startAction = types.startAction;
+pub const startAttempt = types.startAttempt;
+pub const authorizeRetry = types.authorizeRetry;
+pub const resumeRun = types.resumeRun;
+pub const addCausalLink = types.addCausalLink;
+pub const addDomainRef = types.addDomainRef;
+pub const resolveContext = types.resolveContext;
+pub const project = types.project;
+
+pub const TraceStateMember = propagation.TraceStateMember;
+pub const validateTraceParent = propagation.validateTraceParent;
+pub const formatTraceParent = propagation.formatTraceParent;
+pub const parseTraceState = propagation.parseTraceState;
+pub const validateTraceStateJson = propagation.validateTraceStateJson;
+pub const encodeObservation = propagation.encodeObservation;
+pub const decodeObservation = propagation.decodeObservation;
+pub const encodeEnvelope = propagation.encodeEnvelope;
+pub const decodeEnvelope = propagation.decodeEnvelope;
+pub const encodeWorker = propagation.encodeWorker;
+pub const decodeWorker = propagation.decodeWorker;
+pub const encodeMcpMeta = propagation.encodeMcpMeta;
+pub const decodeMcpMeta = propagation.decodeMcpMeta;
+pub const adoptContext = propagation.adoptContext;
+pub const adoptWorkerContext = propagation.adoptWorkerContext;
+pub const adoptMcpContext = propagation.adoptMcpContext;
+
+pub const mapRef = mapping.mapRef;
+pub const mapNomivelaEvidence = mapping.mapNomivelaEvidence;
+pub const mapEidovelaContext = mapping.mapEidovelaContext;
+pub const mapSymbivelaRecord = mapping.mapSymbivelaRecord;
+pub const mapRheovelaRecord = mapping.mapRheovelaRecord;
+pub const mapAegivelaRecord = mapping.mapAegivelaRecord;
+pub const mapHarmovelaEnvelope = mapping.mapHarmovelaEnvelope;
+pub const mapOntovelaAssertion = mapping.mapOntovelaAssertion;
+pub const mapOntovelaEffect = mapping.mapOntovelaEffect;
+pub const mapKelivelaRecord = mapping.mapKelivelaRecord;
+
+pub const canonicalJson = support.canonicalJson;
+pub const byteLen = support.byteLen;
+pub const projectRef = support.projectRef;
+pub const refKeyEqual = support.refKeyEqual;
+pub const linkKeyEqual = support.linkKeyEqual;

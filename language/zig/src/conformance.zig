@@ -7,7 +7,7 @@ const toolcall = @import("toolcall.zig");
 
 const Allocator = std.mem.Allocator;
 
-const praxo_spec_version = "0.4.0";
+const praxo_spec_version = "0.5.0";
 
 const CheckError = error{CheckFailed};
 

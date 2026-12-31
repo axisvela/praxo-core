@@ -8,6 +8,7 @@ const json = @import("json.zig");
 const models = @import("models.zig");
 const options_module = @import("options.zig");
 const runtime = @import("runtime.zig");
+const lifecycle = @import("lifecycle.zig");
 
 const Allocator = std.mem.Allocator;
 
@@ -53,6 +54,7 @@ const Effective = struct {
     model: agent.Model,
     tools: []const ToolBinding,
     events: ?runtime.EventSink,
+    lifecycle_observer: ?lifecycle.Observer,
     policy: ?agent.PolicyFn,
     policy_ctx: ?*anyopaque,
     policy_result: ?options_module.PolicyResultFn,
@@ -159,6 +161,7 @@ pub const Candidate = struct {
             .model = options.model,
             .tools = try scopedTools(allocator, self.frozen_tools, scope),
             .events = options.events,
+            .lifecycle_observer = options.lifecycle_observer,
             .policy = options.policy,
             .policy_ctx = options.policy_ctx,
             .policy_result = options.policy_result,
@@ -266,8 +269,13 @@ fn execute(allocator: Allocator, effective: Effective, session: models.Session, 
     const run_id = try std.fmt.allocPrint(allocator, "run-{d}", .{ids.next()});
     var correlation_scope = correlation.init(run_id, session.id);
     defer correlation_scope.deinit();
+    var run_scope = lifecycle.Scope.init(effective.lifecycle_observer, .run, run_id, session.id);
+    run_scope.start();
+    errdefer run_scope.finish(.failed);
     const outcome = try executeInner(allocator, effective, session, prompt, run_id);
-    return recordTerminalOutcome(allocator, effective, session.id, run_id, outcome);
+    const terminal = try recordTerminalOutcome(allocator, effective, session.id, run_id, outcome);
+    run_scope.finish(switch (terminal) { .ok => .completed, .failed => |failure| failureOutcome(failure) });
+    return terminal;
 }
 
 fn recordTerminalOutcome(
@@ -342,7 +350,11 @@ fn executeInner(
     while (step < max_steps) : (step += 1) {
         const step_number = step + 1;
         if (deadlineOrCancel(effective)) |failure| return failedOutcome(allocator, effective, session.id, run_id, failure);
+        var model_scope = lifecycle.current(.model_action);
+        model_scope.start();
+        defer model_scope.finish(.unknown);
         if (authorize(effective, .{ .kind = "model.generate", .session_id = session.id })) |failure| {
+            model_scope.finish(failureOutcome(failure));
             return failedOutcome(allocator, effective, session.id, run_id, failure);
         }
         if (effective.context) |budget| {
@@ -361,10 +373,12 @@ fn executeInner(
         };
         if (execution.deadlineExpired()) return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
         const response = execution.callModel(allocator, effective.model, effective.on_delta, effective.model_middleware, request) catch |err| {
+            model_scope.finish(if (execution.deadlineExpired()) .timeout else lifecycle.outcomeFor(err));
             if (execution.deadlineExpired()) return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
             const boundary: Boundary = if (effective.on_delta != null) .model_stream_failure else .model_failure;
             return failedOutcome(allocator, effective, session.id, run_id, classify(boundary, err));
         };
+        model_scope.finish(if (execution.deadlineExpired()) .timeout else .completed);
         if (execution.deadlineExpired()) return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
         const message_data = try models.messageWire(allocator, response.message);
         if (try emitStream(allocator, effective, run_id, session.id, models.STREAM_MESSAGES, step_number, message_data)) |failure| {
@@ -417,6 +431,9 @@ fn executeInner(
                 continue;
             }
             const tool = item.tool.?;
+            var action_scope = lifecycle.current(.tool_action);
+            action_scope.start();
+            defer action_scope.finish(.unknown);
             var data = std.json.ObjectMap.empty;
             try data.put(allocator, "name", .{ .string = item.call.name });
             try data.put(allocator, "arguments", item.call.arguments);
@@ -429,7 +446,12 @@ fn executeInner(
                 if (first_failure) |existing| return failedOutcome(allocator, effective, session.id, run_id, existing);
                 return failedOutcome(allocator, effective, session.id, run_id, failure);
             }
+            var attempt_scope = lifecycle.current(.tool_attempt);
+            attempt_scope.start();
             const invoked = tool.invoke(item.call.arguments);
+            const dispatch_outcome: lifecycle.Outcome = if (execution.deadlineExpired()) .timeout else if (invoked) |_| .completed else |err| lifecycle.outcomeFor(err);
+            attempt_scope.finish(dispatch_outcome);
+            action_scope.finish(dispatch_outcome);
             if (execution.deadlineExpired()) return failedOutcome(allocator, effective, session.id, run_id, classify(.deadline, null));
             if (invoked) |value| {
                 var end_data = std.json.ObjectMap.empty;
@@ -614,6 +636,15 @@ fn advertisedTools(allocator: Allocator, effective: Effective) ![]models.ToolSpe
 }
 
 fn authorize(effective: Effective, action: models.Action) ?Failure {
+    if (effective.policy_result == null and effective.policy == null) return null;
+    var scope = lifecycle.current(.policy);
+    scope.start();
+    const failure = authorizeInner(effective, action);
+    scope.finish(if (failure) |value| failureOutcome(value) else .completed);
+    return failure;
+}
+
+fn authorizeInner(effective: Effective, action: models.Action) ?Failure {
     if (effective.policy_result) |policy_result| {
         const ctx = effective.policy_result_ctx orelse return classify(.policy_failure, null);
         const decision = policy_result(ctx, action) catch |err| {
@@ -636,6 +667,13 @@ fn authorize(effective: Effective, action: models.Action) ?Failure {
         return failure;
     }
     return null;
+}
+
+fn failureOutcome(failure: Failure) lifecycle.Outcome {
+    if (std.mem.eql(u8, failure.code, "AGENT_CANCELLED")) return .cancelled;
+    if (std.mem.eql(u8, failure.code, "AGENT_DEADLINE_EXCEEDED")) return .timeout;
+    if (std.mem.eql(u8, failure.code, "POLICY_DENIED") or std.mem.eql(u8, failure.code, "AGENT_TOOL_NOT_ALLOWED") or std.mem.eql(u8, failure.code, "AGENT_APPROVAL_DENIED")) return .policy_denied;
+    return .failed;
 }
 
 fn emitEvent(effective: Effective, event: models.Event) void {

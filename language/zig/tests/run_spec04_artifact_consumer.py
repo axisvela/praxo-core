@@ -17,7 +17,7 @@ import tempfile
 
 PACKAGE = Path(__file__).resolve().parents[1]
 REPO = PACKAGE.parents[1]
-EXPECTED_VERSION = "0.23.0"
+EXPECTED_VERSION = "0.24.0"
 
 MARKERS = [
     "SPEC04-ZIG-PASS governance=11 manifest=40 scenarios=8 traces=17 realAgent=11",
@@ -28,8 +28,8 @@ MARKERS = [
     "delegation traces=17",
     "SPEC04 real Agent tests=11",
     "legacy-0.3.0-isolation=1",
-    "sdk=0.23.0",
-    "spec=0.4.0",
+    "sdk=0.24.0",
+    "spec=0.5.0",
     "token=spec04-zig-all-suites-passed",
 ]
 
@@ -110,7 +110,7 @@ def stage_package(installed: Path) -> None:
     if version != EXPECTED_VERSION:
         raise RuntimeError(f"staged package VERSION {version!r} != {EXPECTED_VERSION!r}")
     src_text = (installed / "src" / "contract04" / "spec.zig").read_text(encoding="utf-8")
-    if 'SPEC_VERSION = "0.4.0"' not in src_text or 'SDK_VERSION = "0.23.0"' not in src_text:
+    if 'SPEC_VERSION = "0.5.0"' not in src_text or 'SDK_VERSION = "0.24.0"' not in src_text:
         raise RuntimeError("staged package version constants are stale")
 
 

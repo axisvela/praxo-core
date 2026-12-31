@@ -1,4 +1,5 @@
 const std = @import("std");
+const lifecycle = @import("lifecycle.zig");
 const agent = @import("agent.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
@@ -214,6 +215,18 @@ const BaseModel = struct {
     fn callFn(ctx: *anyopaque, request: models.Request, on_delta: ?agent.DeltaHandler) anyerror!models.Response {
         _ = on_delta;
         const self: *BaseModel = @ptrCast(@alignCast(ctx));
+        if (self.on_delta != null and self.model.streamFn == null) return error.ModelOperationUnsupported;
+        var attempt = lifecycle.current(.model_attempt);
+        attempt.start();
+        const response = self.dispatch(request) catch |err| {
+            attempt.finish(if (deadlineExpired()) .timeout else lifecycle.outcomeFor(err));
+            return err;
+        };
+        attempt.finish(if (deadlineExpired()) .timeout else .completed);
+        return response;
+    }
+
+    fn dispatch(self: *BaseModel, request: models.Request) !models.Response {
         if (self.on_delta) |stream_handler| {
             const stream_fn = self.model.streamFn orelse return error.ModelOperationUnsupported;
             return stream_fn(self.model.ctx, request, stream_handler);
