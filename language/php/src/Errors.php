@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Praxo\Core;
 
-final class PraxoException extends \RuntimeException
+class PraxoException extends \RuntimeException
 {
     public function __construct(
         public readonly string $praxoCode,

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Add lifecycle-v1 OTLP regression tests to the regular test entry point.
+  Start tool actions before authorization and close prepared/skipped actions
+  without fabricating tool attempts. Split OTLP payload assembly from lifecycle
+  state management.
+- Add public native SPEC `0.5.0` execution correlation profile
+  (`Praxo\Core\Correlation\Correlation`) covering snapshot/ref/causal-link
+  validation, transitions, strict W3C trace context, observation, worker/MCP
+  envelope propagation and adoption, product mappings, and failure codes.
+- Native tests pass all 56 contract correlation vectors and all 24 COR
+  scenarios, including `AGENT_CORRELATION_INVALID` and
+  `AGENT_CORRELATION_CONFLICT` failure checks.
+
+## 0.28.0 - 2026-12-30
+
+Source tag `php/v0.28.0`.
+
 - Remove the legacy ungoverned `SubagentManager`; use the 0.4.0 governed
   `Contract04\DelegationManager` with the shared `SubagentRequest`,
   `SubagentResult`, `SubagentTask`, and `SubagentRunner` seam.

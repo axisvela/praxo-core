@@ -7,6 +7,7 @@ namespace Praxo\Core;
 final class Agent
 {
     use AgentLifecycle;
+    use AgentObservation;
 
     private static int $runSequence = 0;
 
@@ -86,6 +87,21 @@ final class Agent
     private function executeRun(Session $session, string $prompt, mixed $onDelta, string $runId): RunResult
     {
         $maxSteps = $this->options->maxSteps > 0 ? $this->options->maxSteps : 8;
+        $this->initializeLifecycleRun($runId, $session->id);
+        $lifecycleStarted = false;
+        $endLifecycleRun = function (?\Throwable $error = null) use (&$lifecycleStarted): void {
+            if (!$lifecycleStarted) {
+                return;
+            }
+            $lifecycleStarted = false;
+            $this->observeLifecycle(
+                LifecycleKinds::RUN,
+                LifecyclePhases::END,
+                '',
+                '',
+                $error,
+            );
+        };
         try {
             $this->throwIfCancelled();
         } catch (\Throwable $error) {
@@ -127,76 +143,135 @@ final class Agent
                 'messages' => count($messages),
             ]);
             $this->emit('run.started', $session->id, $runId);
+            $lifecycleStarted = true;
+            $this->observeLifecycle(LifecycleKinds::RUN, LifecyclePhases::START);
             for ($step = 1; $step <= $maxSteps; $step++) {
-                $this->throwIfCancelled();
-                $this->authorize(new Action('model.generate', $session->id));
-                $messages = $this->compact($messages);
-                $request = new Request(
-                    messages: $messages,
-                    tools: $this->toolSpecs(),
-                    toolChoice: $this->options->toolChoice,
-                    responseFormat: $this->options->responseFormat,
+                $modelActionId = $runId . ':model:' . $step;
+                $this->observeLifecycle(
+                    LifecycleKinds::MODEL_ACTION,
+                    LifecyclePhases::START,
+                    $modelActionId,
                 );
-                $call = new ModelCall(runId: $runId, sessionId: $session->id, request: $request);
-                $this->beforeModel($call);
-                if ($call->skip) {
-                    $response = $call->response
-                        ?? throw new PraxoException('AGENT_MIDDLEWARE', 'agent: model middleware skipped without a response');
-                } elseif ($onDelta !== null) {
-                    $deliver = $this->candidate === null ? $onDelta : static function (string $delta) use ($onDelta): void {
-                        try {
-                            $onDelta($delta);
-                        } catch (\Throwable $error) {
-                            throw ExecutionFailure::at('stream.deliver', $error);
-                        }
-                    };
-                    $response = $this->generateStream($call->request, $deliver);
-                } else {
-                    $response = $this->generate($call->request);
-                }
-                $this->throwIfCancelled();
-                $this->afterModel($call, $response);
-                $this->emitStream($runId, $session->id, StreamKinds::MESSAGES, $step, $response->message);
-                $usage = $usage->plus($response->usage);
-                if ($this->options->maxTokens > 0
-                    && $usage->inputTokens + $usage->outputTokens > $this->options->maxTokens) {
-                    throw PraxoException::maxTokens();
-                }
-                if ($response->message->toolCalls === []) {
-                    $messages[] = $response->message;
-                    $result = new RunResult(
-                        runId: $runId,
-                        output: $response->message->content ?? '',
-                        steps: $step,
-                        usage: $usage,
+                $modelActionEnded = false;
+                $endModelAction = function (?\Throwable $error = null) use (
+                    &$modelActionEnded,
+                    $modelActionId,
+                ): void {
+                    if ($modelActionEnded) {
+                        return;
+                    }
+                    $modelActionEnded = true;
+                    $this->observeLifecycle(
+                        LifecycleKinds::MODEL_ACTION,
+                        LifecyclePhases::END,
+                        $modelActionId,
+                        '',
+                        $error,
                     );
-                    $afterRunInvoked = true;
-                    $cleanupError = $this->afterRun($entered, $result, null);
-                    if ($cleanupError !== null) {
-                        throw $cleanupError;
+                };
+                try {
+                    $this->throwIfCancelled();
+                    $this->authorize(new Action('model.generate', $session->id), $modelActionId);
+                    $messages = $this->compact($messages);
+                    $request = new Request(
+                        messages: $messages,
+                        tools: $this->toolSpecs(),
+                        toolChoice: $this->options->toolChoice,
+                        responseFormat: $this->options->responseFormat,
+                    );
+                    $call = new ModelCall(runId: $runId, sessionId: $session->id, request: $request);
+                    $this->beforeModel($call);
+                    if ($call->skip) {
+                        $response = $call->response
+                            ?? throw new PraxoException('AGENT_MIDDLEWARE', 'agent: model middleware skipped without a response');
+                    } else {
+                        $attemptId = $this->nextLifecycleAttemptId($modelActionId, 'model');
+                        $this->observeLifecycle(
+                            LifecycleKinds::MODEL_ATTEMPT,
+                            LifecyclePhases::START,
+                            $modelActionId,
+                            $attemptId,
+                        );
+                        try {
+                            if ($onDelta !== null) {
+                                $deliver = $this->candidate === null ? $onDelta : static function (string $delta) use ($onDelta): void {
+                                    try {
+                                        $onDelta($delta);
+                                    } catch (\Throwable $error) {
+                                        throw ExecutionFailure::at('stream.deliver', $error);
+                                    }
+                                };
+                                $response = $this->generateStream($call->request, $deliver);
+                            } else {
+                                $response = $this->generate($call->request);
+                            }
+                            $this->observeLifecycle(
+                                LifecycleKinds::MODEL_ATTEMPT,
+                                LifecyclePhases::END,
+                                $modelActionId,
+                                $attemptId,
+                            );
+                        } catch (\Throwable $attemptError) {
+                            $this->observeLifecycle(
+                                LifecycleKinds::MODEL_ATTEMPT,
+                                LifecyclePhases::END,
+                                $modelActionId,
+                                $attemptId,
+                                $attemptError,
+                            );
+                            throw $attemptError;
+                        }
                     }
                     $this->throwIfCancelled();
-                    $this->emitStream(
-                        $runId,
-                        $session->id,
-                        StreamKinds::CHECKPOINT,
-                        $result->steps,
-                        $result,
-                    );
-                    $completionStarted = true;
-                    $this->emit('run.completed', $session->id, $runId);
-                    try {
-                        $this->recordOutcome($runId, $session->id, 'succeeded', 'OK');
-                    } catch (\Throwable $ledgerError) {
-                        ExecutionSecondaryErrors::attachResult($result, self::secondaryError($ledgerError));
+                    $this->afterModel($call, $response);
+                    $this->emitStream($runId, $session->id, StreamKinds::MESSAGES, $step, $response->message);
+                    $usage = $usage->plus($response->usage);
+                    if ($this->options->maxTokens > 0
+                        && $usage->inputTokens + $usage->outputTokens > $this->options->maxTokens) {
+                        throw PraxoException::maxTokens();
                     }
-                    return $result;
+                    if ($response->message->toolCalls === []) {
+                        $messages[] = $response->message;
+                        $result = new RunResult(
+                            runId: $runId,
+                            output: $response->message->content ?? '',
+                            steps: $step,
+                            usage: $usage,
+                        );
+                        $endModelAction();
+                        $afterRunInvoked = true;
+                        $cleanupError = $this->afterRun($entered, $result, null);
+                        if ($cleanupError !== null) {
+                            throw $cleanupError;
+                        }
+                        $this->throwIfCancelled();
+                        $this->emitStream(
+                            $runId,
+                            $session->id,
+                            StreamKinds::CHECKPOINT,
+                            $result->steps,
+                            $result,
+                        );
+                        $completionStarted = true;
+                        $this->emit('run.completed', $session->id, $runId);
+                        try {
+                            $this->recordOutcome($runId, $session->id, 'succeeded', 'OK');
+                        } catch (\Throwable $ledgerError) {
+                            ExecutionSecondaryErrors::attachResult($result, self::secondaryError($ledgerError));
+                        }
+                        $endLifecycleRun();
+                        return $result;
+                    }
+                    $endModelAction();
+                } catch (\Throwable $modelError) {
+                    $endModelAction($modelError);
+                    throw $modelError;
                 }
                 $toolCalls = $response->message->toolCalls;
                 $prepared = [];
-                foreach ($toolCalls as $toolCall) {
+                foreach ($toolCalls as $toolIndex => $toolCall) {
                     $this->throwIfCancelled();
-                    $prepared[] = $this->prepareTool($toolCall, $runId, $session->id, $step);
+                    $prepared[] = $this->prepareTool($toolCall, $runId, $session->id, $step, $toolIndex);
                 }
                 $messages[] = self::effectiveAssistantMessage($response->message, $prepared);
                 $outcomes = $this->runPreparedTools($prepared);
@@ -307,6 +382,7 @@ final class Agent
             } catch (\Throwable $ledgerError) {
                 ExecutionSecondaryErrors::attach($finalError, self::secondaryError($ledgerError));
             }
+            $endLifecycleRun($finalError);
             throw $finalError;
         }
     }
@@ -483,15 +559,24 @@ final class Agent
     }
 
     /** @return array<string, mixed> */
-    private function prepareTool(ToolCall $call, string $runId, string $sessionId, int $step): array
-    {
+    private function prepareToolBody(
+        ToolCall $call,
+        string $runId,
+        string $sessionId,
+        int $step,
+        int $index = 0,
+    ): array {
+        $actionId = $runId . ':tool:' . $step . ':' . $index;
         $this->throwIfCancelled();
         if (!$this->toolAllowed($call->name)) {
             throw new PraxoException('AGENT_TOOL_NOT_ALLOWED', "agent: tool {$call->name} is not allowed");
         }
         $originalName = $call->name;
         $originalArguments = self::copyArguments($call->arguments);
-        $this->authorize(new Action('tool.invoke', $sessionId, $originalName, $originalArguments));
+        $this->authorize(
+            new Action('tool.invoke', $sessionId, $originalName, $originalArguments),
+            $actionId,
+        );
         $workingCall = new ToolCall($call->id, $call->name, self::copyArguments($call->arguments));
         $middlewareCall = new MiddlewareToolCall($runId, $sessionId, $workingCall);
         $this->beforeTool($middlewareCall);
@@ -509,6 +594,7 @@ final class Agent
                 'skip' => true,
                 'value' => $middlewareCall->result,
                 'error' => $middlewareCall->error,
+                'actionId' => $actionId,
             ];
         }
         $interrupt = $this->applyInterrupt($middlewareCall, $runId, $sessionId);
@@ -520,6 +606,7 @@ final class Agent
                 'skip' => true,
                 'value' => $interrupt['value'],
                 'error' => null,
+                'actionId' => $actionId,
             ];
         }
         if (!$this->toolAllowed($finalCall->name)) {
@@ -537,7 +624,7 @@ final class Agent
                 $sessionId,
                 $finalCall->name,
                 $finalCall->arguments,
-            ));
+            ), $actionId);
         }
         $this->throwIfCancelled();
         $execution = new ToolCall(
@@ -567,6 +654,7 @@ final class Agent
             'call' => $execution,
             'skip' => false,
             'tool' => $tool,
+            'actionId' => $actionId,
         ];
     }
 
@@ -656,6 +744,8 @@ final class Agent
         if ($this->options->batchToolInvoker !== null) {
             $invocable = [];
             $indexes = [];
+            $actionIds = [];
+            $attemptIds = [];
             foreach ($prepared as $index => $entry) {
                 if ($entry['skip']) {
                     $outcomes[$index] = ['value' => $entry['value'], 'error' => $entry['error']];
@@ -663,22 +753,65 @@ final class Agent
                 }
                 $invocable[] = $entry;
                 $indexes[] = $index;
+                $actionId = $entry['actionId'] ?? '';
+                $actionIds[$index] = $actionId;
+                $attemptId = $this->nextLifecycleAttemptId($actionId, 'tool');
+                $attemptIds[$index] = $attemptId;
+                $this->observeLifecycle(
+                    LifecycleKinds::TOOL_ATTEMPT,
+                    LifecyclePhases::START,
+                    $actionId,
+                    $attemptId,
+                );
             }
-            $values = ($this->options->batchToolInvoker)(
-                $invocable,
-                $this->options->maxParallelTools,
-            );
+            try {
+                $values = ($this->options->batchToolInvoker)(
+                    $invocable,
+                    $this->options->maxParallelTools,
+                );
+            } catch (\Throwable $error) {
+                foreach ($indexes as $index) {
+                    $this->observeLifecycle(
+                        LifecycleKinds::TOOL_ATTEMPT,
+                        LifecyclePhases::END,
+                        $actionIds[$index],
+                        $attemptIds[$index],
+                        $error,
+                    );
+                    $this->observeLifecycle(
+                        LifecycleKinds::TOOL_ACTION,
+                        LifecyclePhases::END,
+                        $actionIds[$index],
+                        '',
+                        $error,
+                    );
+                }
+                throw $error;
+            }
             foreach ($invocable as $position => $entry) {
                 $index = $indexes[$position];
                 $value = $values[$position] ?? null;
+                $attemptError = null;
                 if ($value instanceof ToolResult) {
-                    $outcomes[$index] = [
-                        'value' => $value->value,
-                        'error' => $value->error === null ? null : $this->classifyToolError($value->error),
-                    ];
+                    $attemptError = $value->error === null ? null : $this->classifyToolError($value->error);
+                    $outcomes[$index] = ['value' => $value->value, 'error' => $attemptError];
                 } else {
                     $outcomes[$index] = ['value' => $value, 'error' => null];
                 }
+                $this->observeLifecycle(
+                    LifecycleKinds::TOOL_ATTEMPT,
+                    LifecyclePhases::END,
+                    $actionIds[$index],
+                    $attemptIds[$index],
+                    $attemptError,
+                );
+                $this->observeLifecycle(
+                    LifecycleKinds::TOOL_ACTION,
+                    LifecyclePhases::END,
+                    $actionIds[$index],
+                    '',
+                    $attemptError,
+                );
             }
             $this->throwIfCancelled();
             return $outcomes;
@@ -688,16 +821,58 @@ final class Agent
                 $outcomes[$index] = ['value' => $entry['value'], 'error' => $entry['error']];
                 continue;
             }
-            $this->throwIfCancelled();
+            $actionId = $entry['actionId'] ?? '';
+            $attemptId = $this->nextLifecycleAttemptId($actionId, 'tool');
+            $this->observeLifecycle(
+                LifecycleKinds::TOOL_ATTEMPT,
+                LifecyclePhases::START,
+                $actionId,
+                $attemptId,
+            );
+            $attemptError = null;
             try {
-                $outcomes[$index] = [
-                    'value' => $entry['tool']->invoke($entry['call']->arguments),
-                    'error' => null,
-                ];
+                $this->throwIfCancelled();
+                try {
+                    $outcomes[$index] = [
+                        'value' => $entry['tool']->invoke($entry['call']->arguments),
+                        'error' => null,
+                    ];
+                } catch (\Throwable $error) {
+                    $attemptError = $this->classifyToolError($error);
+                    $outcomes[$index] = ['value' => null, 'error' => $attemptError];
+                }
+                $this->throwIfCancelled();
             } catch (\Throwable $error) {
-                $outcomes[$index] = ['value' => null, 'error' => $this->classifyToolError($error)];
+                $this->observeLifecycle(
+                    LifecycleKinds::TOOL_ATTEMPT,
+                    LifecyclePhases::END,
+                    $actionId,
+                    $attemptId,
+                    $error,
+                );
+                $this->observeLifecycle(
+                    LifecycleKinds::TOOL_ACTION,
+                    LifecyclePhases::END,
+                    $actionId,
+                    '',
+                    $error,
+                );
+                throw $error;
             }
-            $this->throwIfCancelled();
+            $this->observeLifecycle(
+                LifecycleKinds::TOOL_ATTEMPT,
+                LifecyclePhases::END,
+                $actionId,
+                $attemptId,
+                $attemptError,
+            );
+            $this->observeLifecycle(
+                LifecycleKinds::TOOL_ACTION,
+                LifecyclePhases::END,
+                $actionId,
+                '',
+                $attemptError,
+            );
         }
         return $outcomes;
     }
@@ -733,20 +908,41 @@ final class Agent
         }
     }
 
-    private function authorize(Action $action): void
+    private function authorize(Action $action, string $actionId = ''): void
     {
         if ($this->options->policy === null) {
             return;
         }
+        $attemptId = $this->nextLifecycleAttemptId($actionId, 'policy');
+        $this->observeLifecycle(
+            LifecycleKinds::POLICY,
+            LifecyclePhases::START,
+            $actionId,
+            $attemptId,
+        );
+        $policyError = null;
         try {
-            $decision = $this->options->policy->authorize($action);
+            try {
+                $decision = $this->options->policy->authorize($action);
+            } catch (\Throwable $error) {
+                throw $this->candidate !== null ? ExecutionFailure::at('policy.authorize', $error) : $error;
+            }
+            if (!$decision->allowed) {
+                throw new PraxoException(
+                    'AGENT_POLICY_DENIED',
+                    "agent: {$action->kind} denied: {$decision->reason}",
+                );
+            }
         } catch (\Throwable $error) {
-            throw $this->candidate !== null ? ExecutionFailure::at('policy.authorize', $error) : $error;
-        }
-        if (!$decision->allowed) {
-            throw new PraxoException(
-                'AGENT_POLICY_DENIED',
-                "agent: {$action->kind} denied: {$decision->reason}",
+            $policyError = $error;
+            throw $error;
+        } finally {
+            $this->observeLifecycle(
+                LifecycleKinds::POLICY,
+                LifecyclePhases::END,
+                $actionId,
+                $attemptId,
+                $policyError,
             );
         }
     }

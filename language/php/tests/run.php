@@ -2060,6 +2060,10 @@ require __DIR__ . '/contract04_config.php';
 require __DIR__ . '/contract04_lifecycle.php';
 require __DIR__ . '/contract04_delegation.php';
 require __DIR__ . '/contract04_delegation_agent.php';
+require __DIR__ . '/spec05_correlation.php';
+$passed += \Praxo\Spec05Tests\spec05CorrelationRun();
+require __DIR__ . '/lifecycle_otel.php';
+\Praxo\LifecycleTests\runLifecycleOtelTests();
 
 echo "PHP core tests passed ({$passed})\n";
 

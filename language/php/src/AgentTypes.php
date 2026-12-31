@@ -168,6 +168,7 @@ final class AgentOptions
     public bool $requireToolScope = false;
     public ?float $deadline = null;
     public mixed $outcomeLedger = null;
+    public mixed $lifecycle = null;
 
     public function __construct(public Model $model)
     {
