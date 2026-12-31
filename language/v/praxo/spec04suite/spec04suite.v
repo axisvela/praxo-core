@@ -1037,7 +1037,8 @@ fn delegation_suite04() {
 pub fn run_all04() {
 	println('SPEC04 V module=spec04suite/spec04suite.v specRoot=${spec_root04()}')
 	check04(praxo.contract04_spec_version == '0.4.0', 'spec version')
-	check04(praxo.contract04_sdk_version == '0.22.0', 'sdk version')
+	check04(praxo.spec_version == '0.5.0', 'root spec version')
+	check04(praxo.contract04_sdk_version == '0.23.0', 'sdk version')
 	governance_suite04()
 	configuration_suite04()
 	lifecycle_suite04()

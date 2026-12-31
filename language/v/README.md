@@ -1,7 +1,7 @@
 # PRAXO-CORE V Framework Implementation
 
-V is a native Core implementation with source tag `v/v0.22.0`, bound to
-`SPEC_VERSION` `0.4.0` with public governance, portable configuration/MCP and
+V is a native Core implementation with source tag `v/v0.23.0`, bound to
+`SPEC_VERSION` `0.5.0` with public governance, portable configuration/MCP and
 governed delegation entry points. It passes all eleven shared vector groups with `V 0.5.2`
 and includes the native agent loop, context compaction, memory store, path
 policy, checkpoint allowlist, and tool-call parsing. Tool selection, PII

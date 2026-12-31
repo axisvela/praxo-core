@@ -8,6 +8,7 @@ import praxo
 import praxo.experimental
 import praxo.experimental.portableshared
 import praxo.spec04suite
+import praxo.spec05suite
 import time
 import x.json2
 
@@ -3758,6 +3759,7 @@ fn main() {
 	test_mcp()
 	test_plugin_process()
 	spec04suite.run_all04()
+	spec05suite.run_all05()
 	println('v tests passed')
 }
 

@@ -18,6 +18,12 @@ __global (
 	secondary_links      []SecondaryLink
 	correlation_current  ExecutionCorrelation
 	correlation_active   bool
+	lifecycle_scope_active      bool
+	lifecycle_scope_run_id      string
+	lifecycle_scope_root_run_id string
+	lifecycle_scope_parent_run_id string
+	lifecycle_scope_session_id  string
+	lifecycle_scope_sequence    u64
 )
 
 struct CorrelationScope {

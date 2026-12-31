@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `axisvela.praxocore`
 - registry: [VPM](https://vpm.vlang.io/packages/axisvela.praxocore)
-- version: `0.22.0`
+- version: `0.23.0`
 - install: `v install axisvela.praxocore`
 - install_source: `Source checkout: language/v (see README build instructions)`
-- source_tag: `v/v0.22.0`
+- source_tag: `v/v0.23.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/v/
 
 ## Start

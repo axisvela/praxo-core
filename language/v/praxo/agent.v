@@ -204,6 +204,7 @@ pub mut:
 	after_run        ?AfterRunHook
 	deadline_ms      ?i64
 	outcome_ledger   ?OutcomeLedger
+	lifecycle        ?LifecycleObserver
 }
 
 pub fn agent_options(model &Model) AgentOptions {
@@ -407,7 +408,7 @@ fn model_call_handler(options AgentOptions) ModelHandler {
 	})
 }
 
-fn authorize(options AgentOptions, action_value Action) ! {
+fn authorize_action(options AgentOptions, action_value Action) ! {
 	if hook := options.policy_result {
 		decision_value := hook(action_value) or {
 			message := err.msg()
@@ -435,6 +436,19 @@ fn authorize(options AgentOptions, action_value Action) ! {
 			return praxo_error('AGENT_POLICY_DENIED', 'agent: ${action_value.kind} denied')
 		}
 	}
+}
+
+fn authorize(options AgentOptions, action_value Action, action_id string) ! {
+	if options.policy_result == none && options.policy_action == none && options.policy == none {
+		return
+	}
+	attempt_id := next_lifecycle_attempt(action_id, 'policy')
+	observe_lifecycle(options, lifecycle_policy, lifecycle_start, action_id, attempt_id, '')
+	authorize_action(options, action_value) or {
+		observe_lifecycle(options, lifecycle_policy, lifecycle_end, action_id, attempt_id, err.msg())
+		return err
+	}
+	observe_lifecycle(options, lifecycle_policy, lifecycle_end, action_id, attempt_id, '')
 }
 
 fn apply_interrupt(options AgentOptions, call ToolCall, run_id string,
@@ -545,25 +559,42 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 				model_messages << Message{...msg, content: pii_redact(msg.content), content_blocks: blocks, tool_calls: tool_calls}
 			}
 		}
-		limit.model_call()!
-		authorize(options, action('model.generate', session_value.id, '', map[string]json2.Any{}))!
+		model_action_id := '${run_id}:model:${step}'
+		observe_lifecycle(options, lifecycle_model_action, lifecycle_start, model_action_id, '', '')
+		limit.model_call() or {
+			observe_lifecycle(options, lifecycle_model_action, lifecycle_end, model_action_id, '', err.msg())
+			return err
+		}
+		authorize(options, action('model.generate', session_value.id, '', map[string]json2.Any{}), model_action_id) or {
+			observe_lifecycle(options, lifecycle_model_action, lifecycle_end, model_action_id, '', err.msg())
+			return err
+		}
 		if deadline_expired() {
-			return deadline_error()
+			deadline_failure := deadline_error()
+			observe_lifecycle(options, lifecycle_model_action, lifecycle_end, model_action_id, '', deadline_failure.msg())
+			return deadline_failure
 		}
 		mut model_call := model_call_handler(options)
 		for index := options.model_middleware.len - 1; index >= 0; index-- {
 			model_call = options.model_middleware[index](model_call)
 		}
 		kind := if options.streaming { 'stream' } else { 'generate' }
+		model_attempt_id := next_lifecycle_attempt(model_action_id, 'model')
+		observe_lifecycle(options, lifecycle_model_attempt, lifecycle_start, model_action_id, model_attempt_id, '')
 		result := model_call(kind, request(model_messages, specs)) or {
-			if deadline_expired() {
-				return deadline_error()
-			}
-			return err
+			effective := if deadline_expired() { deadline_error() } else { err }
+			observe_lifecycle(options, lifecycle_model_attempt, lifecycle_end, model_action_id, model_attempt_id, effective.msg())
+			observe_lifecycle(options, lifecycle_model_action, lifecycle_end, model_action_id, '', effective.msg())
+			return effective
 		}
 		if deadline_expired() {
-			return deadline_error()
+			deadline_failure := deadline_error()
+			observe_lifecycle(options, lifecycle_model_attempt, lifecycle_end, model_action_id, model_attempt_id, deadline_failure.msg())
+			observe_lifecycle(options, lifecycle_model_action, lifecycle_end, model_action_id, '', deadline_failure.msg())
+			return deadline_failure
 		}
+		observe_lifecycle(options, lifecycle_model_attempt, lifecycle_end, model_action_id, model_attempt_id, '')
+		observe_lifecycle(options, lifecycle_model_action, lifecycle_end, model_action_id, '', '')
 		emit_stream(options, run_id, session_value.id, 'messages', step,
 			json2.Any(message_wire(result.message))) or { return err }
 		total = usage_plus(total, result.usage)
@@ -588,15 +619,16 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 		mut tool_messages := []Message{cap: result.message.tool_calls.len}
 		mut first_error := ''
 		existing_count := messages.len + 1
-		for call_value in result.message.tool_calls {
+		for call_index, call_value in result.message.tool_calls {
 			if deadline_expired() {
 				return deadline_error()
 			}
+			tool_action_id := '${run_id}:tool:${step}:${call_index}'
 			mut active := call_value
 			if options.allowed_tools.len > 0 && active.name !in options.allowed_tools {
 				return praxo_error('AGENT_TOOL_NOT_ALLOWED', 'agent: tool ${active.name} is not allowed')
 			}
-			authorize(options, action('tool.invoke', session_value.id, active.name, active.arguments.clone()))!
+			authorize(options, action('tool.invoke', session_value.id, active.name, active.arguments.clone()), tool_action_id)!
 			if selection := options.tool_selection {
 				check_tool_selected(selection, active.name)!
 			}
@@ -622,7 +654,7 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 				if options.allowed_tools.len > 0 && active.name !in options.allowed_tools {
 					return praxo_error('AGENT_TOOL_NOT_ALLOWED', 'agent: tool ${active.name} is not allowed')
 				}
-				authorize(options, action('tool.invoke', session_value.id, active.name, active.arguments.clone()))!
+				authorize(options, action('tool.invoke', session_value.id, active.name, active.arguments.clone()), tool_action_id)!
 			}
 			if skip {
 				emit_stream(options, run_id, session_value.id, 'tasks', step,
@@ -658,6 +690,9 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 				}
 				return err
 			}
+			observe_lifecycle(options, lifecycle_tool_action, lifecycle_start, tool_action_id, '', '')
+			tool_attempt_id := next_lifecycle_attempt(tool_action_id, 'tool')
+			observe_lifecycle(options, lifecycle_tool_attempt, lifecycle_start, tool_action_id, tool_attempt_id, '')
 			mut tool := options.tools[index]
 			mut failure_text := ''
 			mut value := tool.call_result(active.arguments) or {
@@ -665,9 +700,15 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 				json2.null
 			}
 			if deadline_expired() {
-				return deadline_error()
+				deadline_failure := deadline_error()
+				observe_lifecycle(options, lifecycle_tool_attempt, lifecycle_end, tool_action_id, tool_attempt_id, deadline_failure.msg())
+				observe_lifecycle(options, lifecycle_tool_action, lifecycle_end, tool_action_id, '', deadline_failure.msg())
+				return deadline_failure
 			}
 			if failure_text != '' {
+				raw_tool_failure := error(failure_text).msg()
+				observe_lifecycle(options, lifecycle_tool_attempt, lifecycle_end, tool_action_id, tool_attempt_id, raw_tool_failure)
+				observe_lifecycle(options, lifecycle_tool_action, lifecycle_end, tool_action_id, '', raw_tool_failure)
 				classified := praxo_error('TOOL_INVOCATION_FAILED', failure_text)
 				observe_tool_result(options, active, json2.null, classified.msg())
 				if first_error == '' {
@@ -679,6 +720,8 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 				}
 				continue
 			}
+			observe_lifecycle(options, lifecycle_tool_attempt, lifecycle_end, tool_action_id, tool_attempt_id, '')
+			observe_lifecycle(options, lifecycle_tool_action, lifecycle_end, tool_action_id, '', '')
 			emit_stream(options, run_id, session_value.id, 'tasks', step,
 				stream_task_end_data(active.name, value, '')) or {
 				if first_error != '' {
@@ -713,6 +756,13 @@ fn run_agent_inner(options AgentOptions, session_value Session, run_id string, p
 	return praxo_error('AGENT_MAX_STEPS', 'maximum steps exceeded')
 }
 
+fn finish_run_lifecycle(options AgentOptions, session_id string, run_id string,
+	input_error IError, invoke_after_run bool, report_failure bool) IError {
+	final_error := finish_run_failure(options, session_id, run_id, input_error, invoke_after_run, report_failure)
+	observe_lifecycle(options, lifecycle_run, lifecycle_end, '', '', final_error.msg())
+	return final_error
+}
+
 pub fn run_agent(options AgentOptions, session_value Session, prompt string) !RunResult {
 	if timeout := options.deadline_ms {
 		if timeout <= 0 {
@@ -740,6 +790,12 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 	defer {
 		correlation_scope.close()
 	}
+	mut lifecycle_run_scope := enter_lifecycle_scope(run_id, correlation_current.root_run_id,
+		correlation_current.parent_run_id, session_value.id)
+	defer {
+		lifecycle_run_scope.close()
+	}
+	observe_lifecycle(options, lifecycle_run, lifecycle_start, '', '', '')
 	mut messages := []Message{}
 	messages << session_value.messages
 	if options.system_prompt != '' {
@@ -747,30 +803,34 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 	}
 	messages << message(role_user, prompt)
 	result := run_agent_inner(options, session_value, run_id, prompt, mut messages) or {
-		return finish_run_failure(options, session_value.id, run_id, err, true, true)
+		return finish_run_lifecycle(options, session_value.id, run_id, err, true, true)
 	}
 	if deadline_expired() {
-		return finish_run_failure(options, session_value.id, run_id, deadline_error(), true, true)
+		return finish_run_lifecycle(options, session_value.id, run_id, deadline_error(), true, true)
 	}
 	cleanup_error := call_after_run(options, result, '')
 	if is_cancelled(options) {
-		return finish_run_failure(options, session_value.id, run_id, cancelled_error(), false, true)
+		return finish_run_lifecycle(options, session_value.id, run_id, cancelled_error(), false, true)
 	}
 	if cleanup_error != '' {
-		return finish_run_failure(options, session_value.id, run_id, error(cleanup_error), false, true)
+		return finish_run_lifecycle(options, session_value.id, run_id, error(cleanup_error), false, true)
 	}
 	if deadline_expired() {
-		return finish_run_failure(options, session_value.id, run_id, deadline_error(), false, true)
+		return finish_run_lifecycle(options, session_value.id, run_id, deadline_error(), false, true)
 	}
 	emit_stream(options, run_id, session_value.id, 'checkpoint', result.steps,
 		stream_result_data(result)) or {
-		return finish_run_failure(options, session_value.id, run_id, err, false, true)
+		return finish_run_lifecycle(options, session_value.id, run_id, err, false, true)
 	}
 	delivery_error := emit_event_checked(options.events, 'run.completed', session_value.id, run_id,
 		json2.null)
 	if delivery_error != '' {
-		return finish_run_failure(options, session_value.id, run_id, error(delivery_error), false, false)
+		return finish_run_lifecycle(options, session_value.id, run_id, error(delivery_error), false, false)
 	}
-	record_outcome(options, run_id, session_value.id, 'succeeded', 'OK') or { return err }
+	record_outcome(options, run_id, session_value.id, 'succeeded', 'OK') or {
+		observe_lifecycle(options, lifecycle_run, lifecycle_end, '', '', err.msg())
+		return err
+	}
+	observe_lifecycle(options, lifecycle_run, lifecycle_end, '', '', '')
 	return result
 }

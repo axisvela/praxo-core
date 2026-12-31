@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Add the SPEC `0.5.0` execution correlation profile as a native V module:
+  strict snapshot/reference/causal-link validation with untrusted handling,
+  run/action/attempt transitions, retry authorization, resume and context
+  resolution/projection, W3C traceparent/tracestate observation encoding,
+  bounded canonical worker/MCP envelopes with untrusted adoption, and the
+  NOMIVELA/EIDOVELA/SYMBIVELA/RHEOVELA/AEGIVELA/HARMOVELA/ONTOVELA/KELIVELA
+  reference mappings. Includes 56 hand vectors and 24 COR model scenarios.
+- Add optional Core lifecycle observation hooks (`AgentOptions.lifecycle`) for
+  run, policy, model action/attempt, and tool action/attempt start/end events
+  with bounded error classification and no telemetry dependency in Core.
+- Add the transport-seam `lifecycle-v1` OpenTelemetry lifecycle adapter with
+  OTLP/HTTP JSON spans, nested parent-child topology, W3C traceparent/tracestate
+  propagation helpers, bounded lifecycle metrics, non-blocking export errors,
+  and default correlation-ID privacy.
+- Extend the native SPEC 0.5.0 suite with lifecycle observer, OTel topology,
+  privacy, propagation, cancellation/timeout, metrics, and mode-error tests.
+
+## 0.23.0 - 2026-12-30
+
+Source tag `v/v0.23.0`.
+
 - Remove the legacy ungoverned `SubagentManager`, `subagent_manager`, and
   `subagent_run` symbols under the named 2026-12-30 compatibility exception and
   migrate to `contract04` governed delegation. Shared `SubagentRequest`,
