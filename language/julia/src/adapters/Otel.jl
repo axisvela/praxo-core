@@ -8,8 +8,13 @@ using ..Runtime
 using ..PraxoHttp
 using ..Candidate: metric_labels
 import ..Runtime: emit
+import ..Correlation
+import ..Lifecycle
+import ..Lifecycle: LifecycleEvent, LIFECYCLE_MODE, LIFECYCLE_SPAN_NAMES
 
-export OtelSink, otel_sink, OtelMetrics, otel_metrics, record_failure
+export OtelSink, otel_sink, OtelMetrics, otel_metrics, record_failure,
+       LifecycleOtel, lifecycle_otel, lifecycle_otel_observe,
+       lifecycle_otel_headers, lifecycle_otel_inject, lifecycle_otel_extract
 
 const MAX_BODY = 512
 
@@ -291,5 +296,8 @@ function record_failure(metrics::OtelMetrics, labels::AbstractDict)
     throw(PraxoError("OTEL_HTTP",
         "otel: HTTP $(status): $(bounded(response_body))"))
 end
+
+
+include("OtelLifecycle.jl")
 
 end

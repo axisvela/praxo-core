@@ -10,6 +10,7 @@ include("Plugin.jl")
 include("PluginProcess.jl")
 include("Errors.jl")
 include("Execution.jl")
+include("Lifecycle.jl")
 include("Models.jl")
 include("Hitl.jl")
 include("Retriever.jl")
@@ -24,6 +25,7 @@ include("adapters/Gemini.jl")
 include("adapters/Mcp.jl")
 include("Candidate.jl")
 include("Contract04.jl")
+include("Correlation.jl")
 include("adapters/Otel.jl")
 
 using .Models
@@ -43,7 +45,7 @@ using .PluginProcess
 using .Errors
 using .Execution
 
-const SPEC_VERSION = "0.4.0"
+const SPEC_VERSION = "0.5.0"
 spec_version() = SPEC_VERSION
 
 export SPEC_VERSION, spec_version, Contract04

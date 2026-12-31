@@ -8,6 +8,7 @@ import ..Execution: _with_execution_correlation, _run_correlation
 using ..Runtime
 using ..Middleware
 using ..Hitl
+import ..Lifecycle
 import ..Runtime: AbstractSink, emit
 import ..Middleware: ModelCall, ToolCallContext, ToolResult
 import ..AgentRuntime
@@ -203,6 +204,7 @@ function copy_options(source::Options, scope::Vector{String})
         false,
         base.deadline_ms,
         base.outcome_ledger,
+        base.lifecycle,
     )
 end
 

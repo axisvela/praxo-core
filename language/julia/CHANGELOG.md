@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.25.0 - 2026-12-31
+
+Source tag `julia/v0.25.0`.
+
+- Add native SPEC 0.5.0 ExecutionCorrelation profile under
+  `PraxoCore.Correlation` (qualified public module; root exports unchanged so
+  the published `api/0.24.0.txt` snapshot stays current): snapshot/ref/causal
+  validation and untrusted handling; `start_run`, `start_action`,
+  `start_attempt`, `authorize_retry`, `resume_run`, `add_causal_link`,
+  `add_domain_ref`, `resolve_context`, and `project`; strict W3C
+  traceparent/tracestate validation and observation codecs; bounded
+  envelope/worker/MCP `_meta` codecs and worker/MCP context adoption; product
+  mappings for NOMIVELA, EIDOVELA, SYMBIVELA, RHEOVELA, AEGIVELA, Harmovela,
+  ONTOVELA, and Kelivela; `AGENT_CORRELATION_INVALID` and
+  `AGENT_CORRELATION_CONFLICT` errors.
+- Add native Julia tests consuming all 56 SPEC 0.5.0 hand vectors and 24
+  `cor.json` scenarios. Record exported symbols in `api/0.5.0-pending.txt` for
+  the next version bump; keep published API snapshot and runtime
+  `SPEC_VERSION` `0.4.0` unchanged.
+
 ## 0.24.0 - 2026-12-28
 
 Source tag `julia/v0.24.0`.

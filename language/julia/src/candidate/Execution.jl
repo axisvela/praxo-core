@@ -93,6 +93,18 @@ function _execute(prepared::Prepared, session::Session, prompt::String)
     run_id = "run-$(time_ns())-$(sequence)"
     correlation = _run_correlation(run_id, session.id)
     return _with_execution_correlation(correlation) do
+    lifecycle = agent.options.lifecycle
+    attempt_counter = 0
+    run_lifecycle_finished = false
+    run_lifecycle = function(phase, error=nothing)
+        lifecycle === nothing && return
+        run_lifecycle_finished && return
+        phase == "end" && (run_lifecycle_finished = true)
+        Lifecycle.lifecycle_observe(lifecycle, Lifecycle.lifecycle_event("run", phase;
+            run_id=correlation.run_id, root_run_id=correlation.root_run_id,
+            parent_run_id=correlation.parent_run_id, session_id=correlation.session_id,
+            error=error))
+    end
     messages = copy(session.messages)
     isempty(agent.system_prompt) ||
         pushfirst!(messages, Message(Roles.SYSTEM, agent.system_prompt))
@@ -106,40 +118,52 @@ function _execute(prepared::Prepared, session::Session, prompt::String)
             AgentRuntime.before_run!(agent, RunState(run_id, prompt))
         end
         entered = true
+        run_lifecycle("start")
         AgentRuntime.emit_stream(agent, run_id, session.id, STREAM_VALUES, 0,
             Dict{String,Any}("prompt" => prompt, "messages" => length(messages)))
         AgentRuntime.emit_event(agent, "run.started", session.id, run_id, nothing)
         for step in 1:max_steps
-            ensure_not_cancelled(cancellation)
-            ensure_deadline()
-            Boundary.call("policy.authorize") do
-                AgentRuntime.authorize(agent, Action("model.generate", session.id))
-            end
-            messages = Boundary.call("context.prepare") do
-                AgentRuntime.compact(agent, messages)
-            end
-            request = Request(messages, copy(prepared.specs), options.tool_choice,
-                              options.response_format, 0.0)
-            call = ModelCall(run_id, session.id, request)
-            Boundary.call("middleware.invoke"; also=["model.generate", "model.stream"]) do
-                AgentRuntime.before_model!(agent, call)
-            end
-            response = if call.skip
-                call.response === nothing &&
-                    throw(PraxoError("AGENT_MIDDLEWARE",
-                        "agent: skipped without response"))
-                call.response
-            elseif options.on_delta === nothing
-                Boundary.call("model.generate") do
-                    validate_response(AgentRuntime.generate_chain(agent, call.request))
+            model_action_id = "$(run_id):model:$(step)"
+            response = Lifecycle.lifecycle_span(lifecycle, "modelAction",
+                model_action_id, "", "model.generate", correlation, () -> begin
+                ensure_not_cancelled(cancellation)
+                ensure_deadline()
+                Boundary.call("policy.authorize") do
+                    AgentRuntime.authorize(agent, Action("model.generate", session.id);
+                                           action_id=model_action_id)
                 end
-            else
-                stream_response(agent, call.request)
-            end
-            ensure_deadline()
-            Boundary.call("middleware.invoke"; also=["model.generate", "model.stream"]) do
-                AgentRuntime.after_model!(agent, call, response)
-            end
+                messages = Boundary.call("context.prepare") do
+                    AgentRuntime.compact(agent, messages)
+                end
+                request = Request(messages, copy(prepared.specs), options.tool_choice,
+                                  options.response_format, 0.0)
+                call = ModelCall(run_id, session.id, request)
+                Boundary.call("middleware.invoke"; also=["model.generate", "model.stream"]) do
+                    AgentRuntime.before_model!(agent, call)
+                end
+                attempt_counter += 1
+                attempt_id = "$(model_action_id):model:$(attempt_counter)"
+                result_value = Lifecycle.lifecycle_span(lifecycle, "modelAttempt",
+                    model_action_id, attempt_id, "model.generate", correlation, () -> begin
+                    if call.skip
+                        call.response === nothing &&
+                            throw(PraxoError("AGENT_MIDDLEWARE",
+                                "agent: skipped without response"))
+                        call.response
+                    elseif options.on_delta === nothing
+                        Boundary.call("model.generate") do
+                            validate_response(AgentRuntime.generate_chain(agent, call.request))
+                        end
+                    else
+                        stream_response(agent, call.request)
+                    end
+                end)
+                ensure_deadline()
+                Boundary.call("middleware.invoke"; also=["model.generate", "model.stream"]) do
+                    AgentRuntime.after_model!(agent, call, result_value)
+                end
+                result_value
+            end)
             AgentRuntime.emit_stream(agent, run_id, session.id, STREAM_MESSAGES,
                                      step, response.message)
             usage = plus(usage, response.usage)
@@ -163,13 +187,14 @@ function _execute(prepared::Prepared, session::Session, prompt::String)
                                         nothing)
                 record_candidate_outcome(options, run_id, session.id,
                                          "succeeded", "OK", nothing, result)
+                run_lifecycle("end")
                 return result
             end
             outcomes = ToolOutcome[]
-            for tool_call in response.message.tool_calls
+            for (tool_index, tool_call) in enumerate(response.message.tool_calls)
                 ensure_deadline()
                 outcome = invoke_tool(prepared, agent, tool_call, run_id,
-                                      session.id, step)
+                                      session.id, step, tool_index)
                 ensure_deadline()
                 push!(outcomes, outcome)
             end
@@ -246,6 +271,7 @@ function _execute(prepared::Prepared, session::Session, prompt::String)
                  (isempty(primary.code) ? "EXECUTION_INTERNAL" : primary.code)
         record_candidate_outcome(options, run_id, session.id, state, reason,
                                  primary, nothing)
+        run_lifecycle("end", primary)
         throw(primary)
     end
     end
@@ -276,14 +302,18 @@ function stream_response(agent::Agent, request::Request)
 end
 
 function invoke_tool(prepared::Prepared, agent::Agent, call::ToolCall,
-                     run_id::String, session_id::String, step::Integer=0)
+                     run_id::String, session_id::String, step::Integer=0,
+                     tool_index::Integer=0)
     working = ToolCall(call.id, call.name, deepcopy(call.arguments))
     original_name = working.name
     original_arguments = deepcopy(working.arguments)
+    tool_action_id = "$(run_id):tool:$(step):$(tool_index)"
+    lifecycle = agent.options.lifecycle
     ensure_scope(prepared, original_name)
     Boundary.call("policy.authorize") do
         AgentRuntime.authorize(agent, Action("tool.invoke", session_id, original_name,
-                                             original_arguments))
+                                             original_arguments);
+                               action_id=tool_action_id)
     end
     context = ToolCallContext(run_id, session_id, working)
     Boundary.call("middleware.invoke"; also=["tool.invoke"]) do
@@ -308,7 +338,8 @@ function invoke_tool(prepared::Prepared, agent::Agent, call::ToolCall,
        !Json.equals(active.arguments, original_arguments)
         Boundary.call("policy.authorize") do
             AgentRuntime.authorize(agent, Action("tool.invoke", session_id, active.name,
-                                                 active.arguments))
+                                                 active.arguments);
+                                   action_id=tool_action_id)
         end
     end
     tool = resolve_tool(prepared, active.name)
@@ -322,9 +353,15 @@ function invoke_tool(prepared::Prepared, agent::Agent, call::ToolCall,
     value = nothing
     caught = nothing
     try
-        value = Boundary.call("tool.invoke") do
-            AgentRuntime.invoke(tool, active.arguments)
-        end
+        value = Lifecycle.lifecycle_span(lifecycle, "toolAction",
+            tool_action_id, "", "tool.invoke", current_correlation(), () -> begin
+            attempt_id = "$(tool_action_id):tool:$(time_ns())"
+            Lifecycle.lifecycle_span(lifecycle, "toolAttempt",
+                tool_action_id, attempt_id, "tool.invoke", current_correlation(),
+                () -> Boundary.call("tool.invoke") do
+                    AgentRuntime.invoke(tool, active.arguments)
+                end)
+        end)
     catch exception
         caught = exception
     end

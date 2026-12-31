@@ -15,10 +15,10 @@ expected = set(re.findall(pattern, requirements, re.MULTILINE))
 mentioned = set(re.findall(r"(?:GOV4|CONFIG4|MCP4|DELEG4)-\d+", parity))
 assert len(expected) == 16
 assert mentioned == expected, sorted(expected - mentioned)
-assert "- SPEC_VERSION: 0.4.0\n" in parity
+assert "- SPEC_VERSION: 0.5.0\n" in parity
 assert f"julia/v{version}" in parity
 assert "# PRAXO-CORE Julia API 0.4.0" not in snapshot
-assert f"# PRAXO-CORE Julia API {version}\n# SPEC_VERSION 0.4.0\n" in snapshot
+assert f"# PRAXO-CORE Julia API {version}\n# SPEC_VERSION 0.5.0\n" in snapshot
 symbols = [
     "SPEC_VERSION", "spec_version", "Contract04",
     "Contract04.validate", "Contract04.validate_bytes", "Contract04.load",
