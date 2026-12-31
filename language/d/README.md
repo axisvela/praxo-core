@@ -37,8 +37,8 @@ reference implementation.
 
 ## Package
 
-- `SPEC_VERSION`: `0.4.0`
-- Core version: `0.22.0`
+- `SPEC_VERSION`: `0.5.0`
+- Core version: `0.23.0`
 - Tier: core
 - License: MIT
 - Dependencies: D standard library only
@@ -242,7 +242,7 @@ must migrate to `Contract04Delegation`.
 
 ## Release
 
-Tag shape: `d/v0.22.0`. Source tag `d/v0.22.0` is pushed; the last recorded DUB version is `praxo-core` `0.21.0`, targeting `SPEC_VERSION` `0.4.0`.
+Tag shape: `d/v0.23.0`. Source tag `d/v0.23.0` is pushed; the last recorded DUB version is `praxo-core` `0.21.0`, targeting `SPEC_VERSION` `0.5.0`.
 
 
 ## Registry and Coding-Agent Entry

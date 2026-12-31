@@ -108,6 +108,7 @@ StreamPart
 StreamingModel
 StructuredOutput
 StructuredResult
+SubagentManager
 SubagentRequest
 SubagentResult
 SubagentTask
@@ -273,6 +274,7 @@ rfc3339Nano
 run
 runAgent
 runResultWire
+runSubagent
 schemaDiagnostics
 search
 secondaryErrors

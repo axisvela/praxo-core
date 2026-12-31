@@ -92,6 +92,35 @@ bool equals(JSONValue left, JSONValue right) {
     }
 }
 
+package JSONValue cloneJson(JSONValue value) {
+    switch (value.type) {
+        case JSONType.null_:
+            return JSONValue(null);
+        case JSONType.string:
+            return JSONValue(value.str);
+        case JSONType.integer:
+            return JSONValue(value.integer);
+        case JSONType.uinteger:
+            return JSONValue(value.uinteger);
+        case JSONType.float_:
+            return JSONValue(value.floating);
+        case JSONType.true_:
+            return JSONValue(true);
+        case JSONType.false_:
+            return JSONValue(false);
+        case JSONType.array:
+            JSONValue[] items;
+            foreach (item; value.array) items ~= cloneJson(item);
+            return JSONValue(items);
+        case JSONType.object:
+            JSONValue[string] result;
+            foreach (key, item; value.object) result[key] = cloneJson(item);
+            return JSONValue(result);
+        default:
+            return JSONValue(null);
+    }
+}
+
 size_t utf8Length(string text) {
     size_t count = 0;
     foreach (c; cast(const(ubyte)[]) text) {

@@ -37,6 +37,8 @@ import praxo.experimental.portable_config;
 import portable_shared_config_tests : runPortableSharedConfigTests;
 import policy_link_tests : runPolicyLinkTests;
 import spec04.run : runSpec04All;
+import spec05.run : runSpec05All;
+import lifecycle_tests : runLifecycleTests;
 
 void check(bool condition, string message) {
     if (!condition) throw new Error(message);
@@ -1350,6 +1352,7 @@ void main() {
     testPortableConfig();
     runPortableSharedConfigTests();
     runSpec04All();
+    runSpec05All("", true, false);
 
     testExec01EffectiveCallHistory();
     testExec02SharedModelMiddlewareOrdering();
@@ -1362,6 +1365,7 @@ void main() {
     testObs01BoundedMetricLabels();
     testExecutionDeadlineOutcome();
     testExecutionCorrelation();
+    runLifecycleTests();
 
     string providerPath = "";
     JSONValue providerPayload = JSONValue.init;

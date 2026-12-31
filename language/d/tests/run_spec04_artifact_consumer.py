@@ -158,7 +158,7 @@ def main() -> int:
     for rel in required_files:
         if rel not in files:
             raise RuntimeError(f"canonical staged package missing {rel}")
-    if files["VERSION"].decode("utf-8").strip() != "0.22.0":
+    if files["VERSION"].decode("utf-8").strip() != "0.23.0":
         raise RuntimeError("staged package VERSION mismatch")
     env = clean_env()
     temp_parent = os.environ.get("PRAXO_TEST_TEMP")
