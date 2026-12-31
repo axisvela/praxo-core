@@ -9,9 +9,9 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 项目 | 值 |
 | --- | --- |
 | 包名 | `praxo-core-swift` |
-| 当前源码版本 | `0.24.0` |
-| 源码标签 | `swift/v0.24.0` |
-| 契约 | `SPEC_VERSION` `0.4.0` |
+| 当前源码版本 | `0.25.0` |
+| 源码标签 | `swift/v0.25.0` |
+| 契约 | `SPEC_VERSION` `0.5.0` |
 | 注册表 | Swift Package Index |
 | 发布状态 | 已发布 `0.23.0`；published 0.23.0 on SPI; source tag swift/v0.23.0; 0.23.0 SPM tag on praxo-core-swift |
 | 许可证 | MIT |

@@ -55,6 +55,7 @@ public final class CandidateRunner {
         let onStream: ((StreamPart) throws -> Void)?
         let deadline: TimeInterval?
         let outcomeLedger: OutcomeLedger?
+        let lifecycle: LifecycleObserver?
     }
 
     private struct PreparedTool {
@@ -62,6 +63,7 @@ public final class CandidateRunner {
         let tool: Tool?
         let respondValue: Any?
         let skip: Bool
+        let actionID: String
     }
 
     private struct ToolOutcome {
@@ -128,7 +130,8 @@ public final class CandidateRunner {
             onDelta: source.onDelta,
             onStream: source.onStream,
             deadline: source.deadline,
-            outcomeLedger: source.outcomeLedger
+            outcomeLedger: source.outcomeLedger,
+            lifecycle: source.lifecycle
         )
     }
 
@@ -137,6 +140,16 @@ public final class CandidateRunner {
         let runID = "run-\(UUID().uuidString)"
         let correlationScope = ExecutionCorrelation.enter(runID, session.id)
         defer { correlationScope.close() }
+        let correlation = ExecutionCorrelation.current
+        let lifecycleObserver = config.lifecycle
+        LifecycleRuntime.enterRun(
+            runID: runID,
+            rootRunID: correlation?.rootRunID ?? runID,
+            parentRunID: correlation?.parentRunID ?? "",
+            sessionID: correlation?.sessionID ?? session.id
+        )
+        defer { LifecycleRuntime.leaveRun() }
+        var lifecycleStarted = false
         var messages = session.messages
         if !config.systemPrompt.isEmpty {
             messages.insert(Message.text(Roles.system, config.systemPrompt), at: 0)
@@ -156,29 +169,40 @@ public final class CandidateRunner {
                     }
                 }
             }
+            LifecycleRuntime.observe(lifecycleObserver, kind: .run, phase: .start)
+            lifecycleStarted = true
             try emitStream(config, runID, session.id, "values", 0,
                            ["prompt": prompt, "messages": messages.count])
             try emit(config, "run.started", session.id, runID)
             for step in 1...maxSteps {
                 try checkCancelled(config)
-                try authorize(config, Action(kind: "model.generate", sessionID: session.id))
-                if let budget = config.context {
-                    let compacted = try ExecutionErrorClassifier.call("context.prepare") {
-                        budget.compact(messages)
+                let modelActionID = "\(runID):model:\(step)"
+                let response: Response = try LifecycleRuntime.withAction(
+                    lifecycleObserver, kind: .modelAction, actionID: modelActionID
+                ) {
+                    try authorize(config, Action(kind: "model.generate", sessionID: session.id),
+                                  actionID: modelActionID)
+                    if let budget = config.context {
+                        let compacted = try ExecutionErrorClassifier.call("context.prepare") {
+                            budget.compact(messages)
+                        }
+                        if !compacted.1 {
+                            throw PraxoError("AGENT_CONTEXT_BUDGET", "context budget")
+                        }
+                        messages = compacted.0
                     }
-                    if !compacted.1 {
-                        throw PraxoError("AGENT_CONTEXT_BUDGET", "context budget")
+                    let request = Request(messages: messages, tools: config.specs)
+                    try checkCancelled(config)
+                    do {
+                        return try LifecycleRuntime.withAttempt(
+                            lifecycleObserver, kind: .modelAttempt, attemptKind: "model"
+                        ) {
+                            try generate(config, request)
+                        }
+                    } catch {
+                        try checkBoundaryFailure(error)
+                        throw error
                     }
-                    messages = compacted.0
-                }
-                let request = Request(messages: messages, tools: config.specs)
-                try checkCancelled(config)
-                let response: Response
-                do {
-                    response = try generate(config, request)
-                } catch {
-                    try checkBoundaryFailure(error)
-                    throw error
                 }
                 try checkCancelled(config)
                 try emitStream(config, runID, session.id, "messages", step, response.message)
@@ -203,6 +227,7 @@ public final class CandidateRunner {
                         try recordOutcome(config, runID, session.id, .succeeded, "OK")
                     } catch {
                     }
+                    LifecycleRuntime.observe(lifecycleObserver, kind: .run, phase: .end)
                     return result
                 }
                 let batch = try invokeTools(
@@ -253,6 +278,10 @@ public final class CandidateRunner {
                 } catch {
                     classified = classified.attachSecondary(error)
                 }
+            }
+            if lifecycleStarted {
+                LifecycleRuntime.observe(lifecycleObserver, kind: .run, phase: .end,
+                                         error: classified)
             }
             throw classified
         }
@@ -348,16 +377,23 @@ public final class CandidateRunner {
     private func invokeTools(_ config: EffectiveConfig, _ calls: [ToolCall],
                              _ runID: String, _ sessionID: String, _ step: Int,
                              _ baseMessageCount: Int) throws -> (calls: [ToolCall], messages: [Message]) {
+        let actions = LifecycleToolActions(config.lifecycle)
+        var terminalError: Error?
+        defer { actions.closeAll(error: terminalError) }
+        do {
         try checkCancelled(config)
         var prepared: [PreparedTool] = []
-        for call in calls {
+        for (index, call) in calls.enumerated() {
             try checkCancelled(config)
-            prepared.append(try prepareTool(config, call, runID, sessionID, step))
+            actions.start("\(runID):tool:\(step):\(index)")
+            prepared.append(try prepareTool(
+                config, call, runID, sessionID, step, index))
         }
         var outcomes: [ToolOutcome] = []
         for entry in prepared {
             try checkCancelled(config)
-            let outcome = executePrepared(entry)
+            let outcome = executePrepared(entry, config)
+            actions.end(entry.actionID, error: outcome.error)
             if let outcomeError = outcome.error {
                 if ExecutionDeadline.expired {
                     throw deadlineFailure(secondary: outcomeError)
@@ -416,6 +452,10 @@ public final class CandidateRunner {
         if let observationError = observationError { throw observationError }
         try checkCancelled(config)
         return (effectiveCalls, messages)
+        } catch {
+            terminalError = error
+            throw error
+        }
     }
 
     private func firstError(_ current: inout Error?, _ error: Error) {
@@ -447,7 +487,9 @@ public final class CandidateRunner {
     }
 
     private func prepareTool(_ config: EffectiveConfig, _ call: ToolCall,
-                             _ runID: String, _ sessionID: String, _ step: Int) throws -> PreparedTool {
+                             _ runID: String, _ sessionID: String, _ step: Int,
+                             _ index: Int) throws -> PreparedTool {
+        let actionID = "\(runID):tool:\(step):\(index)"
         let originalName = call.name
         let originalArguments = Contract04Json.deepCopyDictionary(call.arguments)
         if !allowed(config, originalName) {
@@ -456,7 +498,8 @@ public final class CandidateRunner {
         }
         try authorize(config, Action(kind: "tool.invoke", sessionID: sessionID,
                                      toolName: originalName,
-                                     arguments: Contract04Json.deepCopyDictionary(originalArguments)))
+                                     arguments: Contract04Json.deepCopyDictionary(originalArguments)),
+                      actionID: actionID)
         var active = ToolCall(id: call.id, name: call.name,
                               arguments: Contract04Json.deepCopyDictionary(call.arguments))
         for middleware in config.middleware {
@@ -484,10 +527,12 @@ public final class CandidateRunner {
             !Json.equals(originalArguments, active.arguments) {
             try authorize(config, Action(kind: "tool.invoke", sessionID: sessionID,
                                          toolName: active.name,
-                                         arguments: Contract04Json.deepCopyDictionary(active.arguments)))
+                                         arguments: Contract04Json.deepCopyDictionary(active.arguments)),
+                          actionID: actionID)
         }
         if let response = interruptResponse {
-            return PreparedTool(call: active, tool: nil, respondValue: response, skip: true)
+            return PreparedTool(call: active, tool: nil, respondValue: response,
+                                skip: true, actionID: actionID)
         }
         guard let tools = config.tools, let tool = tools[active.name] else {
             throw PraxoError("TOOL_NOT_FOUND", "tool is not registered")
@@ -499,10 +544,12 @@ public final class CandidateRunner {
             "name": active.name,
             "arguments": active.arguments,
         ])
-        return PreparedTool(call: active, tool: tool, respondValue: nil, skip: false)
+        return PreparedTool(call: active, tool: tool, respondValue: nil,
+                            skip: false, actionID: actionID)
     }
 
-    private func executePrepared(_ prepared: PreparedTool) -> ToolOutcome {
+    private func executePrepared(_ prepared: PreparedTool,
+                                 _ config: EffectiveConfig) -> ToolOutcome {
         if prepared.skip {
             do {
                 let serialized = try ExecutionErrorClassifier.call("tool.result") {
@@ -522,8 +569,14 @@ public final class CandidateRunner {
             return ToolOutcome(call: prepared.call, message: nil, value: nil, error: failure)
         }
         do {
-            let value = try ExecutionErrorClassifier.call("tool.invoke") {
-                try tool.invoke(prepared.call.arguments)
+            let value: Any = try LifecycleRuntime.withActionID(prepared.actionID) {
+                try LifecycleRuntime.withAttempt(
+                    config.lifecycle, kind: .toolAttempt, attemptKind: "tool"
+                ) {
+                    try ExecutionErrorClassifier.call("tool.invoke") {
+                        try tool.invoke(prepared.call.arguments)
+                    }
+                }
             }
             let serialized = try ExecutionErrorClassifier.call("tool.result") {
                 try Json.stringify(value)
@@ -657,19 +710,35 @@ public final class CandidateRunner {
         config.allowedTools.contains(name)
     }
 
-    private func authorize(_ config: EffectiveConfig, _ action: Action) throws {
+    private func authorize(_ config: EffectiveConfig, _ action: Action,
+                           actionID: String? = nil) throws {
         guard config.policy != nil || config.policyHandler != nil else { return }
-        try ExecutionErrorClassifier.call("policy.authorize") {
-            let decision: Decision
-            if let handler = config.policyHandler {
-                decision = try handler(action)
-            } else {
-                decision = config.policy!.authorize(action)
+        let run: () throws -> Void = {
+            try ExecutionErrorClassifier.call("policy.authorize") {
+                let decision: Decision
+                if let handler = config.policyHandler {
+                    decision = try handler(action)
+                } else {
+                    decision = config.policy!.authorize(action)
+                }
+                if !decision.allowed {
+                    throw PraxoError("AGENT_POLICY_DENIED",
+                                     "candidate: \(action.kind) denied: \(decision.reason)")
+                }
             }
-            if !decision.allowed {
-                throw PraxoError("AGENT_POLICY_DENIED",
-                                 "candidate: \(action.kind) denied: \(decision.reason)")
+        }
+        guard let observer = config.lifecycle else {
+            try run()
+            return
+        }
+        if let actionID = actionID {
+            try LifecycleRuntime.withActionID(actionID) {
+                try LifecycleRuntime.withAttempt(
+                    observer, kind: .policy, attemptKind: "policy", run)
             }
+        } else {
+            try LifecycleRuntime.withAttempt(
+                observer, kind: .policy, attemptKind: "policy", run)
         }
     }
 

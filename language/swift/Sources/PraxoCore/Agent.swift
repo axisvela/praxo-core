@@ -106,6 +106,7 @@ public final class AgentOptions {
     public var requireToolScope: Bool = false
     public var deadline: TimeInterval?
     public var outcomeLedger: OutcomeLedger?
+    public var lifecycle: LifecycleObserver?
 
     public init(_ model: Model) {
         self.model = model
@@ -139,6 +140,15 @@ public final class Agent {
         let runID = "run-\(UUID().uuidString)"
         let correlationScope = ExecutionCorrelation.enter(runID, session.id)
         defer { correlationScope.close() }
+        let correlation = ExecutionCorrelation.current
+        let lifecycleObserver = options.lifecycle
+        LifecycleRuntime.enterRun(
+            runID: runID,
+            rootRunID: correlation?.rootRunID ?? runID,
+            parentRunID: correlation?.parentRunID ?? "",
+            sessionID: correlation?.sessionID ?? session.id
+        )
+        defer { LifecycleRuntime.leaveRun() }
         var messages = session.messages
         if !options.systemPrompt.isEmpty {
             messages.insert(Message.text(Roles.system, options.systemPrompt), at: 0)
@@ -147,36 +157,45 @@ public final class Agent {
         var usage = Usage()
         var outcomeRecorded = false
         do {
+            LifecycleRuntime.observe(lifecycleObserver, kind: .run, phase: .start)
             try checkBoundary()
             try emitStream(runID, session.id, "values", 0,
                            ["prompt": prompt, "messages": messages.count])
             emit("run.started", session.id, runID)
             for step in 1...maxSteps {
                 try checkBoundary()
-                try authorize(Action(kind: "model.generate", sessionID: session.id))
-                if let budget = options.context {
-                    let (compacted, ok) = budget.compact(messages)
-                    if !ok { throw PraxoError("AGENT_CONTEXT_BUDGET", "context budget") }
-                    messages = compacted
-                }
-                let specs = (options.tools?.specs() ?? []).filter {
-                    options.allowedTools.isEmpty || options.allowedTools.contains($0.name)
-                }
-                let request = Request(messages: messages, tools: specs)
-                let response: Response
-                do {
-                    try checkBoundary()
-                    if let onDelta = options.onDelta {
-                        guard let streaming = options.model as? StreamingModel else {
-                            throw PraxoError("AGENT_STREAM", "agent: model does not support streaming")
-                        }
-                        response = try streaming.generateStream(request, onDelta: onDelta)
-                    } else {
-                        response = try options.model.generate(request)
+                let modelActionID = "\(runID):model:\(step)"
+                let response: Response = try LifecycleRuntime.withAction(
+                    lifecycleObserver, kind: .modelAction, actionID: modelActionID
+                ) {
+                    try authorize(Action(kind: "model.generate", sessionID: session.id),
+                                  actionID: modelActionID)
+                    if let budget = options.context {
+                        let (compacted, ok) = budget.compact(messages)
+                        if !ok { throw PraxoError("AGENT_CONTEXT_BUDGET", "context budget") }
+                        messages = compacted
                     }
-                } catch {
-                    try mapBoundaryFailure(error)
-                    throw error
+                    let specs = (options.tools?.specs() ?? []).filter {
+                        options.allowedTools.isEmpty || options.allowedTools.contains($0.name)
+                    }
+                    let request = Request(messages: messages, tools: specs)
+                    do {
+                        return try LifecycleRuntime.withAttempt(
+                            lifecycleObserver, kind: .modelAttempt, attemptKind: "model"
+                        ) {
+                            try checkBoundary()
+                            if let onDelta = options.onDelta {
+                                guard let streaming = options.model as? StreamingModel else {
+                                    throw PraxoError("AGENT_STREAM", "agent: model does not support streaming")
+                                }
+                                return try streaming.generateStream(request, onDelta: onDelta)
+                            }
+                            return try options.model.generate(request)
+                        }
+                    } catch {
+                        try mapBoundaryFailure(error)
+                        throw error
+                    }
                 }
                 try checkBoundary()
                 try emitStream(runID, session.id, "messages", step, response.message)
@@ -200,13 +219,14 @@ public final class Agent {
                         try recordOutcome(runID, session.id, .succeeded, "OK")
                     } catch {
                     }
+                    LifecycleRuntime.observe(lifecycleObserver, kind: .run, phase: .end)
                     return result
                 }
-                for call in response.message.toolCalls {
+                for (toolIndex, call) in response.message.toolCalls.enumerated() {
                     try checkBoundary()
                     let (message, name): (Message, String)
                     do {
-                        (message, name) = try invokeTool(call, runID, session.id, step)
+                        (message, name) = try invokeTool(call, runID, session.id, step, toolIndex)
                     } catch {
                         try mapBoundaryFailure(error)
                         throw error
@@ -241,6 +261,8 @@ public final class Agent {
                     finalError = attachSecondary(finalError, error)
                 }
             }
+            LifecycleRuntime.observe(lifecycleObserver, kind: .run, phase: .end,
+                                     error: finalError)
             throw finalError
         }
     }
@@ -280,14 +302,27 @@ public final class Agent {
     }
 
     private func invokeTool(_ call: ToolCall, _ runID: String, _ sessionID: String,
-                            _ step: Int) throws -> (Message, String) {
+                            _ step: Int, _ toolIndex: Int) throws -> (Message, String) {
+        try LifecycleRuntime.withAction(
+            options.lifecycle, kind: .toolAction,
+            actionID: "\(runID):tool:\(step):\(toolIndex)"
+        ) {
+            try invokeToolBody(call, runID, sessionID, step, toolIndex)
+        }
+    }
+
+    private func invokeToolBody(_ call: ToolCall, _ runID: String, _ sessionID: String,
+                                _ step: Int, _ toolIndex: Int) throws -> (Message, String) {
+        let actionID = "\(runID):tool:\(step):\(toolIndex)"
+        let lifecycleObserver = options.lifecycle
         let originalName = call.name
         let originalArguments = call.arguments
         if !toolAllowed(originalName) {
             throw PraxoError("AGENT_TOOL_NOT_ALLOWED", "agent: tool \(originalName) is not allowed")
         }
         try authorize(Action(kind: "tool.invoke", sessionID: sessionID,
-                             toolName: originalName, arguments: originalArguments))
+                             toolName: originalName, arguments: originalArguments),
+                      actionID: actionID)
         guard let tools = options.tools else {
             throw PraxoError("TOOL_NOT_FOUND", "tool is not registered")
         }
@@ -308,7 +343,8 @@ public final class Agent {
         }
         if active.name != originalName || !Json.equals(originalArguments, active.arguments) {
             try authorize(Action(kind: "tool.invoke", sessionID: sessionID,
-                                 toolName: active.name, arguments: active.arguments))
+                                 toolName: active.name, arguments: active.arguments),
+                          actionID: actionID)
         }
         let tool = try tools.get(active.name)
         emit("tool.call", sessionID, runID, ["name": active.name, "arguments": active.arguments])
@@ -316,7 +352,11 @@ public final class Agent {
                        ["status": "start", "name": active.name, "arguments": active.arguments])
         let value: Any
         do {
-            value = try tool.invoke(active.arguments)
+            value = try LifecycleRuntime.withAttempt(
+                lifecycleObserver, kind: .toolAttempt, attemptKind: "tool"
+            ) {
+                try tool.invoke(active.arguments)
+            }
         } catch {
             try emitStream(runID, sessionID, "tasks", step, [
                 "status": "end",
@@ -395,12 +435,27 @@ public final class Agent {
         options.allowedTools.isEmpty || options.allowedTools.contains(name)
     }
 
-    private func authorize(_ action: Action) throws {
+    private func authorize(_ action: Action, actionID: String? = nil) throws {
         guard let policy = options.policy else { return }
-        let decision = policy.authorize(action)
-        if !decision.allowed {
-            throw PraxoError("AGENT_POLICY_DENIED",
-                             "agent: \(action.kind) denied: \(decision.reason)")
+        let run: () throws -> Void = {
+            let decision = policy.authorize(action)
+            if !decision.allowed {
+                throw PraxoError("AGENT_POLICY_DENIED",
+                                 "agent: \(action.kind) denied: \(decision.reason)")
+            }
+        }
+        guard let observer = options.lifecycle else {
+            try run()
+            return
+        }
+        if let actionID = actionID {
+            try LifecycleRuntime.withActionID(actionID) {
+                try LifecycleRuntime.withAttempt(
+                    observer, kind: .policy, attemptKind: "policy", run)
+            }
+        } else {
+            try LifecycleRuntime.withAttempt(
+                observer, kind: .policy, attemptKind: "policy", run)
         }
     }
 

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Add lifecycle-v1 OTLP XCTest coverage to the Windows contract runner.
+  Observe tool actions across authorization and execution, including denied
+  tools without attempts.
+- Add the native SPEC 0.5.0 execution-correlation profile: typed snapshot, reference, causal-link, and untrusted validation; run/action/attempt, retry, resume, context resolution and projection; strict W3C trace context and bounded observation/envelope/worker/MCP codecs; worker/MCP context adoption; and product reference mappings, with fixture-driven tests.
+
+## 0.25.0 - 2026-12-30
+
+Source tag `swift/v0.25.0`.
+
 - Remove the legacy ungoverned `SubagentManager`; migrate tests, examples and documentation to governed `Contract04Delegation`. Shared `SubagentRequest`, `SubagentResult`, `SubagentTask` and `SubagentRunner` DTOs remain.
 
 ## 0.24.0 - 2026-12-28
