@@ -43,6 +43,12 @@ cancellation = [];
 if isfield(spec, 'cancellation')
     cancellation = spec.cancellation;
 end
+lifecycle_observer = [];
+if isfield(spec, 'lifecycleObserver')
+    lifecycle_observer = spec.lifecycleObserver;
+elseif isfield(spec, 'lifecycle')
+    lifecycle_observer = spec.lifecycle;
+end
 session_id = 's1';
 if isfield(spec, 'sessionId') && ischar(spec.sessionId) && ~isempty(spec.sessionId)
     session_id = spec.sessionId;
@@ -60,6 +66,7 @@ if ~isempty(which('praxo.candidate_agent'))
         options.middleware = {struct('beforeTool', before_tool)};
     end
     if ~isempty(cancellation), options.cancellation = cancellation; end
+    if ~isempty(lifecycle_observer), options.lifecycleObserver = lifecycle_observer; end
     control_args = {'toolScope', scope};
     if allow_no_policy
         control_args = [control_args, {'allowWithoutPolicy', true}];
@@ -78,6 +85,7 @@ if ~isempty(which('praxo.candidate_options'))
     if ~isempty(on_event), pairs = [pairs, {'onEvent', on_event}]; end
     if ~isempty(before_tool), pairs = [pairs, {'toolMiddleware', {before_tool}}]; end
     if ~isempty(cancellation), pairs = [pairs, {'cancellation', cancellation}]; end
+    if ~isempty(lifecycle_observer), pairs = [pairs, {'lifecycleObserver', lifecycle_observer}]; end
     options = praxo.candidate_options(spec.model, pairs{:});
     agent = struct('mode', 'matlab', 'raw', options);
     agent.run = @(varargin) run_matlab(options, varargin{:});

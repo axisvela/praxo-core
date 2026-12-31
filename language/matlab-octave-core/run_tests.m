@@ -44,6 +44,7 @@ test_otel();
 test_retriever();
 test_delegation();
 test_service_auth();
+test_correlation05();
 disp('All declared MATLAB/Octave Core vector groups passed');
 end
 
