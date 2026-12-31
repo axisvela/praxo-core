@@ -94,6 +94,10 @@ defmodule Praxo.Tests do
     Praxo.ExecutionRuntimeTests.run()
     Code.require_file("portable_config_test.exs", __DIR__)
     Praxo.PortableConfigTests.run()
+    Code.require_file("correlation_profile_test.exs", __DIR__)
+    Praxo.CorrelationProfileTests.run()
+    Code.require_file("lifecycle_otel_test.exs", __DIR__)
+    Praxo.LifecycleOtelTests.run()
     IO.puts("elixir tests passed")
   end
 

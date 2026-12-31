@@ -52,11 +52,12 @@ defmodule Praxo.AgentOptions do
             on_tool_result: nil,
             deadline_ms: nil,
             deadline: nil,
-            outcome_ledger: nil
+            outcome_ledger: nil,
+            lifecycle: nil
 end
 
 defmodule Praxo.Agent do
-  alias Praxo.{AgentOptions, Json, Middleware, Model, Models, Runtime, Sink, SpecProvider, Tool, Usage}
+  alias Praxo.{AgentOptions, Json, Lifecycle, Middleware, Model, Models, Runtime, Sink, SpecProvider, Tool, Usage}
 
   def new_tool(name, description, invoke \\ nil, parameters \\ nil, risk \\ nil) do
     invoke = invoke || fn arguments -> arguments end
@@ -259,38 +260,50 @@ defmodule Praxo.Agent do
         {:error, Exception.message(error), options}
 
       {:ok, options} ->
-        case safe_emit(options, "run.started") do
-          {:error, error} ->
-            fail(options, run_id, Exception.message(error))
+        lifecycle_run_start(options)
 
-          {:ok, options} ->
-            case emit_stream(options, run_id, "values", 0, prompt) do
-              :ok ->
-                case compact(options, messages) do
-                  {:ok, messages} ->
-                    case loop(options, messages, run_id, 1, max_steps, %Usage{}, limit) do
-                      {:ok, result, options} ->
-                        case after_run(options, result, nil) do
-                          nil ->
-                            options = emit(options, "run.completed", run_id, :null)
-                            {:ok, result, options}
+        try do
+          result =
+            case safe_emit(options, "run.started") do
+              {:error, error} ->
+                fail(options, run_id, Exception.message(error))
 
-                          error ->
-                            options = emit(options, "run.failed", run_id, %{"error" => Exception.message(error)})
-                            {:error, Exception.message(error), options}
+              {:ok, options} ->
+                case emit_stream(options, run_id, "values", 0, prompt) do
+                  :ok ->
+                    case compact(options, messages) do
+                      {:ok, messages} ->
+                        case loop(options, messages, run_id, 1, max_steps, %Usage{}, limit) do
+                          {:ok, result, options} ->
+                            case after_run(options, result, nil) do
+                              nil ->
+                                options = emit(options, "run.completed", run_id, :null)
+                                {:ok, result, options}
+
+                              error ->
+                                options = emit(options, "run.failed", run_id, %{"error" => Exception.message(error)})
+                                {:error, Exception.message(error), options}
+                            end
+
+                          other ->
+                            other
                         end
 
-                      other ->
-                        other
+                      {:error, code} ->
+                        fail(options, run_id, code)
                     end
 
                   {:error, code} ->
                     fail(options, run_id, code)
                 end
-
-              {:error, code} ->
-                fail(options, run_id, code)
             end
+
+          lifecycle_run_end(options, result)
+          result
+        catch
+          kind, reason ->
+            lifecycle_run_end(options, {:error, reason, options})
+            :erlang.raise(kind, reason, __STACKTRACE__)
         end
     end
   end
@@ -337,9 +350,13 @@ defmodule Praxo.Agent do
         fail(options, run_id, code)
 
       :ok ->
-        case authorize(options, Models.action("model.generate", options.session_id)) do
+        action_id = "#{run_id}:model:#{step}"
+        lifecycle_observe(options, "modelAction", "start", %{action_id: action_id})
+
+        case authorize(options, Models.action("model.generate", options.session_id), action_id) do
           :ok ->
             if step > max_steps do
+              lifecycle_observe_result(options, "modelAction", action_id, {:error, "AGENT_MAX_STEPS", options}, "model.generate")
               fail(options, run_id, "AGENT_MAX_STEPS")
             else
               specs = tool_specs(options.tools)
@@ -348,24 +365,47 @@ defmodule Praxo.Agent do
               request = Models.request(request_messages, specs)
 
               case check_model_limit(limit) do
-                {:error, code, _limit} -> fail(options, run_id, code)
-                {:ok, limit} -> run_model(options, messages, request, run_id, step, max_steps, total, limit)
+                {:error, code, _limit} ->
+                  lifecycle_observe_result(options, "modelAction", action_id, {:error, code, options}, "model.generate")
+                  fail(options, run_id, code)
+
+                {:ok, limit} ->
+                  run_model(options, messages, request, run_id, step, max_steps, total, limit, action_id)
               end
             end
 
           {:error, code} ->
+            lifecycle_observe_result(options, "modelAction", action_id, {:error, code, options}, "model.generate")
             fail(options, run_id, code)
         end
     end
   end
 
-  defp run_model(options, messages, request, run_id, step, max_steps, total, limit) do
+  defp run_model(options, messages, request, run_id, step, max_steps, total, limit, action_id) do
+    attempt_id = Lifecycle.next_attempt_id(action_id, "model")
+    lifecycle_observe(options, "modelAttempt", "start", %{action_id: action_id, attempt_id: attempt_id})
+
     result =
-      if options.on_delta do
-        generate_stream(options.model, request, options.on_delta)
-      else
-        generate(options.model, request)
+      try do
+        if options.on_delta do
+          generate_stream(options.model, request, options.on_delta)
+        else
+          generate(options.model, request)
+        end
+      rescue
+        error ->
+          lifecycle_observe_result(options, "modelAttempt", action_id, {:error, error, options}, "model.generate", attempt_id)
+          lifecycle_observe_result(options, "modelAction", action_id, {:error, error, options}, "model.generate")
+          reraise error, __STACKTRACE__
+      catch
+        kind, reason ->
+          lifecycle_observe_result(options, "modelAttempt", action_id, {:error, reason, options}, "model.generate", attempt_id)
+          lifecycle_observe_result(options, "modelAction", action_id, {:error, reason, options}, "model.generate")
+          :erlang.raise(kind, reason, __STACKTRACE__)
       end
+
+    lifecycle_observe_result(options, "modelAttempt", action_id, result, "model.generate", attempt_id)
+    lifecycle_observe_result(options, "modelAction", action_id, result, "model.generate")
 
     case result do
       {:error, code, model} ->
@@ -442,7 +482,7 @@ defmodule Praxo.Agent do
 
         case prepare_batch(options, batch, run_id, limit) do
           {:ok, prepared, options, limit} ->
-            case execute_batch(options, prepared, messages, parallel) do
+            case execute_batch(options, prepared, messages, run_id, parallel) do
               {:ok, options, messages} ->
                 case check_cancelled(options) do
                   {:error, code} -> tool_fail(options, run_id, code)
@@ -477,13 +517,14 @@ defmodule Praxo.Agent do
   defp prepare_tool(options, call, run_id, limit) do
     original_name = call.name
     original_arguments = call.arguments
+    tool_action_id = Lifecycle.tool_action_id(run_id, call)
 
     cond do
       not allowed?(options, original_name) ->
         tool_fail(options, run_id, "AGENT_TOOL_NOT_ALLOWED")
 
       true ->
-        case authorize(options, Models.action("tool.invoke", options.session_id, original_name, original_arguments)) do
+        case authorize(options, Models.action("tool.invoke", options.session_id, original_name, original_arguments), tool_action_id) do
           {:error, code} ->
             tool_fail(options, run_id, code)
 
@@ -506,7 +547,7 @@ defmodule Praxo.Agent do
                     tool_fail(options, run_id, "AGENT_TOOL_NOT_ALLOWED")
 
                   active.name != original_name or active.arguments != original_arguments ->
-                    case authorize(options, Models.action("tool.invoke", options.session_id, active.name, active.arguments)) do
+                    case authorize(options, Models.action("tool.invoke", options.session_id, active.name, active.arguments), tool_action_id) do
                       {:error, code} ->
                         tool_fail(options, run_id, code)
 
@@ -604,9 +645,9 @@ defmodule Praxo.Agent do
     end
   end
 
-  defp execute_batch(options, prepared, messages, 1) do
+  defp execute_batch(options, prepared, messages, run_id, 1) do
     Enum.reduce(prepared, {:ok, options, messages}, fn {index, tool, tool_call}, {:ok, options, messages} ->
-      {updated, value} = call(tool, tool_call.arguments)
+      {updated, value} = invoke_tool_with_lifecycle(options, index, tool, tool_call, run_id)
       options =
         if index == nil do
           options
@@ -619,7 +660,7 @@ defmodule Praxo.Agent do
     end)
   end
 
-  defp execute_batch(options, prepared, messages, _parallel) do
+  defp execute_batch(options, prepared, messages, run_id, _parallel) do
     context = Praxo.Execution.deadline_context()
     correlation = Process.get(:praxo_execution_correlation)
 
@@ -629,7 +670,7 @@ defmodule Praxo.Agent do
          Task.async(fn ->
            Praxo.Execution.with_deadline_context(context, fn ->
              with_correlation_value(correlation, fn ->
-               call(tool, tool_call.arguments)
+               invoke_tool_with_lifecycle(options, index, tool, tool_call, run_id)
              end)
            end)
          end)}
@@ -658,6 +699,58 @@ defmodule Praxo.Agent do
 
         {:error, "AGENT_DEADLINE_EXCEEDED", options}
     end
+  end
+
+  defp invoke_tool_with_lifecycle(_options, nil, tool, tool_call, _run_id) do
+    call(tool, tool_call.arguments)
+  end
+
+  defp invoke_tool_with_lifecycle(options, _index, tool, tool_call, run_id) do
+    action_id = Lifecycle.tool_action_id(run_id, tool_call)
+    attempt_id = Lifecycle.next_attempt_id(action_id, "tool")
+    lifecycle_observe(options, "toolAction", "start", %{action_id: action_id})
+    lifecycle_observe(options, "toolAttempt", "start", %{action_id: action_id, attempt_id: attempt_id})
+
+    value =
+      try do
+        {updated, value} = call(tool, tool_call.arguments)
+        lifecycle_tool_end(options, action_id, attempt_id, nil)
+        {updated, value}
+      rescue
+        error ->
+          code = Lifecycle.error_code(error)
+          code = if code == "EXECUTION_INTERNAL", do: "TOOL_INVOCATION_FAILED", else: code
+          lifecycle_tool_end(options, action_id, attempt_id, code)
+          reraise error, __STACKTRACE__
+      catch
+        kind, reason ->
+          lifecycle_tool_end(options, action_id, attempt_id, "TOOL_INVOCATION_FAILED")
+          :erlang.raise(kind, reason, __STACKTRACE__)
+      end
+
+    value
+  end
+
+  defp lifecycle_tool_end(options, action_id, attempt_id, code) do
+    {outcome, error} =
+      if code == nil do
+        {"completed", nil}
+      else
+        Lifecycle.classify_outcome(code, "tool.invoke")
+      end
+
+    lifecycle_observe(options, "toolAttempt", "end", %{
+      action_id: action_id,
+      attempt_id: attempt_id,
+      outcome: outcome,
+      error: error
+    })
+
+    lifecycle_observe(options, "toolAction", "end", %{
+      action_id: action_id,
+      outcome: outcome,
+      error: error
+    })
   end
 
   defp await_tool_tasks([], results), do: {:ok, Enum.reverse(results)}
@@ -696,8 +789,12 @@ defmodule Praxo.Agent do
     options.allowed_tools == [] or name in options.allowed_tools
   end
 
-  defp authorize(%AgentOptions{policy: nil}, _action), do: :ok
-  defp authorize(options, action) do
+  defp authorize(%AgentOptions{policy: nil}, _action, _action_id), do: :ok
+
+  defp authorize(options, action, action_id) do
+    attempt_id = Lifecycle.next_attempt_id(action_id, "policy")
+    lifecycle_observe(options, "policy", "start", %{action_id: action_id, attempt_id: attempt_id})
+
     result =
       try do
         options.policy.(action)
@@ -708,10 +805,73 @@ defmodule Praxo.Agent do
       end
 
     case policy_decision(result) do
-      :allow -> :ok
-      :deny -> {:error, "AGENT_POLICY_DENIED"}
-      :invalid -> {:error, "AGENT_POLICY_FAILED"}
+      :allow ->
+        lifecycle_policy_end(options, action_id, attempt_id, nil)
+        :ok
+
+      :deny ->
+        lifecycle_policy_end(options, action_id, attempt_id, "AGENT_POLICY_DENIED")
+        {:error, "AGENT_POLICY_DENIED"}
+
+      :invalid ->
+        lifecycle_policy_end(options, action_id, attempt_id, "AGENT_POLICY_FAILED")
+        {:error, "AGENT_POLICY_FAILED"}
     end
+  end
+
+  defp lifecycle_policy_end(options, action_id, attempt_id, code) do
+    {outcome, error} =
+      if code == nil do
+        {"completed", nil}
+      else
+        Lifecycle.classify_outcome(code, "policy.authorize")
+      end
+
+    lifecycle_observe(options, "policy", "end", %{
+      action_id: action_id,
+      attempt_id: attempt_id,
+      outcome: outcome,
+      error: error
+    })
+  end
+
+  defp lifecycle_run_start(options) do
+    lifecycle_observe(options, "run", "start", %{})
+  end
+
+  defp lifecycle_run_end(options, result) do
+    {outcome, error} =
+      case result do
+        {:ok, _result, _options} -> {"completed", nil}
+        {:error, code, _options} -> Lifecycle.classify_outcome(code, "run.execute")
+        {:error, code} -> Lifecycle.classify_outcome(code, "run.execute")
+        _ -> Lifecycle.classify_outcome("EXECUTION_INTERNAL", "run.execute")
+      end
+
+    lifecycle_observe(options, "run", "end", %{outcome: outcome, error: error})
+  end
+
+  defp lifecycle_observe_result(options, kind, action_id, result, operation, attempt_id \\ "") do
+    {outcome, error} =
+      case result do
+        {:ok, _value, _state} -> {"completed", nil}
+        {:ok, _value} -> {"completed", nil}
+        {:error, code, _state} -> Lifecycle.classify_outcome(code, operation)
+        {:error, code} -> Lifecycle.classify_outcome(code, operation)
+        _ -> Lifecycle.classify_outcome("EXECUTION_INTERNAL", operation)
+      end
+
+    fields = %{action_id: action_id, outcome: outcome, error: error}
+    fields = if attempt_id == "", do: fields, else: Map.put(fields, :attempt_id, attempt_id)
+    lifecycle_observe(options, kind, "end", fields)
+  end
+
+  defp lifecycle_observe(%AgentOptions{lifecycle: nil}, _kind, _phase, _fields), do: :ok
+
+  defp lifecycle_observe(options, kind, phase, fields) do
+    fields = Map.merge(Lifecycle.scope_fields(), fields)
+    event = Lifecycle.new_event(kind, phase, fields)
+    Lifecycle.observe(options.lifecycle, event)
   end
 
   defp policy_decision(%Praxo.Decision{allowed: allowed, reason: reason})

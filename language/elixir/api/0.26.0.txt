@@ -326,6 +326,13 @@ Praxo.SpecProvider
 Praxo.SpecProvider.spec
 Praxo.StreamPart
 Praxo.StructuredOutput
+Praxo.SubagentManager
+Praxo.SubagentManager.cancel
+Praxo.SubagentManager.check
+Praxo.SubagentManager.launch
+Praxo.SubagentManager.new
+Praxo.SubagentManager.update
+Praxo.SubagentManager.wait
 Praxo.SubagentRequest
 Praxo.SubagentResult
 Praxo.SubagentTask

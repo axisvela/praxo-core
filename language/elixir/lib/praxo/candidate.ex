@@ -5,7 +5,7 @@ defmodule Praxo.Candidate do
   The public 0.4.0 runtime binding and native entries live in `Praxo.Contract04`.
   """
 
-  def version, do: "0.26.0"
+  def version, do: "0.27.0"
 
   def target_spec_version, do: "0.3.0"
 end
@@ -53,7 +53,8 @@ defmodule Praxo.Candidate.Options do
             bound_tools: nil,
             deadline_ms: nil,
             deadline: nil,
-            outcome_ledger: nil
+            outcome_ledger: nil,
+            lifecycle: nil
 
   def all_registered_tools(%__MODULE__{} = options) do
     names =

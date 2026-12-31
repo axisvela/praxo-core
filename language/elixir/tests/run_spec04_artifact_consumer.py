@@ -23,8 +23,8 @@ def consume(install: Path, fixtures: Path, *, negative: bool = False) -> str:
     env["PRAXO_ARTIFACT_INSTALL"] = str(install)
     expression = """
     install = System.fetch_env!("PRAXO_ARTIFACT_INSTALL") |> Path.expand()
-    true = Praxo.version() == "0.26.0"
-    true = Praxo.spec_version() == "0.4.0"
+    true = Praxo.version() == "0.27.0"
+    true = Praxo.spec_version() == "0.5.0"
     modules = [Praxo, Praxo.Contract04.Agent, Praxo.Contract04.Config,
       Praxo.Contract04.Delegation, Praxo.Contract04.DelegationState]
     Enum.each(modules, fn module ->
