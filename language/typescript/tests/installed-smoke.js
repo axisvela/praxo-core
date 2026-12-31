@@ -222,7 +222,7 @@ async function main() {
   assert.equal(pkg.name, "@axisvela/praxo-core");
   assert.equal(pkg.license, "MIT");
   assert.equal(praxo.SDK_VERSION, pkg.version);
-  assert.equal(praxo.SPEC_VERSION, "0.4.0");
+  assert.equal(praxo.SPEC_VERSION, "0.5.0");
   assert.equal(typeof praxo.contract04, "object");
   assert.equal(praxo.contract04.SPEC_VERSION, "0.4.0");
   assert.equal(

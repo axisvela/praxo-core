@@ -1,12 +1,12 @@
 # contract04 API
 
 PRAXO-CORE (praxo-core, praxocore) provides native SPEC `0.4.0`
-configuration/MCP and governed delegation in source version `0.28.0` both as the
+configuration/MCP and governed delegation in source version `0.29.0` both as the
 `contract04` namespace export of the package root
 (`import { contract04 } from "@axisvela/praxo-core"` or
 `const { contract04 } = require("@axisvela/praxo-core")`) and as the submodule
 `@axisvela/praxo-core/dist/contract04`. Both expose the same functions and types
-from `src/contract04.ts`. Source tag `typescript/v0.28.0` is staged in source
+from `src/contract04.ts`. Source tag `typescript/v0.29.0` is staged in source
 metadata and not created; npm `0.27.0` is published and exposes only the
 `@axisvela/praxo-core/dist/contract04` submodule (use the submodule path until a
 package carrying root `contract04` is published). Existing root exports and the

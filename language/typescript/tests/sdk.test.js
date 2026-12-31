@@ -6,6 +6,7 @@ const test = require("node:test");
 
 const praxo = require("../dist");
 const { runAll } = require("../dist/conformance/run");
+const { selectVectors } = require("../dist/conformance/contract");
 const { checkParity } = require("../dist/conformance/parity");
 
 test("SDK_VERSION matches package version", () => {
@@ -23,16 +24,21 @@ test("missing required vector group fails", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "praxo-vectors-"));
   try {
     fs.mkdirSync(path.join(root, "spec", "vectors"), { recursive: true });
-    fs.copyFileSync(
-      path.join(source, "spec", "SPEC_VERSION"),
-      path.join(root, "spec", "SPEC_VERSION")
+    fs.writeFileSync(
+      path.join(root, "spec", "SPEC_VERSION"),
+      praxo.SPEC_VERSION
+    );
+    fs.writeFileSync(
+      path.join(root, "spec", "contract-versions.json"),
+      JSON.stringify({
+        schema: 1,
+        versions: {
+          [praxo.SPEC_VERSION]: { status: "active", vectors: "vectors" },
+        },
+      })
     );
     fs.copyFileSync(
-      path.join(source, "spec", "contract-versions.json"),
-      path.join(root, "spec", "contract-versions.json")
-    );
-    fs.copyFileSync(
-      path.join(source, "spec", "vectors", "toolcall.json"),
+      path.join(selectVectors(source, praxo.SPEC_VERSION), "toolcall.json"),
       path.join(root, "spec", "vectors", "toolcall.json")
     );
     const failures = await runAll(root);

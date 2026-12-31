@@ -280,3 +280,6 @@ function fnv1a(textValue: string, seed: bigint): bigint {
 function hex(value: bigint, width: number): string {
   return value.toString(16).padStart(width, "0").slice(-width);
 }
+
+export * from "./otelLifecycle";
+export * from "./otelPropagation";

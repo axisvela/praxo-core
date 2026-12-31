@@ -1300,6 +1300,15 @@ maxRepairs?: number | undefined
 validate?: ((output: string) => MaybePromise<void>) | undefined
 repair?: ((output: string, error: unknown) => MaybePromise<string>) | undefined
 
+## SubagentManager
+class SubagentManager
+constructor(runner: SubagentRunner): SubagentManager
+launch(request: SubagentRequest): Promise<SubagentTask>
+check(taskId: string): SubagentTask | undefined
+wait(taskId: string, timeoutMs?: number): Promise<SubagentTask>
+update(taskId: string, prompt: string): Promise<void>
+cancel(taskId: string): Promise<void>
+
 ## SubagentMode
 type SubagentMode = SubagentMode
 

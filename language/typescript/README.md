@@ -12,7 +12,7 @@ of identity, storage and business effects.
   Gemini adapters.
 - No runtime dependencies; Node.js 20 or newer.
 
-Current source is `0.28.0`, bound to `SPEC_VERSION` `0.4.0` with governed
+Current source is `0.29.0`, bound to `SPEC_VERSION` `0.5.0` with governed
 defaults; the `0.21.1` patch maps deadline aborts deterministically to the
 dedicated deadline error. The npm package is `@axisvela/praxo-core` and includes
 portable configuration. See
@@ -125,6 +125,47 @@ MCP registration still goes through normal Agent policy and authorization; MCP
 authentication belongs to the transport or server session. Harmovela adds no
 authentication, retries, buffering, ordering or exactly-once delivery.
 
+### SPEC 0.5.0 execution correlation profile
+
+The native correlation profile is exported from `correlation` and the package
+root while preserving `ExecutionCorrelation` and `currentCorrelation`:
+
+- Snapshot/ref/causal validation (`validateSnapshot`, `validateRef`,
+  `validateLink`, `validateId`, `projectRef`) with untrusted handling and
+  exact byte/format limits.
+- Native transitions and projection (`startRun`, `startAction`, `startAttempt`,
+  `authorizeRetry`, `resumeRun`, `addCausalLink`, `addDomainRef`,
+  `resolveContext`, `project`).
+- Strict W3C helpers (`validateTraceparent`, `formatTraceparent`,
+  `validateTracestate`, `encodeObservation`, `decodeObservation`) excluding
+  baggage.
+- Bounded `encodeEnvelope`/`decodeEnvelope`, `encodeWorker`/`decodeWorker`,
+  `encodeMcpMeta`/`decodeMcpMeta`, `encodeSnapshot`/`decodeSnapshot`,
+  `adoptContext`/`adoptWorkerContext`/`adoptMcpContext`, and product mappings
+  with authority separation.
+- Bounded `AGENT_CORRELATION_INVALID` / `AGENT_CORRELATION_CONFLICT` errors,
+  `currentSnapshot` / `withSnapshot` context helpers, and the native
+  `dist/conformance/correlation` runner covering all 56 contract vectors plus
+  COR-01..24.
+
+### OpenTelemetry lifecycle observer
+
+`adapters/otel` exports `Lifecycle` (alias `OtelLifecycle`), a `lifecycle-v1`
+observer that consumes Core lifecycle hooks and records real `agent.run`,
+`policy.evaluate`, `model.generate`, `model.attempt`, `tool.invoke` and
+`tool.attempt` spans with durations, nested topology, optional links, bounded
+outcome/error attributes and the `praxo.execution.runs`,
+`praxo.execution.run.duration` and `praxo.execution.attempts` metrics. Pass it
+as `AgentOptions.lifecycle`; call `await observer.flush()` to send buffered
+OTLP/HTTP JSON through a caller-supplied transport. Correlation identifiers are
+omitted by default, and prompts, arguments, results, grants, approval tokens,
+credentials, provider bodies and raw error messages are never collected.
+
+`W3CPropagator` injects and extracts strict lowercase `traceparent`/`tracestate`
+headers; `baggage` is excluded by default and invalid headers fail closed.
+Passing the same `Lifecycle` as both `events` and `lifecycle` deduplicates the
+legacy event projection.
+
 ## Examples
 
 | Goal | Example |
@@ -144,8 +185,8 @@ They are source implementations with explicit limits, not portfolio acceptance.
 ## Contract and compatibility
 
 The normative contract is [`spec/`](https://github.com/axisvela/praxo-core/blob/main/spec/README.md);
-Go remains the reference implementation. Current source `0.28.0` supports
-`SPEC_VERSION` `0.4.0` and passes TypeScript conformance and parity checks.
+Go remains the reference implementation. Current source `0.29.0` supports
+`SPEC_VERSION` `0.5.0` and passes TypeScript conformance and parity checks.
 Source tags and registry versions are separate; see [CHANGELOG.md](CHANGELOG.md) and the
 [language matrix](https://axisvela.github.io/praxo-core/languages/matrix/).
 VFS is not yet implemented.
