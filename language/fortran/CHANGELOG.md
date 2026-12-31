@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Add lifecycle-v1 observer hooks and OTLP lifecycle adapter with bounded queue, W3C propagation, metrics and lifecycle suite; remove unused correlation helper warnings.
+
+## 0.25.0 - 2026-12-31
+
+Source tag `fortran/v0.25.0`.
+
+- Extract lexical path-grant containment into a dedicated `path_allowed`
+  check and test allowed, root, and read/write grant boundaries.
+
 ## 0.24.0 - 2026-12-28
 
 Source tag `fortran/v0.24.0`.

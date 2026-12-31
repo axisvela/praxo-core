@@ -5,10 +5,10 @@ import subprocess
 import sys
 
 
-MODULES = ("types", "unicode", "interfaces", "json", "openai", "anthropic",
+MODULES = ("types", "lifecycle", "unicode", "interfaces", "json", "openai", "anthropic",
            "gemini", "pattern", "schema", "context", "stream", "middleware",
-           "agent_types", "agent", "candidate_errors", "candidate", "execution",
-           "execution_helpers", "execution_run", "runtime", "checkpoint", "toolcall", "policy",
+           "agent_types", "agent_hooks", "agent", "candidate_errors", "candidate", "execution",
+           "execution_helpers", "execution_batch", "execution_run", "runtime", "checkpoint", "toolcall", "policy",
            "sse", "plugin", "harmovela", "kelivela_types", "kelivela_ops",
            "kelivela", "mcp", "otel", "retriever", "delegation",
            "contract04_sha256", "contract04_diag", "contract04_json_parse",
@@ -54,9 +54,11 @@ def main():
     flags = ["-std=f2008", "-Wall", "-Wextra", "-Werror", "-fcheck=all",
              "-ffree-line-length-none", "-fbacktrace", "-g", "-J", str(modules)]
     compiled = []
-    for name in MODULES:
-        source = root / "src" / f"praxo_{name}.f90"
-        target = objects / f"praxo_{name}.o"
+    sources = [root / "src" / f"praxo_{name}.f90" for name in MODULES]
+    sources += [root / "src" / "adapters" / f"praxo_{name}.f90" for name in (
+        "otel_w3c", "otel_lifecycle_payload", "otel_lifecycle")]
+    for source in sources:
+        target = objects / f"{source.stem}.o"
         run([compiler, *flags, "-c", str(source), "-o", str(target)],
             build, env, 600)
         compiled.append(str(target))

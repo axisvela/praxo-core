@@ -755,7 +755,7 @@ program execution_tests
   call check(metric%code == 'TOOL_INVOCATION_FAILED' .and. metric%category == 'tool' .and. &
     metric%operation == 'tool.invoke', 'OBS-01 metric carries bounded fields')
   call check(PRAXO_EXECUTION_SPEC_VERSION == '0.4.0', 'EXEC spec version declared')
-  call check(PRAXO_SPEC_VERSION == '0.4.0', 'primary SPEC_VERSION declared')
+  call check(PRAXO_SPEC_VERSION == '0.5.0', 'primary SPEC_VERSION declared')
 
   if (failures == 0) then
     print '(a,i0,a)', 'Fortran execution: ', checks, ' checks passed'

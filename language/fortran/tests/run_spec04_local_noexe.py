@@ -13,10 +13,10 @@ PACKAGE = Path(__file__).resolve().parents[1]
 REPO = PACKAGE.parents[1].resolve()
 
 BASE_NAMES = (
-    "types", "unicode", "interfaces", "json", "openai", "anthropic", "gemini",
-    "pattern", "schema", "context", "stream", "middleware", "agent_types", "agent",
+    "types", "lifecycle", "unicode", "interfaces", "json", "openai", "anthropic", "gemini",
+    "pattern", "schema", "context", "stream", "middleware", "agent_types", "agent_hooks", "agent",
     "candidate_errors", "candidate", "execution", "execution_helpers",
-    "execution_run", "runtime", "checkpoint", "toolcall", "policy", "sse", "plugin",
+    "execution_batch", "execution_run", "runtime", "checkpoint", "toolcall", "policy", "sse", "plugin",
     "harmovela", "kelivela_types", "kelivela_ops", "kelivela", "mcp", "otel",
     "retriever", "delegation",
 )
@@ -59,6 +59,8 @@ def clean_env(fc: str) -> dict[str, str]:
 def package_sources(package_root: Path) -> list[Path]:
     sources = [package_root / "src" / f"praxo_{n}.f90" for n in BASE_NAMES]
     sources += [package_root / "src" / f"{n}.f90" for n in C04_ORDER]
+    sources += [package_root / "src" / "adapters" / f"praxo_{n}.f90" for n in (
+        "otel_w3c", "otel_lifecycle_payload", "otel_lifecycle")]
     return sources
 
 

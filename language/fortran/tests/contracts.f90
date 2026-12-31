@@ -188,6 +188,13 @@ program contract_tests
   call check(.not. verdict%allowed, 'nested traversal denied')
   verdict = checker%check('root-evil/a', 'read', error)
   call check(.not. verdict%allowed, 'sibling prefix denied')
+  verdict = checker%check('root/a', 'read', error)
+  call check(verdict%allowed, 'path within grant allowed')
+  verdict = checker%check('root', 'write', error)
+  call check(verdict%allowed, 'root path allowed')
+  checker%grants = [path_grant('root', 'read')]
+  verdict = checker%check('root/a', 'write', error)
+  call check(.not. verdict%allowed, 'write outside read grant denied')
   call check(normalize_path('root/.. /a') == 'root/.. /a', 'path spaces preserved')
   call check(normalize_path('C:relative') == '', 'drive-relative path rejected')
   call check(same_string(normalize_path(' '), ' '), 'space-only path component preserved')

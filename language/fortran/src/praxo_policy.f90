@@ -93,19 +93,24 @@ contains
       access = string_value(self%grants(i)%access)
       if (len(access) /= len_trim(access)) cycle
       if (access /= 'readwrite' .and. access /= need) cycle
-      if (.not. same_string(path, root)) then
-        if (same_string(root, '.')) then
-          if (path == '..' .or. index(path, '../') == 1 .or. path(1:1) == '/') cycle
-          if (index(path, ':') > 0) cycle
-        else if (root(len(root):) == '/') then
-          if (index(path, root) /= 1) cycle
-        else
-          if (index(path, root//'/') /= 1) cycle
-        end if
-      end if
+      if (.not. path_allowed(path, root)) cycle
       verdict%allowed = .true.
       verdict%reason = ''
       return
     end do
+  end function
+
+  logical function path_allowed(path, root) result(allowed)
+    character(*), intent(in) :: path, root
+    allowed = .true.
+    if (same_string(path, root)) return
+    if (same_string(root, '.')) then
+      if (path == '..' .or. index(path, '../') == 1 .or. path(1:1) == '/') allowed = .false.
+      if (index(path, ':') > 0) allowed = .false.
+    else if (root(len(root):) == '/') then
+      if (index(path, root) /= 1) allowed = .false.
+    else
+      if (index(path, root//'/') /= 1) allowed = .false.
+    end if
   end function
 end module
