@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 #import "PraxoCore.h"
+#import "PraxoLifecycle.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -70,6 +71,7 @@ typedef void (^PXRToolResultObserver)(NSDictionary<NSString *, id> *call,
 @property (nonatomic, copy, nullable) PXRToolResultObserver onToolResult;
 @property (nonatomic, copy, nullable) NSNumber *deadlineMs;
 @property (nonatomic, strong, nullable) id<PXROutcomeLedger> outcomeLedger;
+@property (nonatomic, copy, nullable) PXRLifecycleObserver lifecycleObserver;
 
 + (instancetype)optionsWithModel:(PXRModelGenerate _Nullable)model;
 + (instancetype)optionsWithLegacyOptions:(NSMutableDictionary<NSString *, id> *)legacyOptions;

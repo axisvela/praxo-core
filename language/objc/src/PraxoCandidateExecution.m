@@ -43,7 +43,16 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
             outbound[@"onDelta"] = onDelta;
         }
         PXRModelGenerate model = config.model;
-        return model(outbound, response, error);
+        NSString *attempt = [config.lifecycle begin:@"model.attempt" parent:config.modelAction];
+        NSError *failure = nil;
+        BOOL ok = NO;
+        @try { ok = model(outbound, response, &failure); }
+        @catch (NSException *exception) { failure = PXRExceptionError(exception); }
+        if (!ok && !failure) failure = PXRCoreError(@"AGENT_MODEL_FAILED", @"model failed");
+        if (PXRExecutionDeadlineExpired()) failure = PXRCoreError(@"AGENT_DEADLINE_EXCEEDED", @"deadline");
+        [config.lifecycle end:attempt error:failure ? PXRExecutionClassify(failure, @"model.generate") : nil];
+        if (error) *error = failure;
+        return ok;
     };
     PXRModelHandler chain = base;
     NSArray<PXRModelMiddleware> *middleware = config.modelMiddleware ?: @[];
@@ -80,7 +89,7 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
     }
     @try {
     NSString *sessionId = [PXRString(session[@"id"]) copy];
-    NSString *runId = [@"run-" stringByAppendingString:[[NSUUID UUID] UUIDString]];
+    NSString *runId = config.lifecycle.runId;
     PXRExecutionCorrelationEnter(runId, sessionId);
     NSError *initialDeadlineError = PXRDeadlineError();
     if (initialDeadlineError != nil) {
@@ -290,6 +299,8 @@ static PXRModelHandler PXRModelChain(PXRCandidateConfig *config) {
                         target:error];
         }
         NSDictionary *message = response[@"message"];
+        [config.lifecycle end:config.modelAction error:nil];
+        config.modelAction = nil;
         NSError *messageError = nil;
         if (![self emitStream:config
                         runId:runId

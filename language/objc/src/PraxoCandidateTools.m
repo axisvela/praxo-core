@@ -59,29 +59,10 @@ static id PXRDeepCopy(id value) {
     }
     return PXRMutableValue(value);
 }
-static NSDictionary<NSString *, id> *PXRTaskEndData(
-    NSDictionary<NSString *, id> *prepared,
-    NSDictionary<NSString *, id> * _Nullable outcome,
-    NSError * _Nullable executionError) {
-    NSDictionary *call = [prepared[@"call"] isKindOfClass:[NSDictionary class]]
-        ? prepared[@"call"] : @{};
-    NSString *name = PXRString(call[@"name"]);
-    id value = outcome != nil ? (outcome[@"value"] ?: [NSNull null]) : [NSNull null];
-    NSMutableDictionary *data = [@{@"status": @"end",
-                                   @"name": name,
-                                   @"result": value} mutableCopy];
-    if (executionError != nil) {
-        NSString *code = PXRCodeFromError(executionError);
-        NSString *message = executionError.localizedDescription;
-        data[@"error"] = message.length > 0
-            ? message : (code.length > 0 ? code : @"tool failed");
-    }
-    return data;
-}
 
 @implementation PXRCandidateRunner (Tools)
 
-- (NSDictionary * _Nullable)prepareTool:(PXRCandidateConfig *)config
+- (NSDictionary * _Nullable)prepareToolNative:(PXRCandidateConfig *)config
                                    call:(NSDictionary<NSString *, id> *)call
                                   runId:(NSString *)runId
                               sessionId:(NSString *)sessionId
@@ -318,67 +299,6 @@ static NSDictionary<NSString *, id> *PXRTaskEndData(
              @"value": [NSNull null]};
 }
 
-- (NSDictionary * _Nullable)runPreparedTool:(PXRCandidateConfig *)config
-                                   prepared:(NSDictionary<NSString *, id> *)prepared
-                                      error:(NSError **)error {
-    id value = prepared[@"value"] ?: [NSNull null];
-    if ([prepared[@"skip"] boolValue]) {
-        NSString *content = PXRJSONText(value, NULL);
-        if (content == nil) {
-            content = @"null";
-        }
-        return @{@"value": value, @"content": content};
-    }
-    NSDictionary *tool = prepared[@"tool"];
-    PXRToolInvoke invoke = [tool isKindOfClass:[NSDictionary class]]
-        ? tool[@"invoke"] : nil;
-    NSDictionary *arguments = prepared[@"call"][@"arguments"];
-    NSError *deadlineError = PXRDeadlineFailure();
-    if (deadlineError != nil) {
-        if (error != NULL) {
-            *error = deadlineError;
-        }
-        return nil;
-    }
-    NSError *toolError = nil;
-    id result = nil;
-    @try {
-        result = invoke != nil ? invoke(arguments ?: @{}, &toolError)
-                               : (arguments ?: @{});
-    } @catch (NSException *exception) {
-        toolError = PXRExceptionError(exception);
-        result = nil;
-    }
-    deadlineError = PXRDeadlineFailure();
-    if (deadlineError != nil) {
-        if (error != NULL) {
-            *error = deadlineError;
-        }
-        return nil;
-    }
-    if (toolError != nil) {
-        if (error != NULL) {
-            *error = PXRExecutionClassify(toolError, @"tool.invoke");
-        }
-        return nil;
-    }
-    id resultValue = result ?: [NSNull null];
-    NSString *content = nil;
-    if (resultValue == [NSNull null]) {
-        content = @"null";
-    } else {
-        NSError *jsonError = nil;
-        content = PXRJSONText(config.pii ? PXRRedactValue(resultValue) : resultValue,
-                              &jsonError);
-        if (content == nil) {
-            if (error != NULL) {
-                *error = PXRExecutionClassify(jsonError, @"tool.result");
-            }
-            return nil;
-        }
-    }
-    return @{@"value": resultValue, @"content": content};
-}
 
 - (NSDictionary * _Nullable)invokeTools:(PXRCandidateConfig *)config
                                   calls:(NSArray<NSDictionary<NSString *, id> *> *)calls
@@ -580,5 +500,4 @@ static NSDictionary<NSString *, id> *PXRTaskEndData(
     }
     return @{@"calls": effective, @"messages": toolMessages};
 }
-
 @end

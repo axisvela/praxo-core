@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Add native lifecycle-v1 observer hooks and bounded OTLP lifecycle adapter with topology, denial, retry, privacy, W3C/links and queue tests.
+
+## 0.23.0 - 2026-12-31
+
+Source tag `objc/v0.23.0`.
+
+- Add the native SPEC `0.5.0` ExecutionCorrelation profile surface in
+  `PraxoCorrelation.h`: snapshot/ref/causal validation and untrusted handling,
+  run/action/attempt/retry/resume/link/domain-ref transitions, context
+  resolution and projection, strict W3C observation codecs, envelope/worker/MCP
+  propagation and adoption, product mappings, and
+  `AGENT_CORRELATION_INVALID` / `AGENT_CORRELATION_CONFLICT` errors.
+- Add the native fixture runner (`tests/correlation05.m`,
+  `tests/correlation05_cor.m`) covering all 56 hand vectors and 24 COR
+  scenarios.
+- Keep published `api/0.22.1.txt` unchanged; record the new exported symbols in
+  `api/0.5.0-correlation.symbols.txt` for a later version bump.
+
 ## 0.22.1 - 2026-12-30
 
 Source tag `objc/v0.22.1`.
