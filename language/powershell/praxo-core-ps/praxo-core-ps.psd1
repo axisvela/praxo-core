@@ -1,6 +1,6 @@
 @{
     RootModule        = 'praxo-core-ps.psm1'
-    ModuleVersion     = '0.21.0'
+    ModuleVersion     = '0.22.0'
     GUID              = '8f04a4d6-1f3c-4f6e-9d69-7b2f11d3a902'
     Author            = 'AxisVela'
     CompanyName       = 'AxisVela'
@@ -94,6 +94,10 @@ Source and license (MIT):
         'New-PraxoSession',
         'New-PraxoToolScope',
         'New-PraxoAgentOptions',
+        'New-PraxoLifecycleObserver',
+        'New-PraxoOtelLifecycle',
+        'Sync-PraxoOtelLifecycle',
+        'Close-PraxoOtelLifecycle',
         'New-PraxoInterruptDecision',
         'New-PraxoInterruptHandler',
         'New-PraxoInterruptApproval',
@@ -177,13 +181,47 @@ Source and license (MIT):
         'Invoke-PraxoDelegationDispatch',
         'Invoke-PraxoDelegationRelease',
         'Get-PraxoDelegationUsage',
-        'Close-PraxoGovernedDelegation'
+        'Close-PraxoGovernedDelegation',
+        'Test-PraxoCorrelationSnapshot',
+        'New-PraxoCorrelationRun',
+        'New-PraxoCorrelationAction',
+        'New-PraxoCorrelationAttempt',
+        'Test-PraxoCorrelationRetry',
+        'New-PraxoCorrelationResumedRun',
+        'Add-PraxoCorrelationCausalLink',
+        'Add-PraxoCorrelationDomainRef',
+        'Resolve-PraxoCorrelationContext',
+        'ConvertTo-PraxoCorrelationProjection',
+        'ConvertFrom-PraxoCorrelationTraceParent',
+        'ConvertTo-PraxoCorrelationTraceParent',
+        'ConvertFrom-PraxoCorrelationTraceState',
+        'ConvertTo-PraxoCorrelationObservation',
+        'ConvertFrom-PraxoCorrelationObservation',
+        'ConvertTo-PraxoCorrelationEnvelope',
+        'ConvertFrom-PraxoCorrelationEnvelope',
+        'ConvertTo-PraxoCorrelationWorker',
+        'ConvertFrom-PraxoCorrelationWorker',
+        'ConvertTo-PraxoCorrelationMcpMeta',
+        'ConvertFrom-PraxoCorrelationMcpMeta',
+        'Import-PraxoCorrelationContext',
+        'Import-PraxoCorrelationWorkerContext',
+        'Import-PraxoCorrelationMcpContext',
+        'ConvertTo-PraxoCorrelationRef',
+        'ConvertTo-PraxoCorrelationNomivelaEvidence',
+        'ConvertTo-PraxoCorrelationEidovelaContext',
+        'ConvertTo-PraxoCorrelationSymbivelaRecord',
+        'ConvertTo-PraxoCorrelationRheovelaRecord',
+        'ConvertTo-PraxoCorrelationAegivelaRecord',
+        'ConvertTo-PraxoCorrelationHarmovelaEnvelope',
+        'ConvertTo-PraxoCorrelationOntovelaAssertion',
+        'ConvertTo-PraxoCorrelationOntovelaEffect',
+        'ConvertTo-PraxoCorrelationKelivelaRecord'
     )
     CmdletsToExport   = @()
     VariablesToExport = @()
     AliasesToExport   = @()
     PrivateData = @{
-        PraxoSpecVersion = '0.4.0'
+        PraxoSpecVersion = '0.5.0'
         PSData = @{
             Tags       = @('praxo-core', 'praxocore', 'powershell', 'dotnet', 'ai-agents', 'agent-framework', 'llm', 'tool-calling', 'agent-governance', 'ai-governance', 'policy-engine', 'human-in-the-loop', 'checkpoints', 'mcp', 'opentelemetry')
             LicenseUri = 'https://github.com/axisvela/praxo-core/blob/main/LICENSE'

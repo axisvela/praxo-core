@@ -36,7 +36,7 @@ function Assert-Spec04IsolatedOrigin {
         Where-Object { $_.GetName().Name -eq 'Praxo.PowerShell' } |
         Select-Object -First 1
     Assert-Spec04True ($null -ne $bridge -and $bridge.Location.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) 'isolated bridge assembly origin'
-    Assert-Spec04True ($info.SpecVersion -eq '0.4.0') 'isolated spec version 0.4.0'
+    Assert-Spec04True ($info.SpecVersion -eq '0.5.0') 'isolated spec version 0.5.0'
     Assert-Spec04True ($info.Version -eq $script:Spec04ExpectedVersion) 'isolated wrapper version'
 }
 

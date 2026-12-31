@@ -79,6 +79,9 @@ def copy_package(repo: Path, target: Path) -> None:
         "spec04_delegation.ps1",
         "spec04_delegation_agent.ps1",
         "run_spec04_suite.ps1",
+        "LifecycleFixtures.cs",
+        "LifecycleHttpFixture.cs",
+        "lifecycle_otel.ps1",
     ]
     tests_src = repo / "language" / "powershell" / "tests"
     for name in test_names:
@@ -148,6 +151,17 @@ def main() -> int:
         for line in output.splitlines():
             if "passed" in line:
                 print(line.strip())
+        lifecycle_env = os.environ.copy()
+        lifecycle_env.pop("PRAXO_CORE_DLL", None)
+        lifecycle_env.pop("PRAXO_BRIDGE_DLL", None)
+        lifecycle_env["PSModulePath"] = str(empty_modules)
+        lifecycle = run_command(
+            [pwsh, "-NoProfile", "-File", str(package / "tests" / "lifecycle_otel.ps1")],
+            cwd=package,
+            env=lifecycle_env,
+        )
+        require(lifecycle.returncode == 0, f"isolated lifecycle suite failed:\n{lifecycle.stdout}\n{lifecycle.stderr}")
+        print(lifecycle.stdout.strip())
 
         omit_ps1 = temp / "pkg-omit-ps1"
         shutil.copytree(package, omit_ps1)
@@ -168,7 +182,7 @@ def main() -> int:
         )
         print(
             "PowerShell spec04 artifact consumer passed "
-            "(isolated package: version 0.4.0, governance 11 common, config 40 manifest + 8 scenarios, "
+            "(isolated package: version 0.22.0, governance 11 common, config 40 manifest + 8 scenarios, "
             "delegation 17 traces, omission controls 2/2)"
         )
     return 0

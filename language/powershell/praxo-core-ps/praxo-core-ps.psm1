@@ -4,7 +4,9 @@ $script:PraxoBridgeDll = $null
 . (Join-Path $PSScriptRoot 'PortablePattern.ps1')
 . (Join-Path $PSScriptRoot 'JsonSchema.ps1')
 . (Join-Path $PSScriptRoot 'Contract04.ps1')
-$script:PraxoAdapterExports = @(); foreach ($adapter in @('Otel', 'Retriever', 'Delegation', 'Kelivela')) { . (Join-Path $PSScriptRoot "adapters/$adapter.ps1") }
+. (Join-Path $PSScriptRoot 'Correlation.ps1')
+. (Join-Path $PSScriptRoot 'Lifecycle.ps1')
+$script:PraxoAdapterExports = @(); foreach ($adapter in @('Otel', 'OtelLifecycle', 'Retriever', 'Delegation', 'Kelivela')) { . (Join-Path $PSScriptRoot "adapters/$adapter.ps1") }
 function Get-PraxoCoreDllPath {
     if ($env:PRAXO_CORE_DLL) {
         return $env:PRAXO_CORE_DLL
@@ -221,7 +223,8 @@ function New-PraxoAgentOptions {
         [switch]$Governed,
         [scriptblock]$OnStream,
         [TimeSpan]$Deadline,
-        $OutcomeLedger
+        $OutcomeLedger,
+        $Lifecycle
     )
     Import-PraxoCoreAssembly
     if ($PSBoundParameters.ContainsKey('Deadline') -and $Deadline -le [TimeSpan]::Zero) {
@@ -246,6 +249,9 @@ function New-PraxoAgentOptions {
     }
     if ($null -ne $OutcomeLedger) {
         $options.OutcomeLedger = $OutcomeLedger
+    }
+    if ($null -ne $Lifecycle) {
+        $options.Lifecycle = $Lifecycle
     }
     $options
 }
@@ -852,6 +858,7 @@ Export-ModuleMember -Function (@(
     'New-PraxoSession',
     'New-PraxoToolScope',
     'New-PraxoAgentOptions',
+    'New-PraxoLifecycleObserver',
     'New-PraxoInterruptDecision',
     'New-PraxoInterruptHandler',
     'New-PraxoInterruptApproval',
@@ -912,5 +919,39 @@ Export-ModuleMember -Function (@(
     'Invoke-PraxoDelegationDispatch',
     'Invoke-PraxoDelegationRelease',
     'Get-PraxoDelegationUsage',
-    'Close-PraxoGovernedDelegation'
+    'Close-PraxoGovernedDelegation',
+    'Test-PraxoCorrelationSnapshot',
+    'New-PraxoCorrelationRun',
+    'New-PraxoCorrelationAction',
+    'New-PraxoCorrelationAttempt',
+    'Test-PraxoCorrelationRetry',
+    'New-PraxoCorrelationResumedRun',
+    'Add-PraxoCorrelationCausalLink',
+    'Add-PraxoCorrelationDomainRef',
+    'Resolve-PraxoCorrelationContext',
+    'ConvertTo-PraxoCorrelationProjection',
+    'ConvertFrom-PraxoCorrelationTraceParent',
+    'ConvertTo-PraxoCorrelationTraceParent',
+    'ConvertFrom-PraxoCorrelationTraceState',
+    'ConvertTo-PraxoCorrelationObservation',
+    'ConvertFrom-PraxoCorrelationObservation',
+    'ConvertTo-PraxoCorrelationEnvelope',
+    'ConvertFrom-PraxoCorrelationEnvelope',
+    'ConvertTo-PraxoCorrelationWorker',
+    'ConvertFrom-PraxoCorrelationWorker',
+    'ConvertTo-PraxoCorrelationMcpMeta',
+    'ConvertFrom-PraxoCorrelationMcpMeta',
+    'Import-PraxoCorrelationContext',
+    'Import-PraxoCorrelationWorkerContext',
+    'Import-PraxoCorrelationMcpContext',
+    'ConvertTo-PraxoCorrelationRef',
+    'ConvertTo-PraxoCorrelationNomivelaEvidence',
+    'ConvertTo-PraxoCorrelationEidovelaContext',
+    'ConvertTo-PraxoCorrelationSymbivelaRecord',
+    'ConvertTo-PraxoCorrelationRheovelaRecord',
+    'ConvertTo-PraxoCorrelationAegivelaRecord',
+    'ConvertTo-PraxoCorrelationHarmovelaEnvelope',
+    'ConvertTo-PraxoCorrelationOntovelaAssertion',
+    'ConvertTo-PraxoCorrelationOntovelaEffect',
+    'ConvertTo-PraxoCorrelationKelivelaRecord'
 ) + $script:PraxoAdapterExports)

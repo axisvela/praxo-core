@@ -83,6 +83,7 @@ New-PraxoPiiRedactedSink
 New-PraxoPiiRedactor
 New-PraxoSession
 New-PraxoStaticModel
+New-PraxoSubagentManager
 New-PraxoSubagentRequest
 New-PraxoToolRegistry
 New-PraxoToolScope

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Add lifecycle-v1 observer bridge and optional bounded OTLP lifecycle adapter over the shared C# Core, with strict W3C, privacy, queue and flush tests in the normal suite.
+
+- Add public native SPEC `0.5.0` execution correlation commands wrapping the
+  shared C# `Praxo.Core.Correlation` profile for snapshot/ref/causal-link
+  validation, transitions, strict W3C trace context, observation, worker/MCP
+  envelope propagation and adoption, product mappings, and failure codes.
+- Native tests pass all 56 contract correlation vectors and all 24 COR
+  scenarios, including `AGENT_CORRELATION_INVALID` and
+  `AGENT_CORRELATION_CONFLICT` failure checks.
+
+## 0.22.0 - 2026-12-30
+
+Source tag `powershell/v0.22.0`.
+
 - Remove the legacy ungoverned `New-PraxoSubagentManager` export; use the
   governed 0.4.0 delegation commands with the shared C# request/result/task seam.
 
