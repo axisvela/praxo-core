@@ -1,127 +1,11 @@
-new_tool(Name, Description) ->
-    new_tool(Name, Description, fun(Arguments) -> Arguments end).
-
-new_tool(Name, Description, Invoke) ->
-    #{
-        name => praxo_util:to_bin(Name),
-        description => praxo_util:to_bin(Description),
-        calls => 0,
-        invoke => Invoke
-    }.
-
-new_tool(Name, Description, Invoke, Spec) ->
-    (new_tool(Name, Description, Invoke))#{spec => Spec}.
-
-call(Tool, Arguments) ->
-    Updated = Tool#{calls => maps:get(calls, Tool) + 1},
-    {Updated, (maps:get(invoke, Tool))(Arguments)}.
-
-scripted_model(Steps) ->
-    #{mode => scripted, script => Steps, index => 0}.
-
-static_model(Content) ->
-    #{mode => static, content => Content, index => 0}.
-
-failing_model() ->
-    #{mode => failing, index => 0}.
-
-fallback_model(Primary, Fallback) ->
-    #{mode => fallback, primary => Primary, fallback => Fallback, index => 0}.
-
-generate(#{generate := Fun}, Request) when is_function(Fun, 1) ->
-    Fun(Request);
-generate(Model, Request) when is_function(Model, 1) ->
-    Model(Request);
-generate(#{mode := fallback, primary := Primary, fallback := Fallback} = Model, Request) ->
-    case generate(Primary, Request) of
-        {ok, Response, Primary2} ->
-            {ok, Response, Model#{primary => Primary2}};
-        {error, Code, Primary2} ->
-            Model2 = Model#{primary => Primary2},
-            case Fallback of
-                undefined ->
-                    {error, Code, Model2};
-                _ ->
-                    case generate(Fallback, Request) of
-                        {ok, Response, Fallback2} ->
-                            {ok, Response, Model2#{fallback => Fallback2}};
-                        {error, FallbackCode, Fallback2} ->
-                            {error, FallbackCode, Model2#{fallback => Fallback2}}
-                    end
-            end
-    end;
-generate(#{mode := static, content := Content} = Model, _Request) ->
-    {ok, praxo_models:response(praxo_models:message_assistant(Content)), Model};
-generate(#{mode := failing} = Model, _Request) ->
-    {error, <<"MODEL_ERROR">>, Model};
-generate(#{mode := scripted, script := Script, index := Index} = Model, _Request) ->
-    case Index >= length(Script) of
-        true ->
-            {error, <<"MODEL_ERROR">>, Model};
-        false ->
-            {ok, lists:nth(Index + 1, Script), Model#{index => Index + 1}}
-    end.
-
-generate_stream(#{stream := Fun}, Request, OnDelta) when is_function(Fun, 2) ->
-    Fun(Request, OnDelta);
-generate_stream(Model, Request, OnDelta) when is_function(OnDelta, 1) ->
-    case generate(Model, Request) of
-        {ok, Response, State} ->
-            Message = maps:get(message, Response),
-            Content = maps:get(content, Message, <<>>),
-            case Content of
-                <<>> -> {ok, Response, State};
-                _ ->
-                    case OnDelta(Content) of
-                        {error, Code} -> {error, Code, State};
-                        _ -> {ok, Response, State}
-                    end
-            end;
-        Other ->
-            Other
-    end.
-
-new_agent_options(Model) ->
-    #{
-        model => Model,
-        tools => [],
-        tool_selection => undefined,
-        pii => false,
-        structured_output => undefined,
-        call_limit => undefined,
-        events => undefined,
-        system_prompt => <<>>,
-        context => undefined,
-        max_steps => 8,
-        max_tokens => 0,
-        session_id => <<"s1">>,
-        policy => undefined,
-        middleware => [],
-        allowed_tools => [],
-        cancellation => undefined,
-        on_delta => undefined,
-        on_stream => undefined,
-        model_middleware => [],
-        on_tool_result => undefined,
-        failure_recorder => undefined,
-        primary_recorder => undefined,
-        max_parallel_tools => 1,
-        interrupt_on => [],
-        on_interrupt_decision => undefined,
-        on_interrupt => undefined,
-        require_policy => false,
-        require_tool_scope => false,
-        entered => [],
-        deadline => undefined,
-        outcome_ledger => undefined
-    }.
-
 run_agent(Options0, Session, Prompt) ->
     case validate_options(Options0) of
         ok ->
             RunId = unique_run_id(),
             with_correlation(RunId, maps:get(id, Session, <<>>), fun() ->
-                run_agent_with_deadline(Options0, Session, Prompt, RunId)
+                praxo_lifecycle:with_options(Options0, fun() ->
+                    run_agent_with_deadline(Options0, Session, Prompt, RunId)
+                end)
             end);
         {error, Code} ->
             {error, Code, Options0}
@@ -162,9 +46,14 @@ with_correlation(RunId, SessionId, Fun) ->
 with_worker_correlation(undefined, Fun) ->
     Fun();
 with_worker_correlation(Correlation, Fun) ->
+    Previous = praxo_execution_correlation:current(),
     put(?PRAXO_CORRELATION_KEY, Correlation),
     try Fun()
-    after erase(?PRAXO_CORRELATION_KEY)
+    after
+        case Previous of
+            undefined -> erase(?PRAXO_CORRELATION_KEY);
+            _ -> put(?PRAXO_CORRELATION_KEY, Previous)
+        end
     end.
 
 run_agent_with_deadline(Options0, Session, Prompt, RunId) ->
@@ -378,8 +267,11 @@ allowed(Options, Name) ->
         Names -> lists:member(Name, Names)
     end.
 
-authorize(Options, _Action) when map_get(policy, Options) == undefined -> ok;
 authorize(Options, Action) ->
+    praxo_lifecycle:within(policy, fun() -> authorize_inner(Options, Action) end).
+
+authorize_inner(Options, _Action) when map_get(policy, Options) == undefined -> ok;
+authorize_inner(Options, Action) ->
     Result = try (maps:get(policy, Options))(Action)
     catch _:_ -> invalid
     end,
@@ -426,6 +318,7 @@ loop(Options, Messages, RunId, Step, MaxSteps, Total, Limit) ->
                 true ->
                     fail(Options, RunId, <<"AGENT_MAX_STEPS">>);
                 false ->
+                    ModelAction = praxo_lifecycle:start(modelAction),
                     case authorize(Options, praxo_models:action(<<"model.generate">>, maps:get(session_id, Options))) of
                         ok ->
                             Specs0 = tool_specs(maps:get(tools, Options)),
@@ -442,19 +335,26 @@ loop(Options, Messages, RunId, Step, MaxSteps, Total, Limit) ->
                             Request = praxo_models:request(RequestMessages, Specs),
                             case check_model_limit(Limit) of
                                 {error, Code, _} ->
+                                    praxo_lifecycle:finish(ModelAction, {error, Code}),
                                     fail(Options, RunId, Code);
                                 {ok, NextLimit} ->
-                                    run_model(Options, Messages, Request, RunId, Step, MaxSteps, Total, NextLimit)
+                                    run_model(Options, Messages, Request, RunId, Step, MaxSteps, Total, NextLimit, ModelAction)
                             end;
                         {error, Code} ->
+                            praxo_lifecycle:finish(ModelAction, {error, Code}),
                             fail(Options, RunId, Code)
                     end
             end
     end.
 
-run_model(Options, Messages, Request, RunId, Step, MaxSteps, Total, Limit) ->
+run_model(Options, Messages, Request, RunId, Step, MaxSteps, Total, Limit, ModelAction) ->
     CurrentModel = maps:get(model, Options),
-    Result = call_model(Options, CurrentModel, Request),
+    Result = try call_model(Options, CurrentModel, Request)
+    catch Class:Reason:Stack ->
+        praxo_lifecycle:finish(ModelAction, {error, Reason}),
+        erlang:raise(Class, Reason, Stack)
+    end,
+    praxo_lifecycle:finish(ModelAction, Result),
     case praxo_execution:deadline_expired() of
         true ->
             fail(Options, RunId, <<"AGENT_DEADLINE_EXCEEDED">>);
@@ -588,48 +488,3 @@ check_model_limit(Limit) -> praxo_middleware:model_call(Limit).
 
 check_tool_limit(undefined) -> {ok, undefined};
 check_tool_limit(Limit) -> praxo_middleware:tool_call(Limit).
-
-redact_message(Message) ->
-    Blocks = [
-        case maps:get(text, Block) of
-            Text when is_binary(Text) -> Block#{text => praxo_middleware:pii_redact(Text)};
-            _ -> Block
-        end
-     || Block <- maps:get(content_blocks, Message)
-    ],
-    ToolCalls = [
-        Call#{arguments => praxo_middleware:redact_value(maps:get(arguments, Call))}
-     || Call <- maps:get(tool_calls, Message)
-    ],
-    Message#{
-        content => praxo_middleware:pii_redact(maps:get(content, Message)),
-        content_blocks => Blocks,
-        tool_calls => ToolCalls
-    }.
-
-tool_specs(Tools) ->
-    [tool_spec_for(Tool) || Tool <- Tools].
-
-tool_spec_for(Tool) ->
-    case maps:get(spec, Tool, undefined) of
-        Fun when is_function(Fun, 0) ->
-            Fun();
-        Spec when is_map(Spec) ->
-            Spec;
-        _ ->
-            Base = praxo_models:tool_spec(maps:get(name, Tool), maps:get(description, Tool)),
-            WithParameters =
-                case maps:find(parameters, Tool) of
-                    {ok, Parameters} -> Base#{parameters => Parameters};
-                    error -> Base
-                end,
-            case maps:find(risk, Tool) of
-                {ok, Risk} -> WithParameters#{risk => Risk};
-                error -> WithParameters
-            end
-    end.
-
-unique_run_id() ->
-    Nanos = erlang:system_time(nanosecond),
-    Unique = erlang:unique_integer([positive, monotonic]),
-    <<"run-", (integer_to_binary(Nanos))/binary, "-", (integer_to_binary(Unique))/binary>>.

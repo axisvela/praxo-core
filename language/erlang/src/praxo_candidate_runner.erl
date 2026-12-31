@@ -74,6 +74,7 @@ resolve_scope(Source) ->
 
 wrap_model(Ref, Inner) ->
     #{
+        lifecycle_wrapper => true,
         generate => fun(Request) ->
             model_generate(Ref, Inner, Request)
         end,

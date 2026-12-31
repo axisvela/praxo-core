@@ -1,9 +1,11 @@
 -module(praxo_otel).
--export([new/1, new/2, emit/2]).
+-export([new/1, new/2, emit/2, observer/1, flush/1, stats/1, close/1]).
 
 new(Endpoint) ->
     new(Endpoint, #{}).
 
+new(Endpoint, #{lifecycle_mode := <<"lifecycle-v1">>} = Options) ->
+    praxo_otel_lifecycle:new(Endpoint, Options);
 new(Endpoint, Options) ->
     #{
         endpoint => praxo_util:to_bin(Endpoint),
@@ -14,6 +16,11 @@ new(Endpoint, Options) ->
         clock => maps:get(clock, Options, undefined),
         timeout => maps:get(timeout, Options, 10000)
     }.
+
+observer(Sink) -> praxo_otel_lifecycle:observer(Sink).
+flush(Sink) -> praxo_otel_lifecycle:flush(Sink).
+stats(Sink) -> praxo_otel_lifecycle:stats(Sink).
+close(Sink) -> praxo_otel_lifecycle:close(Sink).
 
 emit(Sink, Event) ->
     case maps:get(endpoint, Sink) of

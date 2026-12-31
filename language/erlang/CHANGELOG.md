@@ -2,6 +2,72 @@
 
 ## Unreleased
 
+- Add lifecycle-v1 observer hooks and OTLP lifecycle adapter with bounded queue and strict propagation; avoid duplicate attempts through candidate model wrappers. Add lifecycle tests to the normal gate.
+
+## 0.26.0 - 2026-12-31
+
+Source tag `erlang/v0.26.0`.
+
+- Add native SPEC `0.5.0` execution-correlation profile support in
+  `praxo_execution_correlation` with helper modules
+  `praxo_correlation_model`, `praxo_correlation_transitions`,
+  `praxo_correlation_observation`, `praxo_correlation_propagation`, and
+  `praxo_correlation_mapping`: snapshot/ref/causal validation and untrusted
+  handling, run/action/attempt/retry/resume/link/ref/context/project
+  transitions, strict W3C observation headers, envelope/worker/MCP `_meta`
+  codecs and adoption, product mappings, and
+  `AGENT_CORRELATION_INVALID` / `AGENT_CORRELATION_CONFLICT` errors.
+- Add native Erlang runner tests for all 56 hand vectors and COR-01..24 in
+  `tests/praxo_correlation_profile_tests.erl` and
+  `tests/praxo_correlation_cor_tests.erl`.
+- Published API snapshot `api/0.25.0.txt` is intentionally left unchanged until
+  the next version bump. Exported symbols added for that bump:
+  - `praxo_execution_correlation`: `spec_version/0`, `invalid_code/0`,
+    `conflict_code/0`, `propagation_kind/0`, `propagation_version/0`,
+    `mcp_meta_key/0`, `ref_types/0`, `causal_edges/0`, `product_types/0`,
+    `canonical_json/1`, `error_code/1`, `validate_id/1`, `validate_ref/1,2,3`,
+    `project_ref/1`, `validate_link/1,2`, `validate_snapshot/1,2`,
+    `validate_snapshot_untrusted/1`, `validate_traceparent/1`,
+    `format_traceparent/2,3`, `validate_tracestate/1`,
+    `encode_observation/1,5`, `decode_observation/1`, `encode_envelope/1`,
+    `decode_envelope/1`, `encode_worker/1`, `decode_worker/1`,
+    `encode_mcp_meta/1`, `decode_mcp_meta/1`, `adopt_context/2,3,4`,
+    `adopt_worker_context/2,3,4`, `adopt_mcp_context/2,3,4`, `start_run/2,3,4`,
+    `start_action/2`, `start_attempt/2`, `authorize_retry/1`, `resume_run/2,3,4,5`,
+    `add_causal_link/2,3`, `add_domain_ref/2,3`, `resolve_context/2,3`,
+    `project/1,2,3`, `map_ref/3,4`, `map_nomivela_evidence/1`,
+    `map_eidovela_context/2`, `map_symbivela_record/1`, `map_rheovela_record/1`,
+    `map_aegivela_record/1`, `map_harmovela_envelope/1`,
+    `map_ontovela_assertion/1`, `map_ontovela_effect/1`,
+    `map_kelivela_record/1`.
+  - `praxo_correlation_model`: `spec_version/0`, `invalid_code/0`,
+    `conflict_code/0`, `propagation_kind/0`, `propagation_version/0`,
+    `mcp_meta_key/0`, `ref_types/0`, `causal_edges/0`, `ref_fields/0`,
+    `snapshot_fields/0`, `snapshot_string_fields/0`, `max_snapshot_bytes/0`,
+    `max_envelope_bytes/0`, `max_domain_refs/0`, `max_causal_links/0`,
+    `max_worker_domain_refs/0`, `max_propagation_links/0`,
+    `max_tracestate_bytes/0`, `max_tracestate_members/0`, `own_run_source/0`,
+    `effect_certainties/0`, `world_state_kinds/0`, `world_basis_statuses/0`,
+    `real_basis_kinds/0`, `invalid/1`, `conflict/1`, `has_control/1`,
+    `trimmed/1`, `valid_id/1`, `valid_session_id/1`, `validate_ref/1,2,3`,
+    `project_ref/1`, `validate_link/1,2`, `ref_key/1`, `link_key/1`,
+    `validate_snapshot/1,2`, `deep_copy/1`, `canonical_json/1`, `byte_len/1`.
+  - `praxo_correlation_transitions`: `start_run/4`, `start_action/2`,
+    `start_attempt/2`, `authorize_retry/1`, `resume_run/5`,
+    `add_causal_link/3`, `add_domain_ref/3`, `resolve_context/3`, `project/3`.
+  - `praxo_correlation_observation`: `validate_traceparent/1`,
+    `format_traceparent/3`, `validate_tracestate/1`, `encode_observation/5`,
+    `decode_observation/1`.
+  - `praxo_correlation_propagation`: `encode_envelope/1`, `decode_envelope/1`,
+    `encode_worker/1`, `decode_worker/1`, `encode_mcp_meta/1`,
+    `decode_mcp_meta/1`, `adopt_context/4`, `adopt_worker_context/4`,
+    `adopt_mcp_context/4`.
+  - `praxo_correlation_mapping`: `product_types/0`, `map_ref/4`,
+    `map_nomivela_evidence/1`, `map_eidovela_context/2`,
+    `map_symbivela_record/1`, `map_rheovela_record/1`, `map_aegivela_record/1`,
+    `map_harmovela_envelope/1`, `map_ontovela_assertion/1`,
+    `map_ontovela_effect/1`, `map_kelivela_record/1`.
+
 ## 0.25.0 - 2026-12-28
 
 Source tag `erlang/v0.25.0`.

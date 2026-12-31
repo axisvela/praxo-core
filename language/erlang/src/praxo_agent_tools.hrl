@@ -59,10 +59,25 @@ prepare_batch(Options, [Call | Rest], RunId, Limit, Acc) ->
         {ok, Options1, Item, Limit1} ->
             prepare_batch(Options1, Rest, RunId, Limit1, [Item | Acc]);
         Error ->
+            praxo_lifecycle:close_tools(Acc, Error),
             Error
     end.
 
 prepare_tool(Options, Call, RunId, Limit) ->
+    Span = praxo_lifecycle:start(toolAction),
+    try prepare_tool_inner(Options, Call, RunId, Limit) of
+        {ok, Options1, {Index, Tool, Call1}, Limit1} ->
+            Wrapped = praxo_lifecycle:wrap_tool(Tool, Span),
+            {ok, Options1, {Index, Wrapped, Call1}, Limit1};
+        Error ->
+            praxo_lifecycle:finish(Span, Error),
+            Error
+    catch Class:Reason:Stack ->
+        praxo_lifecycle:finish(Span, {error, Reason}),
+        erlang:raise(Class, Reason, Stack)
+    end.
+
+prepare_tool_inner(Options, Call, RunId, Limit) ->
     OriginalName = maps:get(name, Call),
     OriginalArguments = maps:get(arguments, Call),
     case allowed(Options, OriginalName) of
@@ -250,11 +265,16 @@ prepare_selected_tool(Options, Call, RunId, Limit) ->
     end.
 
 execute_batch(Options, Prepared, Messages, RunId, Parallel) ->
-    case maps:get(candidate, Options, false) of
+    try case maps:get(candidate, Options, false) of
         true ->
             execute_batch_candidate(Options, Prepared, Messages, RunId, Parallel);
         false ->
             execute_batch_legacy(Options, Prepared, Messages, Parallel)
+    end of
+        Result -> praxo_lifecycle:close_tools(Prepared, Result), Result
+    catch Class:Reason:Stack ->
+        praxo_lifecycle:close_tools(Prepared, {error, Reason}),
+        erlang:raise(Class, Reason, Stack)
     end.
 
 execute_batch_legacy(Options, Prepared, Messages, 1) ->
