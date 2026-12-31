@@ -25,6 +25,7 @@ SPECS = {
         "remote": "axisvela/praxo-core-swift",
         "dirs": ("Sources", "Tests", "examples", "Tutorial", "application", "api"),
         "root_dirs": ("spec/portable-config", "spec/contract-0.4.0"),
+        "root_files": ("spec/contract-versions.json", "spec/execution/errors.json"),
         "files": ("README.md", "README.zh-CN.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "PUBLISHING.md",
                   "Package.swift"),
@@ -34,6 +35,7 @@ SPECS = {
         "remote": "axisvela/praxo-core-v",
         "dirs": ("praxo", "candidate", "api", "tests"),
         "root_dirs": ("spec/portable-config", "spec/contract-0.4.0"),
+        "root_files": ("spec/contract-versions.json", "spec/execution/errors.json"),
         "files": ("README.md", "README.zh-CN.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "SETUP.md", "v.mod"),
         "required": ("praxo", "v.mod"),
@@ -42,6 +44,7 @@ SPECS = {
         "remote": "axisvela/praxo-core-nim",
         "dirs": ("src", "tests", "conformance", "examples", "Tutorial", "api"),
         "root_dirs": ("spec/portable-config", "spec/contract-0.4.0"),
+        "root_files": ("spec/contract-versions.json", "spec/execution/errors.json"),
         "files": ("README.md", "README.zh-CN.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "CANDIDATE.md", "CANDIDATE_VERSION",
                   "PUBLISHING.md", "SETUP.md", "praxo_core.nimble", "api-snapshot.py"),
@@ -51,6 +54,7 @@ SPECS = {
         "remote": "axisvela/praxo-core-d",
         "dirs": ("source", "tests", "examples", "Tutorial", "api"),
         "root_dirs": ("spec/portable-config", "spec/contract-0.4.0"),
+        "root_files": ("spec/contract-versions.json", "spec/execution/errors.json"),
         "files": ("README.md", "README.zh-CN.md", "REGISTRY.md", "llms.md", "llms.txt", "LICENSE",
                   "CHANGELOG.md", "VERSION", "dub.json"),
         "required": ("source/praxo", "dub.json"),
@@ -128,24 +132,30 @@ def payload(language, root=ROOT):
         path = root / name
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Missing regular package file: {path}")
-        files[name] = portable(path.read_bytes())
+        data = portable(path.read_bytes())
+        if language == "lua" and name.endswith(".rockspec"):
+            data = data.replace(b'"language/lua/', b'"')
+        files[name] = data
     if "spec/contract-versions.json" in spec.get("root_files", ()):
         catalog = json.loads((root / "spec/contract-versions.json").read_text(encoding="utf-8"))
         for entry in catalog["versions"].values():
-            exec_dir = entry.get("execution") if entry.get("status") != "proposed" else None
-            if not exec_dir:
+            if entry.get("status") == "proposed":
                 continue
-            exec_path = PurePosixPath(exec_dir)
-            if exec_path.is_absolute() or ".." in exec_path.parts or not exec_path.parts or "\\" in exec_dir:
-                raise ValueError(f"Unsafe contract execution directory: {exec_dir}")
-            exec_source = root / "spec" / exec_dir
-            if not exec_source.is_dir() or exec_source.is_symlink():
-                raise ValueError(f"Missing regular execution directory: {exec_source}")
-            for path in sorted(exec_source.rglob("*")):
-                if path.is_symlink():
-                    raise ValueError(f"Symlink is not a package input: {path}")
-                if package_input(path):
-                    files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
+            for field in ("execution", "components"):
+                contract_dir = entry.get(field)
+                if not contract_dir:
+                    continue
+                contract_path = PurePosixPath(contract_dir)
+                if contract_path.is_absolute() or ".." in contract_path.parts or not contract_path.parts or "\\" in contract_dir:
+                    raise ValueError(f"Unsafe contract {field} directory: {contract_dir}")
+                source = root / "spec" / contract_dir
+                if not source.is_dir() or source.is_symlink():
+                    raise ValueError(f"Missing regular {field} directory: {source}")
+                for path in sorted(source.rglob("*")):
+                    if path.is_symlink():
+                        raise ValueError(f"Symlink is not a package input: {path}")
+                    if package_input(path):
+                        files[path.relative_to(root).as_posix()] = portable(path.read_bytes())
     for name in files_spec:
         path = sdk / name
         if path.is_symlink() or not path.is_file():
