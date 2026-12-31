@@ -3,7 +3,7 @@ unit praxo_candidate_types;
 
 interface
 
-uses fpjson, praxo_agent, praxo_execution;
+uses fpjson, praxo_agent, praxo_execution, praxo_lifecycle;
 
 const
   PraxoCandidateTargetSpecVersion = '0.3.0';
@@ -75,6 +75,7 @@ type
     HasDeadline: Boolean;
     DeadlineMs: Int64;
     OutcomeLedger: TPraxoOutcomeLedger;
+    LifecycleObserver: TPraxoLifecycleObserver;
   end;
 
 function PraxoCandidateOptionsNew: TPraxoCandidateOptions;
@@ -205,6 +206,7 @@ begin
   Result.HasDeadline := False;
   Result.DeadlineMs := 0;
   Result.OutcomeLedger := nil;
+  Result.LifecycleObserver := nil;
 end;
 
 procedure PraxoCandidateAllRegisteredTools(const Registered: TPraxoAgentStringArray;

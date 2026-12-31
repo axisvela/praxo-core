@@ -8,8 +8,8 @@ uses
   {$IFDEF UNIX}, cwstring{$ENDIF};
 
 const
-  PraxoSpecVersion = '0.4.0';
-  PraxoSdkVersion = '0.23.0';
+  PraxoSpecVersion = '0.5.0';
+  PraxoSdkVersion = '0.24.0';
 
 type
   EPraxoJSON = class(Exception);

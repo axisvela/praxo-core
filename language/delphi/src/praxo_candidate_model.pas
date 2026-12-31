@@ -36,6 +36,8 @@ type
 
 implementation
 
+uses SysUtils, praxo_lifecycle;
+
 function TModelNode.Invoke(const Messages: TJSONArray;
   OnDelta: TPraxoAgentDeltaHook): TJSONObject;
 begin
@@ -44,11 +46,17 @@ end;
 
 function TModelBase.Invoke(const Messages: TJSONArray;
   OnDelta: TPraxoAgentDeltaHook): TJSONObject;
+var Scope: TPraxoLifecycleScope;
 begin
+  Scope := TPraxoLifecycleScope.Create('model.attempt');
+  try
+  try
   if Assigned(OnDelta) then
     Result := Host.GenerateStream(Messages, OnDelta)
   else
     Result := Host.Generate(Messages);
+  except on E: Exception do begin Scope.Fail(E, 'model.generate'); raise end end;
+  finally Scope.Free end;
 end;
 
 constructor TModelChain.Create(Host: TPraxoAgentHost;

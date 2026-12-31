@@ -30,7 +30,7 @@ function PraxoCandidateModelTokens(Obj: TJSONObject; const Name, Operation: UTF8
 
 implementation
 
-uses praxo, praxo_candidate_errors;
+uses praxo, praxo_candidate_errors, praxo_lifecycle;
 
 procedure TDeltaForward.Deliver(const Delta: UTF8String);
 begin
@@ -94,7 +94,7 @@ begin
   end;
 end;
 
-procedure PraxoCandidateAuthorize(const Options: TPraxoCandidateOptions;
+procedure AuthorizeInner(const Options: TPraxoCandidateOptions;
   const Kind, ToolName: UTF8String; Arguments: TJSONObject);
 var
   Allowed: Boolean;
@@ -129,6 +129,17 @@ begin
       PraxoCandidateFailCode('AGENT_POLICY_DENIED', 'governance', 'policy.authorize',
         'agent: ' + Kind + ' denied');
   end;
+end;
+
+procedure PraxoCandidateAuthorize(const Options: TPraxoCandidateOptions;
+  const Kind, ToolName: UTF8String; Arguments: TJSONObject);
+var Scope: TPraxoLifecycleScope;
+begin
+  Scope := TPraxoLifecycleScope.Create('policy.evaluate');
+  try
+    try AuthorizeInner(Options, Kind, ToolName, Arguments);
+    except on E: Exception do begin Scope.Fail(E, 'policy.authorize'); raise end end;
+  finally Scope.Free end;
 end;
 
 function PraxoCandidateInterruptEnabled(const Name: UTF8String;

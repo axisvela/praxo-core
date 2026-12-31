@@ -3,7 +3,7 @@ unit praxo_candidate_context;
 
 interface
 
-uses SysUtils, fpjson, praxo_agent, praxo_candidate_types, praxo_candidate_errors, praxo_candidate_model;
+uses SysUtils, fpjson, praxo_agent, praxo_candidate_types, praxo_candidate_errors, praxo_candidate_model, praxo_lifecycle;
 
 type
   EPraxoBatchAbort = class(Exception);
@@ -31,6 +31,7 @@ type
     OutcomeRecorded: Boolean;
     SecondaryHeld: array of Exception;
     Chain: TModelChain;
+    RunScope: TPraxoLifecycleScope;
     BoundToolNames: TPraxoAgentStringArray;
     BoundToolInstances: array of TObject;
     constructor Create(AHost: TPraxoAgentHost;
@@ -78,6 +79,7 @@ begin
   Options := AOptions;
   Messages := AMessages;
   RunId := ARunId;
+  RunScope := TPraxoLifecycleScope.CreateRun(ARunId, AOptions.LifecycleObserver);
   SessionId := ASessionId;
   CurrentOperation := 'run.execute';
   HasPrimary := False;
@@ -102,6 +104,7 @@ function TRunContext.InvokeTool(const Name: UTF8String;
 var
   Index: Integer;
   Instance: TObject;
+  Scope: TPraxoLifecycleScope;
 begin
   Instance := nil;
   for Index := 0 to High(BoundToolNames) do
@@ -110,13 +113,21 @@ begin
       Instance := BoundToolInstances[Index];
       Break;
     end;
-  Result := Host.InvokeTool(Instance, Name, Arguments);
+  Scope := TPraxoLifecycleScope.Create('tool.attempt');
+  try
+    try
+      Result := Host.InvokeTool(Instance, Name, Arguments);
+      if Result = nil then Scope.Finish('TOOL_INVOCATION_FAILED', 'tool', 'tool.invoke');
+    except on E: Exception do begin Scope.Fail(E, 'tool.invoke'); raise end end;
+  finally Scope.Free end;
 end;
 
 destructor TRunContext.Destroy;
 var
   I: Integer;
 begin
+  RunScope.Finish(PrimaryCode, PrimaryCategory, PrimaryOperation);
+  RunScope.Free;
   PrimaryHeld.Free;
   for I := 0 to High(SecondaryHeld) do
     if SecondaryHeld[I] <> nil then

@@ -56,7 +56,7 @@ def validate_package(root: Path, metadata: dict | None = None) -> list[str]:
             search_paths.find("OtherUnitFiles") is None or
             "src" not in search_paths.find("OtherUnitFiles").get("Value", "").split(";")):
         raise ValueError("lpk source search path must include src")
-    sources = {f"src/{path.name}" for path in (root / "src").glob("praxo*.pas")}
+    sources = {path.relative_to(root).as_posix() for path in (root / "src").rglob("praxo*.pas")}
     if len(names) != len(set(names)) or set(names) != sources:
         raise ValueError(f"lpk unit inventory mismatch: {sorted(set(names) ^ sources)}")
     seen = set()
@@ -102,8 +102,10 @@ def populate_stage(stage: Path, root: Path = ROOT) -> None:
         shutil.rmtree(stage)
     stage.mkdir(parents=True)
     (stage / "src").mkdir(parents=True, exist_ok=True)
-    for source in sorted((root / "src").glob("*.pas")):
-        shutil.copy2(source, stage / "src" / source.name)
+    for source in sorted((root / "src").rglob("*.pas")):
+        destination = stage / source.relative_to(root)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
     shutil.copy2(root / DESCRIPTOR, stage / DESCRIPTOR)
     shutil.copy2(root / "README.md", stage / "README.md")
     shutil.copy2(root / "LICENSE", stage / "LICENSE")

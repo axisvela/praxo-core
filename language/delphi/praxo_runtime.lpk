@@ -8,15 +8,15 @@
     <Author Value="AxisVela"/>
     <Description Value="PRAXO-CORE native Free Pascal/Delphi Core: JSON, tool calls, JSON Schema subset, plugin manifests, policy, memory, checkpoints, context, middleware, events, and an agent loop."/>
     <License Value="MIT"/>
-    <Version Major="0" Minor="23" Release="0"/>
+    <Version Major="0" Minor="24" Release="0"/>
     <CompilerOptions>
       <Version Value="11"/>
       <SearchPaths>
-        <OtherUnitFiles Value="src"/>
+        <OtherUnitFiles Value="src;src/adapters"/>
         <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
       </SearchPaths>
     </CompilerOptions>
-    <Files Count="29">
+    <Files Count="43">
       <Item1>
         <Filename Value="src/praxo_pattern.pas"/>
         <UnitName Value="praxo_pattern"/>
@@ -74,16 +74,16 @@
         <UnitName Value="praxo_plugin_process"/>
       </Item14>
       <Item15>
-        <Filename Value="src/praxo_kelivela.pas"/>
-        <UnitName Value="praxo_kelivela"/>
-      </Item15>
-      <Item16>
-        <Filename Value="src/praxo_candidate_types.pas"/>
-        <UnitName Value="praxo_candidate_types"/>
-      </Item16>
-      <Item17>
         <Filename Value="src/praxo_candidate_errors.pas"/>
         <UnitName Value="praxo_candidate_errors"/>
+      </Item15>
+      <Item16>
+        <Filename Value="src/praxo_lifecycle.pas"/>
+        <UnitName Value="praxo_lifecycle"/>
+      </Item16>
+      <Item17>
+        <Filename Value="src/praxo_candidate_types.pas"/>
+        <UnitName Value="praxo_candidate_types"/>
       </Item17>
       <Item18>
         <Filename Value="src/praxo_candidate_controls.pas"/>
@@ -133,6 +133,62 @@
         <Filename Value="src/praxo_contract04_delegation.pas"/>
         <UnitName Value="praxo_contract04_delegation"/>
       </Item29>
+      <Item30>
+        <Filename Value="src/praxo_correlation_json.pas"/>
+        <UnitName Value="praxo_correlation_json"/>
+      </Item30>
+      <Item31>
+        <Filename Value="src/praxo_correlation_types.pas"/>
+        <UnitName Value="praxo_correlation_types"/>
+      </Item31>
+      <Item32>
+        <Filename Value="src/praxo_correlation_codec.pas"/>
+        <UnitName Value="praxo_correlation_codec"/>
+      </Item32>
+      <Item33>
+        <Filename Value="src/praxo_correlation_validation.pas"/>
+        <UnitName Value="praxo_correlation_validation"/>
+      </Item33>
+      <Item34>
+        <Filename Value="src/praxo_correlation_transitions.pas"/>
+        <UnitName Value="praxo_correlation_transitions"/>
+      </Item34>
+      <Item35>
+        <Filename Value="src/praxo_correlation_context.pas"/>
+        <UnitName Value="praxo_correlation_context"/>
+      </Item35>
+      <Item36>
+        <Filename Value="src/praxo_correlation_observation.pas"/>
+        <UnitName Value="praxo_correlation_observation"/>
+      </Item36>
+      <Item37>
+        <Filename Value="src/praxo_correlation_envelope.pas"/>
+        <UnitName Value="praxo_correlation_envelope"/>
+      </Item37>
+      <Item38>
+        <Filename Value="src/praxo_correlation_adopt.pas"/>
+        <UnitName Value="praxo_correlation_adopt"/>
+      </Item38>
+      <Item39>
+        <Filename Value="src/praxo_correlation_mapping.pas"/>
+        <UnitName Value="praxo_correlation_mapping"/>
+      </Item39>
+      <Item40>
+        <Filename Value="src/praxo_correlation_mapping_products.pas"/>
+        <UnitName Value="praxo_correlation_mapping_products"/>
+      </Item40>
+      <Item41>
+        <Filename Value="src/praxo_kelivela.pas"/>
+        <UnitName Value="praxo_kelivela"/>
+      </Item41>
+      <Item42>
+        <Filename Value="src/adapters/praxo_otel_lifecycle_json.pas"/>
+        <UnitName Value="praxo_otel_lifecycle_json"/>
+      </Item42>
+      <Item43>
+        <Filename Value="src/adapters/praxo_otel_lifecycle.pas"/>
+        <UnitName Value="praxo_otel_lifecycle"/>
+      </Item43>
     </Files>
     <RequiredPkgs Count="1">
       <Item1>

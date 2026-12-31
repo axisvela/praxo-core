@@ -196,7 +196,7 @@ def run_case(fpc: str, installed: Path, consumer_dir: Path, temp: Path,
     for marker in MARKERS:
         if marker not in r.stdout:
             raise RuntimeError(f"{label}: consumer output missing {marker!r}:\n{r.stdout[-4000:]}")
-    if f"specVersion=0.4.0" not in r.stdout or f"sdkVersion={expected_version}" not in r.stdout:
+    if f"specVersion=0.5.0" not in r.stdout or f"sdkVersion={expected_version}" not in r.stdout:
         raise RuntimeError(f"{label}: runtime version marker missing")
     installed_norm = str(installed).replace("\\", "/").lower()
     if installed_norm not in r.stdout.replace("\\", "/").lower():
@@ -248,7 +248,7 @@ def main() -> int:
         if (installed / "VERSION").read_text(encoding="utf-8").strip() != expected_version:
             raise RuntimeError("staged package VERSION mismatch")
         praxo_text = (installed / "src" / "praxo.pas").read_text(encoding="utf-8")
-        if "PraxoSpecVersion = '0.4.0'" not in praxo_text or f"PraxoSdkVersion = '{expected_version}'" not in praxo_text:
+        if "PraxoSpecVersion = '0.5.0'" not in praxo_text or f"PraxoSdkVersion = '{expected_version}'" not in praxo_text:
             raise RuntimeError("staged package version constants mismatch")
         consumer_dir = temp / "consumer"
         consumer_dir.mkdir()
