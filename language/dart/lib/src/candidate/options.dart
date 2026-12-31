@@ -1,6 +1,7 @@
 import '../agent.dart';
 import '../execution.dart';
 import '../hitl.dart';
+import '../lifecycle.dart';
 import '../models.dart';
 import '../runtime.dart';
 
@@ -54,6 +55,7 @@ class CandidateOptions extends AgentOptions {
     StreamHandler? onStream,
     Duration? deadline,
     OutcomeLedger? outcomeLedger,
+    LifecycleObserver? lifecycleObserver,
   })  : scope = scope == null ? null : List<String>.unmodifiable(scope),
         middleware = List<CandidateMiddleware>.unmodifiable(middleware),
         modelMiddleware =
@@ -78,6 +80,7 @@ class CandidateOptions extends AgentOptions {
           onStream: onStream,
           deadline: deadline,
           outcomeLedger: outcomeLedger,
+          lifecycleObserver: lifecycleObserver,
         );
 
   CandidateOptions allRegisteredTools() {

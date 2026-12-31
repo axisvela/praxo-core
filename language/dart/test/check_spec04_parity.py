@@ -42,7 +42,7 @@ def go_symbols() -> set[str]:
 def main() -> int:
     inventory = (REPO / "spec" / "parity" / "dart.md").read_text(encoding="utf-8")
     assert "- Tier: core\n" in inventory
-    assert "- SPEC_VERSION: 0.4.0\n" in inventory
+    assert "- SPEC_VERSION: 0.5.0\n" in inventory
     symbols = go_symbols()
     seen: set[str] = set()
     for line in inventory.splitlines():
@@ -60,7 +60,7 @@ def main() -> int:
         seen.add(symbol)
     version = (PACKAGE / "VERSION").read_text(encoding="utf-8").strip()
     snapshot = (PACKAGE / "api" / f"{version}.txt").read_text(encoding="utf-8")
-    assert f"# PRAXO-CORE Dart API {version}\n# SPEC_VERSION 0.4.0\n" in snapshot
+    assert f"# PRAXO-CORE Dart API {version}\n# SPEC_VERSION 0.5.0\n" in snapshot
     for symbol in [
         "Contract04Config", "Contract04Bindings", "Contract04Diagnostic",
         "Contract04AssemblyHandle", "Contract04Delegation", "Contract04Parent",
@@ -69,7 +69,7 @@ def main() -> int:
         assert f"class {symbol}\n" in snapshot, f"missing Dart API symbol: {symbol}"
         assert f"`{symbol}" in inventory, f"missing parity documentation: {symbol}"
     assert seen
-    print(f"Dart static parity passed: {len(seen)} Go snapshot mappings; native contract inventory/API 0.4.0")
+    print(f"Dart static parity passed: {len(seen)} Go snapshot mappings; native contract inventory/API 0.5.0")
     print("Canonical Go parity tests: blocked_by_user_no_exe; no Go compiler invoked")
     return 0
 

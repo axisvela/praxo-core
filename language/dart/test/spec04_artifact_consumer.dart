@@ -20,7 +20,7 @@ Future<void> main() async {
       throw StateError('runtime origin outside isolated installation');
     }
   }
-  if (SPEC_VERSION != '0.4.0' || praxoCoreVersion != '0.22.0') {
+  if (SPEC_VERSION != '0.5.0' || praxoCoreVersion != '0.23.0') {
     throw StateError('artifact version mismatch');
   }
   if (!File('$installed/pubspec.yaml')

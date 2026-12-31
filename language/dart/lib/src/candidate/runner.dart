@@ -4,6 +4,7 @@ import '../errors.dart';
 import '../execution.dart';
 import '../hitl.dart';
 import '../json.dart';
+import '../lifecycle.dart';
 import '../models.dart';
 import '../runtime.dart';
 import 'errors.dart';
@@ -39,7 +40,9 @@ class CandidateRunner {
     return withExecutionCorrelation(
       runId,
       session.id,
-      () => _execute(plan, session, prompt, runId),
+      () => withLifecycleObserver(options.lifecycleObserver,
+          () => lifecycleScope('run', 'run.execute',
+              () => _execute(plan, session, prompt, runId))),
     );
   }
 
@@ -151,6 +154,7 @@ class CandidateRunner {
       _emit(plan, 'run.started', session.id, runId);
       for (var step = 1; step <= maxSteps; step++) {
         _checkAborted(plan);
+        final response = lifecycleScope('modelAction', 'model.generate', () {
         _authorize(plan, Action(kind: 'model.generate', sessionId: session.id));
         _checkDeadline();
         final context = plan.context;
@@ -181,6 +185,8 @@ class CandidateRunner {
               'model.generate', () => chain(kind, request, null));
         }
         _checkAborted(plan);
+        return response;
+        });
         _emitStream(plan, runId, session.id, 'messages', step, response.message);
         usage = usage.plus(response.usage);
         if (plan.maxTokens > 0 &&
@@ -315,9 +321,14 @@ class CandidateRunner {
           throw const CandidateError(
               'MODEL_OPERATION_UNSUPPORTED', 'model', 'model.stream');
         }
-        return model.generateStream(request, onDelta);
+        return model is LifecycleAttemptModel
+            ? model.generateStream(request, onDelta)
+            : modelAttempt(() => model.generateStream(request, onDelta),
+                streaming: true);
       }
-      return model.generate(request);
+      return model is LifecycleAttemptModel
+          ? model.generate(request)
+          : modelAttempt(() => model.generate(request));
     };
     final entries = plan.modelMiddleware;
     for (var index = entries.length - 1; index >= 0; index--) {
@@ -426,6 +437,8 @@ class CandidateRunner {
   ) {
     _checkAborted(plan);
     final prepared = <_PreparedTool>[];
+    Object? failure;
+    try {
     for (final call in calls) {
       _checkDeadline();
       prepared.add(_prepareTool(plan, call, runId, sessionId, step));
@@ -515,9 +528,36 @@ class CandidateRunner {
     }
     if (firstError != null) throw firstError;
     return (messages, effective);
+    } catch (error) {
+      failure = error;
+      rethrow;
+    } finally {
+      for (final entry in prepared) {
+        entry.lifecycle?.end(failure);
+      }
+    }
   }
 
   _PreparedTool _prepareTool(
+    _Plan plan,
+    ToolCall sourceCall,
+    String runId,
+    String sessionId,
+    int step,
+  ) {
+    final span = LifecycleSpan('toolAction', 'tool.invoke');
+    try {
+      final entry = span.run(
+          () => _prepareToolBody(plan, sourceCall, runId, sessionId, step));
+      entry.lifecycle = span;
+      return entry;
+    } catch (error) {
+      span.end(error);
+      rethrow;
+    }
+  }
+
+  _PreparedTool _prepareToolBody(
     _Plan plan,
     ToolCall sourceCall,
     String runId,
@@ -595,20 +635,34 @@ class CandidateRunner {
   }
 
   _ToolOutcome _executeTool(_Plan plan, _PreparedTool entry) {
+    final span = entry.lifecycle;
+    try {
+      final outcome = span == null
+          ? _executeToolBody(plan, entry)
+          : span.run(() => _executeToolBody(plan, entry));
+      span?.end();
+      return outcome;
+    } catch (error) {
+      span?.end(error);
+      rethrow;
+    }
+  }
+
+  _ToolOutcome _executeToolBody(_Plan plan, _PreparedTool entry) {
     _checkDeadline();
     if (entry.skip) {
       final encoded = Boundary.call('tool.result', () => Json.stringify(entry.value));
       _checkDeadline();
       return _ToolOutcome(entry.value, encoded);
     }
-    final value = Boundary.call(
+    final value = lifecycleScope('toolAttempt', 'tool.invoke', () => Boundary.call(
       'tool.invoke',
       () {
         final result = entry.tool!.invoke(entry.call.arguments);
         _checkDeadline();
         return result;
       },
-    );
+    ));
     _checkDeadline();
     final encoded = Boundary.call('tool.result', () => Json.stringify(value));
     return _ToolOutcome(value, encoded);
@@ -704,11 +758,13 @@ class CandidateRunner {
   void _authorize(_Plan plan, Action action) {
     final policy = plan.policy;
     if (policy == null) return;
+    lifecycleScope('policy', 'policy.authorize', () {
     final decision = Boundary.call('policy.authorize', () => policy(action));
     if (!decision.allowed) {
       throw const CandidateError(
           'AGENT_POLICY_DENIED', 'governance', 'policy.authorize');
     }
+    });
   }
 
   bool _toolAllowed(_Plan plan, String name) => plan.allowed.contains(name);
@@ -782,8 +838,9 @@ class _PreparedTool {
   final Tool? tool;
   final bool skip;
   final dynamic value;
+  LifecycleSpan? lifecycle;
 
-  const _PreparedTool(this.call, {this.tool, this.skip = false, this.value});
+  _PreparedTool(this.call, {this.tool, this.skip = false, this.value});
 }
 
 class _ToolOutcome {

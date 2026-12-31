@@ -90,21 +90,23 @@ extension _AgentGovernance on Agent {
   void _authorize(Action action) {
     final policy = options.policy;
     if (policy == null) return;
-    final Decision decision;
-    try {
-      decision = policy(Action(
-          kind: action.kind,
-          toolName: action.toolName,
-          sessionId: action.sessionId,
-          arguments: _copyArguments(action.arguments ?? {})));
-    } on PraxoError {
-      rethrow;
-    } on Object {
-      throw const PraxoError('POLICY_ERROR', 'policy backend unavailable');
-    }
-    if (!decision.allowed) {
-      throw PraxoError('AGENT_POLICY_DENIED',
-          'agent: ${action.kind} denied: ${decision.reason}');
-    }
+    lifecycleScope('policy', 'policy.authorize', () {
+      final Decision decision;
+      try {
+        decision = policy(Action(
+            kind: action.kind,
+            toolName: action.toolName,
+            sessionId: action.sessionId,
+            arguments: _copyArguments(action.arguments ?? {})));
+      } on PraxoError {
+        rethrow;
+      } on Object {
+        throw const PraxoError('POLICY_ERROR', 'policy backend unavailable');
+      }
+      if (!decision.allowed) {
+        throw PraxoError('AGENT_POLICY_DENIED',
+            'agent: ${action.kind} denied: ${decision.reason}');
+      }
+    });
   }
 }

@@ -1,32 +1,41 @@
 import '../agent.dart';
 import '../errors.dart';
 import '../json.dart';
+import '../lifecycle.dart';
 import '../models.dart';
 import 'provider_http.dart';
 
 /// Signature for GeminiSyncTransport.
 typedef GeminiSyncTransport = dynamic Function(
     String path, Map<String, dynamic> payload);
+
 /// Signature for GeminiAsyncTransport.
 typedef GeminiAsyncTransport = Future<dynamic> Function(
     String path, Map<String, dynamic> payload);
 
 /// The GeminiModel API.
-class GeminiModel implements StreamingModel {
+class GeminiModel implements StreamingModel, LifecycleAttemptModel {
   /// The baseUrl value.
   final String baseUrl;
+
   /// The model value.
   final String model;
+
   /// The apiKey value.
   final String? apiKey;
+
   /// The maxOutputTokens value.
   final int maxOutputTokens;
+
   /// The transport value.
   final GeminiSyncTransport? transport;
+
   /// The asyncTransport value.
   final GeminiAsyncTransport? asyncTransport;
+
   /// The streamTransport value.
   final GeminiSyncTransport? streamTransport;
+
   /// The timeout value.
   final Duration timeout;
 
@@ -46,15 +55,17 @@ class GeminiModel implements StreamingModel {
     _validate();
     final payload = buildPayload(request);
     final path = _path();
-    final data = transport != null
-        ? transport!(path, payload)
-        : postSync(
-            uri: Uri.parse('${_root()}$path'),
-            payload: payload,
-            headers: _headers(),
-            timeout: timeout,
-          );
-    return parseResponse(data);
+    return modelAttempt(() {
+      final data = transport != null
+          ? transport!(path, payload)
+          : postSync(
+              uri: Uri.parse('${_root()}$path'),
+              payload: payload,
+              headers: _headers(),
+              timeout: timeout,
+            );
+      return parseResponse(data);
+    });
   }
 
   /// Handles generateAsync().
@@ -80,23 +91,25 @@ class GeminiModel implements StreamingModel {
     final payload = buildPayload(request);
     final path =
         '/v1beta/models/${Uri.encodeComponent(model)}:streamGenerateContent?alt=sse';
-    final String text;
-    if (streamTransport != null) {
-      final value = streamTransport!(path, payload);
-      if (value is! String) {
-        throw const PraxoError(
-            'PROVIDER_HTTP', 'gemini: stream transport must return SSE text');
+    return modelAttempt(() {
+      final String text;
+      if (streamTransport != null) {
+        final value = streamTransport!(path, payload);
+        if (value is! String) {
+          throw const PraxoError(
+              'PROVIDER_HTTP', 'gemini: stream transport must return SSE text');
+        }
+        text = value;
+      } else {
+        text = postTextSync(
+          uri: Uri.parse('${_root()}$path'),
+          payload: payload,
+          headers: {..._headers(), 'Accept': 'text/event-stream'},
+          timeout: timeout,
+        );
       }
-      text = value;
-    } else {
-      text = postTextSync(
-        uri: Uri.parse('${_root()}$path'),
-        payload: payload,
-        headers: {..._headers(), 'Accept': 'text/event-stream'},
-        timeout: timeout,
-      );
-    }
-    return parseStream(text, onDelta);
+      return parseStream(text, onDelta);
+    }, streaming: true);
   }
 
   /// Handles parseStream().
@@ -123,10 +136,10 @@ class GeminiModel implements StreamingModel {
         throw PraxoError('MODEL_STREAM',
             'gemini: ${Json.string(error, 'message') ?? 'stream error'}');
       }
-      final usage = Json.get(chunk, 'usageMetadata') ?? const <String, dynamic>{};
+      final usage =
+          Json.get(chunk, 'usageMetadata') ?? const <String, dynamic>{};
       inputTokens = Json.integer(usage, 'promptTokenCount', inputTokens);
-      outputTokens =
-          Json.integer(usage, 'candidatesTokenCount', outputTokens);
+      outputTokens = Json.integer(usage, 'candidatesTokenCount', outputTokens);
       cachedTokens =
           Json.integer(usage, 'cachedContentTokenCount', cachedTokens);
       final candidates = Json.array(chunk, 'candidates');

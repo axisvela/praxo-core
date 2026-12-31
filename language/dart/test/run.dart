@@ -8,8 +8,10 @@ import '../lib/src/adapters/provider_http.dart';
 import 'authorization.dart' as authorization;
 import 'candidate.dart' as candidate;
 import 'correlation.dart' as correlation;
+import 'correlation_profile.dart' as correlation_profile;
 import 'execution_runtime.dart' as execution_runtime;
 import 'kelivela_adapter.dart' as kelivela_adapter;
+import 'lifecycle.dart' as lifecycle;
 import 'portable_config.dart' as portable_config;
 import 'portable_pattern.dart' as portable_pattern;
 import 'plugin_queue.dart' as plugin_queue;
@@ -60,6 +62,7 @@ String _pythonExecutable() {
 }
 
 Future<void> main() async {
+  lifecycle.main();
   await spec04.main();
   await plugin_queue.main();
   check(await readBoundedUtf8(Stream.value(utf8.encode('abcd')), 4, 'test') ==
@@ -1724,6 +1727,7 @@ Future<void> main() async {
   _executionTests();
   execution_runtime.executionRuntimeTests();
   correlation.correlationTests();
+  correlation_profile.correlationProfileTests();
   stdout.writeln('dart core tests passed');
 }
 

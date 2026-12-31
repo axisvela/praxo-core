@@ -4,6 +4,7 @@ import 'dart:io';
 import '../agent.dart';
 import '../errors.dart';
 import '../json.dart';
+import '../lifecycle.dart';
 import '../models.dart';
 import '../sse.dart';
 import 'provider_http.dart';
@@ -11,27 +12,35 @@ import 'provider_http.dart';
 /// Signature for OpenAISyncTransport.
 typedef OpenAISyncTransport = dynamic Function(
     String path, Map<String, dynamic> payload);
+
 /// Signature for OpenAIAsyncTransport.
 typedef OpenAIAsyncTransport = Future<dynamic> Function(
     String path, Map<String, dynamic> payload);
+
 /// Signature for OpenAIStreamTransport.
 typedef OpenAIStreamTransport = dynamic Function(
     String path, Map<String, dynamic> payload);
 
 /// The OpenAICompatibleModel API.
-class OpenAICompatibleModel implements StreamingModel {
+class OpenAICompatibleModel implements StreamingModel, LifecycleAttemptModel {
   /// The baseUrl value.
   final String baseUrl;
+
   /// The model value.
   final String model;
+
   /// The apiKey value.
   final String? apiKey;
+
   /// The transport value.
   final OpenAISyncTransport? transport;
+
   /// The asyncTransport value.
   final OpenAIAsyncTransport? asyncTransport;
+
   /// The streamTransport value.
   final OpenAIStreamTransport? streamTransport;
+
   /// The timeout value.
   final Duration timeout;
 
@@ -50,24 +59,28 @@ class OpenAICompatibleModel implements StreamingModel {
   Response generate(Request request) {
     _requireBaseUrl();
     final payload = buildPayload(request);
-    final data = transport != null
-        ? transport!('/chat/completions', payload)
-        : _postSync('/chat/completions', payload);
-    return parseResponse(data);
+    return modelAttempt(() {
+      final data = transport != null
+          ? transport!('/chat/completions', payload)
+          : _postSync('/chat/completions', payload);
+      return parseResponse(data);
+    });
   }
 
   @override
   Response generateStream(Request request, void Function(String) onDelta) {
     _requireBaseUrl();
     final payload = buildPayload(request)..['stream'] = true;
-    final text = streamTransport != null
-        ? streamTransport!('/chat/completions', payload)
-        : _postStreamSync('/chat/completions', payload);
-    if (text is! String) {
-      throw const PraxoError(
-          'PROVIDER_HTTP', 'stream transport must return SSE text');
-    }
-    return parseSseResponse(text, onDelta);
+    return modelAttempt(() {
+      final text = streamTransport != null
+          ? streamTransport!('/chat/completions', payload)
+          : _postStreamSync('/chat/completions', payload);
+      if (text is! String) {
+        throw const PraxoError(
+            'PROVIDER_HTTP', 'stream transport must return SSE text');
+      }
+      return parseSseResponse(text, onDelta);
+    }, streaming: true);
   }
 
   /// Handles generateAsync().
