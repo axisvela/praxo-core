@@ -15,6 +15,8 @@ import praxo/experimental/portable_config
 import ./portable_shared_config_tests
 import ./http_budget_fixture_tests
 import ./spec04_run
+import ./spec05_run
+import ./lifecycle
 
 if handleHttpFixtureCommandLine():
   quit(0)
@@ -2654,4 +2656,6 @@ testPortableSharedConfig()
 testHttpBudget()
 runHttpBudgetFixtureTests()
 discard runSpec04All()
+discard runSpec05All()
+runLifecycleTests()
 echo "nim tests passed"

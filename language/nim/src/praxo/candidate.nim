@@ -3,6 +3,7 @@ import std/options
 import std/times
 
 import ./agent
+import ./errors as coreErrors
 import ./candidate/errors
 import ./candidate/outcome
 import ./hitl
@@ -42,6 +43,7 @@ type
     assembledToolBindings: Option[seq[Tool]]
 
   Effective = object
+    lifecycleObserver: LifecycleObserver
     model: Model
     tools: seq[Tool]
     scope: seq[string]
@@ -74,6 +76,7 @@ type
     suppressReport: bool
 
   PreparedTool = object
+    lifecycleAction: LifecycleSpan
     toolIndex: int
     call: ToolCall
     skip: bool
@@ -174,10 +177,11 @@ proc piiMessages(eff: Effective, messages: seq[Message]): seq[Message] =
 proc authorizeEffective(eff: Effective, action: Action) =
   if eff.policy.isNil:
     return
-  let decision = eff.policy(action)
-  if decision.allowed:
-    return
-  fail("AGENT_POLICY_DENIED", "governance", "policy.authorize")
+  observeLifecycle("policy.evaluate"):
+    let decision = eff.policy(action)
+    if decision.allowed:
+      return
+    fail("AGENT_POLICY_DENIED", "governance", "policy.authorize")
 
 proc emitEvent(events: Sink, kind, sessionId, runId: string, data: JsonNode) =
   if events.isNil:
@@ -296,6 +300,7 @@ proc snapshot(agent: CandidateAgent): Effective =
     if name.len == 0:
       fail("AGENT_INVALID_OPTIONS", "configuration", "run.validate")
   result.model = source.model
+  result.lifecycleObserver = source.lifecycleObserver
   result.tools = @[]
   if agent.assembledToolBindings.isSome:
     for tool in agent.assembledToolBindings.get():
@@ -411,7 +416,7 @@ proc baseHandler(eff: Effective, limits: CallLimit): ModelHandler =
       fail("MODEL_OPERATION_UNSUPPORTED", "model", "model.stream")
     return boundary("model.stream"):
       limits.modelCall()
-      let value = eff.model.stream(request, eff.onDelta)
+      let value = eff.model.generateStream(request, eff.onDelta)
       validateResponse(value, "model.stream")
       value
 
@@ -474,6 +479,9 @@ proc prepareTool(eff: Effective, call: ToolCall, runId, sessionId: string,
   return PreparedTool(toolIndex: index, call: active, skip: false)
 
 proc executeTask(eff: Effective, item: PreparedTool): ToolOutcome =
+  activateLifecycleSpan(item.lifecycleAction)
+  var lifecycleCode = "OK"
+  defer: finishLifecycleSpan(item.lifecycleAction, lifecycleCode)
   result.call = item.call
   result.index = item.toolIndex
   if item.skip:
@@ -493,6 +501,7 @@ proc executeTask(eff: Effective, item: PreparedTool): ToolOutcome =
     result.message = boundary("tool.result"):
       newMessageTool(encodeJson(result.value), item.call.id)
   except CatchableError as error:
+    lifecycleCode = coreErrors.errorCode(error)
     if deadlineExpired():
       fail("AGENT_DEADLINE_EXCEEDED", "lifecycle", "run.execute")
     result.error = asCandidate(error, "tool.invoke")
@@ -518,7 +527,15 @@ proc executeToolCalls(eff: Effective, calls: seq[ToolCall], runId,
     let ending = min(position + parallel, calls.len)
     var prepared: seq[PreparedTool] = @[]
     for index in position ..< ending:
-      prepared.add(prepareTool(eff, calls[index], runId, sessionId, step, limits))
+      let action = startLifecycleSpan("tool.invoke")
+      try:
+        var item = prepareTool(eff, calls[index], runId, sessionId, step, limits)
+        item.lifecycleAction = action
+        prepared.add(item)
+        suspendLifecycleSpan(action)
+      except CatchableError as error:
+        finishLifecycleSpan(action, coreErrors.errorCode(error))
+        raise
     var outcomes: seq[ToolOutcome] = @[]
     for item in prepared:
       outcomes.add(executeTask(eff, item))
@@ -584,7 +601,11 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
   messages.add(newMessage(ROLE_USER, prompt))
   let now = getTime()
   inc runSequence
-  let runId = "run-" & $now.toUnix() & "-" & $now.nanosecond & "-" & $runSequence
+  let runId = lifecycleId()
+  let lifecycleScope = enterLifecycle(eff.lifecycleObserver, runId)
+  var runCode = "OK"
+  defer: leaveLifecycle(lifecycleScope, runCode)
+  discard startLifecycleSpan("agent.run")
   let previousCorrelation = correlationState.enterCorrelation(runId, session.id)
   defer: correlationState.leaveCorrelation(previousCorrelation)
   let control = RunControl()
@@ -608,17 +629,18 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
       checkCancelled(eff)
       let specs = advertiseSpecs(eff)
       let modelMessages = piiMessages(eff, messages)
-      boundary("policy.authorize"):
-        authorizeEffective(eff, newAction("model.generate", session.id))
-      checkDeadline()
       var response: Response
-      try:
-        response = generateResponse(eff, modelMessages, specs, limits)
-      except CatchableError as error:
-        if deadlineExpired():
-          fail("AGENT_DEADLINE_EXCEEDED", "lifecycle", "run.execute")
-        raise error
-      checkDeadline()
+      observeLifecycle("model.generate"):
+        boundary("policy.authorize"):
+          authorizeEffective(eff, newAction("model.generate", session.id))
+        checkDeadline()
+        try:
+          response = generateResponse(eff, modelMessages, specs, limits)
+        except CatchableError as error:
+          if deadlineExpired():
+            fail("AGENT_DEADLINE_EXCEEDED", "lifecycle", "run.execute")
+          raise error
+        checkDeadline()
       emitStream(eff, runId, session.id, "messages", step,
         messageWire(response.message))
       total = addUsage(total, response.usage)
@@ -649,6 +671,7 @@ proc execute(eff: Effective, session: Session, prompt: string): RunResult =
       inc step
     fail("AGENT_MAX_STEPS", "resource", "run.execute")
   except CatchableError as error:
+    runCode = coreErrors.errorCode(error)
     var primary = asCandidate(error, "run.execute")
     if deadlineExpired() and primary.code in ["AGENT_CANCELLED", "AGENT_ABORTED"]:
       primary = newCandidateError("AGENT_DEADLINE_EXCEEDED", "lifecycle",

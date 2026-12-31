@@ -15,8 +15,10 @@ import ./praxo/adapters/openai_compatible
 import ./praxo/adapters/harmovela_sink
 import ./praxo/adapters/otel_sink
 import ./praxo/adapters/mcp
+import ./praxo/correlation/api as correlation_api
 
 export errors, jsonutil, models, toolcall, jsonschema, plugin, runtime, middleware, hitl, agent, retriever, delegation
 export openai_compatible
 export harmovela_sink
 export otel_sink
+export correlation_api

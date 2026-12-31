@@ -10,6 +10,8 @@ import ./jsonutil
 import ./models
 import ./middleware
 import ./runtime
+import ./lifecycle
+export lifecycle
 
 proc echoInvoke(arguments: JsonNode): JsonNode =
   return arguments
@@ -44,6 +46,7 @@ type
     stream*: proc(request: Request, onDelta: proc(delta: string)): Response {.closure.}
 
   AgentOptions* = object
+    lifecycleObserver*: LifecycleObserver
     model*: Model
     tools*: seq[Tool]
     toolSelection*: Option[ToolSelection]
@@ -74,12 +77,28 @@ proc newTool*(name: string, description: string,
     risk: risk, invoke: invoke)
 
 proc call*(tool: Tool, arguments: JsonNode): JsonNode =
-  inc tool.calls
-  if tool.invoke.isNil:
-    return arguments
-  return tool.invoke(arguments)
+  observeLifecycle("tool.attempt"):
+    inc tool.calls
+    if tool.invoke.isNil:
+      return arguments
+    return tool.invoke(arguments)
 
 proc generate*(model: Model, request: Request): Response =
+  if model.mode != "fallback":
+    observeLifecycle("model.attempt"):
+      if model.mode == "callback":
+        if model.invoke.isNil:
+          raisePraxo("MODEL_ERROR", "model callback is not configured")
+        return model.invoke(request)
+      if model.mode == "static":
+        return newResponse(newMessageAssistant(model.content))
+      if model.mode == "failing":
+        raisePraxo("MODEL_ERROR", "primary model failed")
+      if model.index >= model.script.len:
+        raisePraxo("MODEL_ERROR", "script exhausted")
+      result = model.script[model.index]
+      inc model.index
+      return
   if model.mode == "callback":
     if model.invoke.isNil:
       raisePraxo("MODEL_ERROR", "model callback is not configured")
@@ -105,7 +124,8 @@ proc generate*(model: Model, request: Request): Response =
 proc generateStream*(model: Model, request: Request,
                      onDelta: proc(delta: string)): Response =
   if not model.stream.isNil:
-    return model.stream(request, onDelta)
+    observeLifecycle("model.attempt"):
+      return model.stream(request, onDelta)
   result = model.generate(request)
   if result.message.content.len > 0:
     onDelta(result.message.content)
@@ -188,13 +208,17 @@ proc authorize(options: AgentOptions, action: Action) =
     return
   var policyAction = action
   policyAction.arguments = copyJson(action.arguments)
-  let decision =
-    try:
-      options.policy(policyAction)
-    except PraxoError:
-      raise
-    except CatchableError:
-      raisePraxo("POLICY_ERROR", "policy backend unavailable")
+  var decision: Decision
+  observeLifecycle("policy.evaluate"):
+    decision =
+      try:
+        options.policy(policyAction)
+      except PraxoError:
+        raise
+      except CatchableError:
+        raisePraxo("POLICY_ERROR", "policy backend unavailable")
+    if not decision.allowed:
+      raisePraxo("AGENT_POLICY_DENIED", "policy denied")
   if decision.allowed:
     return
   var message = "agent: " & action.kind & " denied"
@@ -279,7 +303,11 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
     raisePraxo("MODEL_ERROR", "model is not configured")
   let now = getTime()
   inc runSequence
-  let runId = "run-" & $now.toUnix() & "-" & $now.nanosecond & "-" & $runSequence
+  let runId = lifecycleId()
+  let lifecycleScope = enterLifecycle(options.lifecycleObserver, runId)
+  var runCode = "OK"
+  defer: leaveLifecycle(lifecycleScope, runCode)
+  discard startLifecycleSpan("agent.run")
   let previousCorrelation = correlationState.enterCorrelation(runId, session.id)
   defer: correlationState.leaveCorrelation(previousCorrelation)
   var messages: seq[Message] = @[]
@@ -322,13 +350,15 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
             toolCalls.add(call)
           message.toolCalls = toolCalls
           modelMessages.add(message)
-      limits.modelCall()
-      authorize(options, newAction("model.generate", session.id))
-      let response =
-        if options.onDelta.isNil:
-          options.model.generate(newRequest(modelMessages, specs))
-        else:
-          options.model.generateStream(newRequest(modelMessages, specs), options.onDelta)
+      var response: Response
+      observeLifecycle("model.generate"):
+        limits.modelCall()
+        authorize(options, newAction("model.generate", session.id))
+        response =
+          if options.onDelta.isNil:
+            options.model.generate(newRequest(modelMessages, specs))
+          else:
+            options.model.generateStream(newRequest(modelMessages, specs), options.onDelta)
       emitStream(options, runId, session.id, "messages", step,
         messageWire(response.message))
       total = addUsage(total, response.usage)
@@ -350,6 +380,11 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
         return result
       var effectiveCalls: seq[ToolCall] = @[]
       for call in response.message.toolCalls:
+        let toolAction = startLifecycleSpan("tool.invoke")
+        defer:
+          let failure = getCurrentException()
+          finishLifecycleSpan(toolAction,
+            if failure of CatchableError: errorCode(cast[ref CatchableError](failure)) else: "OK")
         let originalName = call.name
         let originalArguments = copyJson(call.arguments)
         if not toolAllowed(options, originalName):
@@ -363,6 +398,7 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
           raisePraxo("AGENT_TOOL_NOT_ALLOWED", "agent: tool " & active.name & " is not allowed")
         let outcome = applyInterrupt(options, active, runId, session.id)
         if outcome.skip:
+          finishLifecycleSpan(toolAction)
           effectiveCalls.add(active)
           emitStream(options, runId, session.id, "tasks", step,
             streamTaskEndData(active.name, %outcome.response, ""))
@@ -391,12 +427,14 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
         try:
           value = options.tools[index].call(active.arguments)
         except CatchableError as toolError:
+          finishLifecycleSpan(toolAction, errorCode(toolError))
           let endData = streamTaskEndData(active.name, newJNull(), toolError.msg)
           try:
             emitStream(options, runId, session.id, "tasks", step, endData)
           except CatchableError:
             discard
           raise
+        finishLifecycleSpan(toolAction)
         emitStream(options, runId, session.id, "tasks", step,
           streamTaskEndData(active.name, value, ""))
         let storedValue = if options.pii: redactValue(value) else: value
@@ -408,6 +446,7 @@ proc runAgent*(options: AgentOptions, session: Session, prompt: string): RunResu
       messages[assistantIndex].toolCalls = effectiveCalls
     raisePraxo("AGENT_MAX_STEPS", "maximum steps exceeded")
   except CatchableError as error:
+    runCode = errorCode(error)
     var data = newJObject()
     data["error"] = %error.msg
     try:

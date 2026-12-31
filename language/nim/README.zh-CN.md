@@ -9,11 +9,11 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 项目 | 值 |
 | --- | --- |
 | 包名 | `praxo_core` |
-| 当前源码版本 | `0.22.0` |
-| 源码标签 | `nim/v0.22.0` |
-| 契约 | `SPEC_VERSION` `0.4.0` |
+| 当前源码版本 | `0.23.0` |
+| 源码标签 | `nim/v0.23.0` |
+| 契约 | `SPEC_VERSION` `0.5.0` |
 | 注册表 | Nimble/nim-lang packages (unverified) |
-| 发布状态 | 未记录包注册表发布；source tag `nim/v0.22.0`；split repository 已打 `v0.22.0`；nimpkgs recrawl pending |
+| 发布状态 | 未记录包注册表发布；source tag `nim/v0.23.0`；split repository 已打 `v0.22.0`；nimpkgs recrawl pending |
 | 许可证 | MIT |
 | 文档 | [中文](https://axisvela.github.io/praxo-core/zh-CN/languages/nim/) / [English](https://axisvela.github.io/praxo-core/languages/nim/) |
 
