@@ -1,8 +1,8 @@
 package com.axisvela.praxo;
 
 public final class Version {
-    public static final String SDK_VERSION = "0.28.0";
-    public static final String SPEC_VERSION = "0.4.0";
+    public static final String SDK_VERSION = "0.29.0";
+    public static final String SPEC_VERSION = "0.5.0";
 
     private Version() {
     }

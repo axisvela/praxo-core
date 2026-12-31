@@ -62,6 +62,7 @@ public final class AgentOptions {
     public boolean legacy;
     public long deadlineMillis;
     public ExecutionLedger.OutcomeLedger outcomeLedger;
+    public LifecycleObserver lifecycle;
 
     public AgentOptions(Model model) {
         this.model = model;
@@ -107,6 +108,7 @@ public final class AgentOptions {
         legacy = source.legacy;
         deadlineMillis = source.deadlineMillis;
         outcomeLedger = source.outcomeLedger;
+        lifecycle = source.lifecycle;
     }
 
     public static AgentOptions legacy(Model model) {

@@ -13,6 +13,8 @@ public final class ErrorClassifier {
 
     private static final Map<String, String[]> KNOWN = Map.ofEntries(
             Map.entry("AGENT_ABORTED", new String[]{"lifecycle", "run.execute"}),
+            Map.entry("AGENT_CORRELATION_INVALID", new String[]{"configuration", "correlation.validate"}),
+            Map.entry("AGENT_CORRELATION_CONFLICT", new String[]{"configuration", "correlation.validate"}),
             Map.entry("AGENT_MAX_STEPS", new String[]{"resource", "run.execute"}),
             Map.entry("AGENT_MAX_TOKENS", new String[]{"resource", "run.execute"}),
             Map.entry("AGENT_CONTEXT_BUDGET", new String[]{"resource", "context.prepare"}),

@@ -13,15 +13,15 @@ Governed delegation is available through `portableconfig.Contract04Node` and
 `portableconfig.Contract04Manager`; shared `agent.delegation` request, result,
 task, and runner DTOs remain available.
 
-Current source is `0.28.0` (published source tag `java/v0.28.0`);
-the latest built source release tag is `java/v0.28.0`. The `0.21.0` line adds
+Current source is `0.29.0` (published source tag `java/v0.29.0`);
+the latest built source release tag is `java/v0.29.0`. The `0.21.0` line adds
 the shared-core
 gap completion wave and the `0.21.1` patch preserves sequential tool-preparation
 error ordering. The earlier `java/v0.2.3` tag retains `io.axisvela.praxo`. The
-current source binds to `SPEC_VERSION` `0.4.0`
+current source binds to `SPEC_VERSION` `0.5.0`
 (`com.axisvela.praxo.Version.SPEC_VERSION`).
 
-The latest built `java/v0.28.0` GitHub Release carries the sealed JAR, sources/Javadoc
+The latest built `java/v0.29.0` GitHub Release carries the sealed JAR, sources/Javadoc
 JARs, `pom.xml`, and `SHA256.json` payload while Maven Central remains at `0.20.0`.
 The `0.28.0` release is not published to Maven Central.
 
@@ -113,10 +113,10 @@ dependencies {
 This is the Maven Central version verified on 2026-12-24, not working source
 `0.28.0`.
 
-## GitHub Release JAR (`java/v0.28.0`, no Maven Central publication)
+## GitHub Release JAR (`java/v0.29.0`, no Maven Central publication)
 
 Source `0.28.0` is tagged but not on Maven Central. The latest built
-[`java/v0.28.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0)
+[`java/v0.29.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0)
 contains the sealed release payload:
 [`praxo-core-0.28.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.28.0/praxo-core-0.28.0.jar),
 `praxo-core-0.28.0-sources.jar`, `praxo-core-0.28.0-javadoc.jar`, `pom.xml`, and
