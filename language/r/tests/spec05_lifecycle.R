@@ -2,12 +2,22 @@ args <- commandArgs(trailingOnly = FALSE)
 script_arg <- args[grep("^--file=", args)]
 script <- if (length(script_arg)) sub("^--file=", "", script_arg[1]) else ""
 test_dir <- if (nzchar(script)) dirname(normalizePath(script)) else getwd()
-root <- normalizePath(file.path(test_dir, "..", "..", ".."), winslash = "/")
-cor_dir <- file.path(root, "language", "r", "R")
-for (file in c("json.R", "core.R", "execution.R", "correlation_core.R",
-               "correlation_state.R", "correlation_propagation.R",
-               "lifecycle.R", "otel.R", "otel_lifecycle.R", "agent.R")) {
-  source(file.path(cor_dir, file))
+candidates <- c(normalizePath(file.path(test_dir, "..", "..", ".."), winslash = "/", mustWork = FALSE),
+                normalizePath(file.path(test_dir, "..", ".."), winslash = "/", mustWork = FALSE))
+roots <- candidates[file.exists(file.path(candidates, "language", "r", "R", "json.R"))]
+if (length(roots)) {
+  root <- roots[[1]]
+  cor_dir <- file.path(root, "language", "r", "R")
+  for (file in c("json.R", "core.R", "execution.R", "correlation_core.R",
+                 "correlation_state.R", "correlation_propagation.R",
+                 "lifecycle.R", "otel.R", "otel_lifecycle.R", "agent.R")) {
+    source(file.path(cor_dir, file))
+  }
+} else if (requireNamespace("praxocore", quietly = TRUE)) {
+  library(praxocore)
+} else {
+  cat("SPEC 0.5.0 lifecycle tests skipped: source tree unavailable\n")
+  quit(save = "no", status = 0)
 }
 
 check <- function(condition, message) {

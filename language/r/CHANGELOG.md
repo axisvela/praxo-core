@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.28.1 - 2027-01-01
+
+Source tag `r/v0.28.1`.
+
+- Load the installed `praxocore` package when `tests/spec05_lifecycle.R` runs inside `R CMD check`, while retaining source-tree loading for direct repository test runs.
+
 ## 0.28.0 - 2026-12-31
 
 Source tag `r/v0.28.0`.

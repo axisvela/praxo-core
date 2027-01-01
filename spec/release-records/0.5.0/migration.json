@@ -95,7 +95,7 @@
       }
     },
     "C#": {
-      "releaseTag": "csharp/v0.26.0",
+      "releaseTag": "csharp/v0.26.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -155,7 +155,7 @@
       }
     },
     "Lua": {
-      "releaseTag": "lua/v0.24.0",
+      "releaseTag": "lua/v0.24.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -170,7 +170,7 @@
       }
     },
     "Dart": {
-      "releaseTag": "dart/v0.23.0",
+      "releaseTag": "dart/v0.23.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -185,7 +185,7 @@
       }
     },
     "Elixir": {
-      "releaseTag": "elixir/v0.27.0",
+      "releaseTag": "elixir/v0.27.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -200,7 +200,7 @@
       }
     },
     "Perl": {
-      "releaseTag": "perl/v0.23.0",
+      "releaseTag": "perl/v0.23.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,
@@ -215,7 +215,7 @@
       }
     },
     "R": {
-      "releaseTag": "r/v0.28.0",
+      "releaseTag": "r/v0.28.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,

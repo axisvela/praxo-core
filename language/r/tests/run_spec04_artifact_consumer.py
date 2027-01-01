@@ -1,6 +1,7 @@
 import importlib.util
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -40,6 +41,7 @@ def assert_no_executables(directory):
 
 def main():
     assert_pure_r(SOURCE)
+    version = re.search(r"(?m)^Version:\s*(\S+)", (SOURCE / "DESCRIPTION").read_text(encoding="utf-8")).group(1)
     preferred = Path("D:/Users/hanhw1/AppData/Local/Temp/opencode")
     with tempfile.TemporaryDirectory(prefix="r-spec04-artifact-", dir=preferred if preferred.exists() else None) as folder:
         work = Path(folder)
@@ -70,7 +72,7 @@ def main():
         assert_pure_r(package)
         assert_no_executables(work)
         command([R, "--vanilla", "CMD", "build", "--no-build-vignettes", "--no-manual", package], work, env)
-        archive = work / "praxocore_0.28.0.tar.gz"
+        archive = work / f"praxocore_{version}.tar.gz"
         assert archive.is_file(), "versioned R archive missing"
         with tarfile.open(archive) as contents:
             assert not any(name.lower().endswith(".exe") for name in contents.getnames())
@@ -83,8 +85,8 @@ def main():
         consumer = installed / "spec04" / "spec04.R"
         command([RSCRIPT, "--vanilla", "-e",
                  'p <- library(praxocore, lib.loc=Sys.getenv("PRAXO_LIBRARY"));'
-                 'stopifnot(as.character(packageVersion("praxocore")) == "0.28.0",'
-                 'spec_version() == "0.5.0", sdk_version() == "0.28.0");'
+                 f'stopifnot(as.character(packageVersion("praxocore")) == "{version}",'
+                 f'spec_version() == "0.5.0", sdk_version() == "{version}");'
                  'cat("isolated installed version and contract passed\\n")'], work, env)
         command([RSCRIPT, "--vanilla", consumer], work, env)
         module_spec = importlib.util.spec_from_file_location(

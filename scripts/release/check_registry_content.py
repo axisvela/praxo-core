@@ -36,9 +36,9 @@ def check(kind, name, version, local):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-1)?", version):
         raise ValueError("expected exact release version")
     if kind == "lua":
-        remote = fetch(f"https://luarocks.org/manifests/hanhhuiwen/{name}-{version}.src.rock")
-        if remote is not None and remote != local.read_bytes():
-            raise ValueError("published source rock differs from validated artifact")
+        remote = fetch(f"https://luarocks.org/manifests/hanhhuiwen/{name}-{version}.rockspec")
+        if remote is not None and remote.replace(b"\r\n", b"\n") != local.read_bytes().replace(b"\r\n", b"\n"):
+            raise ValueError("published rockspec differs from validated artifact")
     elif kind == "cocoapods":
         remote = fetch(f"https://trunk.cocoapods.org/api/v1/pods/{name}/specs/{version}")
         if remote is not None and json.loads(remote) != json.loads(local.read_bytes()):

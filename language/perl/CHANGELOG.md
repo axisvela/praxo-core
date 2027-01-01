@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.23.1 - 2027-01-01
+
+Source tag `perl/v0.23.1`.
+
+- Resolve SPEC 0.5.0 correlation fixtures from `PRAXO_SPEC_ROOT` with repository-relative fallbacks, skip cleanly when unavailable, and pass the source tree to packaged archive validation so CPAN consumer tests exercise repository fixtures.
+
 - Add lifecycle-v1 observer hooks and OTLP lifecycle adapter with bounded explicit export; preserve correlation object identity and fix legacy timeout/error propagation. Lifecycle tests run in the normal suite.
 
 ## 0.23.0 - 2026-12-31

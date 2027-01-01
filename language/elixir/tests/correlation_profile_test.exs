@@ -3,11 +3,28 @@ defmodule Praxo.CorrelationProfileTests do
   alias Praxo.Json
 
   def run do
-    directory = Path.expand("../../../spec/contract-0.5.0", __DIR__)
-    total = run_vectors(directory)
-    Code.require_file("correlation_cor_test.exs", __DIR__)
-    scenarios = Praxo.CorrelationCorTests.run(directory)
-    IO.puts("elixir correlation profile tests passed (#{total} vectors, #{scenarios} cor scenarios)")
+    case spec_root() do
+      nil ->
+        IO.puts("elixir correlation profile tests skipped: fixtures unavailable")
+        :ok
+      root ->
+        directory = Path.join(root, "contract-0.5.0")
+        total = run_vectors(directory)
+        Code.require_file("correlation_cor_test.exs", __DIR__)
+        scenarios = Praxo.CorrelationCorTests.run(directory)
+        IO.puts("elixir correlation profile tests passed (#{total} vectors, #{scenarios} cor scenarios)")
+    end
+  end
+
+  defp spec_root do
+    candidates = [System.get_env("PRAXO_SPEC_ROOT"),
+                  Path.expand("../../../spec", __DIR__),
+                  Path.expand("../../spec", __DIR__),
+                  Path.expand("../spec", __DIR__)]
+    Enum.find(candidates, fn candidate ->
+      candidate not in [nil, ""] and
+        File.exists?(Path.join([candidate, "contract-0.5.0", "correlation.json"]))
+    end)
   end
 
   defp check(true, _message), do: :ok

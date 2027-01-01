@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.26.1 - 2027-01-01
+
+Source tag `csharp/v0.26.1`.
+
+- Republish the package as `0.26.1` after post-publish NuGet verification compared retrieved archive bytes with a rebuilt local archive; verify NuGet package identity and nuspec version instead of raw archive digests.
+
 - Add public native SPEC `0.5.0` execution correlation profile
   (`Praxo.Core.Correlation`) covering snapshot/ref/causal-link validation,
   transitions, strict W3C trace context, observation, worker/MCP envelope

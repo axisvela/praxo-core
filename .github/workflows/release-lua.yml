@@ -113,7 +113,7 @@ jobs:
         shell: bash
         run: |
           version="$(cat language/lua/VERSION)"
-          python3 -m scripts.release.check_registry_content lua praxo-core "${version}-1" "dist/praxo-core-${version}-1.src.rock"
+          python3 -m scripts.release.check_registry_content lua praxo-core "${version}-1" "language/lua/praxo-core-${version}-1.rockspec"
       - name: Publish to LuaRocks
         if: steps.registry.outputs.already_published != 'true'
         env:
@@ -130,5 +130,5 @@ jobs:
         shell: bash
         run: |
           version="$(cat language/lua/VERSION)"
-          artifact="$(sha256sum "dist/praxo-core-${version}-1.src.rock" | awk '{print $1}')"
+          artifact="$(sha256sum "language/lua/praxo-core-${version}-1.rockspec" | awk '{print $1}')"
           python3 -m scripts.release.post_publish_registry_smoke --registry luarocks --package praxo-core --version "${version}-1" --expected-sha256 "${artifact}"

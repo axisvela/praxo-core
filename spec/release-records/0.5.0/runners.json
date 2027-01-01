@@ -910,7 +910,7 @@
     },
     {
       "language": "C#",
-      "releaseTag": "csharp/v0.26.0",
+      "releaseTag": "csharp/v0.26.1",
       "boundSpecVersion": "0.5.0",
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",
@@ -1002,7 +1002,7 @@
     },
     {
       "language": "Lua",
-      "releaseTag": "lua/v0.24.0",
+      "releaseTag": "lua/v0.24.1",
       "boundSpecVersion": "0.5.0",
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",
@@ -1025,7 +1025,7 @@
     },
     {
       "language": "Dart",
-      "releaseTag": "dart/v0.23.0",
+      "releaseTag": "dart/v0.23.1",
       "boundSpecVersion": "0.5.0",
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",
@@ -1048,7 +1048,7 @@
     },
     {
       "language": "Elixir",
-      "releaseTag": "elixir/v0.27.0",
+      "releaseTag": "elixir/v0.27.1",
       "boundSpecVersion": "0.5.0",
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",
@@ -1071,7 +1071,7 @@
     },
     {
       "language": "Perl",
-      "releaseTag": "perl/v0.23.0",
+      "releaseTag": "perl/v0.23.1",
       "boundSpecVersion": "0.5.0",
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",
@@ -1094,7 +1094,7 @@
     },
     {
       "language": "R",
-      "releaseTag": "r/v0.28.0",
+      "releaseTag": "r/v0.28.1",
       "boundSpecVersion": "0.5.0",
       "currentVectorDirectory": "vectors",
       "deliveryKind": "independent-core",
