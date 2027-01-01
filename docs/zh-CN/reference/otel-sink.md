@@ -82,7 +82,7 @@ method、URL、headers 和 body。Transport 返回状态码和有界响应 body�
 
 
 
-## 生命周期观测模式
+## 生命周期观测模式 {#lifecycle-observation-mode}
 
 上述逐事件 span 投影仍是旧事件 sink 契约。0.5.0 profile 另定义显式 `lifecycle-v1` 观测模式。Go 参考实现通过 `adapters/otel.NewLifecycle` 消费 Core 生命周期观测钩子实现；Core 只发出钩子，不导入适配器代码。Python、TypeScript、Java、Rust、C、C++、C#、D、Elixir、Julia、MATLAB/Octave、PHP、R、Ruby、Swift、V、Dart、Delphi、Erlang、Fortran、Haskell、Lua、Nim、Objective-C、OCaml、Perl、PowerShell 与 Zig 也包含 transport-seam 生命周期观察器/适配器源码。
 

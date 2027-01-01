@@ -93,7 +93,7 @@ Stream 投影按加法演进。使用方必须忽略未知 kind 和未知 data �
 
 ## 生命周期观测钩子
 
-Go 参考实现及其他具备 0.5.0 生命周期能力的 Core 实现会发出可选的生命周期观测起止事件，覆盖 run、策略求值、模型/工具逻辑 action 与 attempt。观测携带 correlation ID、action/attempt ID、时间戳、受限 outcome 与受限错误类别；不携带 prompt、arguments、output、token 或原始错误消息。Core 不导入任何遥测适配器。可选的 0.5.0 `lifecycle-v1` OTel 适配器消费这些钩子（见 [OpenTelemetry Sink](otel-sink.md#生命周期观测模式)）；上述逐事件投影仍是旧模式。生命周期观测钩子与 transport-seam OTel 适配器存在于 Go、Python、TypeScript、Java、Rust、C、C++、C#、D、Elixir、Julia、MATLAB/Octave、PHP、R、Ruby、Swift、V、Dart、Delphi、Erlang、Fortran、Haskell、Lua、Nim、Objective-C、OCaml、Perl、PowerShell 与 Zig。COBOL 仍绑定 0.4.0，只提供逐事件投影。其余 lifecycle-v1 闭包已加入本地原生测试与注入 transport 验证；不宣称真实外部 collector。
+Go 参考实现及其他具备 0.5.0 生命周期能力的 Core 实现会发出可选的生命周期观测起止事件，覆盖 run、策略求值、模型/工具逻辑 action 与 attempt。观测携带 correlation ID、action/attempt ID、时间戳、受限 outcome 与受限错误类别；不携带 prompt、arguments、output、token 或原始错误消息。Core 不导入任何遥测适配器。可选的 0.5.0 `lifecycle-v1` OTel 适配器消费这些钩子（见 [OpenTelemetry Sink](otel-sink.md#lifecycle-observation-mode)）；上述逐事件投影仍是旧模式。生命周期观测钩子与 transport-seam OTel 适配器存在于 Go、Python、TypeScript、Java、Rust、C、C++、C#、D、Elixir、Julia、MATLAB/Octave、PHP、R、Ruby、Swift、V、Dart、Delphi、Erlang、Fortran、Haskell、Lua、Nim、Objective-C、OCaml、Perl、PowerShell 与 Zig。COBOL 仍绑定 0.4.0，只提供逐事件投影。其余 lifecycle-v1 闭包已加入本地原生测试与注入 transport 验证；不宣称真实外部 collector。
 
 ## OpenTelemetry 映射
 
