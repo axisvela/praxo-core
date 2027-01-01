@@ -1,14 +1,14 @@
 # 嵌入方式与执行 Profile
 
-**设计状态：2026-11-08。** 一个 Agent Execution Kernel，一条 Core 版本线，三个集成层次。
+**设计起点：2026-11-08；源码边界核对：2027-01-01。** 一个 Agent Execution Kernel，一条 Core 版本线，三个集成层次。
 它们不是三个 Kernel、发行包、构造器开关或新增公共 API；本设计不改变默认行为、Wire schema
 或语言支持承诺。
 
-各 SDK 和适配器仍独立版本化，不新增 Profile 专属发行线。
+各框架实现和适配器独立版本化，不新增 Profile 专属发行线。
 
 | 层次 | 当前状态 | 选型 |
 | --- | --- | --- |
-| Standard Embedding | 现有嵌入行为 | 嵌入循环，由应用显式配置所需控制 |
+| Standard Embedding | 现有嵌入行为；当前 Go 要求策略或显式退出及显式工具范围 | 嵌入循环，由应用显式配置所需控制 |
 | Governed Execution Profile | 验收设计提案；已有部分集成证据 | 要求显式授权、操作绑定和故障处理 |
 | Embodied Integration Profile | 设计提案；AKROVELA 已选定；P1/F5 与 E1-E8 已通过；G1-G8 适用门禁通过（G2/G6 仿真不适用）；尚无已接受 P2/P3 运行 | 为已选定具身消费者增加远程动作与观测要求 |
 
@@ -16,6 +16,10 @@ Go 参考实现是行为起点，其他语言需分别声明控制能力与证�
 参见[契约与证据状态](../project/status/contract-status.md)。
 
 ## Standard Embedding
+
+活动共享源码契约为 `0.5.0`，COBOL 保留 `0.4.0`。已实现的策略、审批完整性、
+关联与受治理委派不是提案；下方更广的部署验收 Profile 仍是设计要求，
+不是认证产品、新 API 或全语言验收。消费者证据保留原版本和日期。
 
 Standard Embedding 命名现有普通嵌入方式，不是新的认证 Profile。应用使用现有 Agent、Model、
 Tool 接口，配置预算和可选控制，负责部署与外部效果。

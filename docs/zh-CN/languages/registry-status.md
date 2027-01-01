@@ -6,6 +6,7 @@
 - **源码与契约：** 31 个已发布 Core 框架实现中，30 个当前源码版本绑定 `0.5.0`，COBOL 仍绑定受支持的 `0.4.0`。12 个 Bridge/Sample 快照绑定 `0.4.0`。当前源码标签已推送，不表示所有注册表均已更新。
 - **分发版本：** 已发布或已索引的版本以本页下方各语言表格为准，不在顶部重复维护另一份版本清单。源码版本见 `language/registry-metadata.json` 与[语言总表](matrix.md)。
 - **独立检查：** 单仓库源码标签、mirror/split 主分支、分发仓库 tag、GitHub Release、注册表索引、隔离消费者安装与生产验收是不同状态，不能相互替代。
+- **分发核对：** 31 个 Core 分发仓库均已有当前 tag 与 GitHub Release；九个独立生成的发布源 split 已通过规范生成器刷新。五个 Sample mirror 保持仅 tag 的既有发布政策。这不表示所有注册表索引或消费者结果均已刷新。
 - **验证边界：** 契约绑定不代表完整 Go 功能对等或所有可选能力。MATLAB/Octave 共享核心仅有 GNU Octave 11.3.0 运行证据，原生 MATLAB 未验证。参见[发布绑定覆盖](../project/status/contract-status.md#release-binding-coverage)。
 
 注册表页面的描述、关键词与 README 可能落后于源码；页面验收见[Registry 页面与包介绍](registry-pages.md)。
@@ -26,7 +27,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Go | Go module proxy / pkg.go.dev | `v2.26.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.26.0 | 已发布 v2.26.0；当前源码标签 `go/v2.27.0` 已推送并创建 GitHub Release；2026-12-30 核验模块下载及不改源码的消费者升级；模块代理 v2.27.0 未发布 |
+| Go | Go module proxy / pkg.go.dev | `v2.27.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.27.0 | 源码标签 `go/v2.27.0` 与模块标签 `v2.27.0` 均有 GitHub Release；2027-01-01 核验 proxy 元数据及无 replace 的隔离模块消费者（9 项 allow/deny 与治理检查、vet/build/run）；此前升级证据保留各自版本范围 |
 | Python | PyPI | `0.29.0` | https://pypi.org/project/praxo-core/0.29.0/ | 已发布 0.29.0；当前源码标签 `python/v0.29.0` 已推送；2027-01-01 核验 PyPI 版本元数据；保留此前 0.28.0 wheel 与消费者证据 |
 | TypeScript | npm | `0.29.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.29.0 | staged 批准后已发布 0.29.0；当前源码标签 `typescript/v0.29.0` 已推送；2027-01-01 核验 npm 版本元数据；保留此前 0.28.0 tarball 与消费者证据 |
 | Java | Maven Central | `0.29.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.29.0/ | 已发布 Maven Central 0.29.0（2027-01-01 核验）；当前源码标签 `java/v0.29.0` 已推送并构建 JAR Release；保留此前 0.20.0 证据 |
@@ -38,37 +39,31 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | Erlang | Hex | `0.26.0` | https://hex.pm/packages/praxo_core_erlang/0.26.0 | 已发布 0.26.0；当前源码标签 `erlang/v0.26.0` 已推送；2027-01-01 核验注册表可用性 |
 | Ruby | RubyGems | `0.27.0` | https://rubygems.org/gems/praxo-core/versions/0.27.0 | 已发布 0.27.0；当前源码标签 `ruby/v0.27.0` 已推送；2027-01-01 核验注册表可用性 |
 | Lua | LuaRocks | `0.24.1-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.24.1-1 | 已发布 0.24.1-1；当前源码标签 `lua/v0.24.1` 已推送；2027-01-01 核验托管 rockspec |
-| PHP | Packagist | `0.27.0` | https://packagist.org/packages/axisvela/praxo-core#v0.27.0 | 已发布 0.27.0；当前源码标签 `php/v0.28.0` 已推送并创建 GitHub Release；Packagist 0.28.0 未发布；Packagist API 的 source/dist 提交与 PHP 镜像提交 `fe93bff14e3e` 一致 |
+| PHP | Packagist | `0.27.0` | https://packagist.org/packages/axisvela/praxo-core#v0.27.0 | 源码 `php/v0.28.0` 与 split `v0.28.0` 均有 GitHub Release；split 提交 `4666a35bab73` 与 211 个生成文件一致；2027-01-01 暂存制品的隔离 Composer allow/deny 与缺失文件负控通过；Packagist 仍索引 `fe93bff14e3e` 上的 0.27.0，尚非新 split |
 | Dart | pub.dev | `0.23.1` | https://pub.dev/packages/praxo_core/versions/0.23.1 | 已发布 0.23.1；当前源码标签 `dart/v0.23.1` 已推送；2027-01-01 核验 pub.dev 元数据；公共 API 已有 dartdoc 覆盖 |
-| D | DUB | `0.21.0` | https://code.dlang.org/packages/praxo-core | 已记录注册表 0.21.0；当前源码标签 `d/v0.23.0` 已推送并创建 GitHub Release；此前源码及 split 标签 `d/v0.22.0` / `v0.22.0` 已推送；DMD 插件进程测试通过 |
-| Swift | SPM / Swift Package Index | `0.23.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已记录索引 0.23.0；当前源码标签 `swift/v0.25.0` 已推送并创建 GitHub Release；此前源码及 split 标签 `swift/v0.24.0` / `v0.24.0` 已推送；未记录消费者 smoke |
+| D | DUB | `0.21.0` | https://code.dlang.org/packages/praxo-core | 已记录注册表 0.21.0；当前源码 `d/v0.23.0` 与 split `v0.23.0` 均有 GitHub Release；2027-01-01 核验当前 split 载荷；本次检查不刷新 DUB 索引声明 |
+| Swift | SPM / Swift Package Index | `0.23.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已记录索引 0.23.0；当前源码 `swift/v0.25.0` 与 split `v0.25.0` 均有 GitHub Release；2027-01-01 核验当前 split 载荷；SPI 索引与消费者 smoke 未复核 |
 | MATLAB | MATLAB File Exchange | `0.10.0` | https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core | 2026-12-01 已发布；当前源码标签 `matlab/v0.24.0` 已推送并创建 GitHub Release；此前 `matlab/v0.23.0` 已推送；引用 `0.10.0`；MATLAB 兼容性未验证 |
 | Octave | Octave Packages | `0.15.0` | https://gnu-octave.github.io/packages/praxo-core/ | 2026-12-25 已索引（包 0.15.0）；当前源码标签 `octave/v0.24.0` 已推送并创建 GitHub Release；此前 `octave/v0.23.0` 已推送；0.21.0 包 PR #913 待合并；未记录消费者安装 smoke |
 | PowerShell Core | PowerShell Gallery | `0.22.0` | https://www.powershellgallery.com/packages/praxo-core-ps/0.22.0 | 已发布 0.22.0（2027-01-01 Publish-Module 工作流通过；本地 Gallery 端点检查不可用）；当前源码标签 `powershell/v0.22.0` 已推送 |
 | PowerShell Bridge | PowerShell Gallery | `0.1.0` | https://www.powershellgallery.com/packages/praxo-core-ps-br/0.1.0 | 已发布 |
 | Perl | CPAN | `0.23.1` | https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.23.1 | 已发布 0.23.1；当前源码标签 `perl/v0.23.1` 已推送；2027-01-01 MetaCPAN release 页面可用（观察到 API 索引延迟） |
 | Haskell | Hackage | `0.24.0` | https://hackage.haskell.org/package/praxo-core-0.24.0 | 已发布 0.24.0；当前源码标签 `haskell/v0.24.0` 已推送；2027-01-01 核验 Hackage 元数据 |
-| R | r-universe | `0.28.0` | https://axisvela.r-universe.dev/praxocore | r-universe 已发布 0.28.0（2027-01-01 在 PACKAGES 核验源码包；平台重建待完成）；当前源码标签 `r/v0.28.1` 已推送且源码门禁通过；此前 `r/v0.28.0` 保留为历史源码标签；CRAN 未发布 |
-| Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | split 仓库 `v0.22.0` 已打 tag；nimpkgs 重新抓取待完成；当前源码标签 `nim/v0.23.0` 已推送并创建 GitHub Release |
+| R | r-universe | `0.28.1` | https://axisvela.r-universe.dev/praxocore | 2027-01-01 核验源码 PACKAGES 及运行 `53132078821` 的 Linux/macOS/Windows/Wasm 0.28.1 产物；source/Wasm 检查 OK，其余平台检查 WARNING（非无警告验收）；源码 `r/v0.28.1` 与 mirror `v0.28.1` 均有 GitHub Release；CRAN 未发布 |
+| Nim | nim-lang/packages（Nimble） | `unversioned` | https://github.com/axisvela/praxo-core-nim | 源码 `nim/v0.23.0` 与 split `v0.23.0` 均有 GitHub Release；2027-01-01 核验当前 split 载荷；nimpkgs 重新抓取待完成 |
 
 ### PHP 0.10.1 缺陷与 0.10.2 修正（2026-11-28）
 
-Packagist `axisvela/praxo-core==0.10.1` 损坏：其 split 产物缺少
-`src/autoload.php` 必需的 `src/PluginProcessHost.php`。
-[CI 46030983730](https://github.com/axisvela/praxo-core/actions/runs/46030983730)
-安装成功后在 Composer autoload 阶段失败。不要使用 `0.10.1`。
-
-`0.10.2` 从 split commit `ff9d2fe` 发布完整运行时载荷。Packagist 已索引
-`v0.10.2`；全新外部消费者在不使用 path 仓库或本地回退的情况下安装了该 dist，
-并验证自动加载、插件宿主类、allow 产生一次效果、deny 零效果。源码构建器与隔离
-Composer 检查共 8 项通过，另有 166 项原生测试通过。
+历史兼容提示：不要使用缺少运行时文件的 PHP `0.10.1`；`0.10.2` 已修正。
+详细缺陷与当时的验收证据见 [PHP 发布记录](https://github.com/axisvela/praxo-core/blob/main/language/php/PUBLISHING.md#published-defect)；
+当前发布状态以上表为准，不由这份历史记录推断。
 
 ## 已上传或等待索引
 
 | 语言 | 注册表 | 版本 | 地址 | 状态 |
 | --- | --- | --- | --- | --- |
-| Julia | Julia General Registry | not registered | https://github.com/axisvela/PraxoCore.jl/releases/tag/0.24.0 | 当前源码标签 `julia/v0.25.0` 已推送；此前 `julia/v0.24.0` 与 split tag `0.24.0` 已发布；2026-12-30 下载 tag 压缩包并通过 instantiate、conformance 与原生测试；General 仍不可用 |
-| V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | 已记录注册表 0.11.0；当前源码标签 `v/v0.23.0` 已推送并创建 GitHub Release；此前 `v/v0.22.0` 与 split 标签 `v0.22.0` 已推送；VPM 索引未复核 |
+| Julia | Julia General Registry | not registered | https://github.com/axisvela/PraxoCore.jl/releases/tag/0.25.0 | 源码 `julia/v0.25.0` 与 split `0.25.0` 均有 GitHub Release；2027-01-01 核验当前 split 载荷；2026-12-30 压缩包及运行时证据仍仅针对 0.24.0；General 仍不可用 |
+| V | VPM | `0.11.0` | https://vpm.vlang.io/packages/axisvela.praxocore | 已记录注册表 0.11.0；源码 `v/v0.23.0` 与 split `v0.23.0` 均有 GitHub Release；2027-01-01 核验当前 split 载荷；VPM 索引未复核 |
 | Delphi / Free Pascal | OPM / GitHub release | `0.15.0` | https://github.com/axisvela/praxo-core/releases/tag/delphi%2Fv0.23.0 | OPM 已收录 0.15.0（VersionAsString 0.15.0.0）；当前源码标签 `delphi/v0.24.0` 已推送并创建 GitHub Release；此前源码标签及 Release `delphi/v0.23.0` 已发布；不是新的 OPM 或 DPM 发布；Lazarus IDE/widgetsets 未验证 |
 
 ## 仅源码或未发布到注册表
@@ -77,8 +72,8 @@ Composer 检查共 8 项通过，另有 166 项原生测试通过。
 | --- | --- | --- |
 | Fortran | `fortran/v0.25.0` | 源码标签已推送并创建 GitHub Release；fpm registry 上游暂停 |
 | COBOL | `cobol/v0.21.0` | 无主流注册表 |
-| OCaml | `ocaml/v0.25.0` | 当前源码标签 `ocaml/v0.25.0` 已推送并创建 GitHub Release；此前 `ocaml/v0.24.0` 与 split tag `v0.24.0` 已发布；下载的 tag 压缩包与全部 140 个生成文件逐字节一致；规范包 CI 在 OCaml 4.14.2 与 5.5.0 下通过 opam 安装测试；未发布 opam |
-| Objective-C | `objc/v0.23.0` | 当前源码标签 `objc/v0.23.0` 已推送；标记版本上的 pod lint 已通过（run `53099975457`）；保留 `objc/v0.22.0` 不变；未发布 objc/v0.23.0 GitHub Release；CocoaPods Trunk 已停止作为发布目标 |
+| OCaml | `ocaml/v0.25.0` | 源码 `ocaml/v0.25.0` 与 split `v0.25.0` 均有 GitHub Release；split 提交 `70028bb5dfcf` 与含关联及可选 OTLP 的 162 个生成文件一致；规范独立包在 `53135516899` 中通过 4.14.2/5.5.0 的 Dune/opam 与消费者 CI；未发布 opam |
+| Objective-C | `objc/v0.23.0` | 当前源码标签 `objc/v0.23.0` 与 mirror 标签 `v0.23.0` 均有 GitHub Release；标记版本上的 pod lint 已通过（run `53099975457`）；保留 `objc/v0.22.0` 不变；CocoaPods Trunk 仍不作为发布目标 |
 | Zig | `zig/v0.24.0` | 当前源码标签 `zig/v0.24.0` 已推送并创建 GitHub Release；无中央注册表 |
 | Tcl / Lisp / Prolog | `tcl/v0.2.0`、`lisp/v0.2.0`、`prolog/v0.2.0` | 桥接源码标签；历史 `0.1.x` 标签（`tcl/v0.1.0`、`lisp/v0.1.0`、`prolog/v0.1.1`）对应的包未发布到包注册表，当前 `0.2.0` 快照同样没有独立 registry 包 |
 

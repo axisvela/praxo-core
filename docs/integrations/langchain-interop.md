@@ -5,6 +5,12 @@ message/model classes and `langgraph` `1.2.25` node orchestration in offline
 tests. No live provider, real model endpoint or deployed graph is verified. This
 page defines the boundary.
 
+Source review: 2027-01-01. The examples retain `praxo-core==0.14.0` in their
+installation requirements; the documented `PYTHONPATH=language/python` test
+command uses checkout source instead. Neither is an isolated acceptance of the
+current published `0.29.0` package. The pinned offline evidence below is not a
+claim of compatibility with arbitrary LangChain/LangGraph releases.
+
 PRAXO-CORE (praxo-core, praxocore) and LangChain are different layers. Core owns a
 governed agent run: tool authorization, scope, cancellation, checkpoints and
 events. LangChain-style libraries provide model access, prompts, retrievers and

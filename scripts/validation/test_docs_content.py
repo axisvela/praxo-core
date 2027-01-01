@@ -54,8 +54,11 @@ class DocumentationContentTests(unittest.TestCase):
                               "CANCELLED", "2026-11-28"):
                     self.assertIn(value, evidence)
                 status = (ROOT / "docs" / prefix / "languages/registry-status.md").read_text(encoding="utf-8")
-                for value in ("0.10.1", "0.10.2", "src/PluginProcessHost.php", "46030983730", "166", "ff9d2fe"):
+                for value in ("0.10.1", "0.10.2", "language/php/PUBLISHING.md#published-defect"):
                     self.assertIn(value, status)
+                publication = (ROOT / "language/php/PUBLISHING.md").read_text(encoding="utf-8")
+                for value in ("src/PluginProcessHost.php", "46030983730", "ff9d2fe"):
+                    self.assertIn(value, publication)
 
     def test_go_governed_acceptance_docs(self):
         source = (ROOT / "language/go/examples/consumer-go/governed_test.go").read_text(encoding="utf-8")

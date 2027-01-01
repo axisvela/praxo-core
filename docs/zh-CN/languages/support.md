@@ -129,7 +129,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Erlang | `0.26.0` | [Hex `0.26.0`](https://hex.pm/packages/praxo_core_erlang) | 记录版本一致 |
 | Fortran | `0.25.0` | 未记录发布 | 不推断可获取性 |
 | Octave | `0.24.0` | [Octave Packages `0.15.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
-| Go | `2.27.0` | [Go module proxy / pkg.go.dev `v2.26.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本不同 |
+| Go | `2.27.0` | [Go module proxy / pkg.go.dev `v2.27.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本一致 |
 | Haskell | `0.24.0` | [Hackage `0.24.0`](https://hackage.haskell.org/package/praxo-core) | 记录版本一致 |
 | Java | `0.29.0` | [Maven Central `0.29.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | 记录版本一致 |
 | Julia | `0.25.0` | 未记录发布 | 不推断可获取性 |
@@ -142,7 +142,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Perl | `0.23.1` | [CPAN (MetaCPAN index) `0.23.1`](https://metacpan.org/dist/Praxo-Core) | 记录版本一致 |
 | PowerShell | `0.22.0` | [PowerShell Gallery `0.22.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | 记录版本一致 |
 | Python | `0.29.0` | [PyPI `0.29.0`](https://pypi.org/project/praxo-core/) | 记录版本一致 |
-| R | `0.28.1` | [r-universe `0.28.0`](https://axisvela.r-universe.dev/praxocore) | 记录版本不同 |
+| R | `0.28.1` | [r-universe `0.28.1`](https://axisvela.r-universe.dev/praxocore) | 记录版本一致 |
 | Ruby | `0.27.0` | [RubyGems `0.27.0`](https://rubygems.org/gems/praxo-core) | 记录版本一致 |
 | Rust | `0.28.0` | [crates.io `0.28.0`](https://crates.io/crates/praxo-core) | 记录版本一致 |
 | Swift | `0.25.0` | [Swift Package Index `0.23.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | 记录版本不同 |

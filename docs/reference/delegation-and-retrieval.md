@@ -3,6 +3,11 @@
 These are optional adapter seams. They do not add a durable worker service, a
 vector database, or new Core wire contracts.
 
+Source-boundary review: 2027-01-01. `contract04` is the retained engine name, not
+the active contract version: 30 active Core implementations bind to `0.5.0`;
+COBOL retains `0.4.0`. Source coverage does not imply every current registry
+artifact or remote-worker integration was accepted.
+
 ## Delegation
 
 Governed delegation is available through each Core implementation's versioned

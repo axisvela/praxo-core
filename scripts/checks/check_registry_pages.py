@@ -36,7 +36,14 @@ def validate(root: Path) -> list[str]:
         return errors
 
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    text = pages_path.read_text(encoding="utf-8")
     versions = page_versions(pages_path)
+    version_path = pages_path
+    if not versions and "registry-status.md" in text and "language/registry-metadata.json" in text:
+        version_path = root / "docs/languages/registry-status.md"
+        if not version_path.is_file():
+            return ["missing linked registry-status.md"]
+        versions = page_versions(version_path)
     for language in PILOT:
         entry = metadata.get(language)
         if not isinstance(entry, dict):
@@ -45,17 +52,17 @@ def validate(root: Path) -> list[str]:
         expected = entry.get("published_version")
         actual = versions.get(language)
         if actual is None:
-            errors.append(f"registry-pages.md: missing pilot row for {language}")
+            errors.append(f"{version_path.name}: missing pilot row for {language}")
             continue
         if language == "Go":
             actual = actual.lstrip("v")
             expected = expected.lstrip("v") if isinstance(expected, str) else expected
         if actual != expected:
             errors.append(
-                f"{language}: registry-pages {actual!r} != metadata {expected!r}"
+                f"{language}: {version_path.name} {actual!r} != metadata {expected!r}"
             )
 
-    text = pages_path.read_text(encoding="utf-8")
+    text = version_path.read_text(encoding="utf-8")
     for language in PILOT:
         if f"| {language} |" in text and "https://" not in text.split(f"| {language} |", 1)[1].split("\n", 1)[0]:
             errors.append(f"registry-pages.md: {language} row lacks an HTTPS link")
@@ -77,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
         for error in errors:
             print(f"- {error}", file=sys.stderr)
         return 1
-    print("registry page check ok: pilot rows match registry metadata")
+    print("registry page check ok: linked publication versions match registry metadata")
     return 0
 
 

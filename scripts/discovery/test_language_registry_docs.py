@@ -350,7 +350,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                         self.assertEqual(after[key], before[key])
                 self.assertEqual(metadata["Go"]["source_version"], "v2.27.0")
                 go = next(entry for entry in synced["languages"] if entry["language"] == "Go")
-                self.assertEqual(go["version"], "2.26.0")
+                self.assertEqual(go["version"], "2.27.0")
                 self.assertEqual(go["install"], "go get github.com/axisvela/praxo-core-go/v2")
                 for field in ("version", "install", "registryPage", "package"):
                     with self.subTest(field=field):
@@ -372,7 +372,12 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                         r"(\| `[^`]+` \| )`[^`]+`( \| )`[^`]+`( \|)", r"\1VERSION\2VERSION\3", text
                     )
                     self.assertEqual(strip_versions(page.read_text(encoding="utf-8")), strip_versions(source))
-                    page.write_text(page.read_text(encoding="utf-8").replace("`2.26.0`", "`9.9.9`"), encoding="utf-8")
+                    page.write_text(
+                        page.read_text(encoding="utf-8").replace(
+                            f"`{SYNC.recommended_version(metadata['Go'])}`", "`9.9.9`"
+                        ),
+                        encoding="utf-8",
+                    )
                     with patch("sys.argv", ["sync_language_registry_docs.py", "--check"]):
                         self.assertEqual(SYNC.main(), 1)
                     with patch("sys.argv", ["sync_language_registry_docs.py"]):

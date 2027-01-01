@@ -9,7 +9,7 @@ language and run the verification commands.
 
 | Language | Package | Current recommended version | Source version | Starter |
 | --- | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core-go/v2` | `2.26.0` | `2.27.0` | [Go consumer](consumer-go.md) |
+| Go | `github.com/axisvela/praxo-core-go/v2` | `2.27.0` | `2.27.0` | [Go consumer](consumer-go.md) |
 | Python | `praxo-core` | `0.29.0` | `0.29.0` | [Python consumer](consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | `0.29.0` | `0.29.0` | [TypeScript consumer](consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | `0.29.0` | `0.29.0` | [Java consumer](consumer-java.md) |
@@ -19,7 +19,7 @@ language and run the verification commands.
 | Lua | `praxo-core` | `0.24.1-1` | `0.24.1-1` | [Lua starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
 | C# | `Praxo.Core` | `0.26.1` | `0.26.1` | [C# starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
 | Rust | `praxo-core` | `0.28.0` | `0.28.0` | [Rust starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
-| R | `praxocore` | `0.28.0` | `0.28.1` | [R starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
+| R | `praxocore` | `0.28.1` | `0.28.1` | [R starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
 For Java, `0.20.0` is the Maven Central recommended version. The `0.27.0`
 source-release JAR is attached to the

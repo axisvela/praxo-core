@@ -1,8 +1,14 @@
 # Governed Execution Profile
 
-**Status:** proposed acceptance design, updated 2026-11-08. This is not an implemented
+**Status:** proposed acceptance design originating 2026-11-08; source-boundary review 2027-01-01. This is not an implemented
 profile, new API, wire contract, or production-readiness claim. Current behavior
 is described by the API, [event semantics](events.md), and release notes.
+
+Safe defaults, approval integrity and governed delegation have implementations;
+the active source contract is `0.5.0`, with COBOL retaining `0.4.0`.
+They do not complete deployment obligations such as trusted identity, durable
+approval storage or effect reconciliation. Retained integration evidence is
+version-scoped, not current portfolio-wide or production acceptance.
 
 ## Responsibility Boundary
 

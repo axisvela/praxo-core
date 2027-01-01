@@ -1,16 +1,16 @@
 # Embedding and Execution Profiles
 
-**Design status: 2026-11-08.** One Agent Execution Kernel, one Core version line,
+**Design origin: 2026-11-08; source-boundary review: 2027-01-01.** One Agent Execution Kernel, one Core version line,
 and three integration levels. These are not three kernels, distributions,
 constructor flags, or new public APIs. This design changes no default behavior,
 wire schema, or language support promise.
 
-Independent SDK and adapter versions remain unchanged; no profile-specific
+Framework Implementations and adapters version independently; no profile-specific
 release line is created.
 
 | Level | Current status | Selection |
 | --- | --- | --- |
-| Standard Embedding | Existing embedding behavior | Embed the loop and configure the controls your application needs |
+| Standard Embedding | Existing embedding behavior; current Go requires policy or explicit opt-out and explicit tool scope | Embed the loop and configure the controls your application needs |
 | Governed Execution Profile | Proposed acceptance design; partial integration evidence | Require explicit authorization, operation binding and failure handling |
 | Embodied Integration Profile | Proposed design; AKROVELA selected; P1/F5 and E1-E8 pass; G1-G8 applicable deterministic/local gates pass (G2/G6 simulation not-applicable); no accepted P2/P3 run | Add remote-action and observation requirements for the selected embodied consumer |
 
@@ -19,6 +19,12 @@ must declare their own supported controls and evidence; the same level name does
 not establish language parity. See [Contract and Evidence Status](../project/status/contract-status.md).
 
 ## Standard Embedding
+
+The active shared source contract is `0.5.0`; COBOL retains `0.4.0`.
+Implemented policy, approval integrity, correlation and governed delegation are
+not proposals. The broader deployment acceptance profiles below remain design
+requirements, not a certified product, new API or portfolio-wide acceptance.
+Consumer evidence keeps its original version and date.
 
 Standard Embedding names the existing ordinary embedding model, not a new
 certified profile. Applications use the existing Agent/model/tool interfaces,

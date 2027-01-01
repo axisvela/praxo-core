@@ -178,7 +178,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Erlang | `0.26.0` | [Hex `0.26.0`](https://hex.pm/packages/praxo_core_erlang) | recorded versions equal |
 | Fortran | `0.25.0` | no recorded publication | availability not inferred |
 | Octave | `0.24.0` | [Octave Packages `0.15.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
-| Go | `2.27.0` | [Go module proxy / pkg.go.dev `v2.26.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions differ |
+| Go | `2.27.0` | [Go module proxy / pkg.go.dev `v2.27.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions equal |
 | Haskell | `0.24.0` | [Hackage `0.24.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions equal |
 | Java | `0.29.0` | [Maven Central `0.29.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions equal |
 | Julia | `0.25.0` | no recorded publication | availability not inferred |
@@ -191,7 +191,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Perl | `0.23.1` | [CPAN (MetaCPAN index) `0.23.1`](https://metacpan.org/dist/Praxo-Core) | recorded versions equal |
 | PowerShell | `0.22.0` | [PowerShell Gallery `0.22.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions equal |
 | Python | `0.29.0` | [PyPI `0.29.0`](https://pypi.org/project/praxo-core/) | recorded versions equal |
-| R | `0.28.1` | [r-universe `0.28.0`](https://axisvela.r-universe.dev/praxocore) | recorded versions differ |
+| R | `0.28.1` | [r-universe `0.28.1`](https://axisvela.r-universe.dev/praxocore) | recorded versions equal |
 | Ruby | `0.27.0` | [RubyGems `0.27.0`](https://rubygems.org/gems/praxo-core) | recorded versions equal |
 | Rust | `0.28.0` | [crates.io `0.28.0`](https://crates.io/crates/praxo-core) | recorded versions equal |
 | Swift | `0.25.0` | [Swift Package Index `0.23.0`](https://swiftpackageindex.com/axisvela/praxo-core-swift) | recorded versions differ |

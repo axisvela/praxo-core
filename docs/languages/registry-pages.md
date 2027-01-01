@@ -1,6 +1,6 @@
 # Registry Pages and Package Introductions
 
-**Status:** public audit, 2026-11-27. A package-registry page is a snapshot
+**Status:** source/status reconciliation, 2027-01-01; not a fresh rendered-page audit. A package-registry page is a snapshot
 created at publication. Source READMEs, manifests, and the documentation site
 can be newer. Do not infer current behavior from a stale registry page, and do
 not assume this repository's changes update an already-published page.
@@ -11,12 +11,10 @@ another registry page before the documentation site.
 
 ## Python 0.26.0 Description Follow-up (2026-12-27)
 
-The [PyPI 0.26.0 metadata](https://pypi.org/pypi/praxo-core/0.26.0/json)
-still describes the current source vectors as `0.3.0` and names `0.19.0` in
-its quickstart prose, although that package's release binding is `0.4.0`.
-The canonical README is corrected; this does not replace the already-published
-wheel, sdist or description. Keep this recorded page defect separate from
-installed-package behavior, and recheck the description at the next publication.
+Historical finding only: the 2026-12-27 audit of Python `0.26.0` recorded stale
+contract/quickstart prose. It is not a finding about current Python `0.29.0`.
+Use [Registry Publication Status](registry-status.md) for current versions;
+new publications require their own rendered-page review.
 
 ## What Each Registry Renders
 
@@ -105,7 +103,7 @@ README, and [verification evidence](../project/evaluation/verification-evidence.
 | RubyGems / Hex / DUB / Nimble / V / r-universe / Octave | Native description/summary and README | Do not invent unsupported keyword fields; RubyGems metadata URI fields are not tags |
 | LuaRocks | Current rockspec summary/detailed introduction and README | Historical rockspecs are not rewritten; live labels require a separate registry audit |
 | Swift / Julia / C / C++ / Fortran / COBOL / Delphi / Objective-C / Zig / MATLAB | Source README, registry and coding-agent entries, repository topic proposal | No universal keyword field; external package indexes and File Exchange metadata need their own audit |
-| PHP / Packagist | Generated README, registry and coding-agent entries, repository topic proposal | Composer metadata and the complete runtime payload were published in `0.13.0`; rendered-page re-audit pending |
+| PHP / Packagist | Composer metadata, generated README, registry and coding-agent entries | Split `v0.28.0` is synchronized; recorded Packagist index remains `0.27.0`; rendered-page re-audit pending |
 
 These are source changes, not claims that an already-published artifact or
 rendered registry page has been refreshed. A future authorized release must
@@ -116,38 +114,17 @@ update those layouts or topics.
 
 ## Public Page Audit
 
-GitHub Latest was corrected on 2026-11-26 to the existing
-[Go `v2.9.0` Release](https://github.com/axisvela/praxo-core/releases/tag/v2.9.0).
-The Go proxy has `v2.11.3`, and the GitHub Release is published as latest. This repairs
-the language-release designation error, not the missing Core Release or package
-README snapshots. `scripts/release/check_public_release.py` checks the live designation
-and expected Core Release separately from local metadata checks.
+Current versions and dated publication evidence have one maintained home:
+[Registry Publication Status](registry-status.md), backed by
+`language/registry-metadata.json`. This page intentionally does not duplicate a
+second version table. Root GitHub Latest is the common-part `v2.24.0`, not a Go
+language release. `scripts/release/check_public_release.py` checks that designation.
 
-Audit date: 2026-11-27. Published availability is not page acceptance. The
-following immutable release snapshots retain known defects; source corrections
-do not repair them. A new publication and a fresh audit are still required.
-
-| Language | Published evidence | Version | Observed defect | Acceptance |
-| --- | --- | --- | --- | --- |
-| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.26.0) | `v2.26.0` | Published 2026-12-30; Go proxy module download, consumer upgrade and allow/deny verified | Rendered-page re-audit pending |
-| Python | [PyPI](https://pypi.org/project/praxo-core/0.29.0/) | `0.29.0` | Published 2027-01-01; PyPI version metadata verified; rendered-page re-audit pending | Rendered-page re-audit pending |
-| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.29.0) | `0.29.0` | Published 2027-01-01 after staged approval; npm version metadata verified; rendered-page re-audit pending | Rendered-page re-audit pending |
-| Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.29.0/praxo-core-0.29.0.pom) | `0.29.0` | Published 2027-01-01; SCM tag is `java/v0.29.0`; GitHub Release JAR built; rendered-page re-audit pending | Rendered-page re-audit pending |
-| Rust | [crates.io](https://crates.io/crates/praxo-core/0.13.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
-| C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.12.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
-| Dart | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.10.0) | `0.10.0` | 0.8.0 snapshot recorded a stale README install; 0.10.0 page not re-audited | Rendered-page re-audit pending |
-| Haskell | [Hackage](https://hackage.haskell.org/package/praxo-core-0.11.0) | `0.11.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
-
-The Go release documentation date is 2026-11-27; the
-[proxy publication timestamp](https://proxy.golang.org/github.com/axisvela/praxo-core-go/v2/@v/v2.11.3.info)
-is 2026-11-27 UTC. Neither supports the earlier claimed 2026-11-16 page acceptance
-or 2026-11-20 release date. No remote correction is claimed here.
-
-Other publication evidence is in [Registry Publication Status](registry-status.md).
-Swift Package Index lists split package `0.9.0` with streaming scope. R r-universe
-`0.12.0` was built from actual HEAD `9b417e3`; its checks include warnings, not
-an all-clean result. Registry availability alone accepts neither page quality
-nor runtime compatibility.
+The November audit and Python `0.26.0` follow-up are historical, version-scoped
+findings, not current-package acceptance. A new release does not inherit an old
+page defect or an old passing result without inspection. In particular, Go proxy
+`v2.27.0` consumer checks and R `0.28.1` artifact availability do not establish
+rendered-page acceptance; R platform WARNING results remain limitations.
 
 ## Per-Language Registry and Coding-Agent Entries
 

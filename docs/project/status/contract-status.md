@@ -1,14 +1,14 @@
 # Contract and Evidence Status
 
-**Status:** public planning reference, source/default and release bindings reconciled 2027-01-01; registry evidence retains its recorded dates. Root common part release: `2.24.0` (root tag `v2.24.0` and GitHub Release Latest). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` pushed to origin with GitHub Release; published module tag `v2.26.0`). Historical evidence retains its original revisions and limits. This page defines the
+**Status:** public planning reference, source/default and release bindings reconciled 2027-01-01; registry evidence retains its recorded dates. Root common part release: `2.24.0` (root tag `v2.24.0` and GitHub Release Latest). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` and published module tag `v2.27.0` with GitHub Releases; proxy and isolated consumer verified). Historical evidence retains its original revisions and limits. This page defines the
 status words used in the roadmap and records the current state of major contract
 areas. It is not a release schedule and does not expand any API or profile.
 
 The `v2.24.0` root tag and matching GitHub Release (Latest) are published
 (verified 2026-12-25); `v2.24.0` is the latest root common-part release (there are
 no root `v2.25.0` or `v2.26.0` tags). Go source and module releases advanced
-independently: `go/v2.26.0`, `axisvela/praxo-core-go` module `v2.26.0` and Go module
-proxy `v2.26.0` are published and passed consumer checks on 2026-12-30.
+independently: `go/v2.27.0`, `axisvela/praxo-core-go` module `v2.27.0` and Go module
+proxy `v2.27.0` are published and passed isolated consumer checks on 2027-01-01.
 Root `VERSION` and root `vX.Y.Z` tags version the praxo-core common part; Go
 source releases use `go/vX.Y.Z` in this monorepo and Go module tags remain
 unprefixed `vX.Y.Z` on `axisvela/praxo-core-go`. Source version, source tag,

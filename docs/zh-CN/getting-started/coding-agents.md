@@ -7,7 +7,7 @@
 
 | 语言 | 包 | 当前推荐版本 | 源码版本 | Starter |
 | --- | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core-go/v2` | `2.26.0` | `2.27.0` | [Go 消费者](consumer-go.md) |
+| Go | `github.com/axisvela/praxo-core-go/v2` | `2.27.0` | `2.27.0` | [Go 消费者](consumer-go.md) |
 | Python | `praxo-core` | `0.29.0` | `0.29.0` | [Python 消费者](consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | `0.29.0` | `0.29.0` | [TypeScript 消费者](consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | `0.29.0` | `0.29.0` | [Java 消费者](consumer-java.md) |
@@ -17,7 +17,7 @@
 | Lua | `praxo-core` | `0.24.1-1` | `0.24.1-1` | [Lua Starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
 | C# | `Praxo.Core` | `0.26.1` | `0.26.1` | [C# Starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
 | Rust | `praxo-core` | `0.28.0` | `0.28.0` | [Rust Starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
-| R | `praxocore` | `0.28.0` | `0.28.1` | [R Starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
+| R | `praxocore` | `0.28.1` | `0.28.1` | [R Starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
 对于 Java，`0.20.0` 是 Maven Central 当前推荐版本。`0.27.0` 源码发布 JAR 附在
 [`java/v0.27.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)，

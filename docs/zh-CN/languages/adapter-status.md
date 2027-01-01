@@ -1,6 +1,7 @@
 # 适配器状态
 
-本页跟踪 Model provider、MCP tool session 与 Harmovela 事件投递的原生适配器覆盖。
+本页跟踪模型、MCP、Harmovela、OpenTelemetry/OTLP、委派、检索与 KELIVELA sandbox 的适配器覆盖。
+2027-01-01 补齐遗漏分类；完整逐语言符号映射见[英文矩阵](https://axisvela.github.io/praxo-core/languages/adapter-status/)。
 契约一致性与行为覆盖是独立维度；适配器存在不等于生产或 provider 证据。
 
 ## 三层证据
@@ -59,7 +60,7 @@ loopback/远端测试证据和制品来源分别记录。调用方 transport sea
 | MATLAB | native | `praxo.openai_compatible`；JVM `HttpURLConnection` 拒绝重定向，配置连接/读取超时，在字节读取过程中执行普通 16 MiB / SSE 64 MiB 预算（单行上限 1 MiB、错误诊断 64 KiB），并随 SSE 行到达触发回调。无 JVM 时默认传输在发送前失败并要求注入 transport。整体请求/写入期限未确立；未记录 MATLAB 原生运行时验收 |
 | GNU Octave | native | 共享 `praxo.openai_compatible`；默认 Java `HttpURLConnection` 需要 JVM，发送原始 JSON，拒绝重定向，在字节读取过程中执行普通 16 MiB / SSE 64 MiB 预算（单行上限 1 MiB、错误诊断 64 KiB），并随 SSE 行到达触发回调。整体请求/写入期限未确立 |
 | Zig | native | `openaicompat.Adapter`，使用有界 `std.http` 默认传输（30 秒整体请求超时、拒绝重定向、普通 16 MiB / 流 64 MiB 预算、`timeout_ms` 选项）；SSE 流式重组；默认 loopback 夹具覆盖成功、重定向和超时 |
-| C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport；`px_openai_generate_stream` 重组 SSE 内容、工具调用、usage 与 finish reason；`px_openai_generate_stream_chunks` 提供可中断的分块 transport 并增量触发 `on_delta` |
+| C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport；支持 SSE 重组与增量 delta |
 | C++ | native (transport seam) | `OpenAICompatible`；调用方提供 HTTP 与流式 transport；`OpenAICompatibleStreamTransport` 重组 SSE；`OpenAICompatibleChunkTransport` 提供可中断分块投递并增量触发 `on_delta` |
 | Fortran | native (transport seam) | `openai_compatible`；调用方提供 HTTP transport；`generate_stream` 重组 SSE；`chunk_transport` 与 `openai_chunk_transport` 提供可中断分块投递并增量触发 delta 回调 |
 | D | native (transport seam) | `OpenAICompatibleModel`；可注入 transport |
@@ -91,7 +92,7 @@ loopback/远端测试证据和制品来源分别记录。调用方 transport sea
 | Dart | native | `AnthropicModel`，同步与异步 transport |
 | Erlang | native | `praxo_anthropic` |
 | D | native (transport seam) | `AnthropicModel`；可注入 transport |
-| C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport；`px_openai_generate_stream` 重组 SSE 内容、工具调用、usage 与 finish reason；`px_openai_generate_stream_chunks` 提供可中断的分块 transport 并增量触发 `on_delta` |
+| C | native (transport seam) | `PxAnthropic`；调用方提供 HTTP transport；`px_anthropic_generate_stream` 重组 Anthropic SSE |
 | C++ | native (transport seam) | `Anthropic`；调用方提供 HTTP transport |
 | Fortran | native (transport seam) | `anthropic_compatible`；调用方提供 HTTP transport |
 | Julia | native | `AnthropicModel`；可注入 transport |
@@ -124,7 +125,7 @@ loopback/远端测试证据和制品来源分别记录。调用方 transport sea
 | Dart | native | `GeminiModel`，同步与异步 transport |
 | Erlang | native | `praxo_gemini` |
 | D | native (transport seam) | `GeminiModel`；可注入 transport |
-| C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport；`px_openai_generate_stream` 重组 SSE 内容、工具调用、usage 与 finish reason；`px_openai_generate_stream_chunks` 提供可中断的分块 transport 并增量触发 `on_delta` |
+| C | native (transport seam) | `PxGemini`；调用方提供 HTTP transport；`px_gemini_generate_stream` 重组 Gemini SSE |
 | C++ | native (transport seam) | `Gemini`；调用方提供 HTTP transport |
 | Fortran | native (transport seam) | `gemini_compatible`；调用方提供 HTTP transport |
 | Julia | native | `GeminiModel`；可注入 transport |
@@ -142,12 +143,12 @@ loopback/远端测试证据和制品来源分别记录。调用方 transport sea
 
 | 语言 | 状态 | 说明 |
 | --- | --- | --- |
-| Go | native | `adapters/mcp` |
-| Python | native | `praxo.adapters.mcp.MCPClient`；stdio JSON-RPC，含 fake server 测试 |
-| TypeScript | native | `src/adapters/mcp.ts`；stdio JSON-RPC，含 fake server 测试 |
-| Java | native | `adapters.McpClient`；stdio JSON-RPC，含 fake server self-test |
-| Rust | native | `mcp::McpClient`；stdio JSON-RPC，含 fake server 测试 |
-| C# | native | `Praxo.Core.Adapters.McpClient`；stdio JSON-RPC，含 fake server 测试 |
+| Go | native | `adapters/mcp`；stdio 与 Streamable HTTP 2025-03-26 |
+| Python | native | `praxo.adapters.mcp.MCPClient`；stdio 与 `mcp_http.StreamableHTTPTransport` |
+| TypeScript | native | `src/adapters/mcp.ts`；stdio 与 `src/adapters/mcp-http.ts` |
+| Java | native | `adapters.McpClient`；stdio 与 `McpStreamableHttpTransport` |
+| Rust | native | `mcp::McpClient`；stdio 与调用方 `McpHttpTransport` seam 上的 `connect_http` |
+| C# | native | `Praxo.Core.Adapters.McpClient`；stdio 与 `McpStreamableHttpTransport` |
 | R | native (transport seam) | `mcp_client`；base R 的 stdio 需要调用方提供 transport |
 | Elixir | native | `Praxo.Mcp`；stdio JSON-RPC，含 fake server 测试 |
 | Ruby | native | `Praxo::Adapters::MCPClient`；stdio JSON-RPC，可注入 IO |
@@ -155,11 +156,29 @@ loopback/远端测试证据和制品来源分别记录。调用方 transport sea
 | Dart | native | `McpClient`；stdio JSON-RPC，支持同步/异步 transport seam |
 | Erlang | native | `praxo_mcp`；stdio JSON-RPC，可注入 transport |
 | Lua | native (transport seam) | `praxo.adapters.mcp`；调用方提供 transport |
-| 其他实现 | not implemented | 按采用顺序补齐原生 MCP client |
+| Perl / D / Delphi / Objective-C / Zig | native | stdio 与 Streamable HTTP 2025-03-26；测试与传输限制见英文逐语言矩阵 |
+| Swift | native | `McpClient`、`StdioMcpTransport`、`HttpMcpTransport`；已做局部类型检查，完整本地 build 验证受阻 |
+| C / C++ / Fortran / COBOL / Haskell / Julia / Nim / OCaml / V | native (transport seam) | 调用方提供 transport 或 transport program |
+| MATLAB / GNU Octave | native (transport seam) | 共享 `praxo.mcp_client`；调用方提供 function handle |
+| PowerShell | native (C# shared runtime) | 包装 C# MCP client 与 stdio/Streamable HTTP transport |
+| Visual Basic / F# / Kotlin / Scala / Groovy / Clojure / JavaScript | inherited | 对应 C#、Java 或 TypeScript 运行时示例 |
+| Shell / Lisp / Tcl / Prolog | bridge | 通过 Go Core |
 
 MCP 支持指最小 client session：initialize、分页 tools/list 与 tools/call。它不代表
-托管 MCP 服务、schema 晋级或生产认证。Python/TypeScript 是 stdio 试点；未声明真实
-MCP 服务或远端 transport。
+托管 MCP 服务、schema 晋级或生产认证。Python/TypeScript 已不只是 stdio 试点；
+Elixir、Ruby、PHP、Dart、Erlang 也有 Streamable HTTP transport，Rust 使用调用方 HTTP seam。
+本地 fake server/loopback 覆盖不是外部真实 MCP 服务验收。
+
+## 插件宿主
+
+原生进程宿主覆盖 Go、Python、TypeScript、Java、Rust、C#、PHP、Ruby、Elixir、
+Erlang、D、Dart、Swift、Delphi、Objective-C、Haskell、OCaml、Julia、
+Nim、V、Zig、C、C++、Fortran；部分通过 C bindings，Swift 的完整本地 build 验证受阻。
+PowerShell 使用 C# 运行时。未列出的原生宿主不从 manifest 解析能力推断。
+COBOL 有 Win32 C-host ABI 集成测试，不是独立原生监督 API。
+MATLAB/Octave 使用共享 Java `praxo.PluginProcess` 适配器，Windows Octave 测试已有，
+MATLAB 未运行验证；二进制载荷、并发调用与 cancel-before-kill 尚未实现。
+进程宿主支持不代表 WASM/container 宿主支持；完整平台限制见[英文插件矩阵](https://axisvela.github.io/praxo-core/languages/adapter-status/#plugin-host)。
 
 ## Harmovela
 
@@ -191,16 +210,91 @@ MCP 服务或远端 transport。
 | MATLAB | native | `praxo.harmovela_sink` |
 | GNU Octave | native | 共享 `praxo.harmovela_sink` |
 | Zig | native | `harmovela`；有界 `std.http` 默认传输（30 秒整体请求超时、拒绝重定向、响应预算、`timeout_ms` 选项），并有 loopback 夹具 |
-| C | native (transport seam) | `PxOpenAICompatible`；调用方提供 HTTP transport；`px_openai_generate_stream` 重组 SSE 内容、工具调用、usage 与 finish reason；`px_openai_generate_stream_chunks` 提供可中断的分块 transport 并增量触发 `on_delta` |
+| C | native (transport seam) | `praxo_harmovela`；调用方提供 HTTP transport |
 | C++ | native (transport seam) | `HarmovelaSink`；调用方提供 HTTP transport |
 | Fortran | native (transport seam) | `harmovela`；调用方提供 HTTP transport |
 | PowerShell | inherited | 使用 C# Core |
-| COBOL | not implemented | 无 HTTP transport；无 event sink 集成 |
+| COBOL | native (transport seam) | `praxo-harmovela`；调用方提供 transport program |
 | 其他实现 | not implemented | 在有命名消费者或维护者时补齐 |
 
 Harmovela 支持指按文档 envelope POST 事件的 HTTP sink。它不代表认证、投递保证、排序
 或生产传输。各实现测试使用注入 transport 或 loopback fixture；未声明真实 Harmovela
 服务。
+
+## OpenTelemetry
+
+OTLP 是 OpenTelemetry 导出协议，不是 OLTP。以下是实现形式，不是外部 collector 验收。
+
+| 语言 | 状态 | 说明 |
+| --- | --- | --- |
+| Go | native | `adapters/otel`：`trace.Tracer` span 映射与 `metric.MeterProvider` 有界失败指标；exporter 由调用方配置 |
+| Python / TypeScript / Java / Rust / C# / R | native (transport seam) | `OtelSink`/`otel_sink` 与失败指标；调用方提供 OTLP/HTTP transport |
+| Ruby / PHP / Perl / Elixir / Erlang / Lua | native (transport seam) | 事件 span 与失败指标映射；调用方提供 transport |
+| C / C++ / Fortran / Haskell / OCaml | native (transport seam) | 原生 span/指标映射；调用方提供 transport |
+| Swift / D / Nim / V / Julia | native (transport seam) | 原生 span/指标映射；调用方提供 transport |
+| MATLAB / GNU Octave | native (transport seam) | 共享 `praxo.otel_sink` 与 `praxo.otel_metrics_record_failure`；非 MATLAB 运行验证 |
+| Dart | native (transport seam) | `OtelSink`、`OtelMetrics`；同步默认 transport 以 `OTEL_HTTP` 失败关闭，需注入有界 transport |
+| Delphi / Free Pascal | native | `TPraxoOtelSink`、`TPraxoOtelMetrics`；有界 `fphttpclient` 默认 transport，可注入替代 |
+| Objective-C | native (transport seam) | `PXROtelSink`、`PXROtelMetricsPayload`、`PXROtelMetricsSend` |
+| Zig | native | `otel.Sink`、`otel.Metrics`；有界默认 OTLP/HTTP transport 与 loopback fixture |
+| COBOL | native (transport seam) | `praxo-otel`、`praxo-otel-metrics`；调用方提供 transport program |
+| PowerShell | inherited | 使用 C# Core；另有失败指标命令包装 |
+| Visual Basic / F# | inherited | C# 共享运行时示例 |
+| Kotlin / Scala / Groovy / Clojure | inherited | Java 共享运行时示例 |
+| JavaScript | inherited | TypeScript 共享运行时示例 |
+| Shell / Lisp / Tcl / Prolog | bridge | 通过 Go bridge |
+
+事件数据默认排除，需显式允许字段；session/run 关联标识默认不导出。
+`0.5.0` 的 `lifecycle-v1` 模式使用真实 run/policy/model/tool/attempt 生命周期 hook，
+30 个活动 Core 实现有对应源码与本地注入 transport 测试；COBOL 保留 `0.4.0`，不属于该声明。
+这不提供 collector、采样策略、生产 exporter 或远端后端验收；版本与制品验收另行核对。
+
+## 委派
+
+| 语言范围 | 状态 | 说明 |
+| --- | --- | --- |
+| 31 个 Core 实现 | native (governed)，PowerShell 继承 C# | 版本化 `contract04` 治理引擎；30 个活动实现绑定 `0.5.0`，COBOL 保留 `0.4.0` |
+| 共享运行时示例 | inherited | 继承对应 Core，不是独立框架实现 |
+| Shell / Lisp / Tcl / Prolog | bridge | 通过 Go Core |
+
+治理引擎执行策略继承、冻结并收窄的工具范围、共享预算与深度约束。
+DTO、runner、同步 helper 本身不提供治理；旧非受治理 `SubagentManager` 已按迁移记录移除。
+见[委派与检索](../reference/delegation-and-retrieval.md)；不声明远端 worker 或持久任务服务。
+
+## 检索
+
+| 语言范围 | 状态 | 说明 |
+| --- | --- | --- |
+| Go / Python / TypeScript / Java / Rust / C# / R | native | document/query/limit 接缝 |
+| Ruby / PHP / Perl / Elixir / Erlang / Dart / Lua | native | 原生 document 与函数/callback 适配器 |
+| C / C++ / Fortran / Haskell / OCaml / Swift / D | native | 原生文档与检索接缝 |
+| Delphi / Free Pascal / Objective-C / Nim / V / Zig / Julia | native | 原生文档与检索接缝 |
+| MATLAB / GNU Octave | native | 共享 `praxo.document`、`praxo.retrieve_documents` |
+| COBOL | native | `praxo-retriever` callback 接缝 |
+| PowerShell | inherited (wrapper) | 包装 C# `Retriever` |
+
+不内置 embedding model、向量数据库、排序服务或搜索质量保证。
+
+## Sandbox (KELIVELA)
+
+可选适配器将 KELIVELA 会话映射为文件与命令工具。沙箱服务负责真实隔离和 provider；
+接口、SDK 或 loopback 测试不能证明隔离强度、真实 provider 兼容性或生产清理结果。
+
+| 语言范围 | 状态 | 说明 |
+| --- | --- | --- |
+| Go | native | `adapters/kelivela`；VFS、executor、sandbox 与 workspace session 映射 |
+| Python / TypeScript / Rust / C# / PHP / Ruby | native | 使用各自 KELIVELA Open 客户端 |
+| Elixir / Erlang / Julia / Perl / Lua / Nim / V / Zig | native | 使用各自 KELIVELA Open 客户端 |
+| MATLAB / GNU Octave | native | 共享 `praxo.kelivela_*`，使用 Octave 客户端 |
+| Java / Haskell / OCaml / Dart / Swift / R / D | native (transport seam) | 调用方提供 transport；Java 为会话与五个 `fs.*` 工具映射，不推断命令能力 |
+| C / C++ / Fortran / COBOL | native (transport seam) | 调用方提供 transport 或 transport program |
+| Delphi / Free Pascal | native (transport seam) | `TPraxoKelivela`；调用方 transport 或 `fphttpclient` |
+| Objective-C | native (transport seam) | `PXRKelivelaConfigCreate`/`PXRKelivelaOpen`/`PXRKelivelaTools` |
+| PowerShell | native (shared runtime) | C# Core 上的配置、会话与工具命令 |
+| Kotlin / Scala / Groovy / Clojure | inherited | KELIVELA Open Java 客户端上的 JVM 示例 |
+
+适配器校验 endpoint、token、template、TTL 与 cleanup mode；`destroy` 等待确认销毁，
+`detach` 保留运行中的 sandbox。文件与命令工具仍须经过各框架实现自身的策略与最终参数授权。
 
 ## 新增原生适配器
 

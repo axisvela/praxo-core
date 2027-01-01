@@ -48,6 +48,8 @@ class ReleaseNotesTests(unittest.TestCase):
                 self.assertIn("## Changelog", body)
                 self.assertIn("### 0.16.0 - 2026-12-18", body)
                 self.assertIn("- bounded lists", body)
+            self.assertIn("Registry publication and indexing are separate", mirror)
+            self.assertNotIn("published from the canonical source workflow", mirror)
             self.assertEqual(rn.resolve_tag("julia/v0.16.0", root), ("Julia", "0.16.0"))
 
     def test_common_root_tag_uses_root_version_and_changelog(self):
