@@ -10,7 +10,7 @@ extension _AgentLifecycle on Agent {
         throw const PraxoError(
             'AGENT_STREAM', 'agent: model does not support streaming');
       }
-      return (model as StreamingModel).generateStream(request, (delta) {
+      return model.generateStream(request, (delta) {
         _checkDeadline();
         onDelta(delta);
       });

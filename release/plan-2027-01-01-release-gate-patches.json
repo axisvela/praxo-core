@@ -1,0 +1,54 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2027-01-01",
+  "target_spec_version": "0.5.0",
+  "note": "Patch source release plan after the 0.5.0 minor tag push exposed release-gate regressions for Dart pub validation, Elixir/Perl packaged archive fixtures, Lua registry retrieval checks, and R package check source loading. Protected minor tags remain immutable; create patch tags only after this bump PR is merged and CI passes.",
+  "languages": {
+    "Dart": {
+      "current": "0.23.0",
+      "target": "0.23.1",
+      "source_tag": "dart/v0.23.1",
+      "mirror_repo": "axisvela/praxo-core-dart",
+      "mirror_tag": "v0.23.1",
+      "registry_workflow": "release-dart.yml",
+      "bump": "patch"
+    },
+    "Elixir": {
+      "current": "0.27.0",
+      "target": "0.27.1",
+      "source_tag": "elixir/v0.27.1",
+      "mirror_repo": "axisvela/praxo-core-elixir",
+      "mirror_tag": "v0.27.1",
+      "registry_workflow": "release-elixir.yml",
+      "bump": "patch"
+    },
+    "Lua": {
+      "current": "0.24.0",
+      "target": "0.24.1",
+      "source_tag": "lua/v0.24.1",
+      "mirror_repo": "axisvela/praxo-core-lua",
+      "mirror_tag": "v0.24.1",
+      "registry_workflow": "release-lua.yml",
+      "bump": "patch"
+    },
+    "Perl": {
+      "current": "0.23.0",
+      "target": "0.23.1",
+      "source_tag": "perl/v0.23.1",
+      "mirror_repo": "axisvela/praxo-core-perl",
+      "mirror_tag": "v0.23.1",
+      "registry_workflow": "release-perl.yml",
+      "bump": "patch"
+    },
+    "R": {
+      "current": "0.28.0",
+      "target": "0.28.1",
+      "source_tag": "r/v0.28.1",
+      "mirror_repo": "axisvela/praxo-core-r",
+      "mirror_tag": "v0.28.1",
+      "registry_workflow": "release-r.yml",
+      "bump": "patch"
+    }
+  }
+}

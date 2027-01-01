@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Elixir, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on Hex. Current version `0.27.0`, source
-tag `elixir/v0.27.0`. Registry pages are release snapshots; verify
+**Status:** published on Hex. Current version `0.27.1`, source
+tag `elixir/v0.27.1`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,10 +14,10 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo_core` |
 | Registry | [Hex](https://hex.pm/packages/praxo_core) |
-| Version | `0.27.0` |
+| Version | `0.27.1` |
 | Install | `{:praxo_core, "~> 0.26.0"}` |
 | Install (source/release prepared) | `{:praxo_core, path: "language/elixir"}` |
-| Source tag | `elixir/v0.27.0` |
+| Source tag | `elixir/v0.27.1` |
 | Tier | Core |
 | Contract | `SPEC_VERSION` `0.5.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/elixir/ |

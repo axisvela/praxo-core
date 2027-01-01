@@ -24,7 +24,7 @@ class RegistryUrlTests(unittest.TestCase):
             ("crates", "praxo-core", "0.27.0"): "https://crates.io/api/v1/crates/praxo-core/0.27.0",
             ("rubygems", "praxo-core", "0.26.0"): "https://rubygems.org/api/v2/rubygems/praxo-core/versions/0.26.0.json",
             ("nuget", "Praxo.Core", "0.25.0"): "https://api.nuget.org/v3-flatcontainer/praxo.core/0.25.0/praxo.core.0.25.0.nupkg",
-            ("luarocks", "praxo-core", "0.23.0-1"): "https://luarocks.org/manifests/hanhhuiwen/praxo-core-0.23.0-1.src.rock",
+            ("luarocks", "praxo-core", "0.23.0-1"): "https://luarocks.org/manifests/hanhhuiwen/praxo-core-0.23.0-1.rockspec",
             ("maven", "com.axisvela:praxo-core", "0.28.0"): "https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.28.0/praxo-core-0.28.0.jar",
             ("hex", "praxo_core", "0.26.0"): "https://hex.pm/api/packages/praxo_core/releases/0.26.0",
             ("packagist", "axisvela/praxo-core", "0.27.0"): "https://repo.packagist.org/p2/axisvela/praxo-core.json",

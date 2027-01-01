@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.23.1 - 2027-01-01
+
+Source tag `dart/v0.23.1`.
+
+- Remove the redundant model cast in `Agent` lifecycle streaming so `dart pub publish` validation completes without warnings.
+
 - Add native lifecycle-v1 observer hooks and bounded OTLP lifecycle adapter with explicit flush, strict W3C propagation, metrics, topology and privacy tests; use monotonic lifecycle timing.
 
 - Add the native SPEC 0.5.0 execution-correlation profile: typed snapshot, reference, causal-link, and untrusted validation; run/action/attempt, retry, resume, context resolution and projection; strict W3C trace context and bounded observation/envelope/worker/MCP codecs; worker/MCP context adoption; and product reference mappings, with fixture-driven tests.

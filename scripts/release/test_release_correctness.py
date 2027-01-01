@@ -39,13 +39,13 @@ class ReleaseCorrectnessTests(unittest.TestCase):
                 check_registry_content.fetch("https://example.com")
 
     def test_lua_exact_owner_version_and_bytes(self):
-        local = self.root / "package.rock"
-        local.write_bytes(b"validated rock")
-        with patch.object(check_registry_content, "fetch", return_value=b"validated rock") as fetch:
+        local = self.root / "praxo-core-1.2.3-1.rockspec"
+        local.write_bytes(b"validated rockspec\r\n")
+        with patch.object(check_registry_content, "fetch", return_value=b"validated rockspec\n") as fetch:
             self.assertTrue(check_registry_content.check("lua", "praxo-core", "1.2.3-1", local))
             self.assertEqual(fetch.call_args.args[0],
-                             "https://luarocks.org/manifests/hanhhuiwen/praxo-core-1.2.3-1.src.rock")
-            fetch.return_value = b"different rock"
+                             "https://luarocks.org/manifests/hanhhuiwen/praxo-core-1.2.3-1.rockspec")
+            fetch.return_value = b"different rockspec\n"
             with self.assertRaisesRegex(ValueError, "differs"):
                 check_registry_content.check("lua", "praxo-core", "1.2.3-1", local)
             fetch.return_value = None
@@ -237,6 +237,9 @@ class ReleaseCorrectnessTests(unittest.TestCase):
             build = (ROOT / f".github/workflows/release-{sdk}.yml").read_text().split("\n  publish:\n")[0]
             self.assertIn("scripts.release.archive_consumer " + sdk, build)
             self.assertLess(build.index("scripts.release.archive_consumer"), build.index("actions/upload-artifact@"))
+        perl = (ROOT / ".github/workflows/release-perl.yml").read_text()
+        self.assertIn("scripts.release.archive_consumer perl", perl)
+        self.assertIn("--source language/perl", perl)
 
 
 @unittest.skipUnless(os.environ.get("PRAXO_RELEASE_JAR"), "set PRAXO_RELEASE_JAR for real Java regression")

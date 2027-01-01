@@ -49,7 +49,7 @@ endpoint.
 ## Package
 
 - `SPEC_VERSION`: `0.5.0`
-- Source version: `0.28.0`
+- Source version: `0.28.1`
 - Registry: r-universe `praxocore` (published version may lag source)
 - Tier: core
 - License: MIT
@@ -57,7 +57,7 @@ endpoint.
 
 ## Scope
 
-Current source `0.28.0` binds contract `0.4.0` (source tag `r/v0.28.0`); `tests/spec04.R` skips cleanly when repository `spec/` fixtures are outside the installed package so r-universe binary checks pass. r-universe source publication and binary rebuild status are recorded in `REGISTRY.md`; CRAN is not published.
+Current source `0.28.1` binds contract `0.4.0` (source tag `r/v0.28.1`); `tests/spec04.R` skips cleanly when repository `spec/` fixtures are outside the installed package so r-universe binary checks pass. r-universe source publication and binary rebuild status are recorded in `REGISTRY.md`; CRAN is not published.
 
 ### Contract 0.4.0 native entry points
 
@@ -340,7 +340,7 @@ Local toolchain used by the repository maintainers lives at `D:\dev\R`.
 
 ### Release
 
-Tag shape: `r/v0.28.0`. The tag targets `SPEC_VERSION` `0.5.0`. r-universe
+Tag shape: `r/v0.28.1`. The tag targets `SPEC_VERSION` `0.5.0`. r-universe
 builds from the repository; CRAN submission uses `R CMD check --as-cran`. See
 [PUBLISHING.md](https://github.com/axisvela/praxo-core/blob/main/language/r/PUBLISHING.md) and
 [CHANGELOG.md](https://github.com/axisvela/praxo-core/blob/main/language/r/CHANGELOG.md).

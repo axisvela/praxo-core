@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.24.1 - 2027-01-01
+
+Source tag `lua/v0.24.1`.
+
+- Verify LuaRocks publication against the hosted rockspec URL and manifest content instead of a non-existent hosted source-rock path, fixing registry smoke checks.
+
 - Add optional lifecycle-v1 observation hooks and OTLP transport-seam adapter,
   bounded metrics/export queue, strict W3C propagation, links and identifier
   opt-in. Observation is independent of HTTP export.
@@ -11,6 +17,7 @@
 - Split tool preparation/dispatch from the main loop and include previously
   omitted correlation modules in the rockspec. Verify the isolated installed
   rock with lifecycle allow/deny tests.
+
 ## 0.24.0 - 2026-12-31
 
 Source tag `lua/v0.24.0`.

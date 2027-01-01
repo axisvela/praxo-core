@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.27.1 - 2027-01-01
+
+Source tag `elixir/v0.27.1`.
+
+- Resolve the SPEC 0.5.0 correlation fixture directory from `PRAXO_SPEC_ROOT` with repository-relative fallbacks and skip cleanly when fixtures are absent from a packaged consumer, fixing Hex archive validation.
+
 - Add native SPEC `0.5.0` execution-correlation profile support under
   `Praxo.ExecutionCorrelation` with helpers `Praxo.Correlation.Model`,
   `Praxo.Correlation.Transitions`, `Praxo.Correlation.Propagation`, and

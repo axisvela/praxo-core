@@ -63,7 +63,7 @@ def registry_url(registry: str, package: str, version: str) -> str:
         lower = quoted(package.lower())
         return f"https://api.nuget.org/v3-flatcontainer/{lower}/{quoted(version)}/{lower}.{quoted(version)}.nupkg"
     if registry == "luarocks":
-        return f"https://luarocks.org/manifests/hanhhuiwen/{quoted(package)}-{quoted(version)}.src.rock"
+        return f"https://luarocks.org/manifests/hanhhuiwen/{quoted(package)}-{quoted(version)}.rockspec"
     if registry == "maven":
         group, artifact = package.split(":")
         group_path = "/".join(quoted(part) for part in group.split("."))

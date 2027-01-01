@@ -101,7 +101,7 @@
       "verify": "mix run test_starter.exs",
       "governed": null,
       "scope": "Consumer starter; the governed negative matrix is not included.",
-      "sourceVersion": "0.27.0"
+      "sourceVersion": "0.27.1"
     },
     {
       "language": "Lua",
@@ -116,7 +116,7 @@
       "verify": "lua test_starter.lua",
       "governed": null,
       "scope": "Consumer starter; the governed negative matrix is not included.",
-      "sourceVersion": "0.24.0-1"
+      "sourceVersion": "0.24.1-1"
     },
     {
       "language": "C#",
@@ -161,7 +161,7 @@
       "verify": "Rscript language/r/examples/consumer/test_starter.R",
       "governed": null,
       "scope": "Deterministic allow/deny starter; governed negative matrix is not included.",
-      "sourceVersion": "0.28.0"
+      "sourceVersion": "0.28.1"
     }
   ],
   "integrationContract": [
