@@ -1,52 +1,20 @@
 # Registry Publication Status
 
-Public audit: 2026-11-29. The versioned registry URLs below record published
-availability, not acceptance of package descriptions or consumer installation.
-Current-state reconciliation: 2027-01-01. All 30 0.5.0 Core source tags are pushed,
-including patch source tags C# `csharp/v0.26.1`, Dart `dart/v0.23.1`, Elixir `elixir/v0.27.1`,
-Lua `lua/v0.24.1`, Perl `perl/v0.23.1`, and R `r/v0.28.1`. Go module proxy remains
-`v2.26.0`; PyPI, npm, crates.io, NuGet, RubyGems, Hex, Hackage, and LuaRocks
-publications are recorded at the versions shown below. Java Maven Central
-publishes `0.29.0` with matching `java/v0.29.0` JAR assets.
-Unchanged pending rows retain their earlier evidence.
+**Current-state reconciliation: 2027-01-01.** This reconciliation does not rerun
+installation or production acceptance for every registry version.
+2026-11-29 is the historical public audit date, not the latest verification date
+for every entry; individual rows retain their own evidence dates and limits.
 
-This page summarizes where each language implementation is published. Source
-tags, package-registry versions, conformance, and production verification are
-separate claims. A registry version does not imply full Go feature parity or
-production readiness.
+- **Source and contract:** Of 31 released Core Framework Implementations, 30 current source versions bind `0.5.0`; COBOL remains on supported `0.4.0`. The 12 Bridge/Sample snapshots bind `0.4.0`. Current source tags are pushed, not proof that every registry is updated.
+- **Distribution versions:** The per-language tables below are the publication/index version list; no duplicate version inventory is maintained in this introduction. Source versions are in `language/registry-metadata.json` and the [language matrix](matrix.md).
+- **Separate checks:** Canonical source tags, mirror/split default branches, distribution-repository tags, GitHub Releases, registry indexing, isolated consumer installation and production acceptance are distinct states, not substitutes for one another.
+- **Verification limits:** Contract binding does not establish full Go feature parity or every optional capability. The shared MATLAB/Octave core has GNU Octave 11.3.0 runtime evidence only; native MATLAB is unverified. See [release binding coverage](../project/status/contract-status.md#release-binding-coverage).
 
-Registry pages are release snapshots. Their descriptions, keywords, and READMEs
-may lag the source repository and the documentation site. See
-[Registry Pages and Package Introductions](registry-pages.md) for the page
-checklist and the current pilot-page audit.
-
-Each language source directory also has a registry-facing `REGISTRY.md`,
-`llms.txt`, and `llms.md`; the central list is
-[language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md). These are source
-entries, not evidence that a registry page has been refreshed.
-
-Current source versions for the 30 active Core implementations are recorded in
-`language/registry-metadata.json`; all 30 current 0.5.0 source tags are pushed.
-Published packages recorded below include Go module proxy `v2.26.0`, PyPI
-`0.29.0`, npm `0.29.0`, crates.io `0.28.0`, NuGet `0.26.1`, RubyGems `0.27.0`,
-LuaRocks `0.24.1-1`, Packagist `0.27.0`, and C xmake `0.16.0`; Java Maven Central
-publishes `0.29.0` with matching `java/v0.29.0` JAR assets.
-COBOL remains on source `0.21.0` bound to contract `0.4.0`. See each
-implementation's changelog and the tables below for per-language source and
-registry versions.
-
-All 30 released Core Framework Implementations are bound to `0.5.0` in current
-source metadata: all 30 current Core source tags are pushed, while prior Core
-tags remain historical bindings. COBOL remains bound to supported `0.4.0`. The 12
-Bridge/Sample snapshots carry `0.4.0` tags while their old `0.2.0` tags remain
-historical. Recorded published versions include Dart `0.23.1`, Elixir `0.27.1`,
-Perl `0.23.1`, R `0.28.0`, Erlang `0.26.0`, PowerShell `0.22.0`, Swift `0.23.0`
-and Haskell `0.24.0`. Julia remains unregistered on General; MATLAB File Exchange
-stays at `0.10.0` and Octave Packages at `0.15.0`. The tables below distinguish
-source tags from distribution versions. Runtime verification for the shared
-MATLAB/Octave core uses GNU Octave 11.3.0 only, not native MATLAB. Binding does not
-establish every optional capability; see
-[release binding coverage](../project/status/contract-status.md#release-binding-coverage).
+Registry descriptions, keywords and READMEs can lag source; page acceptance is
+tracked in [Registry Pages and Package Introductions](registry-pages.md).
+Per-language `REGISTRY.md`, `llms.txt` and `llms.md` entries are collected in
+[language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md);
+they do not prove that registry pages have refreshed.
 
 ## Tutorials, candidate scenarios, and reference applications
 

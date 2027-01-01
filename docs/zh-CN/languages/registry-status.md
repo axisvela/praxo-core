@@ -1,17 +1,15 @@
 # 注册表发布状态
 
-公开审计：2026-11-29。下方带版本号的 registry URL 记录已发布可用性，不代表接受包描述或消费者安装。
-当前状态核对：2027-01-01。全部 30 个 0.5.0 Core 源码标签均已推送，包括补丁源码标签 C# `csharp/v0.26.1`、Dart `dart/v0.23.1`、Elixir `elixir/v0.27.1`、Lua `lua/v0.24.1`、Perl `perl/v0.23.1` 与 R `r/v0.28.1`。Go 模块代理仍为 `v2.26.0`；PyPI、npm、crates.io、NuGet、RubyGems、Hex、Hackage 与 LuaRocks 发布版本记录于下表。Java Maven Central 已发布 `0.29.0`，并提供 `java/v0.29.0` JAR/Release 资产。未更新的待处理行保留此前证据。
+**当前状态核对：2027-01-01。** 本次核对不表示重新执行了每个注册表版本的安装或生产验收。
+2026-11-29 是历史公开审计日期，不是本页全部条目的最新验证日期；各行保留自己的证据日期与限制。
 
-本页汇总各语言实现的发布位置。源码标签、包注册表版本、一致性测试与生产验证是相互独立的声明。注册表版本不意味着完全兼容 Go 或已达到生产可用。
+- **源码与契约：** 31 个已发布 Core 框架实现中，30 个当前源码版本绑定 `0.5.0`，COBOL 仍绑定受支持的 `0.4.0`。12 个 Bridge/Sample 快照绑定 `0.4.0`。当前源码标签已推送，不表示所有注册表均已更新。
+- **分发版本：** 已发布或已索引的版本以本页下方各语言表格为准，不在顶部重复维护另一份版本清单。源码版本见 `language/registry-metadata.json` 与[语言总表](matrix.md)。
+- **独立检查：** 单仓库源码标签、mirror/split 主分支、分发仓库 tag、GitHub Release、注册表索引、隔离消费者安装与生产验收是不同状态，不能相互替代。
+- **验证边界：** 契约绑定不代表完整 Go 功能对等或所有可选能力。MATLAB/Octave 共享核心仅有 GNU Octave 11.3.0 运行证据，原生 MATLAB 未验证。参见[发布绑定覆盖](../project/status/contract-status.md#release-binding-coverage)。
 
-注册表页面是发布快照；其描述、关键词与 README 可能落后于源码仓库与文档站点。页面清单与当前试点页面审计见 [Registry 页面与包介绍](registry-pages.md)。
-
-每个语言源码目录还提供面向注册表的 `REGISTRY.md`、`llms.txt` 与 `llms.md`；中心列表见 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md)。这些是源码入口，不是注册表页面已刷新的证据。
-
-当前 30 个活动 Core 实现的源码版本记录于 `language/registry-metadata.json`；全部 30 个当前 0.5.0 源码标签均已推送。下表记录的已发布包包括 Go 模块代理 `v2.26.0`、PyPI `0.29.0`、npm `0.29.0`、crates.io `0.28.0`、NuGet `0.26.1`、RubyGems `0.27.0`、LuaRocks `0.24.1-1`、Packagist `0.27.0` 与 C xmake `0.16.0`；Java Maven Central 已发布 `0.29.0`，并提供 `java/v0.29.0` JAR/Release 资产。COBOL 仍为源码 `0.21.0`，绑定契约 `0.4.0`。各语言源码与注册表版本见 changelog 及下表。
-
-全部 30 个已发布 Core 框架实现均绑定 `0.5.0`（当前源码元数据）：全部 30 个当前 Core 源码标签均已推送，此前的 Core 标签保留为历史绑定。COBOL 仍绑定 supported `0.4.0`。12 个 Bridge/Sample 快照携带 `0.4.0` 标签，其旧 `0.2.0` 标签保留为历史。已记录发布版本包括 Dart `0.23.1`、Elixir `0.27.1`、Perl `0.23.1`、R `0.28.0`、Erlang `0.26.0`、PowerShell `0.22.0`、Swift `0.23.0` 与 Haskell `0.24.0`。Julia 仍未在 General 注册；MATLAB File Exchange 保持 `0.10.0`，Octave Packages 保持 `0.15.0`。下表区分源码标签与分发版本。MATLAB/Octave 共享核心的运行时验证仅使用 GNU Octave 11.3.0，而非原生 MATLAB。绑定不代表具备所有可选能力；参见 [发布绑定覆盖](../project/status/contract-status.md#release-binding-coverage)。
+注册表页面的描述、关键词与 README 可能落后于源码；页面验收见[Registry 页面与包介绍](registry-pages.md)。
+各语言的 `REGISTRY.md`、`llms.txt` 与 `llms.md` 汇总于 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md)，它们不是注册表页面已刷新的证据。
 
 ## 教程、候选场景与参考应用
 

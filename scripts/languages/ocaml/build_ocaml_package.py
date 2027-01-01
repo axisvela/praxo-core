@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import tarfile
+from scripts.languages.ocaml.ocaml_package_contract05 import CORRELATION_MODULES, contract05_tests, stage_contract05
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -154,6 +155,7 @@ def payload(root=ROOT):
         if package_input(path):
             copy(path, "tests/spec/contract-0.4.0/" + path.relative_to(components).as_posix())
     inputs[GENERATOR] = portable((root / GENERATOR).read_bytes())
+    inputs["scripts/languages/ocaml/ocaml_package_contract05.py"] = portable((root / "scripts/languages/ocaml/ocaml_package_contract05.py").read_bytes())
 
     metadata = f'''PRAXO-CORE (also written praxocore) is an embeddable, MIT-licensed OCaml AI agent framework.
 
@@ -212,7 +214,8 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
         f"(lang dune 3.0)\n(name praxo_core)\n(version {version})\n"
         "(generate_opam_files false)\n"
     ).encode()
-    modules = " ".join(SRC_MODULES + OPTIONAL_MODULES + EXPERIMENTAL_MODULES + CONTRACT04_MODULES)
+    stage_contract05(root, sdk, copy, package_input, files)
+    modules = " ".join(SRC_MODULES + OPTIONAL_MODULES + EXPERIMENTAL_MODULES + CONTRACT04_MODULES + CORRELATION_MODULES)
     private_modules = " ".join(module for module in SRC_MODULES
                                if module not in ("praxo_core", "praxo_candidate"))
     files["src/dune"] = f"""(library
@@ -272,7 +275,7 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
  (libraries praxo-core unix threads)
  (deps (source_tree spec))
  (action (run %{test} spec)))
-"""
+""" + contract05_tests()
     files["praxo-core.opam"] = f'''opam-version: "2.0"
 name: "praxo-core"
 version: "{version}"

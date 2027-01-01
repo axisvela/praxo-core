@@ -151,7 +151,8 @@ jobs:
     def test_ocaml_packaging_keeps_runtime_and_contract_dependencies(self):
         for event in ("push", "pull_request"):
             for file in ("spec/vectors/toolcall.json", "spec/contract-versions.json",
-                         "language/ocaml/src/praxo_core.ml"):
+                         "language/ocaml/src/praxo_core.ml",
+                         "scripts/languages/ocaml/ocaml_package_contract05.py"):
                 self.assertTrue(workflow_triggered([file], "ocaml-package.yml", event), file)
             for file in ("spec/release-records/future.md", "language/ocaml/llms.txt"):
                 self.assertFalse(workflow_triggered([file], "ocaml-package.yml", event), file)
