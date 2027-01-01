@@ -89,6 +89,16 @@ class CurrentStatusTests(unittest.TestCase):
                 self.mutate(root, f"docs/{prefix}project/planning/roadmap.md", old, new)
                 self.assertTrue(any("Core binding summary" in e for e in check_current_status.validate(root)))
 
+    def test_registry_summary_distinguishes_total_and_active_core_counts(self):
+        for prefix in ("", "zh-CN/"):
+            for old, new in (("31", "32"), ("30", "31")):
+                with self.subTest(language=prefix, count=old):
+                    root = self.copied_root()
+                    relative = f"docs/{prefix}languages/registry-status.md"
+                    self.mutate(root, relative, old, new)
+                    self.assertTrue(any(relative in e and "Core binding summary" in e
+                                        for e in check_current_status.validate(root)))
+
     def test_rejects_source_declaration_drift_and_ignores_legacy_constant(self):
         root = self.copied_root()
         self.assertEqual(check_current_status.validate(root), [])

@@ -13,6 +13,18 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class RoadmapTests(unittest.TestCase):
+    def test_registry_intro_separates_source_and_distribution_without_duplicate_versions(self):
+        for prefix in ("", "zh-CN/"):
+            with self.subTest(language=prefix):
+                text = (ROOT / "docs" / prefix / "languages/registry-status.md").read_text(encoding="utf-8")
+                intro = text.split("\n## ", 1)[0]
+                for marker in ("31", "30", "12", "COBOL", "`0.5.0`", "`0.4.0`",
+                               "mirror/split", "GitHub Release", "2026-11-29", "language/registry-metadata.json"):
+                    self.assertIn(marker, intro)
+                self.assertNotIn("All 30 released Core Framework Implementations", intro)
+                self.assertNotIn("全部 30 个已发布 Core", intro)
+                self.assertNotRegex(intro, r"`v?(?:2\.\d+\.\d+|0\.(?![45]\.0\b)\d+\.\d+)(?:-\d+)?`")
+
     def test_adoption_stages_are_unique_and_bilingual(self):
         for prefix in ("", "zh-CN/"):
             with self.subTest(language=prefix):

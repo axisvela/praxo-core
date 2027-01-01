@@ -371,9 +371,15 @@ def validate(root: Path = ROOT) -> list[str]:
         registry = f"docs/{prefix}languages/registry-status.md"
         sentence = (f"全部 {len(active_core)} 个已发布 Core 框架实现均绑定 `{active}`" if prefix
                     else f"All {len(active_core)} released Core Framework Implementations are bound to `{active}`")
-        for path in (roadmap, registry):
-            if sentence not in " ".join(_text(root, path).split()):
-                errors.append(f"{path}: current Core binding summary differs from inventory")
+        if sentence not in " ".join(_text(root, roadmap).split()):
+            errors.append(f"{roadmap}: current Core binding summary differs from inventory")
+        registry_summary = (
+            f"{len(core)} 个已发布 Core 框架实现中，{len(active_core)} 个当前源码版本绑定 `{active}`"
+            if prefix else
+            f"Of {len(core)} released Core Framework Implementations, {len(active_core)} current source versions bind `{active}`"
+        )
+        if registry_summary not in " ".join(_text(root, registry).split()):
+            errors.append(f"{registry}: current Core binding summary differs from inventory")
         registry_note = _text(root, registry)
         if staged_core and (
                 ("are staged in source metadata and not created" not in registry_note

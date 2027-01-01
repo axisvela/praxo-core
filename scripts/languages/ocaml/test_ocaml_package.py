@@ -106,17 +106,17 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
         self.assertEqual(project, f"(lang dune 3.0)\n(name praxo_core)\n(version {self.version})\n(generate_opam_files false)\n")
         library = self.files["src/dune"].decode()
         for field in ("(public_name praxo-core)", "(wrapped false)",
-                      "(private_modules praxo_types", "(libraries unix)"):
+                      "(private_modules praxo_json", "(libraries unix)"):
             self.assertIn(field, library)
         modules = library.split("(modules ", 1)[1].split(")", 1)[0].split()
-        self.assertEqual(modules, package.SRC_MODULES + package.OPTIONAL_MODULES + package.EXPERIMENTAL_MODULES + package.CONTRACT04_MODULES)
+        self.assertEqual(modules, package.SRC_MODULES + package.OPTIONAL_MODULES + package.EXPERIMENTAL_MODULES + package.CONTRACT04_MODULES + package.CORRELATION_MODULES)
         self.assertIn("praxo_kelivela", library)
         self.assertIn("praxo_portable_shared_validation", library)
         self.assertIn("praxo_portable_shared_config", library)
         self.assertIn("(names praxo_plugin_io_stubs)", library)
         self.assertIn("(flags (:standard -g))", library)
         private = library.split("(private_modules ", 1)[1].split(")", 1)[0]
-        self.assertEqual(set(private.split()), set(package.SRC_MODULES) - {"praxo_core", "praxo_candidate"})
+        self.assertEqual(set(private.split()), set(package.SRC_MODULES) - {"praxo_core", "praxo_candidate", "praxo_types", "praxo_observation"})
         self.assertNotIn("praxo_kelivela", private)
         self.assertNotIn("praxo_portable_shared_validation", private)
         self.assertNotIn("praxo_portable_shared_config", private)
@@ -125,8 +125,8 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
         self.assertIn("(modules praxo_tests praxo_adapter_tests)", tests)
         self.assertIn("(name process_plugin)", tests)
         self.assertIn("(modules process_plugin)", tests)
-        self.assertEqual(tests.count("(modes byte)"), 5)
-        self.assertEqual(tests.count("(link_flags (:standard -custom -g))"), 5)
+        self.assertEqual(tests.count("(modes byte)"), 7)
+        self.assertEqual(tests.count("(link_flags (:standard -custom -g))"), 7)
         self.assertIn("(name praxo_spec04_tests)", tests)
         self.assertIn("(action (run %{test} spec %{exe:process_plugin.exe}))", tests)
         self.assertIn("(name praxo_portable_shared_tests)", tests)
