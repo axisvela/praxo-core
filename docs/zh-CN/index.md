@@ -65,7 +65,7 @@ go get github.com/axisvela/praxo-core-go/v2
 - **根公共部分：** GitHub Latest Release 为 `v2.24.0`（根标签 `v2.24.0`）；范围与限制见 [2.24.0 版本说明](releases/2.24.0.md)。
 - **Go 参考源码/模块：** `v2.26.0`（单仓库源码标签 `go/v2.26.0`、`axisvela/praxo-core-go` 模块标签 `v2.26.0` 与 Go 模块代理 `v2.26.0` 均已发布）。安装使用 `go get github.com/axisvela/praxo-core-go/v2`（省略版本跟随当前模块发布，或固定 `@v2.26.0`）；见 [2.26.0 源码发布说明](releases/2.26.0.md)。
 - **Python 与 TypeScript：** PyPI `praxo-core==0.28.0` 与 npm `@axisvela/praxo-core@0.28.0` 已发布并通过下载包消费者检查。
-- **Java：** 源码与 GitHub Release JAR 为 `0.28.0`（`java/v0.28.0`），Maven Central 仍为 `0.20.0`。
+- **Java：** 源码与 GitHub Release JAR 为 `0.29.0`（`java/v0.29.0`），Maven Central 仍为 `0.20.0`。
 - **活动契约：** `SPEC_VERSION` `0.4.0`，于 2026-12-24 随 `2.24.0`（根公共部分与当时的 `go/v2.24.0`）激活；`0.3.0` 与 `0.2.0` 在冻结快照上保持 `supported`。
 
 更早版本见 [版本概览](releases/index.md)，各语言注册表版本见 [Registry 发布状态](languages/registry-status.md)。

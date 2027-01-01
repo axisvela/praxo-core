@@ -23,7 +23,7 @@ current source binds to `SPEC_VERSION` `0.5.0`
 
 The latest built `java/v0.29.0` GitHub Release carries the sealed JAR, sources/Javadoc
 JARs, `pom.xml`, and `SHA256.json` payload while Maven Central remains at `0.20.0`.
-The `0.28.0` release is not published to Maven Central.
+The `0.29.0` release is not published to Maven Central.
 
 Maven Central availability is recorded in registry status; SDK `1.0` acceptance
 is separate. See
@@ -111,26 +111,24 @@ dependencies {
 ```
 
 This is the Maven Central version verified on 2026-12-24, not working source
-`0.28.0`.
+`0.29.0`.
 
 ## GitHub Release JAR (`java/v0.29.0`, no Maven Central publication)
 
-Source `0.28.0` is tagged but not on Maven Central. The latest built
-[`java/v0.29.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0)
+Source `0.29.0` is tagged but not on Maven Central. The latest built
+[`java/v0.29.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.29.0)
 contains the sealed release payload:
-[`praxo-core-0.28.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.28.0/praxo-core-0.28.0.jar),
-`praxo-core-0.28.0-sources.jar`, `praxo-core-0.28.0-javadoc.jar`, `pom.xml`, and
-[`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.28.0/SHA256.json).
-The
-[Java mirror release](https://github.com/axisvela/praxo-core-java/releases/tag/v0.28.0)
-links the canonical assets. Download `praxo-core-0.28.0.jar`, verify
+[`praxo-core-0.29.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.29.0/praxo-core-0.29.0.jar),
+`praxo-core-0.29.0-sources.jar`, `praxo-core-0.29.0-javadoc.jar`, `pom.xml`, and
+[`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.29.0/SHA256.json).
+Download `praxo-core-0.29.0.jar`, verify
 its SHA-256 against `SHA256.json`, and use it without building the source.
 
 Use the downloaded JAR directly with Gradle:
 
 ```kotlin
 dependencies {
-    implementation(files("libs/praxo-core-0.28.0.jar"))
+    implementation(files("libs/praxo-core-0.29.0.jar"))
 }
 ```
 
@@ -142,13 +140,13 @@ repositories {
 }
 
 dependencies {
-    implementation("com.axisvela:praxo-core:0.28.0")
+    implementation("com.axisvela:praxo-core:0.29.0")
 }
 ```
 
 The same `flatDir` repository works with the Groovy DSL using
-`implementation 'com.axisvela:praxo-core:0.28.0'`. This requires the downloaded
-JAR in `libs`; `com.axisvela:praxo-core:0.28.0` is not on Maven Central.
+`implementation 'com.axisvela:praxo-core:0.29.0'`. This requires the downloaded
+JAR in `libs`; `com.axisvela:praxo-core:0.29.0` is not on Maven Central.
 
 ## Requirements
 

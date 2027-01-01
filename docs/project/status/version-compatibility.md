@@ -60,8 +60,7 @@
 - `2.9.0` is a minor release correcting the Go memory recall role. It changes
   model-request behavior but not the exported `pkg/...` API or shared wire
   shape; `api/2.9.0.txt` is identical to `api/2.8.0.txt`.
-- `2.27.0` (source candidate; tag `go/v2.27.0` staged in source metadata and not
-  created) adds the new `pkg/correlation` package and publishes the existing
+- `2.27.0` (source tag `go/v2.27.0` pushed to origin with GitHub Release) adds the new `pkg/correlation` package and publishes the existing
   governed delegation engine as `pkg/agent/governeddelegation`; `contract04`
   re-exports it. It also removes the legacy ungoverned `SubagentManager` /
   `NewSubagentManager` declarations from `pkg/agent/delegation` and `pkg/agent`

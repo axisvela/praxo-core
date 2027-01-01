@@ -26,11 +26,11 @@ dependencies {
 }
 ```
 
-For `java/v0.28.0` before Maven Central publication, download
-`praxo-core-0.28.0.jar` from the
-[java/v0.28.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0),
+For `java/v0.29.0` before Maven Central publication, download
+`praxo-core-0.29.0.jar` from the
+[java/v0.29.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.29.0),
 verify `SHA256.json`, and use
-`implementation files('libs/praxo-core-0.28.0.jar')`. No separate Groovy package
+`implementation files('libs/praxo-core-0.29.0.jar')`. No separate Groovy package
 is published.
 
 ## Usage
@@ -73,5 +73,5 @@ creating a separate Groovy chain:
 
 ## Release
 
-Sample source version `0.11.0`, bound to `SPEC_VERSION` `0.4.0` and
-`java/v0.28.0`. No separate package; Groovy ships with the Java Core.
+Sample source version `0.11.0`, bound to `SPEC_VERSION` `0.5.0` and
+`java/v0.29.0`. No separate package; Groovy ships with the Java Core.

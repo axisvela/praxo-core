@@ -15,8 +15,9 @@ versions, not verification of current `0.28.0` / Go `2.26.0` tags, an immutable-
 bound to `0.4.0` (COBOL and 12 Bridge/Sample snapshots), 30 Core entries bound to
 `0.5.0`, and 67 retained historical `0.4.0` Core bindings. The twelve Bridge/Sample
 snapshot tags, COBOL, the prior Core tags and C `c/v0.30.1` patch tag exist on
-origin; the 30 new minor Core source tags are staged in source metadata and not
-created. Objective-C CocoaPods patch `objc/v0.22.1` is also pushed. This
+origin; all 30 current Core source tags, including patch tags for C#, Dart,
+Elixir, Lua, Perl and R, are pushed. Objective-C CocoaPods patch `objc/v0.22.1`
+is also pushed. This
 metadata/tag check does not refresh the historical runtime or STAB results below.
 
 ## Current-Source Checks (2026-12-27)

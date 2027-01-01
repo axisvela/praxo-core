@@ -4,9 +4,9 @@
 Machine fixtures in `correlation.json`, `propagation.json`, `mapping.json`,
 `cor.json` and `profile.json` are bound through `spec/contract-versions.json`
 (`"components": "contract-0.5.0"`). Go reference source `2.27.0` implements the
-profile as a staged source candidate. The Go reference source candidate and 29
+profile as the Go reference source candidate. The Go reference source and 29
 non-Go Core Framework Implementations carry active `0.5.0` source bindings with
-staged source tags; COBOL remains bound to the supported `0.4.0` contract.
+pushed source tags; COBOL remains bound to the supported `0.4.0` contract.
 Product mapping remains with each product's canonical contract; this
 document owns the transport-neutral Core execution meanings only.
 
@@ -134,7 +134,7 @@ effects were stopped, rolled back, or never started.
 The 0.5.0 profile is active in the declared scope: versioned fixtures and
 machine checks are bound through `spec/contract-versions.json`; the Go reference
 and 29 non-Go Core Framework Implementations carry active `0.5.0` source
-bindings and staged source tags, while COBOL remains bound to supported
+bindings and pushed source tags, while COBOL remains bound to supported
 `0.4.0`. Activation and source binding do not publish packages or create tags.
 Live product services, real external OTLP collectors, native MATLAB, and
 independent production acceptance remain unrun-live gates; released packages

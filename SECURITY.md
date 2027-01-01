@@ -8,7 +8,7 @@ credential storage, and plugin materialization belong to the embedding product
 
 | Version | Support |
 | --- | --- |
-| `2.27.x` | current release line for the Go reference source stream (source `2.27.0`, source tag `go/v2.27.0` staged in source metadata and not created; latest published module `v2.26.0` with tag `go/v2.26.0` and module tag `v2.26.0`); the latest published root common-part release line is `2.24.x` (`2.24.0`); use the latest patch |
+| `2.27.x` | current release line for the Go reference source stream (source `2.27.0`, source tag `go/v2.27.0` pushed to origin with GitHub Release; latest published module `v2.26.0` with tag `go/v2.26.0` and module tag `v2.26.0`); the latest published root common-part release line is `2.24.x` (`2.24.0`); use the latest patch |
 | older `2.x` | upgrade to the current patch line |
 | `1.x` and `0.x` | legacy; migrate to v2 for current fixes |
 

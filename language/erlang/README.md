@@ -12,20 +12,20 @@ It does not call Go or another Core.
 - `SPEC_VERSION`: `0.5.0`
 - Tag shape: `erlang/v0.26.0`
 - Hex package name: `praxo_core_erlang`; OTP application name: `praxo_core`.
-- The Hex package is `praxo_core_erlang`; Hex has published `0.25.0`.
+- The Hex package is `praxo_core_erlang`; Hex has published `0.26.0`.
 - Toolchain: Erlang/OTP 29 or newer. JSON uses the OTP `json` module.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Erlang, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
 ## Get started
 
-Install the published package (Hex `0.25.0`):
+Install the published package (Hex `0.26.0`):
 
 ```bash
-{praxo_core, "0.25.0", {pkg, praxo_core_erlang}}
+{praxo_core, "0.26.0", {pkg, praxo_core_erlang}}
 ```
 
-Current source version is `0.26.0`; Hex publishes `0.25.0`; both bind execution contract `0.4.0`.
+Current source version is `0.26.0`; Hex publishes `0.26.0`; both bind execution contract `0.5.0`.
 
 Then run the smallest deterministic example:
 
@@ -59,7 +59,7 @@ Runnable examples live under [`language/erlang/examples`](https://github.com/axi
 ## Install
 
 ```erlang
-{deps, [{praxo_core, "0.25.0", {pkg, praxo_core_erlang}}]}.
+{deps, [{praxo_core, "0.26.0", {pkg, praxo_core_erlang}}]}.
 ```
 
 - Local gate: eleven vector groups, native regression tests, API snapshot, and
@@ -145,7 +145,7 @@ uses streaming mode, delivers SSE lines incrementally within the 64 MiB stream
 limit, and reassembles the final response. Set `on_delta` in the agent options
 to use the streaming path.
 
-Public declarations are inventoried in [`api/0.25.0.txt`](api/0.25.0.txt).
+Public declarations are inventoried in [`api/0.26.0.txt`](api/0.26.0.txt).
 This is a source declaration check, not a binary ABI promise. Regenerate it with
 `python api-snapshot.py`.
 

@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.5.0
 
-Source `0.23.1` (source tag `dart/v0.23.1`, source tag not created yet; staged in source metadata)
+Source `0.23.1` (source tag `dart/v0.23.1`, source tag pushed to origin)
 provides the core loop and `0.4.0` execution contract.
 The Core passes all eleven vector groups, its core and execution tests, its
 public API snapshot, and an isolated packaged consumer. `partial` marks a

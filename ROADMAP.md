@@ -2,7 +2,7 @@
 
 Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25; contract `0.5.0` active since 2026-12-30).
 
-Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` staged in source metadata and not created; latest published module `2.26.0`) (monorepo tag `go/v2.26.0`, split module tag `v2.26.0` on `axisvela/praxo-core-go` and Go module proxy `v2.26.0`, verified 2026-12-30).
+Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` pushed to origin with GitHub Release; latest published module `2.26.0`) (monorepo tag `go/v2.26.0`, split module tag `v2.26.0` on `axisvela/praxo-core-go` and Go module proxy `v2.26.0`, verified 2026-12-30).
 
 Go source and module releases are published at `2.26.0`: tag `go/v2.26.0` exists
 on origin, and module `v2.26.0` on `axisvela/praxo-core-go` passed published-package
@@ -22,7 +22,7 @@ packages. See [governance migration](docs/project/release/migration-governance.m
 
 All 30 released Core Framework Implementations in the active 0.5.0 source group
 are bound to `0.5.0` in current source metadata; their 30 new minor source tags
-are staged in source metadata and not created. COBOL remains bound to supported
+are pushed to origin. COBOL remains bound to supported
 `0.4.0`. The prior 31 Core source tags, C patch `c/v0.30.1` and Objective-C
 patch `objc/v0.22.1` remain pushed. The 30 active Core implementations claim
 governance, configuration/MCP, governed delegation and execution correlation;

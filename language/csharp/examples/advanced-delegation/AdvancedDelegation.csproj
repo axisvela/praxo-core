@@ -9,6 +9,6 @@
     <AssemblyName>Praxo.AdvancedDelegation</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Praxo.Core" Version="0.25.0" />
+    <PackageReference Include="Praxo.Core" Version="0.26.1" />
   </ItemGroup>
 </Project>
