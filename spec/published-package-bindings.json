@@ -93,9 +93,9 @@
       "language": "Java",
       "registry": "Maven Central",
       "package": "com.axisvela:praxo-core",
-      "publishedVersion": "0.20.0",
-      "sourceTag": "java/v0.20.0",
-      "specVersion": "0.3.0"
+      "publishedVersion": "0.29.0",
+      "sourceTag": "java/v0.29.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Lua",

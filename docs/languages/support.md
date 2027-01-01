@@ -136,7 +136,7 @@ Scope: this first 24-row table lists the 24 Core implementations with dedicated 
 | Go | `go/v2.27.0` | Go proxy `v2.26.0` | source tag pushed; source and registry 2.26.0; module download, unchanged v2.25.0 consumer upgrade and allow/deny checks passed 2026-12-30 |
 | Python | `python/v0.29.0` | PyPI `praxo-core==0.29.0` published | source tag 0.29.0; PyPI 0.29.0 metadata verified 2027-01-01; prior 0.28.0 wheel digest, isolated install, allow/deny and conformance evidence retained 2026-12-30 |
 | TypeScript | `typescript/v0.29.0` | npm `@axisvela/praxo-core@0.29.0` published as `latest` | source tag 0.29.0; npm 0.29.0 version metadata verified 2027-01-01; prior 0.28.0 staged approval, tarball digest and isolated consumer evidence retained |
-| Java | `java/v0.29.0` | Maven Central `com.axisvela:praxo-core:0.20.0` published | source tag 0.29.0 and 0.29.0 GitHub Release JAR/sources/Javadoc built; Maven Central publication excluded; prior 0.20.0 local consumer and service desk evidence retained |
+| Java | `java/v0.29.0` | Maven Central `com.axisvela:praxo-core:0.29.0` published | source tag 0.29.0; Maven Central 0.29.0 publication verified 2027-01-01; JAR Release assets built; prior 0.20.0 local consumer and service desk evidence retained |
 | Rust | `rust/v0.28.0` | crates.io `praxo-core==0.28.0` published | source tag 0.28.0; crates.io 0.28.0 metadata verified 2027-01-01; local source consumer test could not fetch index due TLS |
 | C# | `csharp/v0.26.1` | NuGet `Praxo.Core==0.26.1` and `Praxo.Core.Kelivela==0.1.0` published | source tag 0.26.1; NuGet 0.26.1 package metadata verified 2027-01-01; prior 0.25.0 allow/deny starter evidence retained |
 | Elixir | `elixir/v0.27.1` | Hex `praxo_core==0.27.1` published | source tag 0.27.1; Hex 0.27.1 registry presence verified 2027-01-01 |
@@ -180,7 +180,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Octave | `0.24.0` | [Octave Packages `0.15.0`](https://gnu-octave.github.io/packages/praxo-core/) | recorded versions differ |
 | Go | `2.27.0` | [Go module proxy / pkg.go.dev `v2.26.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | recorded versions differ |
 | Haskell | `0.24.0` | [Hackage `0.24.0`](https://hackage.haskell.org/package/praxo-core) | recorded versions equal |
-| Java | `0.29.0` | [Maven Central `0.20.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions differ |
+| Java | `0.29.0` | [Maven Central `0.29.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | recorded versions equal |
 | Julia | `0.25.0` | no recorded publication | availability not inferred |
 | Lua | `0.24.1-1` | [LuaRocks `0.24.1-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | recorded versions equal |
 | MATLAB | `0.24.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | recorded versions differ |

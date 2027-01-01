@@ -1,7 +1,7 @@
 # 注册表发布状态
 
 公开审计：2026-11-29。下方带版本号的 registry URL 记录已发布可用性，不代表接受包描述或消费者安装。
-当前状态核对：2027-01-01。全部 30 个 0.5.0 Core 源码标签均已推送，包括补丁源码标签 C# `csharp/v0.26.1`、Dart `dart/v0.23.1`、Elixir `elixir/v0.27.1`、Lua `lua/v0.24.1`、Perl `perl/v0.23.1` 与 R `r/v0.28.1`。Go 模块代理仍为 `v2.26.0`；PyPI、npm、crates.io、NuGet、RubyGems、Hex、Hackage 与 LuaRocks 发布版本记录于下表。Java Maven Central 仍为 `0.20.0`，仅有 `java/v0.29.0` JAR/Release 资产。未更新的待处理行保留此前证据。
+当前状态核对：2027-01-01。全部 30 个 0.5.0 Core 源码标签均已推送，包括补丁源码标签 C# `csharp/v0.26.1`、Dart `dart/v0.23.1`、Elixir `elixir/v0.27.1`、Lua `lua/v0.24.1`、Perl `perl/v0.23.1` 与 R `r/v0.28.1`。Go 模块代理仍为 `v2.26.0`；PyPI、npm、crates.io、NuGet、RubyGems、Hex、Hackage 与 LuaRocks 发布版本记录于下表。Java Maven Central 已发布 `0.29.0`，并提供 `java/v0.29.0` JAR/Release 资产。未更新的待处理行保留此前证据。
 
 本页汇总各语言实现的发布位置。源码标签、包注册表版本、一致性测试与生产验证是相互独立的声明。注册表版本不意味着完全兼容 Go 或已达到生产可用。
 
@@ -9,7 +9,7 @@
 
 每个语言源码目录还提供面向注册表的 `REGISTRY.md`、`llms.txt` 与 `llms.md`；中心列表见 [language/REGISTRY-INDEX.md](https://github.com/axisvela/praxo-core/blob/main/language/REGISTRY-INDEX.md)。这些是源码入口，不是注册表页面已刷新的证据。
 
-当前 30 个活动 Core 实现的源码版本记录于 `language/registry-metadata.json`；全部 30 个当前 0.5.0 源码标签均已推送。下表记录的已发布包包括 Go 模块代理 `v2.26.0`、PyPI `0.29.0`、npm `0.29.0`、crates.io `0.28.0`、NuGet `0.26.1`、RubyGems `0.27.0`、LuaRocks `0.24.1-1`、Packagist `0.27.0` 与 C xmake `0.16.0`；Java Maven Central 仍为 `0.20.0`，仅有 `java/v0.29.0` JAR/Release 资产。COBOL 仍为源码 `0.21.0`，绑定契约 `0.4.0`。各语言源码与注册表版本见 changelog 及下表。
+当前 30 个活动 Core 实现的源码版本记录于 `language/registry-metadata.json`；全部 30 个当前 0.5.0 源码标签均已推送。下表记录的已发布包包括 Go 模块代理 `v2.26.0`、PyPI `0.29.0`、npm `0.29.0`、crates.io `0.28.0`、NuGet `0.26.1`、RubyGems `0.27.0`、LuaRocks `0.24.1-1`、Packagist `0.27.0` 与 C xmake `0.16.0`；Java Maven Central 已发布 `0.29.0`，并提供 `java/v0.29.0` JAR/Release 资产。COBOL 仍为源码 `0.21.0`，绑定契约 `0.4.0`。各语言源码与注册表版本见 changelog 及下表。
 
 全部 30 个已发布 Core 框架实现均绑定 `0.5.0`（当前源码元数据）：全部 30 个当前 Core 源码标签均已推送，此前的 Core 标签保留为历史绑定。COBOL 仍绑定 supported `0.4.0`。12 个 Bridge/Sample 快照携带 `0.4.0` 标签，其旧 `0.2.0` 标签保留为历史。已记录发布版本包括 Dart `0.23.1`、Elixir `0.27.1`、Perl `0.23.1`、R `0.28.0`、Erlang `0.26.0`、PowerShell `0.22.0`、Swift `0.23.0` 与 Haskell `0.24.0`。Julia 仍未在 General 注册；MATLAB File Exchange 保持 `0.10.0`，Octave Packages 保持 `0.15.0`。下表区分源码标签与分发版本。MATLAB/Octave 共享核心的运行时验证仅使用 GNU Octave 11.3.0，而非原生 MATLAB。绑定不代表具备所有可选能力；参见 [发布绑定覆盖](../project/status/contract-status.md#release-binding-coverage)。
 
@@ -31,7 +31,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | Go | Go module proxy / pkg.go.dev | `v2.26.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.26.0 | 已发布 v2.26.0；当前源码标签 `go/v2.27.0` 已推送并创建 GitHub Release；2026-12-30 核验模块下载及不改源码的消费者升级；模块代理 v2.27.0 未发布 |
 | Python | PyPI | `0.29.0` | https://pypi.org/project/praxo-core/0.29.0/ | 已发布 0.29.0；当前源码标签 `python/v0.29.0` 已推送；2027-01-01 核验 PyPI 版本元数据；保留此前 0.28.0 wheel 与消费者证据 |
 | TypeScript | npm | `0.29.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.29.0 | staged 批准后已发布 0.29.0；当前源码标签 `typescript/v0.29.0` 已推送；2027-01-01 核验 npm 版本元数据；保留此前 0.28.0 tarball 与消费者证据 |
-| Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | 当前源码标签 `java/v0.29.0` 已推送；0.29.0 JAR Release 已构建；未发布 Maven Central（仍为 0.20.0） |
+| Java | Maven Central | `0.29.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.29.0/ | 已发布 Maven Central 0.29.0（2027-01-01 核验）；当前源码标签 `java/v0.29.0` 已推送并构建 JAR Release；保留此前 0.20.0 证据 |
 | Rust | crates.io | `0.28.0` | https://crates.io/crates/praxo-core/0.28.0 | 已发布 0.28.0；当前源码标签 `rust/v0.28.0` 已推送；2027-01-01 核验 crates.io 元数据 |
 | C# | NuGet | `0.26.1` | https://www.nuget.org/packages/Praxo.Core/0.26.1 | 已发布 0.26.1（2027-01-01 核验包元数据）；当前源码标签 `csharp/v0.26.1` 已推送；适配器 `Praxo.Core.Kelivela` 仍独立版本化 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；当前源码标签 `c/v0.31.0` 已推送并创建 GitHub Release；此前源码标签与 Release `c/v0.30.1` 已发布；`c/v0.30.0` 保持不变；vcpkg 与 Conan 待完成 |

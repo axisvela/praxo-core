@@ -86,7 +86,7 @@ Registry 链接指向当前已发布版本；上表的消费者 smoke 行指明�
 - [MetaCPAN 上的 Praxo-Core 0.23.1](https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.23.1)
 - [Hex 上的 praxo_core_erlang 0.26.0](https://hex.pm/packages/praxo_core_erlang/0.26.0)
 - [DUB 上的 praxo-core 0.21.0](https://code.dlang.org/packages/praxo-core)
-- [Maven Central 上的 com.axisvela:praxo-core 0.20.0](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/)
+- [Maven Central 上的 com.axisvela:praxo-core 0.29.0](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.29.0/)
 - [受治理工作区示例](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)
 - [受治理执行设计](../../reference/governed-execution.md)
 - [OpenTelemetry 可运行示例](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/otel/example)
@@ -119,5 +119,5 @@ Registry 链接指向当前已发布版本；上表的消费者 smoke 行指明�
 ## 0.5.0 源码标签与注册表核验（2027-01-01）
 
 - 全部 30 个当前 Core 源码标签已推送至 origin；六个发布门禁补丁标签为 `csharp/v0.26.1`、`dart/v0.23.1`、`elixir/v0.27.1`、`lua/v0.24.1`、`perl/v0.23.1` 与 `r/v0.28.1`。对应标签及 `spec/v0.5.0` 的 release-language-audit 运行通过。
-- 六个补丁标签及此前 0.5.0 标签的注册表工作流通过；已核验的注册表版本记录于 [Registry 发布状态](../../languages/registry-status.md)。2027-01-01 核验了 Python、TypeScript、Rust、C#、Ruby、Elixir、Erlang、Lua、Perl、Haskell 与 PowerShell 的元数据或页面；Java Maven Central 仍为 `0.20.0`，保留 `java/v0.29.0` JAR/Release 资产；Packagist 仍为 `0.27.0`；R r-universe 仍为 `0.28.0`，`0.28.1` 重建待完成；Go 模块代理仍为 `v2.26.0`，源码发布为 `go/v2.27.0`。
+- 六个补丁标签及此前 0.5.0 标签的注册表工作流通过；已核验的注册表版本记录于 [Registry 发布状态](../../languages/registry-status.md)。2027-01-01 核验了 Python、TypeScript、Rust、C#、Ruby、Elixir、Erlang、Lua、Perl、Haskell 与 PowerShell 的元数据或页面；Java Maven Central 已发布 `0.29.0`，并保留 `java/v0.29.0` JAR/Release 资产；Packagist 仍为 `0.27.0`；R r-universe 仍为 `0.28.0`，`0.28.1` 重建待完成；Go 模块代理仍为 `v2.26.0`，源码发布为 `go/v2.27.0`。
 - 上述检查仅证明所声明的源码标签、工作流与注册表元数据存在，不代表每个注册表版本都重新执行了安装或生产验收。

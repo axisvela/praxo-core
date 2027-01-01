@@ -35,8 +35,7 @@ the praxo-core common part; Go source releases use `go/vX.Y.Z` in this
 monorepo; Go module publication keeps unprefixed `vX.Y.Z` tags on
 `axisvela/praxo-core-go`. Language registry publication remains separate and is
 tracked in the [Language Release Index](../../languages/registry-status.md);
-Java `java/v0.29.0` has JAR/Release assets; Maven Central publication is excluded
-and remains at `0.20.0`. Source and registry versions remain
+Java `java/v0.29.0` has JAR/Release assets and Maven Central `0.29.0` publication is recorded. Source and registry versions remain
 separate claims. Source version, source tag,
 Release assets, registry availability and consumer acceptance are separate
 claims. See [Support](../../languages/support.md) and

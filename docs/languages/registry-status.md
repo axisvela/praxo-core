@@ -6,8 +6,8 @@ Current-state reconciliation: 2027-01-01. All 30 0.5.0 Core source tags are push
 including patch source tags C# `csharp/v0.26.1`, Dart `dart/v0.23.1`, Elixir `elixir/v0.27.1`,
 Lua `lua/v0.24.1`, Perl `perl/v0.23.1`, and R `r/v0.28.1`. Go module proxy remains
 `v2.26.0`; PyPI, npm, crates.io, NuGet, RubyGems, Hex, Hackage, and LuaRocks
-publications are recorded at the versions shown below. Java Maven Central remains
-`0.20.0` with `java/v0.29.0` JAR/Release assets only.
+publications are recorded at the versions shown below. Java Maven Central
+publishes `0.29.0` with matching `java/v0.29.0` JAR assets.
 Unchanged pending rows retain their earlier evidence.
 
 This page summarizes where each language implementation is published. Source
@@ -30,7 +30,7 @@ Current source versions for the 30 active Core implementations are recorded in
 Published packages recorded below include Go module proxy `v2.26.0`, PyPI
 `0.29.0`, npm `0.29.0`, crates.io `0.28.0`, NuGet `0.26.1`, RubyGems `0.27.0`,
 LuaRocks `0.24.1-1`, Packagist `0.27.0`, and C xmake `0.16.0`; Java Maven Central
-remains at `0.20.0` with `java/v0.29.0` JAR/Release assets only.
+publishes `0.29.0` with matching `java/v0.29.0` JAR assets.
 COBOL remains on source `0.21.0` bound to contract `0.4.0`. See each
 implementation's changelog and the tables below for per-language source and
 registry versions.
@@ -67,7 +67,7 @@ GitHub Latest represents the root praxo-core common-part release only, not the l
 | Go | Go module proxy / pkg.go.dev | `v2.26.0` | https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.26.0 | published v2.26.0; current source tag `go/v2.27.0` pushed with GitHub Release; module download and unchanged-consumer upgrade verified 2026-12-30; module proxy v2.27.0 not published |
 | Python | PyPI | `0.29.0` | https://pypi.org/project/praxo-core/0.29.0/ | published 0.29.0; current source tag `python/v0.29.0` pushed; PyPI version metadata verified 2027-01-01; prior 0.28.0 wheel and consumer evidence retained |
 | TypeScript | npm | `0.29.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.29.0 | published 0.29.0 after staged approval; current source tag `typescript/v0.29.0` pushed; npm version metadata verified 2027-01-01; prior 0.28.0 tarball and consumer evidence retained |
-| Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | current source tag `java/v0.29.0` pushed; 0.29.0 JAR Release built; no Maven Central publication (remains 0.20.0) |
+| Java | Maven Central | `0.29.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.29.0/ | published 0.29.0 on Maven Central (verified 2027-01-01); current source tag `java/v0.29.0` pushed and JAR Release built; prior 0.20.0 evidence retained |
 | Rust | crates.io | `0.28.0` | https://crates.io/crates/praxo-core/0.28.0 | published 0.28.0; current source tag `rust/v0.28.0` pushed; crates.io metadata verified 2027-01-01 |
 | C# | NuGet | `0.26.1` | https://www.nuget.org/packages/Praxo.Core/0.26.1 | published 0.26.1 (package metadata verified 2027-01-01); current source tag `csharp/v0.26.1` pushed; adapter `Praxo.Core.Kelivela` remains independently versioned |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | published on xmake; current source tag `c/v0.31.0` pushed with GitHub Release; prior source tag and Release `c/v0.30.1` published; `c/v0.30.0` remains immutable; vcpkg and Conan pending |

@@ -30,8 +30,7 @@ MATLAB 共享代码在 GNU Octave 11.3.0 下验证，原生 MATLAB 仍未验证�
 版本流相互独立：根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；Go
 源码在本单仓库中使用 `go/vX.Y.Z` 标签；Go 模块发布在 `axisvela/praxo-core-go`
 上继续使用无前缀 `vX.Y.Z` 标签。各语言注册表发布仍分开处理并记录在
-[语言发布索引](../../languages/registry-status.md)；Java `java/v0.29.0` 已有 JAR/Release 资产，
-本次不发布 Maven Central，后者仍为 `0.20.0`。源码版本与注册表版本仍是独立声明。源码版本、源码标签、
+[语言发布索引](../../languages/registry-status.md)；Java `java/v0.29.0` 已有 JAR/Release 资产，且已记录 Maven Central `0.29.0` 发布。源码版本与注册表版本仍是独立声明。源码版本、源码标签、
 Release 资产、注册表可获取性和消费者验收是独立声明。
 参见[支持政策](../../languages/support.md)与[状态报告架构](../../contributing/status-reporting.md)。
 

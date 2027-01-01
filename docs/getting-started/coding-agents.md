@@ -12,7 +12,7 @@ language and run the verification commands.
 | Go | `github.com/axisvela/praxo-core-go/v2` | `2.26.0` | `2.27.0` | [Go consumer](consumer-go.md) |
 | Python | `praxo-core` | `0.29.0` | `0.29.0` | [Python consumer](consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | `0.29.0` | `0.29.0` | [TypeScript consumer](consumer-typescript.md) |
-| Java | `com.axisvela:praxo-core` | `0.20.0` | `0.29.0` | [Java consumer](consumer-java.md) |
+| Java | `com.axisvela:praxo-core` | `0.29.0` | `0.29.0` | [Java consumer](consumer-java.md) |
 | Ruby | `praxo-core` | `0.27.0` | `0.27.0` | [Ruby starter](https://github.com/axisvela/praxo-core/tree/main/language/ruby/examples/consumer) |
 | PHP | `axisvela/praxo-core` | `0.27.0` | `0.28.0` | [PHP starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
 | Elixir | `praxo_core` | `0.27.1` | `0.27.1` | [Elixir starter](https://github.com/axisvela/praxo-core/tree/main/language/elixir/examples/consumer) |

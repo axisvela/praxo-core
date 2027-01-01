@@ -95,7 +95,7 @@ name the version that was actually installed.
 - [praxo-core-ps 0.22.0 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.22.0)
 - [Praxo-Core 0.23.1 on MetaCPAN](https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.23.1)
 - [praxo-core 0.21.0 on DUB](https://code.dlang.org/packages/praxo-core)
-- [com.axisvela:praxo-core 0.20.0 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/)
+- [com.axisvela:praxo-core 0.29.0 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.29.0/)
 - [Governed workspace example](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)
 - [Governed execution design](../../reference/governed-execution.md)
 - [OpenTelemetry runnable example](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/otel/example)
@@ -109,7 +109,7 @@ name the version that was actually installed.
 ## 0.5.0 Source Tag and Registry Verification (2027-01-01)
 
 - All 30 current Core source tags were pushed to origin; the six release-gate patch tags are `csharp/v0.26.1`, `dart/v0.23.1`, `elixir/v0.27.1`, `lua/v0.24.1`, `perl/v0.23.1` and `r/v0.28.1`. Release-language-audit runs passed for the tags and `spec/v0.5.0`.
-- Registry workflows passed for the six patch tags and the earlier 0.5.0 tag workflows; verified registry versions are recorded in [Registry Publication Status](../../languages/registry-status.md). Python, TypeScript, Rust, C#, Ruby, Elixir, Erlang, Lua, Perl, Haskell and PowerShell metadata/pages were checked on 2027-01-01; Java Maven Central remains `0.20.0` with `java/v0.29.0` JAR/Release assets; Packagist remains `0.27.0`; R r-universe remains `0.28.0` with the `0.28.1` rebuild pending; Go module proxy remains `v2.26.0` with source release `go/v2.27.0`.
+- Registry workflows passed for the six patch tags and the earlier 0.5.0 tag workflows; verified registry versions are recorded in [Registry Publication Status](../../languages/registry-status.md). Python, TypeScript, Rust, C#, Ruby, Elixir, Erlang, Lua, Perl, Haskell and PowerShell metadata/pages were checked on 2027-01-01; Java Maven Central publishes `0.29.0` with `java/v0.29.0` JAR/Release assets; Packagist remains `0.27.0`; R r-universe remains `0.28.0` with the `0.28.1` rebuild pending; Go module proxy remains `v2.26.0` with source release `go/v2.27.0`.
 - These checks establish source-tag, workflow, and registry metadata presence where stated; they do not claim a fresh package-install or production acceptance run for every registry version.
 
 ## Post-Publication Registry Retrieval (2026-12-25)

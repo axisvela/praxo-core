@@ -18,17 +18,17 @@ paths with zero effects on denial. Sample source version `0.11.0` is bound to
 ## Gradle
 
 Groovy builds depend on the Java Core, not a separate Groovy package. Maven
-Central `0.20.0`:
+Central `0.29.0`:
 
 ```groovy
 dependencies {
-    implementation 'com.axisvela:praxo-core:0.20.0'
+    implementation 'com.axisvela:praxo-core:0.29.0'
 }
 ```
 
-Kotlin DSL: `implementation("com.axisvela:praxo-core:0.20.0")`.
+Kotlin DSL: `implementation("com.axisvela:praxo-core:0.29.0")`.
 
-`java/v0.29.0` is not on Maven Central yet. Download `praxo-core-0.29.0.jar`
+`java/v0.29.0` is published on Maven Central. Download `praxo-core-0.29.0.jar`
 from the [java/v0.29.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.29.0),
 verify it against `SHA256.json`, and use
 `implementation files('libs/praxo-core-0.29.0.jar')` or a

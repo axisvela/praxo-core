@@ -49,7 +49,7 @@
       "package": "com.axisvela:praxo-core",
       "registry": "Maven Central",
       "registryPage": "https://repo1.maven.org/maven2/com/axisvela/praxo-core/",
-      "version": "0.20.0",
+      "version": "0.29.0",
       "requirements": "Java 21 or newer",
       "install": "Maven: com.axisvela:praxo-core",
       "starter": "language/java/examples/consumer",

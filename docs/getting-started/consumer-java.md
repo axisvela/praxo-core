@@ -1,6 +1,6 @@
 # Independent Java Consumer
 
-Use the published `com.axisvela:praxo-core:0.20.0` artifact from Maven Central in
+Use the published `com.axisvela:praxo-core:0.29.0` artifact from Maven Central in
 your own application. Java 21 or newer is required, with Maven 3.9 or newer for
 the starter commands or Gradle with a Java 21 toolchain. No PRAXO-CORE source
 checkout, API key, model service, or AxisVela product is needed. Installation
@@ -22,30 +22,30 @@ Declare the exact dependency in `pom.xml`:
 <dependency>
   <groupId>com.axisvela</groupId>
   <artifactId>praxo-core</artifactId>
-  <version>0.20.0</version>
+  <version>0.29.0</version>
 </dependency>
 ```
 
 Gradle uses the same Maven Central coordinates. Kotlin DSL:
 
 ```kotlin
-implementation("com.axisvela:praxo-core:0.20.0")
+implementation("com.axisvela:praxo-core:0.29.0")
 ```
 
 Groovy DSL:
 
 ```groovy
-implementation 'com.axisvela:praxo-core:0.20.0'
+implementation 'com.axisvela:praxo-core:0.29.0'
 ```
 
-For this Maven Central `0.20.0` acceptance path, do not use a `system` scope, a
+For this Maven Central `0.29.0` acceptance path, do not use a `system` scope, a
 local JAR path, or a substitute build of the repository source. The tests verify
 the Framework version and that `Version` loaded from the published
-`praxo-core-0.20.0.jar`.
+`praxo-core-0.29.0.jar`.
 
-## Before Maven Central Publication
+## Maven Central Release and JAR
 
-Source `0.29.0` is tagged with JAR Release assets but is not on Maven Central; its
+Source `0.29.0` is published to Maven Central and tagged with JAR Release assets; its
 [GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.29.0)
 publishes the sealed
 [`praxo-core-0.29.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.29.0/praxo-core-0.29.0.jar),
@@ -73,7 +73,7 @@ dependencies {
 
 This
 `0.29.0` JAR is the latest built official source-release artifact, not a
-substitute source build, and it does not change the Maven Central `0.20.0` starter verification
+substitute source build, and it does not change the Maven Central `0.29.0` starter verification
 above.
 
 ## Application Source
@@ -131,7 +131,7 @@ mvn -B -Dtest=GovernedAcceptanceTest test
 Use the
 [tested source](https://github.com/axisvela/praxo-core/blob/main/language/java/examples/consumer/src/test/java/starter/GovernedAcceptanceTest.java).
 The fixture guard is application-level and deliberately rejects an empty list.
-It is not Core's explicit None scope: published `0.20.0` requires Policy and
+It is not Core's explicit None scope: published `0.29.0` requires Policy and
 scope unless the documented legacy or independent policy opt-out is selected.
 These checks do not prove authentic identity, durable approvals, effect
 reconciliation, or a general security profile.

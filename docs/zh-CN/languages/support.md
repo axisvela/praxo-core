@@ -88,7 +88,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Go | `go/v2.27.0` | Go proxy `v2.26.0` | 源标签已推送；源码与注册表均为 2.26.0；2026-12-30 模块下载、未改源码 v2.25.0 消费者升级与 allow/deny 检查通过 |
 | Python | `python/v0.29.0` | PyPI `praxo-core==0.29.0` 已发布 | 源标签 0.29.0；2027-01-01 核验 PyPI 0.29.0 元数据；保留此前 0.28.0 的 wheel 摘要、隔离安装、allow/deny 与一致性证据（2026-12-30） |
 | TypeScript | `typescript/v0.29.0` | npm `@axisvela/praxo-core@0.29.0` 发布为 `latest` 标签 | 源标签 0.29.0；2027-01-01 核验 npm 0.29.0 版本元数据；保留此前 0.28.0 staged 批准、tarball 摘要与隔离消费者证据 |
-| Java | `java/v0.29.0` | Maven Central `com.axisvela:praxo-core:0.20.0` 已发布 | 源标签 0.29.0 与 0.29.0 GitHub Release JAR/sources/Javadoc 已构建；未发布 Maven Central；保留此前 0.20.0 本地消费者与 service desk 证据 |
+| Java | `java/v0.29.0` | Maven Central `com.axisvela:praxo-core:0.29.0` 已发布 | 源标签 0.29.0；2027-01-01 核验 Maven Central 0.29.0 发布；已构建 JAR Release 资产；保留此前 0.20.0 本地消费者与 service desk 证据 |
 | Rust | `rust/v0.28.0` | crates.io `praxo-core==0.28.0` 已发布 | 源标签 0.28.0；2027-01-01 核验 crates.io 0.28.0 元数据；本地源码消费者测试因 TLS 无法获取索引 |
 | C# | `csharp/v0.26.1` | NuGet `Praxo.Core==0.26.1` 与 `Praxo.Core.Kelivela==0.1.0` 已发布 | 源标签 0.26.1；2027-01-01 核验 NuGet 0.26.1 包元数据；保留此前 0.25.0 allow/deny starter 证据 |
 | Elixir | `elixir/v0.27.1` | Hex `praxo_core==0.27.1` 已发布 | 源标签 0.27.1；2027-01-01 核验 Hex 0.27.1 注册表可用 |
@@ -131,7 +131,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Octave | `0.24.0` | [Octave Packages `0.15.0`](https://gnu-octave.github.io/packages/praxo-core/) | 记录版本不同 |
 | Go | `2.27.0` | [Go module proxy / pkg.go.dev `v2.26.0`](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2) | 记录版本不同 |
 | Haskell | `0.24.0` | [Hackage `0.24.0`](https://hackage.haskell.org/package/praxo-core) | 记录版本一致 |
-| Java | `0.29.0` | [Maven Central `0.20.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | 记录版本不同 |
+| Java | `0.29.0` | [Maven Central `0.29.0`](https://repo1.maven.org/maven2/com/axisvela/praxo-core/) | 记录版本一致 |
 | Julia | `0.25.0` | 未记录发布 | 不推断可获取性 |
 | Lua | `0.24.1-1` | [LuaRocks `0.24.1-1`](https://luarocks.org/modules/hanhhuiwen/praxo-core) | 记录版本一致 |
 | MATLAB | `0.24.0` | [MATLAB File Exchange `0.10.0`](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) | 记录版本不同 |

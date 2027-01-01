@@ -21,11 +21,11 @@ Add the host Java Core from Maven Central:
 
 ```kotlin
 dependencies {
-    implementation("com.axisvela:praxo-core:0.20.0")
+    implementation("com.axisvela:praxo-core:0.29.0")
 }
 ```
 
-For `java/v0.29.0` before Maven Central publication, download
+For `java/v0.29.0` alongside Maven Central, download
 `praxo-core-0.29.0.jar` from the
 [java/v0.29.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.29.0),
 verify `SHA256.json`, and use
