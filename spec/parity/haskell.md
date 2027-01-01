@@ -129,15 +129,15 @@ does not silently bind names to mutable tool objects or widen advertised specs.
 
 | Go symbol | Language symbol | Status | Phase |
 | --- | --- | --- | --- |
-| `agent.LifecycleKind` | `LifecycleSpan` / lifecycle names | partial | P2 |
-| `agent.LifecyclePhase` | `LifecycleSpan` start/end observation | partial | P2 |
-| `agent.LifecycleOutcome` | `lifecycleResult` | partial | P2 |
-| `agent.LifecycleError` | `lifecycleCode` bounded classification | partial | P2 |
-| `agent.LifecycleEvent` | `LifecycleSpan` | partial | P2 |
-| `agent.LifecycleObserver` | `LifecycleObserver`, `withLifecycleObserver` | partial | P2 |
-| `agent.Options.Lifecycle` | `Praxo.Lifecycle`, `Praxo.Otel.Lifecycle` | partial | P2 |
-| `correlation.ParseTraceParent` | `PraxoCorrelation.Propagation` / `Praxo.Otel.Lifecycle` validation | partial | P2 |
-| `correlation.FormatTraceParent` | `Praxo.Otel.Lifecycle` propagation helpers | partial | P2 |
-| `correlation.ParseTraceState` | `Praxo.Otel.Lifecycle` strict tracestate checks | partial | P2 |
+| `agent.LifecycleKind` | `Praxo.Lifecycle.LifecycleSpan` | partial | P2 |
+| `agent.LifecyclePhase` | `Praxo.Lifecycle.currentLifecycleSpan` | partial | P2 |
+| `agent.LifecycleOutcome` | `Praxo.Lifecycle.lifecycleOutcome` | partial | P2 |
+| `agent.LifecycleError` | `Praxo.Lifecycle.lifecycleOutcome` | partial | P2 |
+| `agent.LifecycleEvent` | `Praxo.Lifecycle.LifecycleSpan` | partial | P2 |
+| `agent.LifecycleObserver` | `Praxo.Lifecycle.LifecycleObserver` | partial | P2 |
+| `agent.Options.Lifecycle` | `Praxo.Lifecycle.withLifecycleObserver` | partial | P2 |
+| `correlation.ParseTraceParent` | `Praxo.Otel.Lifecycle.lifecyclePropagation` | partial | P2 |
+| `correlation.FormatTraceParent` | `Praxo.Otel.Lifecycle.lifecyclePropagation` | partial | P2 |
+| `correlation.ParseTraceState` | `Praxo.Otel.Lifecycle.lifecyclePropagation` | partial | P2 |
 
 `tests/Spec05Observation.hs` runs through the GHC test executable and covers native topology, retries, denial, timeout, cancellation, privacy, links and bounded flush. Full Haskell tests and conformance passed locally after using a monotonic clock; no live collector is claimed.

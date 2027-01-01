@@ -1,4 +1,5 @@
 import contextlib
+import re
 import importlib.util
 import io
 import os
@@ -139,8 +140,10 @@ class ApiSnapshotTests(unittest.TestCase):
         self.assertEqual(self.run_main(), 0)
         target = self.root / "api" / "0.31.0.txt"
         original = target.read_bytes()
-        for header in ("praxo.h", "praxo_core.h"):
-            self.change(header, '"0.30.1"', '"0.10.1"')
+        for header, macro in (("praxo.h", "PRAXO_SDK_VERSION"), ("praxo_core.h", "PRAXO_CORE_VERSION")):
+            source = (self.root / "include" / header).read_text(encoding="utf-8")
+            current = re.search(rf'#define {macro} "([^"]+)"', source).group(1)
+            self.change(header, f'#define {macro} "{current}"', f'#define {macro} "0.10.1"')
         self.assertEqual(self.run_main(), 0)
         self.assertTrue((self.root / "api" / "0.10.1.txt").exists())
         self.assertEqual(target.read_bytes(), original)

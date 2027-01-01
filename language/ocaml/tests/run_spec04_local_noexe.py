@@ -17,7 +17,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 REPO = PACKAGE.parents[1]
 
 BASE_MODULES = [
-    "praxo_types", "praxo_json", "praxo_toolcall", "praxo_portable_types",
+    "praxo_types", "praxo_observation", "praxo_json", "praxo_toolcall", "praxo_portable_types",
     "praxo_portable_pattern", "praxo_schema", "praxo_manifest", "praxo_message",
     "praxo_provider_util", "praxo_openai", "praxo_anthropic", "praxo_gemini",
     "praxo_plugin", "praxo_runtime_text", "praxo_runtime", "praxo_middleware",

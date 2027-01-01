@@ -782,19 +782,24 @@ pub fn run_agent(options AgentOptions, session_value Session, prompt string) !Ru
 	if timeout := options.deadline_ms {
 		scope = deadline_scope(timeout)
 	}
-	defer {
-		scope.close()
-	}
 	run_id := 'run-${time.now().unix_nano()}-${rand.u64()}'
 	mut correlation_scope := enter_correlation(run_id, session_value.id)
-	defer {
-		correlation_scope.close()
-	}
-	mut lifecycle_run_scope := enter_lifecycle_scope(run_id, correlation_current.root_run_id,
-		correlation_current.parent_run_id, session_value.id)
-	defer {
+	scope_state_ref := scope_state()
+	mut lifecycle_run_scope := enter_lifecycle_scope(run_id, scope_state_ref.correlation_current.root_run_id,
+		scope_state_ref.correlation_current.parent_run_id, session_value.id)
+	result := run_agent_body(options, session_value, run_id, prompt) or {
 		lifecycle_run_scope.close()
+		correlation_scope.close()
+		scope.close()
+		return err
 	}
+	lifecycle_run_scope.close()
+	correlation_scope.close()
+	scope.close()
+	return result
+}
+
+fn run_agent_body(options AgentOptions, session_value Session, run_id string, prompt string) !RunResult {
 	observe_lifecycle(options, lifecycle_run, lifecycle_start, '', '', '')
 	mut messages := []Message{}
 	messages << session_value.messages

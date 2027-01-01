@@ -55,20 +55,21 @@ mut:
 
 fn enter_lifecycle_scope(run_id string, root_run_id string, parent_run_id string,
 	session_id string) LifecycleScope {
+	mut state := scope_state()
 	mut scope := LifecycleScope{
-		previous_active: lifecycle_scope_active
-		previous_run: lifecycle_scope_run_id
-		previous_root: lifecycle_scope_root_run_id
-		previous_parent: lifecycle_scope_parent_run_id
-		previous_session: lifecycle_scope_session_id
+		previous_active: state.lifecycle_scope_active
+		previous_run: state.lifecycle_scope_run_id
+		previous_root: state.lifecycle_scope_root_run_id
+		previous_parent: state.lifecycle_scope_parent_run_id
+		previous_session: state.lifecycle_scope_session_id
 		entered: true
 	}
-	lifecycle_scope_active = true
-	lifecycle_scope_run_id = run_id
-	lifecycle_scope_root_run_id = root_run_id
-	lifecycle_scope_parent_run_id = parent_run_id
-	lifecycle_scope_session_id = session_id
-	lifecycle_scope_sequence = 0
+	state.lifecycle_scope_active = true
+	state.lifecycle_scope_run_id = run_id
+	state.lifecycle_scope_root_run_id = root_run_id
+	state.lifecycle_scope_parent_run_id = parent_run_id
+	state.lifecycle_scope_session_id = session_id
+	state.lifecycle_scope_sequence = 0
 	return scope
 }
 
@@ -76,20 +77,22 @@ fn (mut scope LifecycleScope) close() {
 	if !scope.entered {
 		return
 	}
-	lifecycle_scope_active = scope.previous_active
-	lifecycle_scope_run_id = scope.previous_run
-	lifecycle_scope_root_run_id = scope.previous_root
-	lifecycle_scope_parent_run_id = scope.previous_parent
-	lifecycle_scope_session_id = scope.previous_session
+	mut state := scope_state()
+	state.lifecycle_scope_active = scope.previous_active
+	state.lifecycle_scope_run_id = scope.previous_run
+	state.lifecycle_scope_root_run_id = scope.previous_root
+	state.lifecycle_scope_parent_run_id = scope.previous_parent
+	state.lifecycle_scope_session_id = scope.previous_session
 	scope.entered = false
 }
 
 fn next_lifecycle_attempt(action_id string, attempt_kind string) string {
-	if !lifecycle_scope_active || action_id == '' {
+	mut state := scope_state()
+	if !state.lifecycle_scope_active || action_id == '' {
 		return ''
 	}
-	lifecycle_scope_sequence++
-	return '${action_id}:${attempt_kind}:${lifecycle_scope_sequence}'
+	state.lifecycle_scope_sequence++
+	return '${action_id}:${attempt_kind}:${state.lifecycle_scope_sequence}'
 }
 
 fn lifecycle_operation(kind string) string {
@@ -220,11 +223,12 @@ fn observe_lifecycle(options AgentOptions, kind string, phase string, action_id 
 		attempt_id: attempt_id
 		at_ns: time.now().unix_nano()
 	}
-	if lifecycle_scope_active {
-		event.run_id = lifecycle_scope_run_id
-		event.root_run_id = lifecycle_scope_root_run_id
-		event.parent_run_id = lifecycle_scope_parent_run_id
-		event.session_id = lifecycle_scope_session_id
+	state := scope_state()
+	if state.lifecycle_scope_active {
+		event.run_id = state.lifecycle_scope_run_id
+		event.root_run_id = state.lifecycle_scope_root_run_id
+		event.parent_run_id = state.lifecycle_scope_parent_run_id
+		event.session_id = state.lifecycle_scope_session_id
 	}
 	if failure != '' {
 		code := lifecycle_error_code(failure)

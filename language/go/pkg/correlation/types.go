@@ -3,7 +3,6 @@ package correlation
 import (
 	"bytes"
 	"encoding/json"
-	"reflect"
 	"regexp"
 	"strings"
 )
@@ -372,6 +371,3 @@ func Project(snapshot Snapshot, options ProjectionOptions) (Projection, error) {
 	return projection, nil
 }
 
-func refsEqual(a, b Ref) bool {
-	return reflect.DeepEqual(a, b)
-}

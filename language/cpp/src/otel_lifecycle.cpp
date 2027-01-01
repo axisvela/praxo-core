@@ -348,11 +348,11 @@ void OtelLifecycle::end(const LifecycleEvent& event) {
         active_.erase(found);
     }
     const auto at = event_time(event);
-    const std::int64_t end_nanos = std::max(
+    const std::int64_t end_nanos = std::max<std::int64_t>(
         active.start_nanos,
-        std::chrono::duration_cast<std::chrono::nanoseconds>(
+        static_cast<std::int64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
             at.time_since_epoch())
-            .count());
+            .count()));
     const std::int64_t start_nanos = active.start_nanos;
     const double seconds =
         static_cast<double>(end_nanos - start_nanos) / 1000000000.0;

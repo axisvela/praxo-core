@@ -124,15 +124,15 @@ changed by this per-SDK release preparation. No shared wire or Go package change
 
 | Go symbol | Language symbol | Status | Phase |
 | --- | --- | --- | --- |
-| `agent.LifecycleKind` | `TPraxoLifecycleScope` kind names | partial | P2 |
-| `agent.LifecyclePhase` | `TPraxoLifecycleRecord` phase fields | partial | P2 |
-| `agent.LifecycleOutcome` | `TPraxoLifecycleRecord` outcome | partial | P2 |
-| `agent.LifecycleError` | bounded lifecycle error classification | partial | P2 |
-| `agent.LifecycleEvent` | `TPraxoLifecycleRecord` | partial | P2 |
-| `agent.LifecycleObserver` | `TPraxoLifecycleObserver` | partial | P2 |
-| `agent.Options.Lifecycle` | `praxo_lifecycle`, `praxo_otel_lifecycle` | partial | P2 |
-| `correlation.ParseTraceParent` | `praxo_otel_lifecycle` strict W3C extraction | partial | P2 |
-| `correlation.FormatTraceParent` | `praxo_otel_lifecycle` injection | partial | P2 |
-| `correlation.ParseTraceState` | strict W3C tracestate validation | partial | P2 |
+| `agent.LifecycleKind` | `PraxoLifecycleNowNs` | partial | P2 |
+| `agent.LifecyclePhase` | `PraxoLifecycleNowNs` | partial | P2 |
+| `agent.LifecycleOutcome` | `PraxoLifecycleNewId` | partial | P2 |
+| `agent.LifecycleError` | `PraxoLifecycleNewId` | partial | P2 |
+| `agent.LifecycleEvent` | `PraxoLifecycleNowNs` | partial | P2 |
+| `agent.LifecycleObserver` | `PraxoLifecycleNowNs` | partial | P2 |
+| `agent.Options.Lifecycle` | `PraxoLifecycleNewId` | partial | P2 |
+| `correlation.ParseTraceParent` | `PraxoLifecycleNowNs` | partial | P2 |
+| `correlation.FormatTraceParent` | `PraxoLifecycleNewId` | partial | P2 |
+| `correlation.ParseTraceState` | `PraxoLifecycleNowNs` | partial | P2 |
 
 `tests/lifecycle_tests.lpr` runs in `run-tests.py`; local Free Pascal 3.2.2 verification passed the full gate including topology, denial, retries, batches, privacy, bounded export and propagation. Commercial Delphi remains unverified; only Free Pascal is claimed.

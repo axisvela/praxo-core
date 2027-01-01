@@ -43,18 +43,20 @@ class Spec04Tests(unittest.TestCase):
         })
         bindings = json.loads((ROOT / "spec/implementation-bindings.json").read_text(encoding="utf-8"))
         groups = {g["specVersion"]: g["releases"] for g in bindings["releaseGroups"]}
-        self.assertEqual(groups["0.5.0"], {"Go": "go/v2.27.0"})
-        initial04 = {
-            "Python": "python/v0.29.0", "TypeScript": "typescript/v0.29.0",
+        expected05 = {
+            "Go": "go/v2.27.0", "Python": "python/v0.29.0", "TypeScript": "typescript/v0.29.0",
             "Java": "java/v0.29.0", "Rust": "rust/v0.28.0", "C#": "csharp/v0.26.0",
-            "C": "c/v0.30.1", "PHP": "php/v0.28.0", "Ruby": "ruby/v0.27.0",
-            "Lua": "lua/v0.23.0", "PowerShell": "powershell/v0.22.0",
-            "Swift": "swift/v0.25.0", "D": "d/v0.23.0", "Dart": "dart/v0.23.0",
-            "Delphi": "delphi/v0.24.0", "Elixir": "elixir/v0.27.0", "V": "v/v0.23.0",
+            "C": "c/v0.31.0", "PHP": "php/v0.28.0", "Ruby": "ruby/v0.27.0",
+            "Lua": "lua/v0.24.0", "Dart": "dart/v0.23.0", "Elixir": "elixir/v0.27.0",
+            "Perl": "perl/v0.23.0", "R": "r/v0.28.0", "Erlang": "erlang/v0.26.0",
+            "Julia": "julia/v0.25.0", "PowerShell": "powershell/v0.22.0",
+            "MATLAB": "matlab/v0.24.0", "Octave": "octave/v0.24.0", "C++": "cpp/v0.26.0",
+            "D": "d/v0.23.0", "Nim": "nim/v0.23.0", "Objective-C": "objc/v0.23.0",
+            "Zig": "zig/v0.24.0", "OCaml / Caml": "ocaml/v0.25.0",
+            "Haskell": "haskell/v0.24.0", "V": "v/v0.23.0", "Delphi": "delphi/v0.24.0",
+            "Swift": "swift/v0.25.0", "Fortran": "fortran/v0.25.0",
         }
-        for language, tag in initial04.items():
-            self.assertEqual(groups["0.4.0"].get(language), tag)
-        self.assertNotIn("Go", groups["0.4.0"])
+        self.assertEqual(groups["0.5.0"], expected05)
         snapshots04 = {
             "Visual Basic": "visual-basic/v0.10.0", "Shell": "shell/v0.2.0",
             "Lisp": "lisp/v0.2.0", "JavaScript": "javascript/v0.9.0",
@@ -63,8 +65,7 @@ class Spec04Tests(unittest.TestCase):
             "OpenCL": "opencl/v0.11.0", "Groovy": "groovy/v0.11.0",
             "TCL": "tcl/v0.2.0", "Prolog": "prolog/v0.2.0",
         }
-        for language, tag in snapshots04.items():
-            self.assertEqual(groups["0.4.0"].get(language), tag)
+        self.assertEqual(groups["0.4.0"], {"COBOL": "cobol/v0.21.0", **snapshots04})
         self.assertEqual(len(set(groups["0.4.0"].values())), len(groups["0.4.0"]))
         expected03 = {
             "Go": "go/v2.23.0", "Python": "python/v0.25.0",
@@ -134,6 +135,9 @@ class Spec04Tests(unittest.TestCase):
         group04 = next(g["releases"] for g in bindings["releaseGroups"] if g["specVersion"] == "0.4.0")
         migration = json.loads((PROPOSAL / "migration.json").read_text(encoding="utf-8"))
         release_claims = migration["releaseClaims"]
+        active_claims = json.loads(
+            (ROOT / "spec/release-records/0.5.0/migration.json").read_text(encoding="utf-8")
+        )["releaseClaims"]
         self.assertEqual(set(release_claims), set(group04))
         for language, entry in release_claims.items():
             self.assertEqual(entry["releaseTag"], group04[language])
@@ -142,12 +146,13 @@ class Spec04Tests(unittest.TestCase):
             self.assertEqual(item["nativeAcceptance"], "complete")
             self.assertEqual(item["artifactAcceptance"], "complete")
             key = item["id"]
+            combined_claims = {**release_claims, **active_claims}
             expected_claimed = {
-                lang for lang, entry in release_claims.items()
+                lang for lang, entry in combined_claims.items()
                 if entry["firstPartyPraxoCoreClaims"][key] is True
             }
             expected_public = {
-                lang for lang, entry in release_claims.items()
+                lang for lang, entry in combined_claims.items()
                 if entry["publicReleaseClaims"][key] is True
             }
             expected_claimed.add("Go")

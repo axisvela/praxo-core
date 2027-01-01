@@ -20,16 +20,16 @@ plugin hosts and durable effects remain application responsibilities.
 
 | Go symbol | Language symbol | Status | Phase |
 | --- | --- | --- | --- |
-| `agent.LifecycleKind` | `praxo_lifecycle` kind atoms | partial | P2 |
-| `agent.LifecyclePhase` | `phase => start / end` | partial | P2 |
-| `agent.LifecycleOutcome` | `praxo_lifecycle:classify/2` outcome | partial | P2 |
-| `agent.LifecycleError` | `praxo_lifecycle:classify/2` bounded labels | partial | P2 |
-| `agent.LifecycleEvent` | lifecycle event map | partial | P2 |
-| `agent.LifecycleObserver` | `lifecycle_observer` option | partial | P2 |
-| `agent.Options.Lifecycle` | `praxo_lifecycle:with_options/2`, `praxo_otel_lifecycle` | partial | P2 |
-| `correlation.ParseTraceParent` | `praxo_correlation_observation:decode_observation/1` | partial | P2 |
-| `correlation.FormatTraceParent` | `praxo_correlation_observation:format_traceparent/3` | partial | P2 |
-| `correlation.ParseTraceState` | `praxo_correlation_observation:validate_tracestate/1` | partial | P2 |
+| `agent.LifecycleKind` | `praxo_lifecycle.start/1` | partial | P2 |
+| `agent.LifecyclePhase` | `praxo_lifecycle.finish/2` | partial | P2 |
+| `agent.LifecycleOutcome` | `praxo_lifecycle.classify/2` | partial | P2 |
+| `agent.LifecycleError` | `praxo_lifecycle.classify/2` | partial | P2 |
+| `agent.LifecycleEvent` | `praxo_lifecycle.capture/0` | partial | P2 |
+| `agent.LifecycleObserver` | `praxo_lifecycle.with_options/2` | partial | P2 |
+| `agent.Options.Lifecycle` | `praxo_lifecycle.with_options/2` | partial | P2 |
+| `correlation.ParseTraceParent` | `praxo_correlation_observation.decode_observation/1` | partial | P2 |
+| `correlation.FormatTraceParent` | `praxo_correlation_observation.format_traceparent/3` | partial | P2 |
+| `correlation.ParseTraceState` | `praxo_correlation_observation.validate_tracestate/1` | partial | P2 |
 
 `tests/praxo_lifecycle_tests.erl` runs in the normal `run-tests.py` gate and covers real candidate runs, denial without attempts, provider retries, observer isolation, links, upstream observation context, privacy and bounded OTLP queue/export. Local full Erlang suite passed. No live collector is claimed.
 

@@ -700,8 +700,8 @@ fn assembleWithReport(
     if (diagnostics.len > 0) {
         return failWithCleanup(allocator, lifetime, report, .{ .diagnostics = diagnostics, .report = report });
     }
-    const expected_contract = options.installed_contract orelse spec.SPEC_VERSION;
-    if (!std.mem.eql(u8, expected_contract, spec.SPEC_VERSION) or
+    const expected_contract = options.installed_contract orelse spec.CONTRACT_VERSION;
+    if (!std.mem.eql(u8, expected_contract, spec.CONTRACT_VERSION) or
         !std.mem.eql(u8, strOf(document, "contractVersion"), expected_contract))
     {
         return failWithCleanup(allocator, lifetime, report, makeFailure(allocator, "semantics", "CONFIG_CONTRACT_UNSUPPORTED", "contractVersion", "execution contract is not supported by this implementation"));
