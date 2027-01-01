@@ -1,7 +1,7 @@
 program lifecycle_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_agent, praxo_candidate_types,
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_agent, praxo_candidate_types,
   praxo_candidate_errors, praxo_lifecycle, praxo_otel, praxo_otel_lifecycle,
   execution_test_support;
 

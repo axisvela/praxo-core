@@ -1,7 +1,7 @@
 program execution_outcome_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo_execution, execution_test_support;
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo_execution, execution_test_support;
 
 procedure TestErr03;
 var

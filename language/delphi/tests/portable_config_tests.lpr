@@ -2,6 +2,7 @@ program portable_config_tests;
 {$mode objfpc}{$H+}
 
 uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
   SysUtils, portable_config;
 
 function AcceptsDemo(const Identifier: UTF8String): Boolean;

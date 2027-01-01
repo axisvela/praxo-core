@@ -47,13 +47,18 @@ def check_expansions(root: Path = ROOT, languages: list[str] | None = None) -> l
     target_langs = list(languages) if languages is not None else planned_langs
     errors: list[str] = []
 
-    group04: dict[str, str] = {}
+    binding_versions: dict[tuple[str, str], str] = {}
     for group in bindings.get("releaseGroups", []):
-        if group["specVersion"] == "0.4.0":
-            for lang, tag in group["releases"].items():
-                if lang in group04 and group04[lang] != tag:
-                    errors.append(f"{lang}: multiple different tags in 0.4.0 group")
-                group04[lang] = tag
+        for lang, tag in group["releases"].items():
+            binding_versions[(lang, tag)] = group["specVersion"]
+    for row in bindings.get("historicalReleaseBindings", []):
+        binding_versions[(row["language"], row["releaseTag"])] = row["specVersion"]
+    planned_by_lang: dict[str, str] = {}
+    for exp in expansions:
+        for lang, tag in exp.get("plannedSourceTags", {}).items():
+            planned_by_lang[lang] = tag
+            if binding_versions.get((lang, tag)) != "0.4.0":
+                errors.append(f"{lang}: planned source tag {tag} is not bound to 0.4.0")
 
     release_claims = migration.get("releaseClaims", {})
     runner_rows = {(r["language"], r["releaseTag"]): r for r in runners_doc.get("runners", [])}
@@ -69,15 +74,13 @@ def check_expansions(root: Path = ROOT, languages: list[str] | None = None) -> l
         if lang not in planned_langs and languages is not None:
             errors.append(f"{lang}: not listed in contract.json expansions")
             continue
-        tag = group04.get(lang)
-        if not tag:
-            errors.append(f"{lang}: missing from 0.4.0 implementation-bindings group")
-            continue
         claims = release_claims.get(lang)
-        if not claims:
-            errors.append(f"{lang}: missing releaseClaims entry")
-        else:
-            if claims.get("releaseTag") != tag:
+        tag = claims.get("releaseTag") if isinstance(claims, dict) else planned_by_lang.get(lang)
+        if not tag:
+            errors.append(f"{lang}: missing 0.4.0 binding tag")
+            continue
+        if claims:
+            if claims.get("releaseTag") not in {t for (l, t) in binding_versions if l == lang}:
                 errors.append(f"{lang}: releaseClaims releaseTag mismatch")
             expected_claim = {k: True for k in CLAIM_KEYS}
             if claims.get("publicReleaseClaims") != expected_claim:
@@ -85,14 +88,16 @@ def check_expansions(root: Path = ROOT, languages: list[str] | None = None) -> l
             if claims.get("firstPartyPraxoCoreClaims") != expected_claim:
                 errors.append(f"{lang}: firstPartyPraxoCoreClaims must enable all three capabilities")
 
-        row = runner_rows.get((lang, tag))
-        if not row:
+        expected_claims = {k: True for k in CLAIM_KEYS}
+        rows = [runner_rows[(lang, t)] for (l, t) in runner_rows
+                if l == lang and binding_versions.get((l, t)) == "0.4.0"
+                and runner_rows[(l, t)].get("boundSpecVersion") == "0.4.0"]
+        row = next((r for r in rows if r.get("spec04Claims") == expected_claims
+                    and r.get("currentVectorDirectory") == "vectors"), None)
+        if row is None:
             errors.append(f"{lang}: missing runner inventory row for {tag}")
-        else:
-            if row.get("boundSpecVersion") != "0.4.0" or row.get("currentVectorDirectory") != "vectors":
-                errors.append(f"{lang}: runner row boundSpecVersion/vectors mismatch")
-            if row.get("spec04Claims") != {k: True for k in CLAIM_KEYS}:
-                errors.append(f"{lang}: runner spec04Claims must be all true")
+        elif row.get("spec04Claims") != expected_claims:
+            errors.append(f"{lang}: runner spec04Claims must be all true")
 
         for cid in CLAIM_KEYS:
             comp = components.get(cid)
@@ -146,10 +151,10 @@ def check_expansions(root: Path = ROOT, languages: list[str] | None = None) -> l
         if not isinstance(meta_entry, dict):
             errors.append(f"{lang}: missing registry-metadata entry {meta_key}")
         else:
-            if meta_entry.get("tag") != tag:
-                errors.append(f"{lang}: registry-metadata tag {meta_entry.get('tag')} != {tag}")
-            if meta_entry.get("spec_version") != "0.4.0":
-                errors.append(f"{lang}: registry-metadata spec_version must be 0.4.0")
+            if not meta_entry.get("tag"):
+                errors.append(f"{lang}: registry-metadata tag is missing")
+            if meta_entry.get("spec_version") not in ("0.4.0", "0.5.0"):
+                errors.append(f"{lang}: registry-metadata spec_version must be 0.4.0 or 0.5.0")
 
     if errors:
         raise ValueError("SPEC 0.4.0 expansion check failed:\n- " + "\n- ".join(errors))

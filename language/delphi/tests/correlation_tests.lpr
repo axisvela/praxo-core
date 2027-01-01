@@ -2,6 +2,7 @@ program correlation_tests;
 {$mode objfpc}{$H+}
 
 uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
   SysUtils, correlation_test_support, correlation_scenarios;
 
 var

@@ -1,7 +1,7 @@
 program candidate_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_agent, praxo_candidate, praxo_candidate_types,
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_agent, praxo_candidate, praxo_candidate_types,
   praxo_candidate_errors, praxo_candidate_runtime, praxo_execution;
 
 type

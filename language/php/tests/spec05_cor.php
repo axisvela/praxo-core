@@ -395,7 +395,16 @@ function corScenario(string $scenario, array $input): array
 
 function spec05CorRun(): int
 {
-    $root = dirname(__DIR__, 3);
+    $root = null;
+foreach ([dirname(__DIR__), dirname(__DIR__, 3)] as $candidate) {
+    if (is_file($candidate . '/spec/contract-0.5.0/cor.json')) {
+        $root = $candidate;
+        break;
+    }
+}
+if ($root === null) {
+    throw new \RuntimeException('unable to locate spec/contract-0.5.0');
+}
     $fixture = json_decode(
         (string) file_get_contents($root . '/spec/contract-0.5.0/cor.json'),
         true,

@@ -20,11 +20,12 @@ function spec05Check(bool $condition, string $message): void
 
 function spec05Root(): string
 {
-    $root = dirname(__DIR__, 3);
-    if (!is_file($root . '/spec/contract-0.5.0/profile.json')) {
-        throw new \RuntimeException('unable to locate spec/contract-0.5.0');
+    foreach ([dirname(__DIR__), dirname(__DIR__, 3)] as $root) {
+        if (is_file($root . '/spec/contract-0.5.0/profile.json')) {
+            return $root;
+        }
     }
-    return $root;
+    throw new \RuntimeException('unable to locate spec/contract-0.5.0');
 }
 
 function spec05Execute(string $op, mixed $input): mixed

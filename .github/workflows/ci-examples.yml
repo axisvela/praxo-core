@@ -353,7 +353,7 @@ jobs:
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'php')
       - run: mkdir -p language/elixir/build/ebin
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'elixir')
-      - run: elixirc -o language/elixir/build/ebin language/elixir/lib/praxo/*.ex language/elixir/lib/praxo/adapters/*.ex lib/praxo/correlation/*.ex
+      - run: elixirc -o language/elixir/build/ebin language/elixir/lib/praxo/*.ex language/elixir/lib/praxo/adapters/*.ex language/elixir/lib/praxo/correlation/*.ex
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'elixir')
       - run: elixir -pa language/elixir/build/ebin language/elixir/examples/checkpoint/checkpoint.exs
         if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.example_languages), 'elixir')

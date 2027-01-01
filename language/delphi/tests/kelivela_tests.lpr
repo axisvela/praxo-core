@@ -1,7 +1,7 @@
 program kelivela_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_kelivela;
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_kelivela;
 
 type
   TFakeTransport = class

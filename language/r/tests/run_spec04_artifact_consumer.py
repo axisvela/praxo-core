@@ -70,7 +70,7 @@ def main():
         assert_pure_r(package)
         assert_no_executables(work)
         command([R, "--vanilla", "CMD", "build", "--no-build-vignettes", "--no-manual", package], work, env)
-        archive = work / "praxocore_0.27.0.tar.gz"
+        archive = work / "praxocore_0.28.0.tar.gz"
         assert archive.is_file(), "versioned R archive missing"
         with tarfile.open(archive) as contents:
             assert not any(name.lower().endswith(".exe") for name in contents.getnames())

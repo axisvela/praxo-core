@@ -1,7 +1,7 @@
 program core_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, Classes, fpjson, praxo, praxo_core, praxo_harmovela,
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, Classes, fpjson, praxo, praxo_core, praxo_harmovela,
   praxo_execution;
 
 type

@@ -13,7 +13,7 @@ pub:
 }
 
 @[heap]
-pub struct ThreadScopeState {
+struct ThreadScopeState {
 mut:
 	deadline_active      bool
 	deadline_at_ns       i64
@@ -29,15 +29,13 @@ mut:
 	lifecycle_scope_sequence    u64
 }
 
-type ScopeTls = sync.ThreadLocalStorage[&ThreadScopeState]
+type ScopeTls = sync.ThreadLocalStorage[voidptr]
 
 __global scope_state_tls &ScopeTls
 
 fn ensure_scope_state_tls() &ScopeTls {
 	if scope_state_tls == unsafe { nil } {
-		mut empty := &ThreadScopeState{}
-		mut created := sync.new_tls[&ThreadScopeState](empty) or { panic(err) }
-		created.set(unsafe { nil }) or { panic(err) }
+		mut created := sync.new_tls[voidptr](voidptr(0)) or { panic(err) }
 		scope_state_tls = &created
 	}
 	return scope_state_tls
@@ -46,12 +44,12 @@ fn ensure_scope_state_tls() &ScopeTls {
 fn scope_state() &ThreadScopeState {
 	mut tls := ensure_scope_state_tls()
 	mut raw := tls.get() or { panic(err) }
-	if raw == unsafe { nil } {
+	if raw == voidptr(0) {
 		mut fresh := &ThreadScopeState{}
-		tls.set(fresh) or { panic(err) }
+		tls.set(voidptr(fresh)) or { panic(err) }
 		return fresh
 	}
-	return raw
+	return &ThreadScopeState(raw)
 }
 
 fn init() {

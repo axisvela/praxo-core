@@ -1,7 +1,7 @@
 program execution_behavior_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_agent, praxo_execution, praxo_candidate,
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_agent, praxo_execution, praxo_candidate,
   praxo_candidate_types, praxo_candidate_errors, execution_test_support;
 
 type

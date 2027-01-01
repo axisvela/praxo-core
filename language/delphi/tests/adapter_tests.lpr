@@ -1,7 +1,7 @@
 program adapter_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_core, praxo_otel, praxo_retriever,
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_core, praxo_otel, praxo_retriever,
   praxo_delegation, praxo_contract04_types, praxo_contract04_delegation;
 
 type
