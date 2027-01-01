@@ -113,6 +113,25 @@ unknown data fields.
 - No event payload is a durable audit record. Products that need durability must
   persist events before acknowledging the run.
 
+
+
+## Lifecycle Observation Hooks
+
+The Go reference and other 0.5.0 lifecycle-capable Core implementations emit
+optional lifecycle observer start/end observations for runs, policy
+evaluations, model/tool logical actions and attempts. They carry correlation
+IDs, action/attempt IDs, timestamps, bounded outcomes and bounded error classes;
+they never carry prompts, arguments, outputs, tokens or raw error messages. Core
+imports no telemetry adapter. The optional 0.5.0 `lifecycle-v1` OTel adapter
+consumes these hooks (see [OpenTelemetry Sink](otel-sink.md#lifecycle-observation-mode));
+the event-sink projection above remains the legacy mode. Lifecycle observer
+hooks and transport-seam OTel adapters exist in Go, Python, TypeScript, Java,
+Rust, C, C++, C#, D, Elixir, Julia, MATLAB/Octave, PHP, R, Ruby, Swift, V, Dart,
+Delphi, Erlang, Fortran, Haskell, Lua, Nim, Objective-C, OCaml, Perl,
+PowerShell and Zig. COBOL remains bound to 0.4.0 and provides only the legacy
+event projection. The remaining lifecycle-v1 closures have local native tests
+with injected transports; no live external collector is claimed.
+
 ## OpenTelemetry Mapping
 
 `adapters/otel` maps one event to one span:

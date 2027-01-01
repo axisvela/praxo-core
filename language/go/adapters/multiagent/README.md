@@ -26,8 +26,10 @@ outputs, err := supervisor.Run(ctx, "session-1", []multiagent.Worker{
   `MaxConcurrency` caps how many workers run at once.
 - `Sequential`: run workers in order and pass the previous output to the next
   worker as `Context["previous"]`.
-- Completion is event-driven through `delegation.SubagentManager.Wait`;
-  `Supervisor.PollInterval` is retained but ignored.
+- Completion waits on each worker context and result; `Supervisor.PollInterval`
+  is retained but ignored. `Supervisor` no longer depends on the removed legacy
+  `SubagentManager`; use `pkg/agent/governeddelegation` for policy, scope,
+  budget, depth and cancellation enforcement.
 
 Worker names must be unique. `AgentID` selects the runner inside the product
 router. The caller owns the `delegation.SubagentRunner`, policy, events,

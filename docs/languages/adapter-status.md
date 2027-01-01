@@ -363,40 +363,53 @@ production exporter, or vendor backend. Event data is excluded by default;
 selected keys must be allowlisted explicitly. Session/run correlation
 identifiers are omitted unless explicitly enabled.
 
+The separate 0.5.0 `lifecycle-v1` observation mode uses explicit Core lifecycle
+hooks and real run/policy/model/tool/attempt spans. Source lifecycle adapters
+exist in all 30 active Core implementations (Go, Python, TypeScript, Java, Rust,
+C, C++, C#, D, Elixir, Julia, MATLAB/Octave, PHP, R, Ruby, Swift, V, Dart,
+Delphi, Erlang, Fortran, Haskell, Lua, Nim, Objective-C, OCaml, Perl,
+PowerShell and Zig); local lifecycle tests run for them with injected
+transports. Swift uses the targeted Windows XCTest runner; Ruby includes an
+isolated built-gem consumer and a local OTLP HTTP receiver; Lua includes an
+isolated LuaRocks consumer. OCaml's full gate including its lifecycle test
+passes with the existing VS 2022 BuildTools environment; PowerShell inherits
+the shared C# Core hidden-retry attempt boundary. COBOL remains bound to 0.4.0
+and is not in the active claim. No live external collector is claimed.
+
 ## Delegation
 
 | Language | Status | Notes |
 | --- | --- | --- |
-| Go | native | `pkg/agent/delegation` subagent manager |
-| Python | native | `praxo.delegation.SubagentManager` |
-| TypeScript | native | `src/delegation.ts` `SubagentManager` |
-| Java | native | `agent.delegation.SubagentManager` |
-| Rust | native | `delegation::SubagentManager` |
-| C# | native | `Praxo.Core.Delegation.SubagentManager` |
+| Go | native (governed) | `pkg/agent/governeddelegation` and `contract04` governed manager; shared `pkg/agent/delegation` DTOs; legacy `SubagentManager` removed |
+| Python | native (governed) | `praxo.contract04.DelegationManager`; shared DTOs in `praxo.delegation`; legacy `SubagentManager` removed |
+| TypeScript | native (governed) | `src/contract04.ts` `DelegationManager`; shared DTOs in `src/delegation.ts`; legacy `SubagentManager` removed |
+| Java | native (governed) | `portableconfig.Contract04Node`, `portableconfig.Contract04Manager`; shared `agent.delegation` DTOs; legacy `SubagentManager` removed |
+| Rust | native (governed) | `contract04::delegation::DelegationManager`, `contract04::delegation::Node`; shared `delegation` DTOs; legacy `SubagentManager` removed |
+| C# | native (governed) | `Praxo.Core.Delegation.GovernedDelegation04`; shared request/result/task DTOs; legacy `SubagentManager` removed |
 | R | native (synchronous seam) | `subagent_run`; no asynchronous manager |
-| Ruby | native | `Delegation::SubagentManager` |
-| PHP | native (synchronous seam) | `SubagentManager::run`; no asynchronous manager |
+| Ruby | native (governed) | `Praxo::Contract04::DelegationManager`; shared delegation DTOs; legacy `Delegation::SubagentManager` removed |
+| PHP | native (governed) | `Praxo\Core\Contract04\DelegationManager`; shared request/result/task DTOs; legacy `SubagentManager` removed |
 | Perl | native (synchronous seam) | `subagent_run`; no asynchronous manager |
-| Elixir | native | `Praxo.SubagentManager` |
-| Dart | native (synchronous seam) | `SubagentManager.run`; no asynchronous manager |
+| Elixir | native (governed) | `Praxo.Contract04.Delegation`; shared `SubagentRequest`/`SubagentResult`/`SubagentTask`; legacy `Praxo.SubagentManager` removed |
+| Dart | native (governed) | `Contract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `SubagentManager` removed |
 | Lua | native (synchronous seam) | `subagent_run`; no asynchronous manager |
 | C | native (synchronous seam) | `px_subagent_run`; no asynchronous manager |
 | C++ | native (synchronous seam) | `subagent_run`; no asynchronous manager |
 | Fortran | native (synchronous seam) | `subagent_run`; no asynchronous manager |
 | Haskell | native (synchronous seam) | `Praxo.Delegation.subagentRun`; no asynchronous manager |
 | OCaml | native (synchronous seam) | `subagent_run`; no asynchronous manager |
-| Swift | native (synchronous seam) | `SubagentManager.run`; no asynchronous manager |
-| D | native (synchronous seam) | `SubagentManager.run` in `praxo.delegation`; no asynchronous manager |
-| Delphi / Free Pascal | native (synchronous seam) | `TPraxoSubagentManager.Run`; no asynchronous manager |
+| Swift | native (governed) | `Contract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `SubagentManager` removed |
+| D | native (governed) | `praxo.contract04.delegation.Contract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `SubagentManager` removed |
+| Delphi / Free Pascal | native (governed) | `TPraxoContract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `TPraxoSubagentManager` removed |
 | Objective-C | native (synchronous seam) | `PXRSubagentRun`; no asynchronous manager |
 | Nim | native (synchronous seam) | `subagentRun`; no asynchronous manager |
-| V | native (synchronous seam) | `SubagentManager.run`; no asynchronous manager |
+| V | native (governed) | `contract04_new_delegation_config`, `Contract04Delegation` launch/wait/cancel; legacy `SubagentManager` removed |
 | Zig | native (synchronous seam) | `delegation.subagentRun`; no asynchronous manager |
 | Julia | native (synchronous seam) | `subagent_run`; no asynchronous manager |
 | MATLAB | native (synchronous seam) | `praxo.subagent_run`; no asynchronous manager |
 | GNU Octave | native (synchronous seam) | Shared `praxo.subagent_run`; no asynchronous manager |
 | Erlang | native (synchronous seam) | `praxo_delegation:subagent_run/2`; no asynchronous manager |
-| PowerShell | native (synchronous wrapper) | Reuses C# request/result/task types; no asynchronous manager |
+| PowerShell | native (C# shared runtime) | Governed 0.4.0 `New-PraxoGovernedDelegation` and helpers; shared C# request/result/task seam; legacy `SubagentManager` removed |
 | COBOL | native (synchronous seam) | `praxo-delegation`; synchronous runner callback; no asynchronous manager |
 | All other implementations | not implemented | Add with a named consumer or maintainer |
 

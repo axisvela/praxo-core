@@ -3,10 +3,12 @@ import 'errors.dart';
 import 'execution.dart';
 import 'hitl.dart';
 import 'json.dart';
+import 'lifecycle.dart';
 import 'models.dart';
 import 'runtime.dart';
 
 part 'agent_governance.dart';
+part 'agent_lifecycle.dart';
 
 /// A model adapter that generates responses for requests.
 abstract class Model {
@@ -160,6 +162,7 @@ class AgentOptions {
   /// Optional terminal outcome ledger for this run.
   OutcomeLedger? outcomeLedger;
   ToolCall Function(ToolCall)? prepareTool;
+  LifecycleObserver? lifecycleObserver;
 
   /// Creates a AgentOptions instance.
   AgentOptions(
@@ -184,6 +187,7 @@ class AgentOptions {
     this.deadline,
     this.outcomeLedger,
     this.prepareTool,
+    this.lifecycleObserver,
   });
 }
 
@@ -209,18 +213,23 @@ class Agent {
   /// Handles run().
   RunResult run(Session session, String prompt) {
     final deadline = options.deadline;
-    if (deadline != null && deadline <= Duration.zero) {
-      throw const DeadlineExceededError();
-    }
     final runId =
         'run-${DateTime.now().millisecondsSinceEpoch}-${++_runSequence}';
     return withExecutionCorrelation(
       runId,
       session.id,
       () {
-        if (deadline == null) return _runInContext(session, prompt, runId);
-        return withDeadlineContext(
-            deadline, () => _runInContext(session, prompt, runId));
+        return withLifecycleObserver(
+            options.lifecycleObserver,
+            () => lifecycleScope('run', 'run.execute', () {
+                  if (deadline != null && deadline <= Duration.zero) {
+                    throw const DeadlineExceededError();
+                  }
+                  if (deadline == null)
+                    return _runInContext(session, prompt, runId);
+                  return withDeadlineContext(
+                      deadline, () => _runInContext(session, prompt, runId));
+                }));
       },
     );
   }
@@ -241,39 +250,28 @@ class Agent {
       _emit('run.started', session.id, runId);
       for (var step = 1; step <= maxSteps; step++) {
         _checkDeadline();
-        _authorize(Action(kind: 'model.generate', sessionId: session.id));
-        _checkDeadline();
-        if (options.context != null) {
-          final (compacted, ok) = options.context!.compact(messages);
-          if (!ok) {
-            throw const PraxoError('AGENT_CONTEXT_BUDGET', 'context budget');
+        final response = lifecycleScope('modelAction', 'model.generate', () {
+          _authorize(Action(kind: 'model.generate', sessionId: session.id));
+          _checkDeadline();
+          if (options.context != null) {
+            final (compacted, ok) = options.context!.compact(messages);
+            if (!ok) {
+              throw const PraxoError('AGENT_CONTEXT_BUDGET', 'context budget');
+            }
+            messages
+              ..clear()
+              ..addAll(compacted);
           }
-          messages
-            ..clear()
-            ..addAll(compacted);
-        }
-        _checkDeadline();
-        final request = Request(
-          messages: messages,
-          tools: _advertisedTools(),
-          toolChoice: options.toolChoice,
-        );
-        final Response response;
-        if (options.onDelta != null) {
-          final model = options.model;
-          if (model is! StreamingModel) {
-            throw const PraxoError(
-                'AGENT_STREAM', 'agent: model does not support streaming');
-          }
-          final onDelta = options.onDelta!;
-          response = model.generateStream(request, (delta) {
-            _checkDeadline();
-            onDelta(delta);
-          });
-        } else {
-          response = options.model.generate(request);
-        }
-        _checkDeadline();
+          _checkDeadline();
+          final request = Request(
+            messages: messages,
+            tools: _advertisedTools(),
+            toolChoice: options.toolChoice,
+          );
+          final response = _generateObserved(request);
+          _checkDeadline();
+          return response;
+        });
         final message = response.message;
         _emitStream(runId, session.id, 'messages', step, message);
         usage = usage.plus(response.usage);
@@ -389,6 +387,11 @@ class Agent {
   }
 
   (Message, ToolCall) _invokeTool(
+          ToolCall call, String runId, String sessionId, int step) =>
+      lifecycleScope('toolAction', 'tool.invoke',
+          () => _invokeToolBody(call, runId, sessionId, step));
+
+  (Message, ToolCall) _invokeToolBody(
       ToolCall call, String runId, String sessionId, int step) {
     _checkDeadline();
     call = _copyCall(options.prepareTool?.call(_copyCall(call)) ?? call);
@@ -450,8 +453,11 @@ class Agent {
     });
     dynamic value;
     try {
-      value = tool.invoke(resolvedArguments);
-      _checkDeadline();
+      value = lifecycleScope('toolAttempt', 'tool.invoke', () {
+        final value = tool.invoke(resolvedArguments);
+        _checkDeadline();
+        return value;
+      });
     } catch (error) {
       try {
         _emitStream(runId, sessionId, 'tasks', step, {

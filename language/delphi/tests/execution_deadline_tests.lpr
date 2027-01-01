@@ -1,7 +1,7 @@
 program execution_deadline_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_execution, praxo_agent, praxo_candidate,
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_execution, praxo_agent, praxo_candidate,
   praxo_candidate_types, praxo_candidate_errors, execution_test_support;
 
 type

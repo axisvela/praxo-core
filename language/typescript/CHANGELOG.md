@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Add the native SPEC 0.5.0 execution correlation profile: snapshot/ref/causal
+  validation with untrusted handling, run/action/attempt/retry/resume/context
+  transitions, projection, strict W3C traceparent/tracestate helpers,
+  observation/envelope/worker/MCP `_meta` codecs, worker/MCP context adoption,
+  product mappings, bounded `AGENT_CORRELATION_INVALID`/`CONFLICT` errors, and
+  a native fixture/COR-01..24 conformance runner.
+- Add the `lifecycle-v1` OpenTelemetry lifecycle observer: Core lifecycle
+  observation hooks, real run/policy/model/tool/attempt spans and durations,
+  span links, lifecycle metrics with bounded labels, legacy event projection
+  dedup, W3C `traceparent`/`tracestate` propagation, and privacy defaults that
+  exclude prompts, arguments, results, grants, tokens, credentials and raw error
+  messages.
+
+## 0.29.0 - 2026-12-30
+
+Source tag `typescript/v0.29.0`.
+
+- Remove the ungoverned legacy `SubagentManager`. Use
+  `contract04.DelegationManager` for governed child delegation; shared DTO
+  types and `SubagentUpdateUnsupported` remain in `src/delegation.ts`.
+
 ## 0.28.0 - 2026-12-28
 
 Source tag `typescript/v0.28.0`.

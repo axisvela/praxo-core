@@ -1,0 +1,23 @@
+function lifecycle = lifecycle_new(options)
+options = praxo.otel.lifecycle_options(options);
+state = containers.Map('KeyType', 'char', 'ValueType', 'any');
+state('options') = options;
+state('active') = containers.Map('KeyType', 'char', 'ValueType', 'any');
+state('spans') = {};
+state('metrics') = {};
+state('pending') = {};
+state('lastError') = '';
+state('deduped') = 0;
+state('seenLegacy') = containers.Map('KeyType', 'char', 'ValueType', 'any');
+state('sequence') = 0;
+lifecycle = struct('mode', options.mode, 'serviceName', options.serviceName);
+lifecycle.observe = @(event) praxo.otel.lifecycle_observe(state, event);
+lifecycle.flush = @() praxo.otel.lifecycle_flush(state);
+lifecycle.spans = @() state('spans');
+lifecycle.metrics = @() state('metrics');
+lifecycle.pending = @() state('pending');
+lifecycle.lastError = @() state('lastError');
+lifecycle.deduped = @() state('deduped');
+lifecycle.legacy_event_sink = @(event) praxo.otel.lifecycle_legacy_event(state, event);
+lifecycle.eventSink = lifecycle.legacy_event_sink;
+end

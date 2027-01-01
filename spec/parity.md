@@ -55,7 +55,9 @@ release; the matrix notes and the declared scope decide what the release claims.
 | `pkg/agent/middleware` | call limits, fallback, PII, structured output, tool selection, todos | partial | partial | partial | P1 |
 | `pkg/agent/hitl` | interrupt decisions | parity | parity | parity | P2 |
 | `pkg/agent/evaluation` | rubric evaluation | planned | planned | planned | P2 |
-| `pkg/agent/delegation` | subagent manager | partial | partial | partial | P2 |
+| `pkg/agent/delegation` | shared delegation DTOs | partial | partial | partial | P2 |
+| `pkg/agent/governeddelegation` | unified public governed delegation engine | partial | partial | partial | P2 |
+| `pkg/correlation` | proposed 0.5.0 execution correlation profile | planned | planned | planned | P2 |
 | `pkg/event` | event envelope and sinks | partial | partial | partial | P1 |
 | `pkg/memory` | memory store and context assembler | partial | partial | partial | P1 |
 | `pkg/checkpoint` | checkpoint store and allowlist | partial | partial | partial | P1 |
@@ -161,159 +163,167 @@ lands. Names in the Core columns are required targets, not current symbols.
 | `toolcall.StripToolCallMarkup` | function | `praxo.toolcall.strip_tool_call_markup` | `stripToolCallMarkup` | `ToolCalls.stripMarkup` | P1 |
 | `toolcall.ParseInputJSON` | function | `praxo.toolcall.parse_input_json` | `parseInputJson` | `ToolCalls.parseInputJson` | P1 |
 
-## Unreleased 0.4.0 Public Facade Inventory
+## 0.4.0 Public Facade Inventory
 
-These additive working-tree symbols are staged, not part of the immutable
-Go `2.24.0`, Python `0.26.0`, TypeScript `0.26.0`, or Java `0.26.0` API
-snapshots or release claims. Go uses the top-level `contract04` package
-without widening `pkg/...`; Python uses `praxo.contract04`; TypeScript uses
-`dist/contract04`; Java uses the public `portableconfig.Contract04` facade and
-`Contract04Host`, `Contract04Manager`, `Contract04Node`. Native candidates are
-inventoried below. Candidate public-entry tests do not yet establish
-31-implementation release coverage.
+These symbols are published public facades for contract `0.4.0`, tracked in
+the separate `api/contract04*` snapshots rather than the immutable Go `2.24.0`,
+Python `0.26.0`, TypeScript `0.26.0`, or Java `0.26.0` main API snapshots. Go
+uses the top-level `contract04` package (introduced in `2.25.0`, current in
+`2.27.0` candidate) without breaking `pkg/...`; Python uses `praxo.contract04` (current
+`0.28.0`); TypeScript exports `contract04` from the package root and
+`dist/contract04` (current `0.28.0`); Java uses the public
+`portableconfig.Contract04` facade and `Contract04Host`, `Contract04Manager`,
+`Contract04Node` (source `0.28.0`; Maven Central `0.20.0` predates these
+facades). Public release claims are bound per source tag in
+`spec/release-records/0.4.0/migration.json`; current 31 Core source bindings
+carry all three public claims, while historical tags keep their original
+claims. TypeScript and Java classify delegation failures with a typed reason on
+`DelegationError` rather than Python's separate exception subclasses; cleanup
+protocols are asynchronous in Go/Python/TypeScript and explicit in Java.
 
 | Go contract04 symbol | Python praxo.contract04 symbol | TypeScript / Java | Gate |
 | --- | --- | --- | --- |
-| `SpecVersion` | `SPEC_VERSION` | staged / staged | staged |
-| `Assemble` | `load` | staged / staged | staged |
-| `Build` | `build_host` | staged / staged | staged |
-| `Host` | `Host` | staged / staged | staged |
-| `DelegationConfig` | explicit build_host arguments | staged / staged | staged |
-| `Binder` | `HostBindings` | staged / staged | staged |
-| optional binder interfaces | `Bindings` | staged / staged | staged |
-| `Diagnostic` | `Diagnostic` | staged / staged | staged |
-| diagnostics return value | `PortableConfigError` | staged / staged | staged |
-| `AssemblyReport` | `AssemblyReport` | staged / staged | staged |
-| `ModelHints` | `ModelHints` | staged / staged | staged |
-| `ModelBinderWithHints` | HostBindings.model_with_hints | staged / staged | staged |
-| `ExtensionPlan` | `ExtensionPlan` | staged / staged | staged |
-| `ExtensionInstaller` | `ExtensionInstaller` | staged / staged | staged |
-| `ExtensionVerifier` | ExtensionInstaller.verify | staged / staged | staged |
-| `ExtensionCleaner` | ExtensionInstaller.cleanup | staged / staged | staged |
-| `ContextExtensionCleaner` | asynchronous cleanup | staged / staged | staged |
-| `MCPServerBinding` | `MCPServerBinding` | staged / staged | staged |
-| `MCPServerBinder` | HostBindings.mcp_servers | staged / staged | staged |
-| `MCPServerPlan` | `MCPPlan` | staged / staged | staged |
-| `MCPServerPlanner` | Bindings.mcp_planner | staged / staged | staged |
-| `MCPTransport` | asynchronous close protocol | staged / staged | staged |
-| `ErrMCPBindingAbsent` | `MCPBindingAbsent` | staged / staged | staged |
-| partial-open cleanup return | `PartialResourceError` | staged / staged | staged |
-| `Limits` | `Limits` | staged / staged | staged |
-| `ParseLimits` | `parse_limits` | staged / staged | staged |
-| `NewRoot` | `new_root` | staged / staged | staged |
-| `Node` | `Node` | staged / staged | staged |
-| `Manager` | `DelegationManager` | staged / staged | staged |
-| `NewManager` | `DelegationManager` constructor | staged / staged | staged |
-| `Handle` | opaque manager-owned handle | staged / staged | staged |
-| error return | `DelegationError` | staged / staged | staged |
-| error return | `DelegationBudgetError` | staged / staged | staged |
-| error return | `DelegationCancelledError` | staged / staged | staged |
-| error return | `DelegationDepthError` | staged / staged | staged |
-| error return | `DelegationInputError` | staged / staged | staged |
-| error return | `DelegationParentError` | staged / staged | staged |
-| error return | `DelegationPolicyDeniedError` | staged / staged | staged |
-| error return | `DelegationQueueFullError` | staged / staged | staged |
-| error return | `DelegationReservationError` | staged / staged | staged |
-| error return | `DelegationResetError` | staged / staged | staged |
-| error return | `DelegationScopeError` | staged / staged | staged |
+| `SpecVersion` | `SPEC_VERSION` | TS: `SPEC_VERSION`; Java: `Contract04.SPEC_VERSION` | public |
+| `Assemble` | `load` | TS: `load`; Java: `Contract04.load` | public |
+| `Build` | `build_host` | TS: `buildHost`; Java: `Contract04Host.build` | public |
+| `Host` | `Host` | TS: `Host`; Java: `Contract04Host` | public |
+| `DelegationConfig` | explicit build_host arguments | TS: `HostOptions`; Java: `Contract04Host.Options` | public |
+| `Binder` | `HostBindings` | TS: `Bindings`; Java: `Contract04.Bindings` | public |
+| `optional binder interfaces` | `Bindings` | TS: `Bindings`; Java: `Contract04.Bindings` | public |
+| `Diagnostic` | `Diagnostic` | TS: `Diagnostic`; Java: `Contract04.Diagnostic` | public |
+| `diagnostics return value` | `PortableConfigError` | TS: `PortableConfigError`; Java: `Contract04.ConfigurationError` | public |
+| `AssemblyReport` | `AssemblyReport` | TS: `AssemblyReport`; Java: `Contract04.AssemblyReport` | public |
+| `ModelHints` | `ModelHints` | TS: `ModelHints`; Java: `Contract04.ModelHints` | public |
+| `ModelBinderWithHints` | HostBindings.model_with_hints | TS: `Bindings`; Java: `Contract04.Bindings.modelWithHints` | public |
+| `ExtensionPlan` | `ExtensionPlan` | TS: `ExtensionPlan`; Java: `Contract04.ExtensionPlan` | public |
+| `ExtensionInstaller` | `ExtensionInstaller` | TS: `ExtensionInstaller`; Java: `Contract04.ExtensionInstaller` | public |
+| `ExtensionVerifier` | ExtensionInstaller.verify | TS: `ExtensionInstaller`; Java: `Contract04.ExtensionInstaller.verify` | public |
+| `ExtensionCleaner` | ExtensionInstaller.cleanup | TS: `ExtensionInstaller`; Java: `Contract04.ExtensionInstaller.cleanup` | public |
+| `ContextExtensionCleaner` | asynchronous cleanup | TS: `ExtensionInstaller`; Java: `Contract04.ExtensionInstaller.cleanup` | public |
+| `MCPServerBinding` | `MCPServerBinding` | TS: `MCPServerBinding`; Java: `Contract04.MCPServerBinding` | public |
+| `MCPServerBinder` | HostBindings.mcp_servers | TS: `Bindings`; Java: `Contract04.Bindings.mcpServers` | public |
+| `MCPServerPlan` | `MCPPlan` | TS: `MCPPlan`; Java: `Contract04.MCPPlan` | public |
+| `MCPServerPlanner` | Bindings.mcp_planner | TS: `Bindings`; Java: `Contract04.Bindings.planMCPServer` | public |
+| `MCPTransport` | asynchronous close protocol | TS: `MCPTransport`; Java: `Contract04.MCPTransport` | public |
+| `ErrMCPBindingAbsent` | `MCPBindingAbsent` | TS: `MCPBindingAbsent`; Java: `Contract04.MCPBindingAbsent` | public |
+| partial-open cleanup return | `PartialResourceError` | TS: `PartialResourceError`; Java: `Contract04.PartialResourceError` | public |
+| `Limits` | `Limits` | TS: `Limits`; Java: `Contract04.Limits` | public |
+| `ParseLimits` | `parse_limits` | TS: `parseLimits`; Java: `Contract04.parseLimits` | public |
+| `NewRoot` | `new_root` | TS: `newRoot`; Java: `Contract04Node.newRoot` | public |
+| `Node` | `Node` | TS: `Node`; Java: `Contract04Node` | public |
+| `Manager` | `DelegationManager` | TS: `DelegationManager`; Java: `Contract04Manager` | public |
+| `NewManager` | `DelegationManager` constructor | TS: `DelegationManager`; Java: `Contract04Manager` | public |
+| `Handle` | opaque manager-owned handle | TS: `Handle`; Java: `Contract04Manager.Handle` | public |
+| error return | `DelegationError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
+| error return | `DelegationBudgetError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
+| error return | `DelegationCancelledError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
+| error return | `DelegationDepthError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
+| error return | `DelegationInputError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
+| error return | `DelegationParentError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
+| error return | `DelegationPolicyDeniedError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
+| error return | `DelegationQueueFullError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
+| error return | `DelegationReservationError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
+| error return | `DelegationResetError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
+| error return | `DelegationScopeError` | TS: `DelegationError`; Java: `Contract04.DelegationError` | public |
 
-### TypeScript Native Candidate
+### TypeScript Public Facade
 
-The working-tree submodule `@axisvela/praxo-core/dist/contract04` implements
-the configuration/MCP and governed-delegation candidate paths. Its 40 config
-cases, eight MCP configuration scenarios and 17 delegation traces exercise
-native public entry points; separate tests exercise real Agent/concurrent
-workers and stdio/HTTP MCP fixture calls. Candidate npm archive behavior,
-declaration consumption and required-file omission checks are separate from
-published npm `0.26.0` claims. The older table's pending cells refer to
-released parity, not absence of this staged implementation.
+The published `@axisvela/praxo-core` package (`0.28.0`) exports `contract04`
+from its root and as `dist/contract04`, implementing the configuration/MCP and
+governed-delegation paths. Its 40 config cases, eight MCP configuration
+scenarios and 17 delegation traces exercise native public entry points;
+separate tests exercise real Agent/concurrent workers and stdio/HTTP MCP
+fixture calls, and release workflow checks cover packed npm artifacts and
+required-file omission. Earlier npm tags such as `0.26.0` keep their narrower
+published claims.
 
 | TypeScript symbol | Scope | Gate |
 | --- | --- | --- |
-| `AssemblyReport` | revision, resolved/skipped components, release | staged |
-| `Bindings` | trusted host dependencies and planners | staged |
-| `BudgetUnit` | shared ledger counters | staged |
-| `ConfigurationError` | primary/secondary diagnostics and retained report | staged |
-| `DelegationError` | governed denial reason | staged |
-| `DelegationManager` | real Agent worker queue and operation drain | staged |
-| `DelegationReason` | typed denial reasons | staged |
-| `DelegationTask` | copied task state | staged |
-| `Diagnostic` | configuration stage/code/path | staged |
-| `ExtensionInstaller` | plan/verify/install/activate/cleanup | staged |
-| `ExtensionPlan` | trusted installation metadata | staged |
-| `Handle` | opaque manager-owned task identity | staged |
-| `Host` | combined configuration and delegation owner | staged |
-| `HostOptions` | explicit host limits, scope and bindings | staged |
-| `Limits` | root-owned portable integer budgets and depth | staged |
-| `LoadOptions` | host binding, limits, signal and deadlines | staged |
-| `LoadResult` | Agent and resource report | staged |
-| `MCPBindingAbsent` | genuine absence sentinel | staged |
-| `MCPPlan` | preflight identity and owned opener | staged |
-| `MCPServerBinding` | trusted identity/capabilities/value | staged |
-| `MCPTransport` | owned close boundary | staged |
-| `ModelHints` | non-authoritative host hints | staged |
-| `Node` | inherited policy, frozen scope, shared budgets, native Agent | staged |
-| `PartialResourceError` | cleanup ownership after partial acquisition | staged |
-| `PortableConfigError` | common configuration refusal | staged |
-| `Reservation` | single-use pre-dispatch reservation | staged |
-| `SPEC_VERSION` | candidate contract binding | staged |
-| `buildHost` | one-pass host dependency resolution | staged |
-| `load` | strict 0.4.0 configuration assembly | staged |
-| `newRoot` | governed tree construction | staged |
-| `parseLaunch` | strict non-resettable child envelope | staged |
-| `parseLimits` | explicit bounded root limits | staged |
+| `AssemblyReport` | revision, resolved/skipped components, release | public |
+| `Bindings` | trusted host dependencies and planners | public |
+| `BudgetUnit` | shared ledger counters | public |
+| `ConfigurationError` | primary/secondary diagnostics and retained report | public |
+| `DelegationError` | governed denial reason | public |
+| `DelegationManager` | real Agent worker queue and operation drain | public |
+| `DelegationReason` | typed denial reasons | public |
+| `DelegationTask` | copied task state | public |
+| `Diagnostic` | configuration stage/code/path | public |
+| `ExtensionInstaller` | plan/verify/install/activate/cleanup | public |
+| `ExtensionPlan` | trusted installation metadata | public |
+| `Handle` | opaque manager-owned task identity | public |
+| `Host` | combined configuration and delegation owner | public |
+| `HostOptions` | explicit host limits, scope and bindings | public |
+| `Limits` | root-owned portable integer budgets and depth | public |
+| `LoadOptions` | host binding, limits, signal and deadlines | public |
+| `LoadResult` | Agent and resource report | public |
+| `MCPBindingAbsent` | genuine absence sentinel | public |
+| `MCPPlan` | preflight identity and owned opener | public |
+| `MCPServerBinding` | trusted identity/capabilities/value | public |
+| `MCPTransport` | owned close boundary | public |
+| `ModelHints` | non-authoritative host hints | public |
+| `Node` | inherited policy, frozen scope, shared budgets, native Agent | public |
+| `PartialResourceError` | cleanup ownership after partial acquisition | public |
+| `PortableConfigError` | common configuration refusal | public |
+| `Reservation` | single-use pre-dispatch reservation | public |
+| `SPEC_VERSION` | contract binding | public |
+| `buildHost` | one-pass host dependency resolution | public |
+| `load` | strict 0.4.0 configuration assembly | public |
+| `newRoot` | governed tree construction | public |
+| `parseLaunch` | strict non-resettable child envelope | public |
+| `parseLimits` | explicit bounded root limits | public |
 
-### Java Native Candidate
+### Java Public Facade
 
-The working-tree `com.axisvela.praxo.portableconfig.Contract04` facade and
-`Contract04Host`, `Contract04Manager`, `Contract04Node` implement the native
-configuration/MCP and governed-delegation candidate paths. The 40 configuration
-cases, eight MCP configuration scenarios, 17 delegation traces, concurrent
-real-Agent budget cases, reservation/cancel/drain cases, resource cleanup and
-stdio/HTTP MCP fixtures pass in `Contract04SelfTest`; an isolated candidate JAR
-and required-class omission control are separate checks. The legacy `0.3.0`
-loader now rejects incompatible declared contract versions. These are
-unreleased working-tree candidates, not published Maven Central acceptance or
-31-implementation release claims.
+Source release `java/v0.29.0` provides the public
+`com.axisvela.praxo.portableconfig.Contract04` facade and `Contract04Host`,
+`Contract04Manager`, `Contract04Node` for configuration/MCP and
+governed-delegation. The 40 configuration cases, eight MCP configuration
+scenarios, 17 delegation traces, concurrent real-Agent budget cases,
+reservation/cancel/drain cases, resource cleanup and stdio/HTTP MCP fixtures
+pass in `Contract04SelfTest` in CI, and the GitHub Release JAR build passed
+isolated candidate consumer and required-class omission checks. The legacy
+`0.3.0` loader rejects incompatible declared contract versions. Maven Central
+still serves `0.20.0`, which does not contain this facade; Central publication
+acceptance remains separate.
 
 | Java contract04 symbol | Scope | Gate |
 | --- | --- | --- |
-| `Contract04` | version, strict load, limits/launch/error records and interfaces | staged |
-| `Contract04.AssemblyReport` | revision, resolved/skipped components, release | staged |
-| `Contract04.Bindings` | trusted host factories, capabilities, MCP planner | staged |
-| `Contract04.ConfigurationError` | primary/secondary diagnostics and retained report | staged |
-| `Contract04.DelegationError` | typed governed denial reason | staged |
-| `Contract04.Diagnostic` | configuration stage/code/path | staged |
-| `Contract04.ExtensionInstaller` | synchronous plan/verify/install/activate/cleanup | staged |
-| `Contract04.ExtensionPlan` | trusted installation metadata | staged |
-| `Contract04.Launch` | strict non-resettable child envelope | staged |
-| `Contract04.Limits` | root-owned portable integer budgets and depth | staged |
-| `Contract04.LoadOptions` | bindings, limits, deadlines and cancellation | staged |
-| `Contract04.LoadResult` | Agent and resource report | staged |
-| `Contract04.MCPBindingAbsent` | genuine absence sentinel | staged |
-| `Contract04.MCPOpener` | owned transport opener with cancellation token | staged |
-| `Contract04.MCPPlan` | preflight identity and optional owned opener | staged |
-| `Contract04.MCPServerBinding` | trusted identity/capabilities/value | staged |
-| `Contract04.MCPTransport` | owned close boundary | staged |
-| `Contract04.ModelHints` | non-authoritative host hints | staged |
-| `Contract04.PartialResourceError` | cleanup ownership after partial acquisition | staged |
-| `Contract04.Reservation` | single-use pre-dispatch reservation | staged |
-| `Contract04.SPEC_VERSION` | candidate contract binding | staged |
-| `Contract04.load` | strict 0.4.0 configuration assembly | staged |
-| `Contract04.parseLaunch` | strict child-envelope validation | staged |
-| `Contract04.parseLimits` | explicit root-limit validation | staged |
-| `Contract04Host` | combined configuration and delegation owner | staged |
-| `Contract04Host.Options` | explicit host limits, scope and worker bounds | staged |
-| `Contract04Host.build` | one-pass host dependency resolution | staged |
-| `Contract04Manager` | real Agent queue, cancellation and close | staged |
-| `Contract04Manager.Handle` | opaque manager-owned task identity | staged |
-| `Contract04Manager.Task` | copied task state | staged |
-| `Contract04Node` | inherited policy, frozen scope, shared budgets, native Agent | staged |
-| `Contract04Node.newRoot` | governed tree construction | staged |
-| `Contract04Node.reserve` | single-use reservation and final authorization | staged |
-| `Contract04Node.run` | budgeted real Agent execution | staged |
-| `Contract04Node.cancel` | cancellation without refunding started work | staged |
-| `Contract04Node.drain` | waits for started operations before release | staged |
+| `Contract04` | version, strict load, limits/launch/error records and interfaces | public |
+| `Contract04.AssemblyReport` | revision, resolved/skipped components, release | public |
+| `Contract04.Bindings` | trusted host factories, capabilities, MCP planner | public |
+| `Contract04.ConfigurationError` | primary/secondary diagnostics and retained report | public |
+| `Contract04.DelegationError` | typed governed denial reason | public |
+| `Contract04.Diagnostic` | configuration stage/code/path | public |
+| `Contract04.ExtensionInstaller` | synchronous plan/verify/install/activate/cleanup | public |
+| `Contract04.ExtensionPlan` | trusted installation metadata | public |
+| `Contract04.Launch` | strict non-resettable child envelope | public |
+| `Contract04.Limits` | root-owned portable integer budgets and depth | public |
+| `Contract04.LoadOptions` | bindings, limits, deadlines and cancellation | public |
+| `Contract04.LoadResult` | Agent and resource report | public |
+| `Contract04.MCPBindingAbsent` | genuine absence sentinel | public |
+| `Contract04.MCPOpener` | owned transport opener with cancellation token | public |
+| `Contract04.MCPPlan` | preflight identity and optional owned opener | public |
+| `Contract04.MCPServerBinding` | trusted identity/capabilities/value | public |
+| `Contract04.MCPTransport` | owned close boundary | public |
+| `Contract04.ModelHints` | non-authoritative host hints | public |
+| `Contract04.PartialResourceError` | cleanup ownership after partial acquisition | public |
+| `Contract04.Reservation` | single-use pre-dispatch reservation | public |
+| `Contract04.SPEC_VERSION` | contract binding | public |
+| `Contract04.load` | strict 0.4.0 configuration assembly | public |
+| `Contract04.parseLaunch` | strict child-envelope validation | public |
+| `Contract04.parseLimits` | explicit root-limit validation | public |
+| `Contract04Host` | combined configuration and delegation owner | public |
+| `Contract04Host.Options` | explicit host limits, scope and worker bounds | public |
+| `Contract04Host.build` | one-pass host dependency resolution | public |
+| `Contract04Manager` | real Agent queue, cancellation and close | public |
+| `Contract04Manager.Handle` | opaque manager-owned task identity | public |
+| `Contract04Manager.Task` | copied task state | public |
+| `Contract04Node` | inherited policy, frozen scope, shared budgets, native Agent | public |
+| `Contract04Node.newRoot` | governed tree construction | public |
+| `Contract04Node.reserve` | single-use reservation and final authorization | public |
+| `Contract04Node.run` | budgeted real Agent execution | public |
+| `Contract04Node.cancel` | cancellation without refunding started work | public |
+| `Contract04Node.drain` | waits for started operations before release | public |
 
 ## Linter Rules
 

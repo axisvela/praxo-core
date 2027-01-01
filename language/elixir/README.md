@@ -1,7 +1,7 @@
 # PRAXO-CORE Elixir Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Elixir Core with source tag `elixir/v0.26.0`. It passes all eleven shared
+native Elixir Core with source tag `elixir/v0.27.0`. It passes all eleven shared
 vector groups with `Elixir 1.20.4` on `Erlang/OTP 29` and includes the native
 agent loop, context compaction, memory store, path policy, checkpoint allowlist,
 tool-call parsing, and opt-in tool selection, PII redaction, structured output
@@ -24,9 +24,9 @@ to return raw SSE text. Set `on_delta` in `AgentOptions` to use it. Default
 `:httpc` provider responses are limited to 16 MiB, streams and HTTP MCP
 responses to 64 MiB, and Harmovela/OTel responses to 16 MiB.
 
-Source version: `0.26.0`, published on Hex as `praxo_core` `0.26.0`;
+Source version: `0.27.0`, published on Hex as `praxo_core` `0.26.0`;
 the installation pins below select that published release.
-`SPEC_VERSION`: `0.4.0`. Tag shape: `elixir/v0.26.0`.
+`SPEC_VERSION`: `0.5.0`. Tag shape: `elixir/v0.27.0`.
 Hex package: `praxo_core`; HexDocs:
 <https://praxo-core.hexdocs.pm/>.
 
@@ -142,8 +142,11 @@ Migration: change only new configuration documents to `"contractVersion":
 "0.4.0"` and select `Contract04.Config`; the experimental legacy loader stays
 bound to `0.3.0` and rejects `0.4.0`. `Praxo.Candidate.target_spec_version/0`
 continues to identify that historical `0.3.0` surface, while
-`Praxo.spec_version/0` reports `0.4.0`. The generic `Praxo.SubagentManager`
-is unchanged and does not acquire governed delegation.
+`Praxo.spec_version/0` reports `0.4.0`. The legacy ungoverned
+`Praxo.SubagentManager` was removed on 2026-12-30 under the named compatibility
+exception; use `Praxo.Contract04.Delegation` for governed delegation. Shared
+`Praxo.SubagentRequest`, `Praxo.SubagentResult`, and `Praxo.SubagentTask`
+structs remain public.
 
 Verification (existing Elixir/OTP runtime only; no new `.exe`):
 

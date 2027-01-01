@@ -1,7 +1,7 @@
 project(
   'praxo-cpp',
   'cpp',
-  version: '0.25.0',
+  version: '0.26.0',
   license: 'MIT',
   meson_version: '>=1.2.0',
 )
@@ -32,6 +32,16 @@ sources = files(
   'src/contract04_ledger.cpp',
   'src/contract04_delegation.cpp',
   'src/contract04_delegation_agent.cpp',
+  'src/correlation_json.cpp',
+  'src/correlation_refs.cpp',
+  'src/correlation_transitions.cpp',
+  'src/correlation_propagation.cpp',
+  'src/correlation_mapping.cpp',
+  'src/correlation_mapping_records.cpp',
+  'src/lifecycle.cpp',
+  'src/otel_lifecycle.cpp',
+  'src/otel_lifecycle_payload.cpp',
+  'src/otel_lifecycle_propagation.cpp',
 )
 
 libpraxo_cpp = static_library(

@@ -348,7 +348,7 @@ class LanguageRegistryDocsTests(unittest.TestCase):
                         self.assertEqual(after[field], published[canonical])
                     for key in before.keys() - {"version", "sourceVersion", "install", "registryPage", "package"}:
                         self.assertEqual(after[key], before[key])
-                self.assertEqual(metadata["Go"]["source_version"], "v2.26.0")
+                self.assertEqual(metadata["Go"]["source_version"], "v2.27.0")
                 go = next(entry for entry in synced["languages"] if entry["language"] == "Go")
                 self.assertEqual(go["version"], "2.26.0")
                 self.assertEqual(go["install"], "go get github.com/axisvela/praxo-core-go/v2")

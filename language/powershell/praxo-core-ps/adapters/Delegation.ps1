@@ -54,12 +54,6 @@ namespace Praxo.Core
     [Praxo.Core.PowerShellSubagentRunner]::new($delegate)
 }
 
-function New-PraxoSubagentManager {
-    param([Parameter(Mandatory = $true)]$Runner)
-    Import-PraxoCoreAssembly
-    [Praxo.Core.Delegation.SubagentManager]::new([Praxo.Core.Delegation.SubagentRunner]$Runner)
-}
-
 function New-PraxoSubagentRequest {
     param(
         [Parameter(Mandatory = $true)][string]$ParentSessionId,
@@ -126,7 +120,6 @@ function Invoke-PraxoSubagent {
 
 $script:PraxoAdapterExports = @($script:PraxoAdapterExports) + @(
     'New-PraxoFuncSubagentRunner',
-    'New-PraxoSubagentManager',
     'New-PraxoSubagentRequest',
     'Invoke-PraxoSubagent'
 )

@@ -1,7 +1,7 @@
 # PRAXO-CORE Objective-C Framework Implementation
 
-Objective-C is a native Core implementation with source tag `objc/v0.22.1`. It
-binds `SPEC_VERSION` `0.4.0` with public governance, portable configuration/MCP
+Objective-C is a native Core implementation with source tag `objc/v0.23.0`. It
+binds `SPEC_VERSION` `0.5.0` with public governance, portable configuration/MCP
 and governed delegation entry points, passes all eleven shared vector groups and includes the native
 agent loop, context compaction, memory store, path policy, checkpoint
 allowlist, tool selection, tool-call parsing, argument-aware policy, and opt-in
@@ -237,7 +237,10 @@ span identifiers are deterministic for the event and clock value.
 `PXRSubagentRun` runs a caller-supplied `PXRSubagentRunner` synchronously and
 returns a terminal completed or failed `PXRSubagentTask`. A runner failure
 preserves its error code. It does not provide an asynchronous manager, durable
-queue, or cross-process worker.
+queue, or cross-process worker. No legacy ungoverned `SubagentManager` public
+symbol is exposed; the synchronous `PXRSubagentRun` helper seam remains as
+documented, and governed delegation is available through
+`PXRContract04DelegationManager` in `PraxoContract04.h`.
 
 ## Current Limits
 

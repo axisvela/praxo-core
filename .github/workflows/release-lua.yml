@@ -125,3 +125,10 @@ jobs:
           luarocks upload --temp-key "${LUAROCKS_API_KEY}" --skip-pack \
             "language/lua/praxo-core-${version}-1.rockspec" \
             "dist/praxo-core-${version}-1.src.rock"
+      - name: Verify post-publish registry retrieval
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          version="$(cat language/lua/VERSION)"
+          artifact="$(sha256sum "dist/praxo-core-${version}-1.src.rock" | awk '{print $1}')"
+          python3 -m scripts.release.post_publish_registry_smoke --registry luarocks --package praxo-core --version "${version}-1" --expected-sha256 "${artifact}"

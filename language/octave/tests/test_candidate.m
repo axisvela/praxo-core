@@ -434,10 +434,10 @@ function test_legacy_default()
 [model, counter] = scripted({struct('content', 'legacy')});
 result = praxo.agent_run('go', model, {}, struct());
 assert(strcmp(result.output, 'legacy'));
-assert(strcmp(praxo.spec_version(), '0.4.0'));
-assert(strcmp(praxo.sdk_version(), '0.23.0'));
+assert(strcmp(praxo.spec_version(), '0.5.0'));
+assert(strcmp(praxo.sdk_version(), '0.24.0'));
 info = praxo.candidate_version();
-assert(strcmp(info.version, '0.23.0'));
+assert(strcmp(info.version, '0.24.0'));
 assert(strcmp(info.targetSpec, '0.4.0'));
 assert(strcmp(info.releasedSpec, '0.4.0'));
 end

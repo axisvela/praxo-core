@@ -11,8 +11,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   memory, checkpoints, and context budgets.
 - OpenAI-compatible, Anthropic, and Gemini adapters with streaming and an
   injectable transport.
-- MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and synchronous
-  delegation seams.
+- MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and governed
+  delegation.
 - SPEC 0.4.0 public governance on `CandidateRunner`: private approval snapshots,
   approval mutation integrity (`approved-original-once`), final target and
   argument reauthorization after middleware/HITL edits, and fail-closed policy
@@ -38,8 +38,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Package
 
-- `SPEC_VERSION`: `0.4.0`
-- Core version: `0.24.0`
+- `SPEC_VERSION`: `0.5.0`
+- Core version: `0.25.0`
 - Tier: core
 - License: MIT
 
@@ -56,13 +56,13 @@ deterministic local checks, not live-provider or production evidence.
 
 ## Scope
 
-Current source `0.24.0` implements all eleven conformance vector groups at
-`SPEC_VERSION` `0.4.0`: tool-call parsing, JSON Schema, plugin manifests, memory,
+Current source `0.25.0` implements all eleven conformance vector groups at
+`SPEC_VERSION` `0.5.0`: tool-call parsing, JSON Schema, plugin manifests, memory,
 events, stream kinds, checkpoint envelopes, path policy, context budgets,
 middleware, HITL interrupt decisions, and the agent loop. It also includes
 streaming OpenAI-compatible and Anthropic plus streaming Gemini model adapters,
-MCP transport seams, Harmovela, OpenTelemetry, retriever, and synchronous
-delegation seams, plus the public SPEC 0.4.0 governance, portable
+MCP transport seams, Harmovela, OpenTelemetry, retriever, and the shared
+delegation DTOs, plus the public SPEC 0.4.0 governance, portable
 configuration/MCP lifecycle, and governed delegation modules.
 
 ## Install
@@ -71,7 +71,7 @@ configuration/MCP lifecycle, and governed delegation modules.
 .package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.23.0")
 ```
 
-The snippet pins `0.23.0` on the split repository, which is also the current Latest Release indexed on Swift Package Index (verified 2026-12-26). Source tag `swift/v0.24.0` targets `SPEC_VERSION` `0.4.0`.
+The snippet pins `0.23.0` on the split repository, which is also the current Latest Release indexed on Swift Package Index (verified 2026-12-26). Source tag `swift/v0.25.0` targets `SPEC_VERSION` `0.5.0`.
 
 ## Build and test
 
@@ -194,16 +194,18 @@ try sink.emit(Event(type: "tool.call", sessionID: "s1", runID: "run-1",
 buffering, ordering, or exactly-once guarantee; filter sensitive event data
 caller-side and use HTTPS for remote endpoints.
 
-## OpenTelemetry, Retriever, and Delegation Seams
+## OpenTelemetry, Retriever, and Delegation
 
 `OtelSink` maps Core events to OTLP/HTTP spans over an injected
 `OtelTransport`. Event data is excluded unless its key is allowlisted in
 `allowedDataKeys`; non-2xx responses raise `OTEL_HTTP`.
 
 `FuncRetriever` and `retrieveDocuments` provide a document/query/limit seam.
-`SubagentManager` runs a caller-supplied `SubagentRunner` synchronously and
-returns a terminal `SubagentTask`; it does not provide an asynchronous manager,
-durable queue, or cross-process worker.
+`Contract04Delegation` governs child runs with inherited policy, frozen scope,
+immutable depth and shared atomic budgets. Shared `SubagentRequest`,
+`SubagentResult`, `SubagentTask` and `SubagentRunner` DTOs remain available.
+The legacy ungoverned `SubagentManager` was removed; migrate callers to
+`Contract04Delegation`.
 
 ## Process plugin host
 
@@ -252,7 +254,7 @@ Windows no-exe DLL+ctypes harness is
 
 ## Release
 
-Planned source tag shape: `swift/v0.24.0`. The tag targets `SPEC_VERSION` `0.4.0`. SPM and
+Planned source tag shape: `swift/v0.25.0`. The tag targets `SPEC_VERSION` `0.5.0`. SPM and
 Swift Package Index consumption require a split repository with root
 `Package.swift` and plain semver tags; see [PUBLISHING.md](PUBLISHING.md).
 

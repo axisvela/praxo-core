@@ -88,6 +88,11 @@ PRAXO_EXECUTION_CORRELATION = struct('runId', result.runId, ...
     'rootRunId', root_run_id, 'parentRunId', parent_run_id, ...
     'sessionId', session_id);
 correlation_cleanup = onCleanup(@() restore_correlation(previous_correlation));
+lifecycle_observer = praxo.lifecycle.core('observer', options);
+lifecycle_scope = praxo.lifecycle.core('scope', result.runId, ...
+    root_run_id, parent_run_id, session_id, lifecycle_observer);
+lifecycle_cleanup = onCleanup(@() praxo.lifecycle.core('cleanup_run', result.runId));
+praxo.lifecycle.core('start_run', result.runId, lifecycle_scope, lifecycle_observer);
 emit_stream(on_stream, result.runId, session_id, 'values', 0, ...
     struct('prompt', prompt, 'messages', numel(messages)));
 for step = 1:max_steps
@@ -96,24 +101,50 @@ for step = 1:max_steps
         advertised = specs(cellfun(@(spec) any(strcmp(allowed_tools, spec.name)), specs));
     end
     if ~isempty(selection), advertised = praxo.select_tools(selection, advertised); end
+    model_action = [result.runId ':model:' num2str(step)];
+    praxo.lifecycle.core('emit_start', lifecycle_observer, 'modelAction', ...
+        lifecycle_scope, model_action, '');
+    policy_attempt = praxo.lifecycle.core('next_attempt', result.runId, ...
+        model_action, 'policy');
+    praxo.lifecycle.core('emit_start', lifecycle_observer, 'policy', ...
+        lifecycle_scope, model_action, policy_attempt);
     [allowed, reason, policy_failure] = authorize(options, 'model.generate', session_id, '', praxo.json_make_null());
     if ~isempty(policy_failure)
+        policy_error = praxo.lifecycle.core('error_info', policy_failure, 'policy.authorize');
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+            lifecycle_scope, model_action, policy_attempt, policy_error);
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAction', ...
+            lifecycle_scope, model_action, '', policy_error);
         result = fail(result, policy_failure, 'agent: policy authorization failed');
         return;
     end
     if ~allowed
+        policy_error = praxo.lifecycle.core('error_info', 'AGENT_POLICY_DENIED', 'policy.authorize');
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+            lifecycle_scope, model_action, policy_attempt, policy_error);
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAction', ...
+            lifecycle_scope, model_action, '', policy_error);
         result = fail(result, 'AGENT_POLICY_DENIED', policy_message('model.generate', reason));
         return;
     end
+    praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+        lifecycle_scope, model_action, policy_attempt, []);
     if ~isempty(limit)
         [limit, code] = praxo.call_limit_model(limit);
         if ~isempty(code)
+            model_error = praxo.lifecycle.core('error_info', code, 'model.generate');
+            praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAction', ...
+                lifecycle_scope, model_action, '', model_error);
             result = fail(result, code, 'Model call limit exceeded');
             return;
         end
     end
     request_messages = messages;
     if pii, request_messages = redact_messages(messages); end
+    model_attempt = praxo.lifecycle.core('next_attempt', result.runId, ...
+        model_action, 'model');
+    praxo.lifecycle.core('emit_start', lifecycle_observer, 'modelAttempt', ...
+        lifecycle_scope, model_action, model_attempt);
     try
         request_value = struct('messages', {request_messages}, 'tools', {advertised});
         on_delta = option(options, 'onDelta', []);
@@ -131,9 +162,18 @@ for step = 1:max_steps
             error('praxo:agent', 'Invalid model response');
         end
     catch err
+        model_error = praxo.lifecycle.core('error_info', 'MODEL_ERROR', 'model.generate');
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAttempt', ...
+            lifecycle_scope, model_action, model_attempt, model_error);
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAction', ...
+            lifecycle_scope, model_action, '', model_error);
         result = fail(result, 'MODEL_ERROR', err.message);
         return;
     end
+    praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAttempt', ...
+        lifecycle_scope, model_action, model_attempt, []);
+    praxo.lifecycle.core('emit_end', lifecycle_observer, 'modelAction', ...
+        lifecycle_scope, model_action, '', []);
     emit_stream(on_stream, result.runId, session_id, 'messages', step, response);
     result.steps = step;
     result.inputTokens = result.inputTokens + input_tokens;
@@ -156,10 +196,12 @@ for step = 1:max_steps
         result.output = output;
         emit_stream(on_stream, result.runId, session_id, 'checkpoint', result.steps, result);
         result.events{end+1} = 'run.completed';
+        praxo.lifecycle.core('end_run', result.runId, []);
         return;
     end
     for i = 1:numel(calls)
         call = calls{i};
+        tool_action = [result.runId ':tool:' num2str(step) ':' num2str(i)];
         if ~isstruct(call) || ~isscalar(call) || ~isfield(call, 'id') || ~ischar(call.id) || ...
                 ~isfield(call, 'name') || ~ischar(call.name) || ~isfield(call, 'arguments') || ...
                 ~isstruct(call.arguments) || ~isscalar(call.arguments) || ~isfield(call.arguments, 'kind') || ...
@@ -190,15 +232,27 @@ for step = 1:max_steps
                 ['agent: tool ' call.name ' is not allowed']);
             return;
         end
+        policy_attempt = praxo.lifecycle.core('next_attempt', result.runId, ...
+            tool_action, 'policy');
+        praxo.lifecycle.core('emit_start', lifecycle_observer, 'policy', ...
+            lifecycle_scope, tool_action, policy_attempt);
         [allowed, reason, policy_failure] = authorize(options, 'tool.invoke', session_id, call.name, call.arguments);
         if ~isempty(policy_failure)
+            policy_error = praxo.lifecycle.core('error_info', policy_failure, 'policy.authorize');
+            praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+                lifecycle_scope, tool_action, policy_attempt, policy_error);
             result = fail(result, policy_failure, 'agent: policy authorization failed');
             return;
         end
         if ~allowed
+            policy_error = praxo.lifecycle.core('error_info', 'AGENT_POLICY_DENIED', 'policy.authorize');
+            praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+                lifecycle_scope, tool_action, policy_attempt, policy_error);
             result = fail(result, 'AGENT_POLICY_DENIED', policy_message('tool.invoke', reason));
             return;
         end
+        praxo.lifecycle.core('emit_end', lifecycle_observer, 'policy', ...
+            lifecycle_scope, tool_action, policy_attempt, []);
         if ~isempty(limit)
             [limit, code] = praxo.call_limit_tool(limit);
             if ~isempty(code)
@@ -289,17 +343,32 @@ for step = 1:max_steps
             emit_stream(on_stream, result.runId, session_id, 'tasks', step, ...
                 struct('status', 'start', 'name', call.name, 'arguments', call.arguments));
             result.toolInvocations = result.toolInvocations + 1;
+            praxo.lifecycle.core('emit_start', lifecycle_observer, 'toolAction', ...
+                lifecycle_scope, tool_action, '');
+            tool_attempt = praxo.lifecycle.core('next_attempt', result.runId, ...
+                tool_action, 'tool');
+            praxo.lifecycle.core('emit_start', lifecycle_observer, 'toolAttempt', ...
+                lifecycle_scope, tool_action, tool_attempt);
             try
                 value = tools{index}.invoke(call.arguments);
                 if pii, value = praxo.redact_value(value); end
                 content = praxo.encode_json(value);
             catch err
+                tool_error = praxo.lifecycle.core('error_info', 'TOOL_ERROR', 'tool.invoke');
+                praxo.lifecycle.core('emit_end', lifecycle_observer, 'toolAttempt', ...
+                    lifecycle_scope, tool_action, tool_attempt, tool_error);
+                praxo.lifecycle.core('emit_end', lifecycle_observer, 'toolAction', ...
+                    lifecycle_scope, tool_action, '', tool_error);
                 emit_stream(on_stream, result.runId, session_id, 'tasks', step, ...
                     struct('status', 'end', 'name', call.name, 'result', praxo.json_make_null(), ...
                     'error', err.message));
                 result = fail(result, 'TOOL_ERROR', err.message);
                 return;
             end
+            praxo.lifecycle.core('emit_end', lifecycle_observer, 'toolAttempt', ...
+                lifecycle_scope, tool_action, tool_attempt, []);
+            praxo.lifecycle.core('emit_end', lifecycle_observer, 'toolAction', ...
+                lifecycle_scope, tool_action, '', []);
             emit_stream(on_stream, result.runId, session_id, 'tasks', step, ...
                 struct('status', 'end', 'name', call.name, 'result', value));
         end
@@ -379,6 +448,7 @@ function result = fail(result, code, message)
 result.errorCode = code;
 result.errorMessage = message;
 result.events{end+1} = 'run.failed';
+praxo.lifecycle.core('end_run', result.runId, code);
 end
 
 function emit_stream(handler, run_id, session_id, kind, step, data)

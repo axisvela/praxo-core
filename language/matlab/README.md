@@ -13,12 +13,12 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 | --- | --- |
 | Package | `PRAXO-CORE` (MATLAB toolbox) |
 | Source version | `0.23.0` |
-| Latest source release | `matlab/v0.23.0` |
+| Latest source release | `matlab/v0.24.0` |
 | Registry | MATLAB File Exchange (published version may lag source) |
 | File Exchange | [entry 185166](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core) |
 | Install | File Exchange Add-On, or the release ZIP / source path |
 | License | MIT |
-| Contract | `SPEC_VERSION` `0.4.0` |
+| Contract | `SPEC_VERSION` `0.5.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/matlab/ |
 
 ## Install and Quickstart
@@ -104,7 +104,7 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 | Subagent delegation | synchronous seam |
 | Memory, checkpoint, policy, HITL | native Core-local |
 
-Native MATLAB Core current source tag is `matlab/v0.23.0`; see
+Native MATLAB Core current source tag is `matlab/v0.24.0`; see
 [CHANGELOG.md](CHANGELOG.md) for path-policy upgrade notes. The
 [MATLAB File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185166-praxo-core)
 entry may lag the source version.
@@ -320,7 +320,10 @@ runner = @(req) praxo.subagent_result('task-1', req.agentId, 'done');
 task = praxo.subagent_run(runner, request);
 ```
 
-No asynchronous manager, remote worker, or durable scheduling is provided.
+No asynchronous manager, remote worker, or durable scheduling is provided. No
+legacy ungoverned `SubagentManager` public symbol is exposed; the synchronous
+`praxo.subagent_run` helper seam remains as documented, and governed delegation
+is available through `delegation04_manager`.
 
 ## Current Limits
 

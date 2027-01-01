@@ -1,7 +1,7 @@
 program openai_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_openai, praxo_agent;
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_openai, praxo_agent;
 
 type
   TFakeTransport = class

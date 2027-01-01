@@ -26,7 +26,7 @@ static int check(cl_int status, const char *operation) {
 }
 
 int main(void) {
-    if (strcmp(PRAXO_SPEC_VERSION, "0.4.0") != 0) {
+    if (strcmp(PRAXO_SPEC_VERSION, "0.5.0") != 0) {
         return fail("unexpected PRAXO SPEC_VERSION");
     }
     PxArena arena;

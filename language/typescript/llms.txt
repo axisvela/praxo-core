@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `@axisvela/praxo-core`
 - registry: [npm](https://www.npmjs.com/package/@axisvela/praxo-core)
-- version: `0.28.0`
+- version: `0.29.0`
 - install: `npm install @axisvela/praxo-core`
 - install_source: `npm install ./language/typescript`
-- source_tag: `typescript/v0.28.0`
+- source_tag: `typescript/v0.29.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/typescript/
 
 # Start
@@ -62,7 +62,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`src/adapters/mcp.ts`; stdio, plus `src/adapters/mcp-http.ts` for Streamable HTTP 2025-03-26)
 - Harmovela sink: native (`src/adapters/harmovela.ts`)
 - OpenTelemetry sink: native (transport seam) (`src/adapters/otel.ts` `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport)
-- Subagent delegation: native (`src/delegation.ts` `SubagentManager`)
+- Subagent delegation: native (governed) (`src/contract04.ts` `DelegationManager`; shared DTOs in `src/delegation.ts`; legacy `SubagentManager` removed)
 - Retriever: native (`src/retriever.ts` `Document` and `Retriever`)
 
 # Boundaries

@@ -255,15 +255,18 @@ def _community() -> str:
 
 def is_staged_source_tag(tag: str, root: Path = ROOT) -> bool:
     """Return True when runner inventory marks tag as planned and not created."""
-    runners_path = root / "spec" / "release-records" / "0.4.0" / "runners.json"
-    if not runners_path.is_file():
+    records = root / "spec" / "release-records"
+    if not records.is_dir():
         return False
-    data = json.loads(runners_path.read_text(encoding="utf-8"))
-    return any(
-        row.get("releaseTag") == tag
-        and row.get("sourceTagStatus") == "planned-source-tag-not-created"
-        for row in data.get("runners", [])
-    )
+    for runners_path in sorted(records.glob("*/runners.json")):
+        data = json.loads(runners_path.read_text(encoding="utf-8"))
+        if any(
+            row.get("releaseTag") == tag
+            and row.get("sourceTagStatus") == "planned-source-tag-not-created"
+            for row in data.get("runners", [])
+        ):
+            return True
+    return False
 
 
 def mirror_readme(entry: dict, has_examples: bool = False, root: Path = ROOT) -> str:

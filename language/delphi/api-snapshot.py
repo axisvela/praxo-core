@@ -34,6 +34,20 @@ SNAPSHOT_UNITS = (
     "praxo_contract04_lifecycle.pas",
     "praxo_contract04_config.pas",
     "praxo_contract04_delegation.pas",
+    "praxo_correlation_json.pas",
+    "praxo_correlation_types.pas",
+    "praxo_correlation_codec.pas",
+    "praxo_correlation_validation.pas",
+    "praxo_correlation_transitions.pas",
+    "praxo_correlation_context.pas",
+    "praxo_correlation_observation.pas",
+    "praxo_correlation_envelope.pas",
+    "praxo_correlation_adopt.pas",
+    "praxo_correlation_mapping.pas",
+    "praxo_correlation_mapping_products.pas",
+    "praxo_lifecycle.pas",
+    "adapters/praxo_otel_lifecycle.pas",
+    "adapters/praxo_otel_lifecycle_json.pas",
 )
 
 

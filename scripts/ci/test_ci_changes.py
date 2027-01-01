@@ -216,7 +216,7 @@ class CiChangesTests(unittest.TestCase):
                 self.assertIn("ocaml-conformance", selected_jobs(files, "ci-optional2.yml", event))
                 self.assertIn("zig-conformance", selected_jobs(files, "ci-optional2.yml", event))
                 self.assertIn("objc-conformance", selected_jobs(files, "ci-optional2.yml", event))
-                self.assertIn("swift-conformance", selected_jobs(files, "ci-optional.yml", event))
+                self.assertIn("swift-conformance", selected_jobs(files, "ci-swift.yml", event))
                 self.assertIn("delphi-conformance", selected_jobs(files, "ci-delphi.yml", event))
                 self.assertIn("java-conformance", selected_jobs(files, "ci-java.yml", event))
 
@@ -260,6 +260,16 @@ class CiChangesTests(unittest.TestCase):
         self.assertEqual(selected_jobs(files, "ci-tutorials.yml"), set())
         self.assertEqual(selected_jobs(files, "ci-labs.yml"), set())
         self.assertEqual(selected_jobs(files, "ci-examples.yml"), set())
+
+    def test_swift_source_selects_only_swift_conformance(self):
+        files = ["language/swift/Sources/PraxoCore/Lifecycle.swift"]
+        for event in ("push", "pull_request"):
+            with self.subTest(event=event):
+                self.assertEqual(
+                    selected_jobs(files, "ci-swift.yml", event),
+                    {"swift-conformance"},
+                )
+                self.assertEqual(selected_jobs(files, "ci-optional.yml", event), set())
 
     def test_julia_package_inputs_select_only_julia_runtime_gate(self):
         for name in ("build_julia_package.py", "test_julia_package.py", "verify_consumer.jl"):

@@ -28,6 +28,7 @@ public final class CandidateOptions {
     public var allowAllTools: Bool
     public var deadline: TimeInterval?
     public var outcomeLedger: OutcomeLedger?
+    public var lifecycle: LifecycleObserver?
 
     public init(_ model: Model? = nil) {
         self.model = model

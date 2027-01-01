@@ -1,9 +1,9 @@
 # R Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source `0.27.0` (source tag `r/v0.27.0` source tag pushed to origin) carries
+Source `0.28.0` (source tag `r/v0.28.0` source tag not created yet (staged in source metadata)) carries
 the Core loop with execution contract 0.4.0 governance, native portable configuration/MCP assembly, and governed delegation.
 The Core passes all eleven active vector
 groups, its core, candidate, and execution tests, the released public API
@@ -32,7 +32,7 @@ provider adapter. `n/a` marks a Go surface with no R equivalent claim.
 | `agent.Agent` | `agent_run`, `candidate_run` | parity | P1 |
 | `agent.Options` | `candidate_options` / `praxo_candidate_options` | parity | P1 |
 | `agent.New` | `candidate_runner`, `config04_load`, legacy `portable_load` | parity | P1 |
-| `agent/delegation.SubagentManager` | `governed_delegation`, `delegation04_submit` | partial | P2 |
+| `agent/governeddelegation.Manager` | `governed_delegation`, `delegation04_submit` | partial | P2 |
 | `agent/types.Session` | `session` | parity | P1 |
 | `agent/types.SessionStore` | not implemented | planned | P2 |
 | `agent/stream.StreamPart` | `stream_kinds` | partial | P1 |
@@ -102,7 +102,7 @@ Released execution acceptance for requirements without an additional Go symbol:
 
 ## Execution Contract 0.4.0
 
-Source version `0.27.0` (source tag `r/v0.27.0` source tag pushed to origin);
+Source version `0.28.0` (source tag `r/v0.28.0` source tag not created yet (staged in source metadata));
 r-universe `0.27.0` publication is recorded separately. `spec_version()` and `candidate_released_spec_version` report `0.4.0`.
 The historical candidate target remains `0.3.0`; legacy `portable_load` accepts
 only `0.3.0` and rejects `0.4.0`. The generic `subagent_run` remains ungoverned.

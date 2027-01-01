@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Elixir, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on Hex. Current version `0.26.0`, source
-tag `elixir/v0.26.0`. Registry pages are release snapshots; verify
+**Status:** published on Hex. Current version `0.27.0`, source
+tag `elixir/v0.27.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo_core` |
 | Registry | [Hex](https://hex.pm/packages/praxo_core) |
-| Version | `0.26.0` |
+| Version | `0.27.0` |
 | Install | `{:praxo_core, "~> 0.26.0"}` |
 | Install (source/release prepared) | `{:praxo_core, path: "language/elixir"}` |
-| Source tag | `elixir/v0.26.0` |
+| Source tag | `elixir/v0.27.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.4.0` |
+| Contract | `SPEC_VERSION` `0.5.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/elixir/ |
 
 ## Get Started
@@ -63,7 +63,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | MCP client | native | `Praxo.Mcp`; stdio, plus `Praxo.McpHttp.transport` for Streamable HTTP 2025-03-26; loopback coverage includes redirect refusal, empty non-2xx rejection and timeout mapping |
 | Harmovela sink | native | `Praxo.HarmovelaSink` |
 | OpenTelemetry sink | native (transport seam) | `Praxo.OtelSink` and `Praxo.OtelMetrics`; caller supplies OTLP/HTTP transport |
-| Subagent delegation | native | `Praxo.SubagentManager` |
+| Subagent delegation | native (governed) | `Praxo.Contract04.Delegation`; shared `SubagentRequest`/`SubagentResult`/`SubagentTask`; legacy `Praxo.SubagentManager` removed |
 | Retriever | native | `Praxo.Document`, `Praxo.FuncRetriever` |
 
 ## Boundaries

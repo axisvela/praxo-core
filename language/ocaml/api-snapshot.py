@@ -10,13 +10,21 @@ REPO = ROOT.parents[1]
 
 
 def interface():
-    text = (SRC / "praxo_core.mli").read_text(encoding="utf-8")
-    return text
+    return "\n".join([
+        (SRC / "praxo_core.mli").read_text(encoding="utf-8"),
+        (SRC / "praxo_observation.mli").read_text(encoding="utf-8"),
+        (SRC / "adapters" / "praxo_otlp.mli").read_text(encoding="utf-8"),
+    ])
 
 
 def released_interfaces():
-    for name in ("praxo_core.mli", "praxo_candidate.mli"):
-        yield (SRC / name).read_text(encoding="utf-8")
+    for path in (
+        SRC / "praxo_core.mli",
+        SRC / "praxo_candidate.mli",
+        SRC / "praxo_observation.mli",
+        SRC / "adapters" / "praxo_otlp.mli",
+    ):
+        yield path.read_text(encoding="utf-8")
 
 
 def type_source():
@@ -47,7 +55,7 @@ def snapshot():
 
 def parity_errors():
     text = (REPO / "spec/parity/ocaml.md").read_text(encoding="utf-8")
-    mli = interface()
+    mli = interface() + "\n" + (SRC / "praxo_correlation_propagation.ml").read_text(encoding="utf-8")
     spec = re.search(r'let spec_version = "([^"]+)"', type_source())[1]
     errors = []
     sdk = re.search(r'let sdk_version = "([^"]+)"', type_source())[1]
@@ -66,7 +74,7 @@ def parity_errors():
         cells = line.split("|")
         symbol = cells[2].strip(" `")
         name = symbol.split(".")[-1]
-        if not re.search(r"^(val|type|exception)\s+" + re.escape(name) + r"\b", mli, re.MULTILINE):
+        if not re.search(r"^(val|type|exception|let)\s+" + re.escape(name) + r"\b", mli, re.MULTILINE):
             errors.append("missing parity declaration: " + symbol)
         rows += 1
     if rows == 0:

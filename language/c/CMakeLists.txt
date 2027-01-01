@@ -57,6 +57,20 @@ add_library(praxo_core STATIC
     src/delegation04_ledger.c
     src/delegation04_node.c
     src/delegation04_manager.c
+    src/correlation_json.c
+    src/correlation_validation.c
+    src/correlation_core.c
+    src/correlation_ops.c
+    src/correlation_propagation.c
+    src/correlation_observation.c
+    src/correlation_envelope.c
+    src/correlation_mapping.c
+    src/correlation_mapping_products.c
+    src/correlation_mapping_records.c
+    src/correlation_mapping_ontovela.c
+    src/otel_lifecycle.c
+    src/otel_lifecycle_payload.c
+    src/otel_propagation.c
 )
 target_include_directories(praxo_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -74,7 +88,8 @@ install(TARGETS praxo_core
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES include/praxo.h include/praxo_core.h include/praxo_execution.h
     include/praxo_plugin_process.h include/praxo_config04.h
-    include/praxo_delegation04.h
+    include/praxo_delegation04.h include/praxo_correlation.h
+    include/praxo_lifecycle.h include/praxo_otel_lifecycle.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(EXPORT praxo-core-targets
     FILE praxo-core-targets.cmake
@@ -86,7 +101,7 @@ configure_package_config_file(
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/praxo-core)
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config-version.cmake
-    VERSION 0.30.1
+    VERSION 0.31.0
     COMPATIBILITY SameMajorVersion)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/praxo-core-config.cmake
@@ -199,6 +214,14 @@ target_link_libraries(praxo-c-representative-chain-tests PRIVATE praxo_core)
 add_executable(praxo-c-kelivela-tests tests/test_kelivela.c)
 target_link_libraries(praxo-c-kelivela-tests PRIVATE praxo_core)
 
+add_executable(praxo-c-correlation05-tests tests/test_correlation05.c
+    tests/correlation05_cor_a.c tests/correlation05_cor_b.c
+    tests/correlation05_cor_common.c)
+target_link_libraries(praxo-c-correlation05-tests PRIVATE praxo_core)
+
+add_executable(praxo-c-lifecycle-otel-tests tests/test_lifecycle_otel.c)
+target_link_libraries(praxo-c-lifecycle-otel-tests PRIVATE praxo_core)
+
 add_executable(praxo-c-device-diagnostics-tutorial
     Tutorial/device-diagnostics/main.c)
 target_link_libraries(praxo-c-device-diagnostics-tutorial PRIVATE praxo_core)
@@ -223,6 +246,8 @@ if(MSVC)
     target_compile_options(praxo-c-delegation-governance-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-representative-chain-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-kelivela-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-correlation05-tests PRIVATE /UNDEBUG)
+    target_compile_options(praxo-c-lifecycle-otel-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-portable-config-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-portable-shared-tests PRIVATE /UNDEBUG)
     target_compile_options(praxo-c-config04-tests PRIVATE /UNDEBUG)
@@ -253,6 +278,8 @@ else()
     target_compile_options(praxo-c-delegation-governance-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-representative-chain-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-kelivela-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-correlation05-tests PRIVATE -UNDEBUG)
+    target_compile_options(praxo-c-lifecycle-otel-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-portable-config-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-portable-shared-tests PRIVATE -UNDEBUG)
     target_compile_options(praxo-c-config04-tests PRIVATE -UNDEBUG)
@@ -331,6 +358,10 @@ add_test(NAME praxo-c-delegation-governance-tests
 add_test(NAME praxo-c-representative-chain-tests
     COMMAND praxo-c-representative-chain-tests)
 add_test(NAME praxo-c-kelivela-tests COMMAND praxo-c-kelivela-tests)
+add_test(NAME praxo-c-correlation05-tests
+    COMMAND praxo-c-correlation05-tests)
+add_test(NAME praxo-c-lifecycle-otel-tests
+    COMMAND praxo-c-lifecycle-otel-tests)
 add_test(NAME praxo-c-device-diagnostics-tutorial
     COMMAND praxo-c-device-diagnostics-tutorial --test)
 

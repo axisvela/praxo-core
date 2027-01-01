@@ -17,7 +17,7 @@ Import-Module (Join-Path $PSScriptRoot '../praxo-core-ps/praxo-core-ps.psd1') -F
 $expectedVersion = (Get-Content (Join-Path $PSScriptRoot '../VERSION') -Raw).Trim()
 $info = Get-PraxoCoreInfo
 Assert-True ($info.Version -eq $expectedVersion) 'core version'
-Assert-True ($info.SpecVersion -eq '0.4.0') 'spec version'
+Assert-True ($info.SpecVersion -eq '0.5.0') 'spec version'
 
 $specRegistry = New-PraxoToolRegistry
 $specParameters = ConvertFrom-PraxoJson '{"type":"object","required":["value"]}'
@@ -1732,4 +1732,6 @@ Write-Output 'PowerShell execution contract 0.3.0 acceptance tests passed'
 & (Join-Path $PSScriptRoot 'portable_config.ps1')
 & (Join-Path $PSScriptRoot 'schema_pattern.ps1')
 & (Join-Path $PSScriptRoot 'run_spec04_suite.ps1')
+& (Join-Path $PSScriptRoot 'spec05_correlation.ps1')
+& (Join-Path $PSScriptRoot 'lifecycle_otel.ps1')
 Write-Output 'PowerShell core tests passed'

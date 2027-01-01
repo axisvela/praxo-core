@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Delphi / Free Pascal, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on GitHub release / OPM. Current version `0.23.0`, source
-tag `delphi/v0.23.0`. Registry pages are release snapshots; verify
+**Status:** published on GitHub release / OPM. Current version `0.24.0`, source
+tag `delphi/v0.24.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `PRAXO-CORE` |
 | Registry | [GitHub release / OPM](https://github.com/axisvela/praxo-core/releases) |
-| Version | `0.23.0` |
+| Version | `0.24.0` |
 | Install | `Download Delphi assets from https://github.com/axisvela/praxo-core/releases` |
 | Install (source/release prepared) | `Source checkout: language/delphi (see README)` |
-| Source tag | `delphi/v0.23.0` |
+| Source tag | `delphi/v0.24.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.4.0` |
+| Contract | `SPEC_VERSION` `0.5.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/delphi/ |
 
 ## Get Started
@@ -64,7 +64,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | MCP client | native | `TPraxoMcpClient`; stdio and `TPraxoHttpMcpTransport` for Streamable HTTP 2025-03-26 with redirect refusal, bounded reads, timeout classification (`MCP_TIMEOUT`), and loopback success/redirect/timeout fixtures |
 | Harmovela sink | native | `TPraxoHarmovelaSink`; `fphttpclient` default transport rejects redirects, bounds reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and has loopback fixtures |
 | OpenTelemetry sink | native | `TPraxoOtelSink` and `TPraxoOtelMetrics`; `fphttpclient` default transport rejects redirects, bounds reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and allows caller-supplied `TPraxoOtelTransport` |
-| Subagent delegation | native (synchronous seam) | `TPraxoSubagentManager.Run`; no asynchronous manager |
+| Subagent delegation | native (governed) | `TPraxoContract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `TPraxoSubagentManager` removed |
 | Retriever | native | `TPraxoDocument`, `TPraxoRetriever`, `PraxoRetrieveDocuments` |
 
 ## Boundaries

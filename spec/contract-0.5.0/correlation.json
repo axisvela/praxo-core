@@ -1,0 +1,316 @@
+{
+  "specVersion": "0.5.0",
+  "kind": "execution-correlation-vectors",
+  "cases": [
+    {
+      "id": "valid-root-snapshot",
+      "description": "Root execution snapshot with trusted scope, correlation ref, typed decision ref and causal link validates unchanged.",
+      "op": "validate",
+      "input": {
+        "snapshot": {
+          "runId": "run-root",
+          "rootRunId": "run-root",
+          "sessionId": "session-1",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-1", "verified": true},
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "version": "2", "verified": true},
+          "domainRefs": [{"source": "aegivela", "type": "policyDecision", "id": "dec-1", "verified": true}],
+          "causalLinks": [{"type": "authorized-by", "target": {"source": "aegivela", "type": "policyDecision", "id": "dec-1", "verified": true}}]
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-root",
+          "rootRunId": "run-root",
+          "sessionId": "session-1",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-1", "verified": true},
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "version": "2", "verified": true},
+          "domainRefs": [{"source": "aegivela", "type": "policyDecision", "id": "dec-1", "verified": true}],
+          "causalLinks": [{"type": "authorized-by", "target": {"source": "aegivela", "type": "policyDecision", "id": "dec-1", "verified": true}}]
+        }
+      }
+    },
+    {
+      "id": "reject-unknown-field",
+      "description": "Unknown snapshot fields such as tenantId or traceId are rejected.",
+      "op": "validate",
+      "input": {
+        "snapshot": {"runId": "run-1", "rootRunId": "run-1", "tenantId": "tenant-a"}
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "reject-self-parent",
+      "description": "A run cannot name itself as parentRunId.",
+      "op": "validate",
+      "input": {
+        "snapshot": {"runId": "run-1", "rootRunId": "run-1", "parentRunId": "run-1"}
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "reject-null-ref",
+      "description": "Optional reference fields must be omitted when absent, not null.",
+      "op": "validate",
+      "input": {
+        "snapshot": {"runId": "run-1", "rootRunId": "run-1", "scopeRef": null}
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "start-run-root",
+      "description": "Top-level admission creates a new root run with host trusted references.",
+      "op": "start_run",
+      "input": {
+        "parent": null,
+        "run_id": "run-new",
+        "session_id": "session-9",
+        "host": {
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-9", "verified": true}
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-new",
+          "rootRunId": "run-new",
+          "sessionId": "session-9",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-9", "verified": true}
+        }
+      }
+    },
+    {
+      "id": "start-run-child",
+      "description": "Spawned run gets new runId, immediate parentRunId, inherited root and refs, plus host process ref.",
+      "op": "start_run",
+      "input": {
+        "parent": {
+          "runId": "run-parent",
+          "rootRunId": "run-root",
+          "sessionId": "session-1",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-1", "verified": true},
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": false}
+        },
+        "run_id": "run-child",
+        "host": {
+          "processRef": {"source": "rheovela", "type": "process", "id": "work-1", "verified": false}
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-child",
+          "rootRunId": "run-root",
+          "parentRunId": "run-parent",
+          "sessionId": "session-1",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-1", "verified": true},
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": false},
+          "processRef": {"source": "rheovela", "type": "process", "id": "work-1", "verified": false}
+        }
+      }
+    },
+    {
+      "id": "start-run-self-conflict",
+      "description": "Spawned runId must differ from its parent runId.",
+      "op": "start_run",
+      "input": {
+        "parent": {"runId": "run-a", "rootRunId": "run-a"},
+        "run_id": "run-a"
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "start-action-clears-attempt",
+      "description": "A new logical action clears the previous attempt identity.",
+      "op": "start_action",
+      "input": {
+        "snapshot": {
+          "runId": "run-1",
+          "rootRunId": "run-1",
+          "actionId": "action-old",
+          "attemptId": "attempt-old"
+        },
+        "action_id": "action-2"
+      },
+      "expect": {
+        "ok": true,
+        "result": {"runId": "run-1", "rootRunId": "run-1", "actionId": "action-2"}
+      }
+    },
+    {
+      "id": "start-attempt-fresh",
+      "description": "Attempt dispatch sets attemptId while preserving action identity and execution context.",
+      "op": "start_attempt",
+      "input": {
+        "snapshot": {"runId": "run-1", "rootRunId": "run-1", "actionId": "action-1"},
+        "attempt_id": "attempt-1"
+      },
+      "expect": {
+        "ok": true,
+        "result": {"runId": "run-1", "rootRunId": "run-1", "actionId": "action-1", "attemptId": "attempt-1"}
+      }
+    },
+    {
+      "id": "start-attempt-requires-action",
+      "description": "Attempt dispatch without a logical actionId is rejected.",
+      "op": "start_attempt",
+      "input": {
+        "snapshot": {"runId": "run-1", "rootRunId": "run-1"},
+        "attempt_id": "attempt-1"
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "authorize-retry-committed",
+      "description": "Committed effects never authorize retry even with idempotency metadata.",
+      "op": "authorize_retry",
+      "input": {"effectCertainty": "committed", "idempotent": true, "hasIdempotencyKey": true},
+      "expect": {"ok": true, "result": {"allowRetry": false, "reason": "committed-effect"}}
+    },
+    {
+      "id": "authorize-retry-idempotent-unknown",
+      "description": "Unknown effect allows retry only with explicit idempotency identity.",
+      "op": "authorize_retry",
+      "input": {"effectCertainty": "unknown", "idempotent": true, "hasIdempotencyKey": true},
+      "expect": {"ok": true, "result": {"allowRetry": true, "reason": "idempotency-key"}}
+    },
+    {
+      "id": "authorize-retry-unknown-fail-closed",
+      "description": "Unknown effect without idempotency evidence blocks retry.",
+      "op": "authorize_retry",
+      "input": {"effectCertainty": "unknown"},
+      "expect": {"ok": true, "result": {"allowRetry": false, "reason": "unknown-effect-no-idempotency"}}
+    },
+    {
+      "id": "resume-run-typed-links",
+      "description": "Resume mints a new root run, omits scopeRef, and records typed resume-of links to prior run and checkpoint.",
+      "op": "resume_run",
+      "input": {
+        "previous": {
+          "runId": "run-old",
+          "rootRunId": "run-old",
+          "sessionId": "session-1",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-old", "verified": true},
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": true}
+        },
+        "new_run_id": "run-new",
+        "checkpoint_ref": {"source": "store", "type": "checkpoint", "id": "ckpt-1", "version": "2", "verified": true}
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-new",
+          "rootRunId": "run-new",
+          "sessionId": "session-1",
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": true},
+          "checkpointRef": {"source": "store", "type": "checkpoint", "id": "ckpt-1", "version": "2", "verified": true},
+          "causalLinks": [
+            {"type": "resume-of", "target": {"source": "praxo-core", "type": "run", "id": "run-old", "verified": true}},
+            {"type": "resume-of", "target": {"source": "store", "type": "checkpoint", "id": "ckpt-1", "version": "2", "verified": true}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "resolve-context-conflict",
+      "description": "Disagreeing explicit and ambient run identity fails closed with conflict.",
+      "op": "resolve_context",
+      "input": {
+        "explicit": {"runId": "run-1", "rootRunId": "run-1"},
+        "ambient": {"runId": "run-2", "rootRunId": "run-2"}
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_CONFLICT"}
+    },
+    {
+      "id": "resolve-context-merge",
+      "description": "Compatible explicit action/attempt identity merges with ambient run and session.",
+      "op": "resolve_context",
+      "input": {
+        "explicit": {
+          "runId": "run-1",
+          "rootRunId": "run-1",
+          "actionId": "action-1",
+          "attemptId": "attempt-1",
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": true}
+        },
+        "ambient": {
+          "runId": "run-1",
+          "rootRunId": "run-1",
+          "sessionId": "session-1",
+          "actionId": "action-1",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-1", "verified": true},
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": true}
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-1",
+          "rootRunId": "run-1",
+          "sessionId": "session-1",
+          "actionId": "action-1",
+          "attemptId": "attempt-1",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-1", "verified": true},
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": true}
+        }
+      }
+    },
+    {
+      "id": "project-minimal",
+      "description": "Default projection omits scopeRef and domainRefs and removes verified flags from projected refs and links.",
+      "op": "project",
+      "input": {
+        "snapshot": {
+          "runId": "run-1",
+          "rootRunId": "run-1",
+          "actionId": "action-1",
+          "attemptId": "attempt-1",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-1", "verified": true},
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": true},
+          "domainRefs": [{"source": "ontovela", "type": "assertion", "id": "assert-1", "verified": true}],
+          "causalLinks": [{"type": "observes", "target": {"source": "ontovela", "type": "receipt", "id": "receipt-1", "verified": true}}]
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "specVersion": "0.5.0",
+          "runId": "run-1",
+          "rootRunId": "run-1",
+          "actionId": "action-1",
+          "attemptId": "attempt-1",
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1"},
+          "causalLinks": [{"type": "observes", "target": {"source": "ontovela", "type": "receipt", "id": "receipt-1"}}]
+        }
+      }
+    },
+    {
+      "id": "add-causal-link-untrusted",
+      "description": "Untrusted link input keeps target verified false.",
+      "op": "add_causal_link",
+      "input": {
+        "snapshot": {"runId": "run-1", "rootRunId": "run-1"},
+        "untrusted": true,
+        "link": {"type": "human-decided-by", "target": {"source": "symbivela", "type": "humanDecision", "id": "hd-1", "verified": true}}
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-1",
+          "rootRunId": "run-1",
+          "causalLinks": [{"type": "human-decided-by", "target": {"source": "symbivela", "type": "humanDecision", "id": "hd-1", "verified": false}}]
+        }
+      }
+    },
+    {
+      "id": "reject-human-as-policy-decision",
+      "description": "HumanDecision cannot be used as authorized-by policy decision edge target.",
+      "op": "add_causal_link",
+      "input": {
+        "snapshot": {"runId": "run-1", "rootRunId": "run-1"},
+        "link": {"type": "authorized-by", "target": {"source": "symbivela", "type": "humanDecision", "id": "hd-1"}}
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    }
+  ]
+}

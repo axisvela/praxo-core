@@ -68,6 +68,8 @@ public class AgentOptions
 
     public OutcomeLedger? OutcomeLedger { get; set; }
 
+    public ILifecycleObserver? Lifecycle { get; set; }
+
     internal bool LegacyMode { get; set; }
 
     public AgentOptions(IModel model)

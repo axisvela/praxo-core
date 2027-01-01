@@ -1,9 +1,9 @@
 # Dart Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source `0.22.0` (source tag `dart/v0.22.0` source tag pushed to origin)
+Source `0.23.0` (source tag `dart/v0.23.0`, source tag not created yet; staged in source metadata)
 provides the core loop and `0.4.0` execution contract.
 The Core passes all eleven vector groups, its core and execution tests, its
 public API snapshot, and an isolated packaged consumer. `partial` marks a
@@ -83,7 +83,7 @@ Released execution acceptance (not additional Go symbols):
   Windows Dart 3.13.7 only; Linux/macOS and other Dart versions remain unverified.
 - Legacy `tool/portable_config.dart` remains exact `0.3.0` and rejects `0.4.0`;
   the historical candidate entry retains its `0.3.0` binding and generic
-  `SubagentManager` remains ungoverned. MCP tool initiation is synchronous
+  legacy `SubagentManager` was removed on 2026-12-30; governed `Contract04Delegation` remains. MCP tool initiation is synchronous
   with host-awaited asynchronous replies; no asynchronous Agent-loop claim.
   Root accounting is single-isolate, not cross-isolate or distributed.
 - Artifact validation interprets source using the existing `dart.exe`, without
@@ -170,5 +170,22 @@ bounded batch observer. It does not implement an exporter-specific metrics
 pipeline, durable effects, an effect ledger, exactly-once execution,
 secondary-error storage, execution-deadline integration, native remote-code
 handling, or full Go hook parity. These remain `partial` or `n/a` above rather
-than accepted. `dart/v0.22.0` is source-prepared; pub.dev publication and the
+than accepted. `dart/v0.23.0` is source-prepared; pub.dev publication and the
 shared release binding are separate steps.
+
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Language symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `lifecycleSpanNames` | partial | P2 |
+| `agent.LifecyclePhase` | `LifecycleRecord.phase` | partial | P2 |
+| `agent.LifecycleOutcome` | `LifecycleRecord.outcome` | partial | P2 |
+| `agent.LifecycleError` | `LifecycleRecord.code/category/operation` | partial | P2 |
+| `agent.LifecycleEvent` | `LifecycleRecord` | partial | P2 |
+| `agent.LifecycleObserver` | `LifecycleObserver`, `AgentOptions.lifecycleObserver`, `CandidateOptions.lifecycleObserver` | partial | P2 |
+| `agent.Options.Lifecycle` | `AgentOptions.lifecycleObserver` | partial | P2 |
+| `correlation.ParseTraceParent` | `OtelTraceContext.parse` | partial | P2 |
+| `correlation.FormatTraceParent` | `OtelTraceContext.traceparent` | partial | P2 |
+| `correlation.ParseTraceState` | `OtelTraceContext.validTracestate` | partial | P2 |
+
+Lifecycle sources and tests run through `dart test` (`test/lifecycle.dart`, `test/lifecycle_otel.dart`). Local verification passed the full Dart test suite, conformance and API snapshot. OTLP uses an injected transport with bounded queue, monotonic clock and explicit flush; no external collector is claimed.

@@ -566,7 +566,7 @@
       "scope": "delegation",
       "status": "reference-implemented",
       "evidence": [
-        "language/go/pkg/agent/delegation/subagent_manager_test.go"
+        "language/go/pkg/agent/governeddelegation/manager_test.go"
       ],
       "expect": "Canceling a queued task transitions it to canceled before the runner is called; the runner effect count is zero."
     },

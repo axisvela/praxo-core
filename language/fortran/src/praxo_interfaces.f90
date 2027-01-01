@@ -1,4 +1,5 @@
 module praxo_interfaces
+  use praxo_lifecycle, only: lifecycle_dispatch, lifecycle_end
   use praxo_types
   implicit none
   private
@@ -14,6 +15,7 @@ module praxo_interfaces
   contains
     procedure(generate_interface), deferred :: generate
     procedure :: generate_stream => default_generate_stream
+    procedure :: dispatch_attempt => model_dispatch_attempt
   end type
 
   type, abstract :: tool
@@ -97,13 +99,23 @@ contains
     type(request), intent(in) :: req
     type(response), intent(out) :: res
     type(sdk_error), intent(out) :: error
+    integer :: attempt_token
     active => provider
+    attempt_token = 0
+    if (active%dispatch_attempt()) call lifecycle_dispatch('model', '', attempt_token)
     if (associated(delta%callback)) then
       call active%generate_stream(req, delta%callback, delta%ctx, res, error)
     else
       call active%generate(req, res, error)
     end if
+    if (execution_deadline_expired()) error%code = 'AGENT_DEADLINE_EXCEEDED'
+    call lifecycle_end(attempt_token, error)
   end subroutine
+
+  logical function model_dispatch_attempt(self)
+    class(model), intent(in) :: self
+    model_dispatch_attempt = same_type_as(self,self)
+  end function
 
   subroutine default_generate_stream(self, req, on_delta, ctx, res, error)
     class(model), intent(inout) :: self
@@ -180,11 +192,14 @@ contains
     character(*), intent(in) :: name, arguments
     character(:), allocatable, intent(out) :: output
     type(sdk_error), intent(out) :: error
-    integer :: i
+    integer :: i, attempt_token
     if (allocated(self%entries)) then
       do i = 1, size(self%entries)
         if (.not. same_string(self%entries(i)%value%spec%name, name)) cycle
+        call lifecycle_dispatch('tool', name, attempt_token)
         call self%entries(i)%value%invoke(arguments, output, error)
+        if (execution_deadline_expired()) error%code = 'AGENT_DEADLINE_EXCEEDED'
+        call lifecycle_end(attempt_token, error)
         return
       end do
     end if

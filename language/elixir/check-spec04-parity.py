@@ -15,9 +15,9 @@ expected = set(re.findall(pattern, requirements, re.MULTILINE))
 actual = re.findall(pattern, parity, re.MULTILINE)
 assert len(expected) == 16
 assert len(actual) == len(set(actual)) and set(actual) == expected
-assert "- SPEC_VERSION: 0.4.0" in parity
+assert "- SPEC_VERSION: 0.5.0" in parity
 assert f"elixir/v{version}" in parity
-assert f"# PRAXO-CORE Elixir API {version}\n# SPEC_VERSION 0.4.0\n" in snapshot
+assert f"# PRAXO-CORE Elixir API {version}\n# SPEC_VERSION 0.5.0\n" in snapshot
 symbols = [
     "Praxo.spec_version", "Praxo.version", "Praxo.Contract04.Agent.new",
     "Praxo.Contract04.Agent.all_registered", "Praxo.Contract04.Agent.run",

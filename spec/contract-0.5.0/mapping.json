@@ -1,0 +1,287 @@
+{
+  "specVersion": "0.5.0",
+  "kind": "execution-correlation-product-mapping-vectors",
+  "cases": [
+    {
+      "id": "nomivela-registry-agent-untrusted",
+      "description": "NOMIVELA registry agent maps to registryAgent ref with verified forced false for untrusted input.",
+      "op": "map_ref",
+      "input": {
+        "product": "nomivela",
+        "kind": "registryAgent",
+        "record": {"id": "agent-1", "version": "2.0", "verified": true}
+      },
+      "expect": {
+        "ok": true,
+        "result": {"source": "nomivela", "type": "registryAgent", "id": "agent-1", "version": "2.0", "verified": false}
+      }
+    },
+    {
+      "id": "nomivela-registry-agent-trusted",
+      "description": "Trusted host mapping may preserve verified true.",
+      "op": "map_ref",
+      "input": {
+        "product": "nomivela",
+        "kind": "registryAgent",
+        "record": {"id": "agent-1", "verified": true},
+        "trusted": true
+      },
+      "expect": {
+        "ok": true,
+        "result": {"source": "nomivela", "type": "registryAgent", "id": "agent-1", "verified": true}
+      }
+    },
+    {
+      "id": "nomivela-external-evidence",
+      "description": "NOMIVELA external evidence maps to external claim without registry authority.",
+      "op": "map_nomivela_evidence",
+      "input": {"record": {"source": "registry-v2", "correlationId": "c-1"}},
+      "expect": {
+        "ok": true,
+        "result": {"source": "nomivela", "type": "external", "id": "registry-v2:c-1", "verified": false}
+      }
+    },
+    {
+      "id": "eidovela-v3-context",
+      "description": "EIDOVELA v3 verified context maps subjectRef to principal and uses namespace.",
+      "op": "map_eidovela_context",
+      "input": {
+        "profile": "v3",
+        "record": {
+          "issuer": "https://idp.example",
+          "namespace": "ns-1",
+          "subjectRef": {"id": "user-1"},
+          "verified": true
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "profile": "v3",
+          "issuer": "https://idp.example",
+          "principalRef": {"source": "eidovela", "type": "principal", "id": "https://idp.example:ns-1:user-1", "version": "v3", "verified": false},
+          "namespace": "ns-1"
+        }
+      }
+    },
+    {
+      "id": "eidovela-v3-legacy-tenant-rejected",
+      "description": "EIDOVELA v3 context carrying legacy tenant_id is rejected rather than silently mapped.",
+      "op": "map_eidovela_context",
+      "input": {
+        "profile": "v3",
+        "record": {
+          "issuer": "https://idp.example",
+          "namespace": "ns-1",
+          "tenant_id": "legacy-tenant",
+          "subjectRef": {"id": "user-1"}
+        }
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "eidovela-v2-raw-tenant-claim",
+      "description": "EIDOVELA v2 preserves legacy tenant_id only as raw tenant claim and does not map it to namespace.",
+      "op": "map_eidovela_context",
+      "input": {
+        "profile": "v2",
+        "record": {"issuer": "idp", "subjectRef": "user-2", "tenant_id": "legacy-tenant"}
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "profile": "v2",
+          "issuer": "idp",
+          "principalRef": {"source": "eidovela", "type": "principal", "id": "idp:-:user-2", "version": "v2", "verified": false},
+          "namespace": null,
+          "rawTenantClaim": "legacy-tenant"
+        }
+      }
+    },
+    {
+      "id": "symbivela-approval",
+      "description": "SYMBIVELA approval projection maps approval_id to approval ref.",
+      "op": "map_symbivela_record",
+      "input": {"record": {"kind": "approval", "approval_id": "appr-1"}},
+      "expect": {
+        "ok": true,
+        "result": {"source": "symbivela", "type": "approval", "id": "appr-1", "verified": false}
+      }
+    },
+    {
+      "id": "symbivela-human-decision",
+      "description": "SYMBIVELA human decision maps decision_id separately to humanDecision ref.",
+      "op": "map_symbivela_record",
+      "input": {"record": {"kind": "humanDecision", "decision_id": "hd-1", "verified": true}},
+      "expect": {
+        "ok": true,
+        "result": {"source": "symbivela", "type": "humanDecision", "id": "hd-1", "verified": false}
+      }
+    },
+    {
+      "id": "rheovela-process-ordering",
+      "description": "RHEOVELA durable process maps stream_id and keeps ordering with RHEOVELA without converting wall/Lamport time to span times.",
+      "op": "map_rheovela_record",
+      "input": {
+        "record": {"kind": "process", "stream_id": "stream-1", "wall_time": "2026-01-01T00:00:00Z", "lamport": 7}
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "ref": {"source": "rheovela", "type": "process", "id": "stream-1", "verified": false},
+          "orderingAuthority": "rheovela"
+        }
+      }
+    },
+    {
+      "id": "aegivela-decision-ignores-trace-id",
+      "description": "AEGIVELA policyDecision maps decision id and never coerces a product trace_id into trace context or decision identity.",
+      "op": "map_aegivela_record",
+      "input": {"record": {"kind": "policyDecision", "id": "dec-1", "trace_id": "not-a-valid-w3c-trace"}},
+      "expect": {
+        "ok": true,
+        "result": {"ref": {"source": "aegivela", "type": "policyDecision", "id": "dec-1", "verified": false}}
+      }
+    },
+    {
+      "id": "harmovela-envelope-causation",
+      "description": "Harmovela envelope maps correlation and causation refs; delivery ack is not an effect confirmation.",
+      "op": "map_harmovela_envelope",
+      "input": {
+        "record": {
+          "id": "env-1",
+          "source": "symbivela",
+          "correlation_id": "corr-1",
+          "causation_id": "env-0",
+          "delivery": {"ack": true}
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "eventRef": {"source": "harmovela", "type": "event", "id": "env-1", "verified": false},
+          "correlationRef": {"source": "harmovela", "type": "correlation", "id": "corr-1", "verified": false},
+          "causalLinks": [
+            {"type": "triggered-by", "target": {"source": "harmovela", "type": "event", "id": "env-0", "verified": false}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "kelivela-operation",
+      "description": "Kelivela operation maps to operation ref.",
+      "op": "map_kelivela_record",
+      "input": {"record": {"kind": "operation", "id": "op-1"}},
+      "expect": {
+        "ok": true,
+        "result": {"ref": {"source": "kelivela", "type": "operation", "id": "op-1", "verified": false}}
+      }
+    },
+    {
+      "id": "ontovela-observed-assertion",
+      "description": "ONTOVELA observed assertion requires verified independent source and evidenceRef; evidence claim stays untrusted.",
+      "op": "map_ontovela_assertion",
+      "input": {
+        "record": {
+          "id": "assert-1",
+          "source": "sensor-7",
+          "stateKind": "observed",
+          "sourceVerified": true,
+          "sourceClass": "independent-observer",
+          "evidenceRef": {"source": "kelivela", "type": "receipt", "id": "rcpt-1", "verified": true}
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "assertionRef": {"source": "ontovela", "type": "assertion", "id": "assert-1", "verified": false},
+          "stateKind": "observed",
+          "basisStatus": "ready",
+          "evidenceRef": {"source": "kelivela", "type": "receipt", "id": "rcpt-1", "verified": false}
+        }
+      }
+    },
+    {
+      "id": "ontovela-observed-requires-source",
+      "description": "Observed assertion without sourceVerified is rejected.",
+      "op": "map_ontovela_assertion",
+      "input": {
+        "record": {
+          "id": "assert-2",
+          "source": "sensor-7",
+          "stateKind": "observed",
+          "sourceVerified": false,
+          "sourceClass": "independent-observer",
+          "evidenceRef": {"source": "kelivela", "type": "receipt", "id": "rcpt-2"}
+        }
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "ontovela-predicted-not-ready-basis",
+      "description": "Predicted state cannot be a ready real-world basis.",
+      "op": "map_ontovela_assertion",
+      "input": {
+        "record": {"id": "assert-3", "source": "model-1", "stateKind": "predicted", "basisStatus": "ready"}
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "ontovela-predicted-unknown-basis",
+      "description": "Predicted state is retained as non-real basis when explicitly marked unknown.",
+      "op": "map_ontovela_assertion",
+      "input": {
+        "record": {"id": "assert-4", "source": "model-1", "stateKind": "predicted", "basisStatus": "unknown"}
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "assertionRef": {"source": "ontovela", "type": "assertion", "id": "assert-4", "verified": false},
+          "stateKind": "predicted",
+          "basisStatus": "unknown"
+        }
+      }
+    },
+    {
+      "id": "ontovela-effect-requires-state-kind",
+      "description": "ONTOVELA effect mapper does not default a missing stateKind to observed.",
+      "op": "map_ontovela_effect",
+      "input": {
+        "record": {
+          "effectId": "effect-1",
+          "evidenceRef": {"source": "kelivela", "type": "receipt", "id": "rcpt-1"}
+        }
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "ontovela-effect-explicit-predicted",
+      "description": "ONTOVELA effect with explicit stateKind maps effect and assertion refs without tenant or observed promotion.",
+      "op": "map_ontovela_effect",
+      "input": {
+        "record": {
+          "effectId": "effect-1",
+          "stateKind": "predicted",
+          "evidenceRef": {"source": "kelivela", "type": "receipt", "id": "rcpt-1", "verified": true},
+          "tenantId": "tenant-a"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "effectRef": {"source": "ontovela", "type": "effect", "id": "effect-1", "verified": false},
+          "assertionRef": {"source": "ontovela", "type": "assertion", "id": "effect:effect-1", "verified": false},
+          "stateKind": "predicted",
+          "evidenceRef": {"source": "kelivela", "type": "receipt", "id": "rcpt-1", "verified": false}
+        }
+      }
+    },
+    {
+      "id": "unknown-product-rejected",
+      "description": "Unknown product mapping fails closed.",
+      "op": "map_ref",
+      "input": {"product": "unknown", "kind": "thing", "record": {"id": "x"}},
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    }
+  ]
+}

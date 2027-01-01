@@ -6,6 +6,17 @@ from scripts.languages import split_package
 
 
 class SplitPackageTests(unittest.TestCase):
+    def test_catalog_scoped_components_are_included(self):
+        for language, spec in split_package.SPECS.items():
+            if "spec/contract-versions.json" not in spec.get("root_files", ()):
+                continue
+            with self.subTest(language=language):
+                _, files, _ = split_package.payload(language)
+                self.assertIn("spec/contract-0.4.0/configuration.json", files)
+                self.assertIn("spec/contract-0.5.0/profile.json", files)
+                self.assertIn("spec/contract-0.5.0/correlation.json", files)
+                self.assertIn("spec/contract-0.5.0/cor.json", files)
+
     def test_each_split_builds_a_complete_payload(self):
         for language in split_package.SPECS:
             with self.subTest(language=language):

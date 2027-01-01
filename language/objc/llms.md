@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-objc`
 - registry: Source
-- version: `0.22.1`
+- version: `0.23.0`
 - install: not published
 - install_source: `See README/SETUP.md`
-- source_tag: `objc/v0.22.1`
+- source_tag: `objc/v0.23.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/objc/
 
 ## Start

@@ -153,3 +153,10 @@ jobs:
       - name: Publish gem
         if: steps.registry.outputs.already_published != 'true'
         run: gem push dist/praxo-core-*.gem
+      - name: Verify post-publish registry retrieval
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          version="$(cat language/ruby/VERSION)"
+          artifact="$(sha256sum "dist/praxo-core-${version}.gem" | awk '{print $1}')"
+          python3 -m scripts.release.post_publish_registry_smoke --registry rubygems --package praxo-core --version "${version}" --expected-sha256 "${artifact}"

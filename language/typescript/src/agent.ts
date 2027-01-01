@@ -79,6 +79,25 @@ import { copyOptions } from "./internal/agentoptions";
 import { validateDecision } from "./internal/policydecision";
 import { runWithCorrelation } from "./internal/correlation";
 import { RunExecutionContext } from "./internal/runexecution";
+import {
+  LifecycleObserver,
+  LIFECYCLE_END,
+  LIFECYCLE_MODEL_ACTION,
+  LIFECYCLE_MODEL_ATTEMPT,
+  LIFECYCLE_POLICY,
+  LIFECYCLE_RUN,
+  LIFECYCLE_START,
+  LIFECYCLE_TOOL_ACTION,
+  LIFECYCLE_TOOL_ATTEMPT,
+} from "./lifecycle";
+import {
+  createLifecycleScope,
+  observeLifecycle,
+  runWithLifecycleScope,
+  withLifecycleAction,
+  withLifecycleActionId,
+  withLifecycleAttempt,
+} from "./internal/lifecycle";
 import { currentCorrelation } from "./correlation";
 import { Action, Decision, Hook } from "./policy";
 import {
@@ -181,6 +200,7 @@ export interface AgentOptions {
   legacy?: boolean;
   deadlineMs?: number;
   outcomeLedger?: OutcomeLedger;
+  lifecycle?: LifecycleObserver;
 }
 
 function resolveGoverned(options: AgentOptions): Set<string> {
@@ -246,6 +266,7 @@ interface PreparedTool {
   skip: boolean;
   value?: unknown;
   error?: unknown;
+  actionId: string;
 }
 
 interface ExecutedTool {
@@ -341,11 +362,19 @@ export class Agent {
       parentRunId: parent?.runId ?? "",
       sessionId: session.id,
     };
+    const scope = createLifecycleScope(
+      runId,
+      correlation.rootRunId,
+      correlation.parentRunId,
+      session.id
+    );
     return runWithCorrelation(correlation, () =>
-      this.runExecution.run(
-        this.executionOptions.signal,
-        this.executionOptions.deadlineMs,
-        () => this.runCore(session, prompt, runId)
+      runWithLifecycleScope(scope, () =>
+        this.runExecution.run(
+          this.executionOptions.signal,
+          this.executionOptions.deadlineMs,
+          () => this.runCore(session, prompt, runId)
+        )
       )
     );
   }
@@ -382,6 +411,9 @@ export class Agent {
     let afterRunInvoked = false;
     let completionStarted = false;
     let outcomeRecorded = false;
+    let lifecycleError: unknown;
+    const lifecycle = this.executionOptions.lifecycle;
+    await observeLifecycle(lifecycle, LIFECYCLE_RUN, LIFECYCLE_START);
     try {
       await this.emitStream({
         runId,
@@ -392,44 +424,57 @@ export class Agent {
       });
       await this.emit({ type: "run.started", sessionId: session.id, runId });
       for (let step = 1; step <= maxSteps; step += 1) {
-        this.throwIfAborted();
-        await this.authorize({
-          kind: "model.generate",
-          sessionId: session.id,
-        });
-        this.throwIfAborted();
-        const compacted = await this.compact(messages);
-        if (compacted !== messages) {
-          messages.length = 0;
-          messages.push(...compacted);
-        }
+        const response = await withLifecycleAction(
+          lifecycle,
+          LIFECYCLE_MODEL_ACTION,
+          `${runId}:model:${step}`,
+          async () => {
+            this.throwIfAborted();
+            await this.authorize({
+              kind: "model.generate",
+              sessionId: session.id,
+            });
+            this.throwIfAborted();
+            const compacted = await this.compact(messages);
+            if (compacted !== messages) {
+              messages.length = 0;
+              messages.push(...compacted);
+            }
 
-        const request: Request = {
-          messages,
-          tools: this.toolSpecs(),
-          toolChoice: this.executionOptions.toolChoice,
-          responseFormat: this.executionOptions.responseFormat,
-          signal: this.runExecution.signal,
-        };
-        const modelCall: ModelCall = {
-          runId,
-          sessionId: session.id,
-          request,
-        };
-        await this.beforeModel(modelCall);
-        this.throwIfAborted();
-        let response: Response;
-        if (modelCall.skip) {
-          if (!modelCall.response) {
-            throw new Error(
-              "agent: model middleware skipped without a response"
-            );
+            const request: Request = {
+              messages,
+              tools: this.toolSpecs(),
+              toolChoice: this.executionOptions.toolChoice,
+              responseFormat: this.executionOptions.responseFormat,
+              signal: this.runExecution.signal,
+            };
+            const modelCall: ModelCall = {
+              runId,
+              sessionId: session.id,
+              request,
+            };
+            await this.beforeModel(modelCall);
+            this.throwIfAborted();
+            let modelResponse: Response;
+            if (modelCall.skip) {
+              if (!modelCall.response) {
+                throw new Error(
+                  "agent: model middleware skipped without a response"
+                );
+              }
+              modelResponse = modelCall.response;
+            } else {
+              modelResponse = await withLifecycleAttempt(
+                lifecycle,
+                LIFECYCLE_MODEL_ATTEMPT,
+                "model",
+                () => this.generate(modelCall.request)
+              );
+            }
+            await this.afterModel(modelCall, modelResponse);
+            return modelResponse;
           }
-          response = modelCall.response;
-        } else {
-          response = await this.generate(modelCall.request);
-        }
-        await this.afterModel(modelCall, response);
+        );
         await this.emitStream({
           runId,
           sessionId: session.id,
@@ -526,6 +571,7 @@ export class Agent {
         });
         finalError = wrapped;
       }
+      lifecycleError = finalError;
       if (!afterRunInvoked) {
         const cleanupError = await this.afterRun(entered, null, finalError);
         if (cleanupError) attachSecondaryError(finalError, cleanupError);
@@ -579,6 +625,12 @@ export class Agent {
       }
       throw finalError;
     } finally {
+      await observeLifecycle(
+        lifecycle,
+        LIFECYCLE_RUN,
+        LIFECYCLE_END,
+        lifecycleError
+      );
       cleanupRunScoped(entered, runId);
     }
   }
@@ -666,13 +718,15 @@ export class Agent {
     if (limit <= 1 || calls.length <= 1) {
       const out: Message[] = [];
       const effective: ToolCall[] = [];
-      for (const call of calls) {
+      for (let index = 0; index < calls.length; index += 1) {
+        const call = calls[index];
         const item = await this.invokeTool(
           call,
           runId,
           sessionId,
           step,
-          baseMessages + out.length + 1
+          baseMessages + out.length + 1,
+          index
         );
         out.push(item.message);
         effective.push(item.call);
@@ -680,8 +734,10 @@ export class Agent {
       return { messages: out, calls: effective };
     }
     const prepared: PreparedTool[] = [];
-    for (const call of calls) {
-      prepared.push(await this.prepareTool(call, runId, sessionId, step));
+    for (let index = 0; index < calls.length; index += 1) {
+      prepared.push(
+        await this.prepareTool(calls[index], runId, sessionId, step, index)
+      );
     }
     const outcomes = new Array<ExecutedTool | undefined>(prepared.length);
     let next = 0;
@@ -755,9 +811,16 @@ export class Agent {
     runId: string,
     sessionId: string,
     step: number,
-    messageCount: number
+    messageCount: number,
+    index = 0
   ): Promise<{ message: Message; call: ToolCall }> {
-    const prepared = await this.prepareTool(call, runId, sessionId, step);
+    const prepared = await this.prepareTool(
+      call,
+      runId,
+      sessionId,
+      step,
+      index
+    );
     const executed = await this.executePrepared(prepared);
     if (!executed.started) {
       throw executed.result.error ?? new AbortError();
@@ -777,20 +840,25 @@ export class Agent {
     call: ToolCall,
     runId: string,
     sessionId: string,
-    step: number
+    step: number,
+    index = 0
   ): Promise<PreparedTool> {
+    const actionId = `${runId}:tool:${step}:${index}`;
     this.throwIfAborted();
     const originalName = call.name;
     const originalArguments = structuredClone(call.arguments);
     if (!this.toolAllowed(originalName)) {
       throw new Error(`agent: tool ${originalName} is not allowed`);
     }
-    await this.authorize({
-      kind: "tool.invoke",
-      sessionId,
-      toolName: originalName,
-      arguments: structuredClone(originalArguments),
-    });
+    await this.authorize(
+      {
+        kind: "tool.invoke",
+        sessionId,
+        toolName: originalName,
+        arguments: structuredClone(originalArguments),
+      },
+      actionId
+    );
     if (!this.executionOptions.tools) {
       throw new ToolNotFoundError(
         `tool ${originalName} is not registered`
@@ -811,6 +879,7 @@ export class Agent {
         skip: true,
         value: toolCall.result,
         error: toolCall.error,
+        actionId,
       };
     }
     if (!this.toolAllowed(active.name)) {
@@ -824,6 +893,7 @@ export class Agent {
         execution: active,
         skip: true,
         value: interrupted.result,
+        actionId,
       };
     }
     if (!this.toolAllowed(active.name)) {
@@ -833,12 +903,15 @@ export class Agent {
       active.name !== originalName ||
       !isDeepStrictEqual(active.arguments, originalArguments)
     ) {
-      await this.authorize({
-        kind: "tool.invoke",
-        sessionId,
-        toolName: active.name,
-        arguments: structuredClone(active.arguments),
-      });
+      await this.authorize(
+        {
+          kind: "tool.invoke",
+          sessionId,
+          toolName: active.name,
+          arguments: structuredClone(active.arguments),
+        },
+        actionId
+      );
     }
     const execution: ToolCall = {
       id: active.id,
@@ -868,7 +941,7 @@ export class Agent {
         arguments: structuredClone(execution.arguments),
       },
     });
-    return { toolCall, active, execution, tool, skip: false };
+    return { toolCall, active, execution, tool, skip: false, actionId };
   }
 
   private async applyInterrupt(
@@ -952,14 +1025,34 @@ export class Agent {
         started: false,
       };
     }
-    try {
-      const value = await prepared.tool!.invoke(
-        structuredClone(prepared.execution.arguments)
-      );
-      return { result: { value }, started: true };
-    } catch (caught) {
-      return { result: { value: undefined, error: caught }, started: true };
-    }
+    const lifecycle = this.executionOptions.lifecycle;
+    return withLifecycleAction(
+      lifecycle,
+      LIFECYCLE_TOOL_ACTION,
+      prepared.actionId,
+      async () => {
+        if (this.isAborted()) {
+          return {
+            result: { value: undefined, error: new AbortError() },
+            started: false,
+          };
+        }
+        try {
+          const value = await withLifecycleAttempt(
+            lifecycle,
+            LIFECYCLE_TOOL_ATTEMPT,
+            "tool",
+            () =>
+              prepared.tool!.invoke(
+                structuredClone(prepared.execution.arguments)
+              )
+          );
+          return { result: { value }, started: true };
+        } catch (caught) {
+          return { result: { value: undefined, error: caught }, started: true };
+        }
+      }
+    );
   }
 
   private async finishTool(
@@ -1130,16 +1223,26 @@ export class Agent {
     }
   }
 
-  private async authorize(action: Action): Promise<void> {
-    if (!this.executionOptions.policy) return;
-    const decision = validateDecision(await maybeAwait(
-      this.executionOptions.policy.authorize(action)
-    ));
-    if (!decision.allowed) {
-      throw new PolicyDeniedError(
-        `agent: ${action.kind} denied: ${decision.reason ?? ""}`
-      );
+  private async authorize(action: Action, actionId?: string): Promise<void> {
+    const policy = this.executionOptions.policy;
+    if (!policy) return;
+    const lifecycle = this.executionOptions.lifecycle;
+    const check = () =>
+      withLifecycleAttempt(lifecycle, LIFECYCLE_POLICY, "policy", async () => {
+        const decision = validateDecision(
+          await maybeAwait(policy.authorize(action))
+        );
+        if (!decision.allowed) {
+          throw new PolicyDeniedError(
+            `agent: ${action.kind} denied: ${decision.reason ?? ""}`
+          );
+        }
+      });
+    if (actionId === undefined) {
+      await check();
+      return;
     }
+    await withLifecycleActionId(actionId, check);
   }
 
   private async emit(event: Event): Promise<void> {

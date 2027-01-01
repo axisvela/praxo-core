@@ -48,7 +48,7 @@ class OcamlPackageTests(OcamlPackageRuntimeChecks, unittest.TestCase):
 
     def test_full_payload_exact_bytes_and_modes(self):
         self.stage()
-        self.assertEqual(self.version, "0.24.0")
+        self.assertEqual(self.version, (package.ROOT / "language/ocaml/VERSION").read_text(encoding="utf-8").strip())
         expected = set(self.files)
         actual = {p.relative_to(self.output).as_posix() for p in self.output.rglob("*") if p.is_file()}
         self.assertEqual(expected, actual)

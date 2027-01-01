@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for D, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on DUB. Current version `0.22.0`, source
-tag `d/v0.22.0`. Registry pages are release snapshots; verify
+**Status:** published on DUB. Current version `0.23.0`, source
+tag `d/v0.23.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core` |
 | Registry | [DUB](https://code.dlang.org/packages/praxo-core) |
-| Version | `0.22.0` |
+| Version | `0.23.0` |
 | Install | `dub add praxo-core` |
 | Install (source/release prepared) | `dub build --root=language/d` |
-| Source tag | `d/v0.22.0` |
+| Source tag | `d/v0.23.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.4.0` |
+| Contract | `SPEC_VERSION` `0.5.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/d/ |
 
 ## Get Started
@@ -65,7 +65,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | MCP client | native | `praxo.mcp.McpClient`; stdio, plus `HttpMcpTransport` for Streamable HTTP 2025-03-26 |
 | Harmovela sink | native | `HarmovelaSink` |
 | OpenTelemetry sink | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
-| Subagent delegation | native (synchronous seam) | `SubagentManager.run` in `praxo.delegation`; no asynchronous manager |
+| Subagent delegation | native (governed) | `praxo.contract04.delegation.Contract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `SubagentManager` removed |
 | Retriever | native | `Document`, `Retriever`, `FuncRetriever`, `retrieveDocuments` |
 
 ## Boundaries

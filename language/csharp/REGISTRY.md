@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C#, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on NuGet. Current version `0.25.0`, source
-tag `csharp/v0.25.0`. Registry pages are release snapshots; verify
+**Status:** published on NuGet. Current version `0.26.0`, source
+tag `csharp/v0.26.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `Praxo.Core` |
 | Registry | [NuGet](https://www.nuget.org/packages/Praxo.Core) |
-| Version | `0.25.0` |
+| Version | `0.26.0` |
 | Install | `dotnet add package Praxo.Core` |
 | Install (source/release prepared) | `ProjectReference to language/csharp/Praxo.Core` |
-| Source tag | `csharp/v0.25.0` |
+| Source tag | `csharp/v0.26.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.4.0` |
+| Contract | `SPEC_VERSION` `0.5.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/csharp/ |
 
 ## Get Started
@@ -77,7 +77,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | MCP client | native | `Praxo.Core.Adapters.McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26 |
 | Harmovela sink | native | `Praxo.Core.HarmovelaSink` |
 | OpenTelemetry sink | native (transport seam) | `Praxo.Core.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
-| Subagent delegation | native | `Praxo.Core.Delegation.SubagentManager` |
+| Subagent delegation | native (governed) | `Praxo.Core.Delegation.GovernedDelegation04`; shared request/result/task DTOs; legacy `SubagentManager` removed |
 | Retriever | native | `Praxo.Core.Retriever.Document` and `Retriever` |
 
 ## Boundaries

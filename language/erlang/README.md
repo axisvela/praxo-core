@@ -1,16 +1,16 @@
 # PRAXO-CORE Erlang Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
-native Erlang Core with source tag `erlang/v0.25.0`. It passes all eleven shared
+native Erlang Core with source tag `erlang/v0.26.0`. It passes all eleven shared
 vector groups on Erlang/OTP 29 and includes the native agent loop, memory store,
 checkpoint allowlist, lexical path policy, context compaction, event sinks,
 middleware helpers, tool selection, and human-in-the-loop interrupt decisions.
 It does not call Go or another Core.
 
 - Implementation type: Core.
-- Core version: `0.25.0`; source tag `erlang/v0.25.0` (published on Hex).
-- `SPEC_VERSION`: `0.4.0`
-- Tag shape: `erlang/v0.25.0`
+- Core version: `0.26.0`; source tag `erlang/v0.26.0` (published on Hex).
+- `SPEC_VERSION`: `0.5.0`
+- Tag shape: `erlang/v0.26.0`
 - Hex package name: `praxo_core_erlang`; OTP application name: `praxo_core`.
 - The Hex package is `praxo_core_erlang`; Hex has published `0.25.0`.
 - Toolchain: Erlang/OTP 29 or newer. JSON uses the OTP `json` module.
@@ -25,7 +25,7 @@ Install the published package (Hex `0.25.0`):
 {praxo_core, "0.25.0", {pkg, praxo_core_erlang}}
 ```
 
-Current source version is `0.25.0`; Hex publishes `0.25.0`; both bind execution contract `0.4.0`.
+Current source version is `0.26.0`; Hex publishes `0.25.0`; both bind execution contract `0.4.0`.
 
 Then run the smallest deterministic example:
 
@@ -187,8 +187,9 @@ failed operations and canceled admissions do not refund budget.
 
 Migration: use `praxo_contract04_config` for exact `0.4.0` documents. The legacy
 `praxo_portable_config:load/2,3` loader accepts only `0.3.0` and rejects
-`0.4.0`. The generic `praxo_delegation:subagent_run/2` adapter remains
-ungoverned.
+`0.4.0`. No legacy ungoverned `SubagentManager` public symbol is exposed; the
+synchronous `praxo_delegation:subagent_run/2` helper seam remains as documented,
+and governed delegation is available through `praxo_contract04_delegation`.
 
 Verification on Windows Erlang/OTP 29 only; other operating systems and runtime
 versions are unverified. All builds produce `.beam` files and no new `.exe`:

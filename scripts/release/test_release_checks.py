@@ -119,35 +119,67 @@ class ReleaseChecksTests(unittest.TestCase):
             "ci-core: no same-commit run",
             "ci-security: no same-commit run",
             "ci-adapters: no same-commit run",
+            "ci-python: no same-commit run",
+            "ci-typescript: no same-commit run",
+            "ci-java: no same-commit run",
         ])
-        self.assertEqual(self.mock_process.call_count, 11)
+        self.assertEqual(self.mock_process.call_count, 14)
 
     def test_scoped_run_verifies_successful_jobs(self):
         name = "ci-core"
         run = run_fixture(name, id=301, workflow_id=30)
         self.set_workflow(name, 30, run, [
             {"name": "changes", "status": "completed", "conclusion": "success"},
+            {"name": "spec-conformance", "status": "completed", "conclusion": "success"},
             {"name": "test (ubuntu-latest)", "status": "completed", "conclusion": "success"},
+            {"name": "test (windows-latest)", "status": "completed", "conclusion": "success"},
+            {"name": "test (macos-latest)", "status": "completed", "conclusion": "success"},
         ])
         self.assertIn(
-            "ci-core: run 301 attempt 1; ci-core: 2 jobs verified",
+            "ci-core: run 301 attempt 1; ci-core: 5 jobs verified",
             self.verify(),
         )
 
-    def test_scoped_run_reports_routed_skips_without_claiming_runtime_acceptance(self):
+    def test_scoped_run_records_unrequired_skips_without_claiming_runtime_acceptance(self):
         name = "ci-core"
         run = run_fixture(name, id=301, workflow_id=30)
         self.set_workflow(name, 30, run, [
             {"name": "changes", "status": "completed", "conclusion": "success"},
-            {"name": "test", "status": "completed", "conclusion": "skipped"},
+            {"name": "spec-conformance", "status": "completed", "conclusion": "success"},
+            {"name": "test (ubuntu-latest)", "status": "completed", "conclusion": "success"},
+            {"name": "benchmarks", "status": "completed", "conclusion": "skipped"},
         ])
-        self.assertIn("ci-core: run 301 attempt 1; ci-core: 2 jobs verified; 1 skipped (not runtime acceptance)", self.verify())
+        self.assertIn(
+            "ci-core: run 301 attempt 1; ci-core: 4 jobs verified; 1 skipped (not runtime acceptance)",
+            self.verify(),
+        )
+
+    def test_scoped_run_rejects_skipped_or_cancelled_required_runtime_jobs(self):
+        name = "ci-core"
+        run = run_fixture(name, id=301, workflow_id=30)
+        base = [
+            {"name": "changes", "status": "completed", "conclusion": "success"},
+            {"name": "spec-conformance", "status": "completed", "conclusion": "success"},
+            {"name": "test (ubuntu-latest)", "status": "completed", "conclusion": "success"},
+        ]
+        for job_name in ("spec-conformance", "test (macos-latest)"):
+            for conclusion in ("skipped", "cancelled"):
+                with self.subTest(job=job_name, conclusion=conclusion):
+                    jobs = [job for job in base if job["name"] != job_name]
+                    jobs.append({"name": job_name, "status": "completed", "conclusion": conclusion})
+                    self.set_workflow(name, 30, run, jobs)
+                    with self.assertRaisesRegex(gate.GateError, "blocks release|required job"):
+                        self.verify()
+        self.set_workflow(name, 30, run, base[:2])
+        with self.assertRaisesRegex(gate.GateError, "required job test"):
+            self.verify()
 
     def test_scoped_run_rejects_failed_job(self):
         name = "ci-core"
         run = run_fixture(name, id=301, workflow_id=30)
         self.set_workflow(name, 30, run, [
             {"name": "changes", "status": "completed", "conclusion": "success"},
+            {"name": "spec-conformance", "status": "completed", "conclusion": "success"},
             {"name": "test", "status": "completed", "conclusion": "failure"},
         ])
         with self.assertRaisesRegex(gate.GateError, "job test blocks release"):

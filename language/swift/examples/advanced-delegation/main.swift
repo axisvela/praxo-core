@@ -1,217 +1,140 @@
 import Foundation
 import PraxoCore
 
-final class GovState {
-    var effects: [String: Int] = [:]
-    var budget = 0
-    var children = 0
-
-    func record(_ target: String) {
-        effects[target] = (effects[target] ?? 0) + 1
-    }
-
-    func count(_ target: String) -> Int {
-        effects[target] ?? 0
+func check(_ condition: Bool, _ message: String) throws {
+    if !condition {
+        throw PraxoError("GOVERNANCE", message)
     }
 }
 
-final class GovModel: Model {
-    let tool: String
-    let target: String
-    let state: GovState
-    var calls = 0
-
-    init(tool: String, target: String, state: GovState) {
-        self.tool = tool
-        self.target = target
-        self.state = state
+func childNode(_ admission: Contract04Admission,
+               _ label: String) throws -> Contract04Parent {
+    try check(admission.outcome == "admitted", label)
+    guard let parent = admission.parent else {
+        throw PraxoError("GOVERNANCE", "missing admitted parent")
     }
-
-    func generate(_ request: Request) throws -> Response {
-        calls += 1
-        if calls == 1 {
-            return Response(message: Message.assistant(
-                "",
-                toolCalls: [ToolCall(id: "call-1", name: tool,
-                                     arguments: ["target": target])]))
-        }
-        return Response(message: Message.assistant("done"))
-    }
+    return parent
 }
 
-struct GovPolicy: PolicyHook {
-    let kind: Int
-
-    func authorize(_ action: Action) -> Decision {
-        if action.kind == "model.generate" { return Decision(allowed: true) }
-        guard action.kind == "tool.invoke", let tool = action.toolName else {
-            return Decision(allowed: false, reason: "unsupported action")
-        }
-        let target = action.arguments?["target"] as? String ?? ""
-        if kind == 0 {
-            return Decision(allowed: tool == "record", reason: "child may only record")
-        }
-        if kind == 1 {
-            return Decision(allowed: tool == "record" && target != "blocked",
-                            reason: "blocked target")
-        }
-        if kind == 2 {
-            return Decision(allowed: tool == "delegate" ||
-                            (tool == "record" && target != "blocked"),
-                            reason: "parent policy")
-        }
-        return Decision(allowed: false, reason: "unknown policy")
+func permissiveRecord(_ action: Action) -> Decision {
+    if action.kind == "model.generate" { return Decision(allowed: true) }
+    if action.kind == "tool.invoke" && action.toolName == "record" {
+        return Decision(allowed: true)
     }
+    return Decision(allowed: false, reason: "child may only record")
 }
 
-struct ChildConfig {
-    var allowed: [String]
-    var policyKind: Int
-    var depth: Int
-    var maxDepth: Int
-    var maxChildren: Int
-    var useBudget: Bool
-    var useChildren: Bool
-    var cancelled: Bool
-    var editToBlocked: Bool
+func parentBlocked(_ action: Action) -> Decision {
+    if action.kind == "model.generate" { return Decision(allowed: true) }
+    guard action.kind == "tool.invoke", action.toolName == "record" else {
+        return Decision(allowed: false, reason: "parent tool is not allowed")
+    }
+    let target = action.arguments?["target"] as? String ?? ""
+    if target == "blocked" {
+        return Decision(allowed: false, reason: "blocked target")
+    }
+    return Decision(allowed: true)
 }
 
-func deniedTask(_ status: String, _ code: String) -> SubagentTask {
-    SubagentTask(id: "subagent", parentSessionID: "governance-parent",
-                 agentID: "governance-child", mode: "isolated",
-                 status: status, output: "", error: code,
-                 createdAt: "", updatedAt: "")
+func parentDeniesTools(_ action: Action) -> Decision {
+    if action.kind == "model.generate" { return Decision(allowed: true) }
+    return Decision(allowed: false, reason: "parent denies tools")
 }
 
-func runChild(_ state: GovState, _ tool: String, _ target: String,
-              _ config: ChildConfig) throws -> SubagentTask {
-    if config.cancelled { return deniedTask("cancelled", "CANCELLED") }
-    if config.maxDepth >= 0 && config.depth > config.maxDepth {
-        return deniedTask("denied", "DEPTH_LIMIT")
-    }
-    if config.maxChildren >= 0 && state.children >= config.maxChildren {
-        return deniedTask("denied", "CHILD_LIMIT")
-    }
-    if config.useBudget && state.budget <= 0 {
-        return deniedTask("denied", "BUDGET_EXHAUSTED")
-    }
-    if config.useChildren { state.children += 1 }
-
-    let tools = ToolRegistry()
-    tools.register(FuncTool("record", "Record a target") { arguments in
-        let value = arguments["target"] as? String ?? ""
-        state.record(value)
-        return "ok"
-    })
-    tools.register(FuncTool("write", "Write a target") { arguments in
-        let value = arguments["target"] as? String ?? ""
-        state.record(value)
-        return "ok"
-    })
-
-    let options = AgentOptions(GovModel(tool: tool, target: target, state: state))
-    options.tools = tools
-    options.allowedTools = config.allowed
-    options.policy = GovPolicy(kind: config.policyKind)
-    options.requirePolicy = true
-    options.requireToolScope = true
-    options.maxSteps = 3
-    if config.editToBlocked {
-        options.interruptOn = ["record"]
-        options.onInterruptDecision = { _ in
-            InterruptDecision(action: INTERRUPT_EDIT,
-                              arguments: ["target": "blocked"])
-        }
-    }
-
-    let manager = SubagentManager(runner: { _ in
-        let result = try Agent(options).run(
-            Session(id: "governance-child"), "run child")
-        return SubagentResult(taskID: "child", agentID: "child",
-                              output: result.output)
-    })
-    let task = try manager.run(SubagentRequest(
-        parentSessionID: "governance-parent",
-        agentID: "governance-child",
-        prompt: "run child"))
-    if config.useBudget && task.status == "completed" {
-        state.budget -= 1
-    }
-    return task
+func recordAction(_ target: String) -> Action {
+    Action(kind: "tool.invoke", sessionID: "governance-child",
+           toolName: "record", arguments: ["target": target])
 }
 
-func runCase(_ state: GovState, _ tool: String, _ target: String,
-             _ config: ChildConfig, _ status: String, _ error: String) throws {
-    let task = try runChild(state, tool, target, config)
-    guard task.status == status else {
-        throw PraxoError("GOVERNANCE", "status \(task.status) expected \(status)")
-    }
-    if !error.isEmpty && task.error != error {
-        throw PraxoError("GOVERNANCE", "error \(task.error) expected \(error)")
-    }
+func makeManager(children: Int = 4, models: Int = 4, tools: Int = 4,
+                 policies: [Contract04Policy] = []) throws -> Contract04Delegation {
+    try Contract04Delegation(
+        maxDepth: 1,
+        limits: ["childRuns": children, "modelCalls": models,
+                 "toolCalls": tools],
+        tools: ["record", "write"], delegable: ["record"],
+        ceiling: ["record", "write"], policies: policies)
 }
 
 func main() throws {
-    let state = GovState()
-    var config = ChildConfig(allowed: ["record"], policyKind: 0,
-                             depth: 0, maxDepth: -1, maxChildren: -1,
-                             useBudget: false, useChildren: false,
-                             cancelled: false, editToBlocked: false)
+    let scope = try makeManager(children: 2, models: 2, tools: 2)
+    try check(scope.admit(parent: scope.root, tools: ["write"],
+                          identity: "escape").outcome == "scope-denied",
+              "child scope narrowing")
+    _ = try childNode(scope.admit(parent: scope.root, tools: ["record"],
+                                  identity: "child"),
+                      "child admission")
+    try check(scope.effects == 0, "scope denial has zero effects")
+    scope.shutdown()
 
-    try runCase(state, "write", "escape", config, "failed", "")
-    guard state.count("escape") == 0 else {
-        throw PraxoError("GOVERNANCE", "escape effect")
-    }
+    let composed = try makeManager(policies: [parentDeniesTools])
+    let composedChild = try childNode(
+        composed.admit(parent: composed.root, tools: ["record"],
+                       identity: "child", policy: permissiveRecord),
+        "composed child admission")
+    try check(composed.call(composedChild, unit: "toolCalls", tool: "record",
+                            action: recordAction("sibling")) == "policy-denied",
+              "parent/child policy composition")
+    try check(composed.effects == 0, "policy composition has zero effects")
+    composed.shutdown()
 
-    config.policyKind = 2
-    try runCase(state, "record", "blocked", config, "failed", "")
-    guard state.count("blocked") == 0 else {
-        throw PraxoError("GOVERNANCE", "blocked effect")
-    }
+    let budget = try makeManager(children: 2, models: 2, tools: 1)
+    let first = try childNode(
+        budget.admit(parent: budget.root, tools: ["record"], identity: "first"),
+        "first sibling admission")
+    let second = try childNode(
+        budget.admit(parent: budget.root, tools: ["record"], identity: "second"),
+        "second sibling admission")
+    try check(budget.call(first, unit: "toolCalls", tool: "record",
+                          action: recordAction("sibling")) == "dispatched",
+              "first sibling dispatch")
+    try check(budget.call(second, unit: "toolCalls", tool: "record",
+                          action: recordAction("sibling")) == "budget-denied",
+              "shared sibling budget")
+    try check(budget.effects == 1 && budget.consumed["toolCalls"] == 1,
+              "sibling budget preserves single effect")
+    budget.shutdown()
 
-    config.policyKind = 0
-    config.useBudget = true
-    state.budget = 1
-    try runCase(state, "record", "sibling", config, "completed", "")
-    try runCase(state, "record", "sibling", config, "denied", "BUDGET_EXHAUSTED")
-    guard state.count("sibling") == 1 else {
-        throw PraxoError("GOVERNANCE", "sibling effect")
-    }
+    let limited = try makeManager(children: 1, models: 2, tools: 2)
+    _ = try childNode(
+        limited.admit(parent: limited.root, tools: ["record"], identity: "first"),
+        "first child")
+    try check(limited.admit(parent: limited.root, tools: ["record"],
+                            identity: "second").outcome == "budget-denied",
+              "child count limit")
+    limited.shutdown()
 
-    config.useBudget = false
-    config.useChildren = true
-    config.maxChildren = 1
-    state.children = 0
-    try runCase(state, "record", "limit", config, "completed", "")
-    try runCase(state, "record", "limit", config, "denied", "CHILD_LIMIT")
+    let depth = try makeManager(children: 4, models: 2, tools: 2)
+    let depthChild = try childNode(
+        depth.admit(parent: depth.root, tools: ["record"], identity: "child"),
+        "depth child")
+    try check(depth.admit(parent: depthChild, tools: ["record"],
+                          identity: "grandchild").outcome == "depth-denied",
+              "depth limit")
+    depth.shutdown()
 
-    config.useChildren = false
-    config.maxChildren = -1
-    config.depth = 2
-    config.maxDepth = 1
-    try runCase(state, "record", "limit", config, "denied", "DEPTH_LIMIT")
-    guard state.count("limit") == 1 else {
-        throw PraxoError("GOVERNANCE", "limit effect")
-    }
+    let cancel = try makeManager(children: 2, models: 2, tools: 2)
+    let cancelChild = try childNode(
+        cancel.admit(parent: cancel.root, tools: ["record"], identity: "child"),
+        "cancel child")
+    try check(cancel.cancel(cancelChild) == "cancelled", "cancellation")
+    try check(cancel.call(cancelChild, unit: "toolCalls", tool: "record",
+                          action: recordAction("cancel")) == "cancelled",
+              "cancellation blocks later calls")
+    try check(cancel.effects == 0, "cancellation has zero effects")
+    cancel.shutdown()
 
-    config.depth = 0
-    config.maxDepth = -1
-    config.cancelled = true
-    try runCase(state, "record", "cancel", config, "cancelled", "CANCELLED")
-    guard state.count("cancel") == 0 else {
-        throw PraxoError("GOVERNANCE", "cancel effect")
-    }
-
-    config.cancelled = false
-    config.policyKind = 1
-    config.editToBlocked = true
-    try runCase(state, "record", "edit-me", config, "failed", "")
-    guard state.count("edit-me") == 0 else {
-        throw PraxoError("GOVERNANCE", "edit effect")
-    }
-    guard state.count("blocked") == 0 else {
-        throw PraxoError("GOVERNANCE", "edited blocked effect")
-    }
+    let edited = try makeManager(policies: [parentBlocked])
+    let editChild = try childNode(
+        edited.admit(parent: edited.root, tools: ["record"], identity: "edit",
+                     policy: permissiveRecord),
+        "edit child")
+    try check(edited.call(editChild, unit: "toolCalls", tool: "record",
+                          action: recordAction("blocked")) == "policy-denied",
+              "final-argument reauthorization")
+    try check(edited.effects == 0,
+              "final-argument reauthorization has zero effects")
+    edited.shutdown()
 
     print("Swift advanced delegation governance: 6/6 passed")
 }

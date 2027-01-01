@@ -1,0 +1,801 @@
+# PRAXO-CORE Python API 0.29.0
+
+## praxo
+praxo.Action
+praxo.Agent
+praxo.AgentOptions
+praxo.Allowlist
+praxo.CacheHint
+praxo.CausalLink
+praxo.ChatModel
+praxo.Checkpoint
+praxo.CheckpointMessage
+praxo.ContentBlock
+praxo.ContextBudget
+praxo.ContextCompactor
+praxo.ControllableRunner
+praxo.CorrelationError
+praxo.DeadlineExceededError
+praxo.Decision
+praxo.Document
+praxo.EFFECT_CERTAINTY_VALUES
+praxo.EFFECT_COMMITTED
+praxo.EFFECT_NO_EFFECT
+praxo.EFFECT_UNKNOWN
+praxo.ERROR_CODE_CONFLICT
+praxo.ERROR_CODE_INVALID
+praxo.EXECUTION_STATE_VALUES
+praxo.EffectAssessment
+praxo.Envelope
+praxo.ErrorClass
+praxo.Event
+praxo.ExecutionCorrelation
+praxo.ExecutionOutcome
+praxo.FilterSink
+praxo.FuncHook
+praxo.FuncRetriever
+praxo.FuncTool
+praxo.Gateway
+praxo.GatewayInfo
+praxo.GatewayTool
+praxo.Hook
+praxo.HostContext
+praxo.INTERRUPT_APPROVE
+praxo.INTERRUPT_EDIT
+praxo.INTERRUPT_REJECT
+praxo.INTERRUPT_RESPOND
+praxo.Interrupt
+praxo.InterruptApproval
+praxo.InterruptDecision
+praxo.InterruptHandler
+praxo.LIFECYCLE_END
+praxo.LIFECYCLE_KINDS
+praxo.LIFECYCLE_MODEL_ACTION
+praxo.LIFECYCLE_MODEL_ATTEMPT
+praxo.LIFECYCLE_OBSERVATION_METRICS
+praxo.LIFECYCLE_OBSERVATION_MODES
+praxo.LIFECYCLE_OBSERVATION_SPAN_NAMES
+praxo.LIFECYCLE_OUTCOMES
+praxo.LIFECYCLE_OUTCOME_CANCELLED
+praxo.LIFECYCLE_OUTCOME_COMPLETED
+praxo.LIFECYCLE_OUTCOME_FAILED
+praxo.LIFECYCLE_OUTCOME_POLICY_DENIED
+praxo.LIFECYCLE_OUTCOME_TIMEOUT
+praxo.LIFECYCLE_OUTCOME_UNKNOWN
+praxo.LIFECYCLE_PHASES
+praxo.LIFECYCLE_POLICY
+praxo.LIFECYCLE_PRIVACY_EXCLUDED
+praxo.LIFECYCLE_RUN
+praxo.LIFECYCLE_START
+praxo.LIFECYCLE_TOOL_ACTION
+praxo.LIFECYCLE_TOOL_ATTEMPT
+praxo.LIFECYCLE_V1
+praxo.LifecycleError
+praxo.LifecycleEvent
+praxo.LifecycleKind
+praxo.LifecycleObserver
+praxo.LifecycleObserverFunc
+praxo.LifecycleOutcome
+praxo.LifecyclePhase
+praxo.MemoryOutcomeLedger
+praxo.Message
+praxo.Middleware
+praxo.Model
+praxo.ModelCall
+praxo.ModelMiddleware
+praxo.ModelSummarizer
+praxo.ModelToolSelector
+praxo.MultiSink
+praxo.Observation
+praxo.OffloadFunc
+praxo.Offloader
+praxo.OutcomeLedger
+praxo.OutcomeRecord
+praxo.PIIBlockPolicy
+praxo.PIIRedactedSink
+praxo.PIIRedactor
+praxo.PathChecker
+praxo.PathGrant
+praxo.PluginCallError
+praxo.ProcessConfig
+praxo.ProcessHost
+praxo.Projection
+praxo.ProjectionOptions
+praxo.Ref
+praxo.Registry
+praxo.Request
+praxo.Response
+praxo.Result
+praxo.Retriever
+praxo.RetryDecision
+praxo.RetryInput
+praxo.RunState
+praxo.SPEC_VERSION
+praxo.STREAM_CHECKPOINT
+praxo.STREAM_DEBUG
+praxo.STREAM_KINDS
+praxo.STREAM_MESSAGES
+praxo.STREAM_TASKS
+praxo.STREAM_UPDATES
+praxo.STREAM_VALUES
+praxo.Session
+praxo.Sink
+praxo.Snapshot
+praxo.SpecProvider
+praxo.StreamPart
+praxo.StructuredOutput
+praxo.SubagentMode
+praxo.SubagentRequest
+praxo.SubagentResult
+praxo.SubagentRunner
+praxo.SubagentStatus
+praxo.SubagentTask
+praxo.SubagentUpdateUnsupported
+praxo.Tool
+praxo.ToolCall
+praxo.ToolResult
+praxo.ToolScope
+praxo.ToolScopeMode
+praxo.ToolSpec
+praxo.TraceContext
+praxo.TraceParent
+praxo.TraceStateMember
+praxo.Usage
+praxo.add_causal_link(snapshot: 'Any', link: 'Any', untrusted: 'bool' = False) -> 'Snapshot'
+praxo.add_domain_ref(snapshot: 'Any', ref: 'Any', untrusted: 'bool' = False) -> 'Snapshot'
+praxo.adopt_context(incoming: 'Any', local_run_id: 'str', session_id: 'str | None' = None, host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.adopt_mcp_context(meta: 'Any', local_run_id: 'str', session_id: 'str | None' = None, host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.adopt_worker_context(payload: 'Any', local_run_id: 'str', session_id: 'str | None' = None, host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.attach_secondary(primary: 'BaseException', secondary: 'BaseException') -> 'BaseException'
+praxo.authorize_retry(data: 'Any') -> 'RetryDecision'
+praxo.call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middleware'
+praxo.classify_error(error: 'BaseException', operation: 'str') -> 'ErrorClass'
+praxo.current_correlation() -> 'ExecutionCorrelation | None'
+praxo.current_deadline() -> 'float | None'
+praxo.current_snapshot() -> 'Any | None'
+praxo.current_trace_context() -> 'TraceContext | None'
+praxo.deadline_expired() -> 'bool'
+praxo.deadline_owned() -> 'bool'
+praxo.deadline_scope(timeout: 'float | None') -> 'Iterator[float | None]'
+praxo.decode_envelope(value: 'Any') -> 'Snapshot'
+praxo.decode_mcp_meta(meta: 'Any') -> 'Snapshot'
+praxo.decode_observation(headers: 'Any') -> 'Observation'
+praxo.decode_snapshot(data: 'Any', untrusted: 'bool' = False) -> 'Snapshot'
+praxo.decode_worker(payload: 'Any') -> 'Snapshot'
+praxo.default_pii_rules() -> 'list[PIIRule]'
+praxo.effects(*, effect_verified: 'bool' = False, pre_effect_verified: 'bool' = False, retry_safe: 'bool' = False) -> 'EffectAssessment'
+praxo.encode_envelope(snapshot: 'Any') -> 'Envelope'
+praxo.encode_mcp_meta(snapshot: 'Any') -> 'dict[str, Envelope]'
+praxo.encode_observation(trace_id: 'Any' = None, span_id: 'Any' = None, flags: 'str' = '01', tracestate: 'str | None' = None, traceparent: 'str | None' = None) -> 'dict[str, str]'
+praxo.encode_observation_from_traceparent(traceparent: 'str', trace_state: 'str | None' = None) -> 'dict[str, str]'
+praxo.encode_snapshot(snapshot: 'Any') -> 'bytes'
+praxo.encode_worker(snapshot: 'Any') -> 'str'
+praxo.error_code(error: 'object') -> 'str'
+praxo.estimate_tokens(messages: 'list[Message]') -> 'int'
+praxo.fallback_model(fallback: 'Model | None') -> 'ModelMiddleware'
+praxo.format_traceparent(trace_id: 'Any', span_id: 'Any', flags: 'str' = '01') -> 'str'
+praxo.format_tracestate(members: 'Any') -> 'str'
+praxo.from_context() -> 'tuple[Any | None, bool]'
+praxo.load_agents_md(paths: 'list[str] | tuple[str, ...]') -> 'str'
+praxo.map_aegivela_record(record: 'Any') -> 'Any'
+praxo.map_eidovela_context(record: 'Any', profile: 'str') -> 'Any'
+praxo.map_harmovela_envelope(record: 'Any') -> 'Any'
+praxo.map_kelivela_record(record: 'Any') -> 'Any'
+praxo.map_nomivela_evidence(record: 'Any') -> 'Any'
+praxo.map_ontovela_assertion(record: 'Any') -> 'Any'
+praxo.map_ontovela_effect(record: 'Any') -> 'Any'
+praxo.map_ref(product: 'str', kind: 'str', record: 'Any', trusted: 'bool' = False) -> 'Any'
+praxo.map_rheovela_record(record: 'Any') -> 'Any'
+praxo.map_symbivela_record(record: 'Any') -> 'Any'
+praxo.metric_labels(labels: 'dict[str, Any]') -> 'dict[str, str]'
+praxo.metric_labels_from_error(error: 'Any') -> 'dict[str, str]'
+praxo.new_id() -> 'str'
+praxo.outcome(state: 'str', reason: 'str | None' = None, *, effect_verified: 'bool' = False, pre_effect_verified: 'bool' = False, retry_safe: 'bool' = False) -> 'ExecutionOutcome'
+praxo.parse_tool_call(content: 'str') -> 'ToolCall | None'
+praxo.pii_middleware(redactor: 'PIIRedactor', block_policy: 'PIIBlockPolicy | None' = None) -> 'Middleware'
+praxo.project_ref(ref: 'Any') -> 'Ref'
+praxo.remaining_time() -> 'float | None'
+praxo.resolve_context(explicit: 'Any', ambient: 'Any', untrusted_explicit: 'bool' = False) -> 'Snapshot'
+praxo.resume_run(previous: 'Any', new_run_id: 'str', checkpoint_ref: 'Any' = None, relation: 'str' = 'resume-of', host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.secondary_errors(error: 'BaseException') -> 'list[BaseException]'
+praxo.start_action(snapshot: 'Any', action_id: 'str') -> 'Snapshot'
+praxo.start_attempt(snapshot: 'Any', attempt_id: 'str') -> 'Snapshot'
+praxo.start_run(parent: 'Any', run_id: 'str', session_id: 'str | None' = None, host: 'Any' = None) -> 'Snapshot'
+praxo.strip_tool_call_markup(content: 'str') -> 'str'
+praxo.tool_selection_middleware(selector: 'ToolSelector | None') -> 'Middleware'
+praxo.use_snapshot(snapshot: 'Any', untrusted: 'bool' = False) -> 'Iterator[Any]'
+praxo.use_trace_context(context: 'TraceContext | None') -> 'Iterator[TraceContext | None]'
+praxo.validate_causal_link(value: 'Any', untrusted: 'bool' = False) -> 'CausalLink'
+praxo.validate_id(value: 'Any') -> 'str'
+praxo.validate_link(value: 'Any', untrusted: 'bool' = False) -> 'CausalLink'
+praxo.validate_ref(value: 'Any', expected_types: 'Any' = None, untrusted: 'bool' = False) -> 'Ref'
+praxo.validate_snapshot(value: 'Any', untrusted: 'bool' = False, profile: 'Any' = None) -> 'Snapshot'
+praxo.validate_snapshot_untrusted(snapshot: 'Any') -> 'Snapshot'
+praxo.validate_traceparent(value: 'Any') -> 'TraceParent'
+praxo.validate_tracestate(value: 'Any') -> 'list[TraceStateMember]'
+
+## praxo.adapters
+praxo.adapters.AnthropicConfig
+praxo.adapters.AnthropicModel
+praxo.adapters.GeminiConfig
+praxo.adapters.GeminiModel
+praxo.adapters.HarmovelaSink
+praxo.adapters.InvalidTraceParentError
+praxo.adapters.Lifecycle
+praxo.adapters.LifecycleOptions
+praxo.adapters.MCPClient
+praxo.adapters.MCPServerConfig
+praxo.adapters.MCPTool
+praxo.adapters.MCPToolAdapter
+praxo.adapters.MCPTransport
+praxo.adapters.OpenAICompatibleModel
+praxo.adapters.OpenAIConfig
+praxo.adapters.OtelLifecycle
+praxo.adapters.OtelMetrics
+praxo.adapters.OtelSink
+praxo.adapters.PROVIDER_BASE_URLS
+praxo.adapters.Propagator
+praxo.adapters.StdioTransport
+praxo.adapters.StreamableHTTPConfig
+praxo.adapters.StreamableHTTPTransport
+praxo.adapters.W3CPropagator
+praxo.adapters.new_lifecycle(options: 'LifecycleOptions | None' = None, **kwargs: 'Any') -> 'Lifecycle'
+praxo.adapters.new_w3c_propagator() -> 'W3CPropagator'
+
+## praxo.adapters.openaicompat
+praxo.adapters.openaicompat.OpenAICompatibleModel
+praxo.adapters.openaicompat.OpenAIConfig
+praxo.adapters.openaicompat.PROVIDER_BASE_URLS
+praxo.adapters.openaicompat.ROLE_ASSISTANT
+
+## praxo.agent
+praxo.agent.Agent
+praxo.agent.AgentOptions
+praxo.agent.EFFECT_UNKNOWN
+praxo.agent.INTERRUPT_APPROVE
+praxo.agent.INTERRUPT_EDIT
+praxo.agent.INTERRUPT_REJECT
+praxo.agent.INTERRUPT_RESPOND
+praxo.agent.LIFECYCLE_END
+praxo.agent.LIFECYCLE_MODEL_ACTION
+praxo.agent.LIFECYCLE_MODEL_ATTEMPT
+praxo.agent.LIFECYCLE_POLICY
+praxo.agent.LIFECYCLE_RUN
+praxo.agent.LIFECYCLE_START
+praxo.agent.ROLE_SYSTEM
+praxo.agent.ROLE_TOOL
+praxo.agent.ROLE_USER
+praxo.agent.Result
+praxo.agent.STREAM_CHECKPOINT
+praxo.agent.STREAM_MESSAGES
+praxo.agent.STREAM_VALUES
+praxo.agent.Session
+praxo.agent.ToolScope
+praxo.agent.ToolScopeMode
+
+## praxo.checkpoint
+praxo.checkpoint.Allowlist
+praxo.checkpoint.Checkpoint
+praxo.checkpoint.EffectCursor
+praxo.checkpoint.Envelope
+praxo.checkpoint.Message
+praxo.checkpoint.RunSnapshot
+praxo.checkpoint.Store
+
+## praxo.context
+praxo.context.COMPACT_MARKER_PREFIX
+praxo.context.ContextBudget
+praxo.context.ContextCompactor
+praxo.context.DEFAULT_SUMMARY_PROMPT
+praxo.context.ModelSummarizer
+praxo.context.OffloadFunc
+praxo.context.Offloader
+praxo.context.ROLE_SYSTEM
+praxo.context.ROLE_TOOL
+praxo.context.SUMMARY_MARKER_PREFIX
+praxo.context.estimate_tokens(messages: 'list[Message]') -> 'int'
+praxo.context.load_agents_md(paths: 'list[str] | tuple[str, ...]') -> 'str'
+praxo.context.truncate_to_tokens(value: 'str', tokens: 'int') -> 'str'
+
+## praxo.correlation
+praxo.correlation.AddCausalLink(snapshot: 'Any', link: 'Any', untrusted: 'bool' = False) -> 'Snapshot'
+praxo.correlation.AddDomainRef(snapshot: 'Any', ref: 'Any', untrusted: 'bool' = False) -> 'Snapshot'
+praxo.correlation.AdoptContext(incoming: 'Any', local_run_id: 'str', session_id: 'str | None' = None, host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.correlation.AdoptMCPMeta(meta: 'Any', local_run_id: 'str', session_id: 'str | None' = None, host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.correlation.AdoptWorker(payload: 'Any', local_run_id: 'str', session_id: 'str | None' = None, host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.correlation.AegivelaMapping
+praxo.correlation.AegivelaRecord
+praxo.correlation.AuthorizeRetry(data: 'Any') -> 'RetryDecision'
+praxo.correlation.BasisConflicted
+praxo.correlation.BasisReady
+praxo.correlation.BasisStale
+praxo.correlation.BasisUnknown
+praxo.correlation.CausalEdgeValues
+praxo.correlation.CausalLink
+praxo.correlation.CorrelationDict
+praxo.correlation.CorrelationError
+praxo.correlation.DecodeEnvelope(value: 'Any') -> 'Snapshot'
+praxo.correlation.DecodeMCPMeta(meta: 'Any') -> 'Snapshot'
+praxo.correlation.DecodeObservation(headers: 'Any') -> 'Observation'
+praxo.correlation.DecodeSnapshot(data: 'Any', untrusted: 'bool' = False) -> 'Snapshot'
+praxo.correlation.EIDOVELAContext
+praxo.correlation.EIDOVELAContextMapping
+praxo.correlation.ERROR_CODE_CONFLICT
+praxo.correlation.ERROR_CODE_INVALID
+praxo.correlation.ERR_CONFLICT
+praxo.correlation.ERR_INVALID
+praxo.correlation.EdgeApprovedBy
+praxo.correlation.EdgeAuthorizedBy
+praxo.correlation.EdgeCompensates
+praxo.correlation.EdgeEvaluatedBy
+praxo.correlation.EdgeHumanDecidedBy
+praxo.correlation.EdgeLinksRun
+praxo.correlation.EdgeObserves
+praxo.correlation.EdgeResumeOf
+praxo.correlation.EdgeRetryOf
+praxo.correlation.EdgeTriggeredBy
+praxo.correlation.EffectCertainties
+praxo.correlation.EffectCertaintyValues
+praxo.correlation.EffectCommitted
+praxo.correlation.EffectNotStarted
+praxo.correlation.EffectProvenNoEffect
+praxo.correlation.EffectUnknown
+praxo.correlation.EncodeEnvelope(snapshot: 'Any') -> 'Envelope'
+praxo.correlation.EncodeMCPMeta(snapshot: 'Any') -> 'dict[str, Envelope]'
+praxo.correlation.EncodeObservation(trace_id: 'Any' = None, span_id: 'Any' = None, flags: 'str' = '01', tracestate: 'str | None' = None, traceparent: 'str | None' = None) -> 'dict[str, str]'
+praxo.correlation.EncodeObservationFromTraceParent(traceparent: 'str', trace_state: 'str | None' = None) -> 'dict[str, str]'
+praxo.correlation.EncodeSnapshot(snapshot: 'Any') -> 'bytes'
+praxo.correlation.Envelope
+praxo.correlation.Error
+praxo.correlation.ErrorCode(error: 'object') -> 'str'
+praxo.correlation.ErrorCodeConflict
+praxo.correlation.ErrorCodeInvalid
+praxo.correlation.ExecutionCorrelation
+praxo.correlation.FormatTraceParent(trace_id: 'Any', span_id: 'Any', flags: 'str' = '01') -> 'str'
+praxo.correlation.FormatTraceState(members: 'Any') -> 'str'
+praxo.correlation.HostContext
+praxo.correlation.KelivelaRecord
+praxo.correlation.MCPMetaKey
+praxo.correlation.MCP_META_KEY
+praxo.correlation.MapAegivelaRecord(record: 'Any') -> 'Any'
+praxo.correlation.MapEIDOVELAContext(record: 'Any', profile: 'str') -> 'Any'
+praxo.correlation.MapHarmovelaEnvelope(record: 'Any') -> 'Any'
+praxo.correlation.MapKelivelaRecord(record: 'Any') -> 'Any'
+praxo.correlation.MapNomivelaEvidence(record: 'Any') -> 'Any'
+praxo.correlation.MapOntovelaAssertion(record: 'Any') -> 'Any'
+praxo.correlation.MapOntovelaEffect(record: 'Any') -> 'Any'
+praxo.correlation.MapRef(product: 'str', kind: 'str', record: 'Any', trusted: 'bool' = False) -> 'Any'
+praxo.correlation.MapRheovelaRecord(record: 'Any') -> 'Any'
+praxo.correlation.MapSymbivelaRecord(record: 'Any') -> 'Any'
+praxo.correlation.MarshalWorker(snapshot: 'Any') -> 'str'
+praxo.correlation.MaxBaggageBytes
+praxo.correlation.MaxBaggageMembers
+praxo.correlation.MaxCausalLinks
+praxo.correlation.MaxDomainRefs
+praxo.correlation.MaxEnvelopeBytes
+praxo.correlation.MaxIDLength
+praxo.correlation.MaxPropagationCausalLinks
+praxo.correlation.MaxPropagationLinks
+praxo.correlation.MaxRefIDLength
+praxo.correlation.MaxRefSourceLength
+praxo.correlation.MaxRefTypeLength
+praxo.correlation.MaxRefVersionLength
+praxo.correlation.MaxSessionIDLength
+praxo.correlation.MaxSnapshotBytes
+praxo.correlation.MaxTraceStateBytes
+praxo.correlation.MaxTraceStateMembers
+praxo.correlation.MaxWorkerEnvelopeDomainRefs
+praxo.correlation.NomivelaEvidence
+praxo.correlation.Observation
+praxo.correlation.OntovelaAssertionMapping
+praxo.correlation.OntovelaAssertionRecord
+praxo.correlation.OntovelaEffectMapping
+praxo.correlation.OntovelaEffectRecord
+praxo.correlation.PRODUCT_TYPES
+praxo.correlation.PROFILE
+praxo.correlation.PROFILE_NAME
+praxo.correlation.PROPAGATION_KIND
+praxo.correlation.PROPAGATION_VERSION
+praxo.correlation.ProfileName
+praxo.correlation.Project(snapshot: 'Any', include_scope_ref: 'bool' = False, include_domain_refs: 'bool' = False) -> 'Projection'
+praxo.correlation.ProjectRef(ref: 'Any') -> 'Ref'
+praxo.correlation.Projection
+praxo.correlation.ProjectionOptions
+praxo.correlation.PropagationKind
+praxo.correlation.PropagationVersion
+praxo.correlation.REAL_BASIS_ALLOWED_KINDS
+praxo.correlation.REF_TYPES
+praxo.correlation.RealBasisAllowedKindValues
+praxo.correlation.Ref
+praxo.correlation.RefTypeApproval
+praxo.correlation.RefTypeAssertion
+praxo.correlation.RefTypeCheckpoint
+praxo.correlation.RefTypeCorrelation
+praxo.correlation.RefTypeEffect
+praxo.correlation.RefTypeEvent
+praxo.correlation.RefTypeExternal
+praxo.correlation.RefTypeGrant
+praxo.correlation.RefTypeHumanDecision
+praxo.correlation.RefTypeInstance
+praxo.correlation.RefTypeNamespace
+praxo.correlation.RefTypeOperation
+praxo.correlation.RefTypePolicyDecision
+praxo.correlation.RefTypePolicyEvaluation
+praxo.correlation.RefTypePrincipal
+praxo.correlation.RefTypeProcess
+praxo.correlation.RefTypeReceipt
+praxo.correlation.RefTypeRegistryAgent
+praxo.correlation.RefTypeRun
+praxo.correlation.RefTypeSandbox
+praxo.correlation.RefTypeScope
+praxo.correlation.RefTypeSession
+praxo.correlation.RefTypeSnapshot
+praxo.correlation.RefTypeTwin
+praxo.correlation.RefTypeValues
+praxo.correlation.ResolveContext(explicit: 'Any', ambient: 'Any', untrusted_explicit: 'bool' = False) -> 'Snapshot'
+praxo.correlation.ResumeRun(previous: 'Any', new_run_id: 'str', checkpoint_ref: 'Any' = None, relation: 'str' = 'resume-of', host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.correlation.RetryDecision
+praxo.correlation.RetryInput
+praxo.correlation.RheovelaMapping
+praxo.correlation.RheovelaRecord
+praxo.correlation.SPEC_VERSION
+praxo.correlation.Snapshot
+praxo.correlation.SpecVersion
+praxo.correlation.StartAction(snapshot: 'Any', action_id: 'str') -> 'Snapshot'
+praxo.correlation.StartAttempt(snapshot: 'Any', attempt_id: 'str') -> 'Snapshot'
+praxo.correlation.StartRun(parent: 'Any', run_id: 'str', session_id: 'str | None' = None, host: 'Any' = None) -> 'Snapshot'
+praxo.correlation.SymbivelaRecord
+praxo.correlation.TRACEPARENT_RE
+praxo.correlation.TraceParent
+praxo.correlation.TraceStateMember
+praxo.correlation.UnmarshalWorker(payload: 'Any') -> 'Snapshot'
+praxo.correlation.ValidateID(value: 'Any') -> 'str'
+praxo.correlation.ValidateLink(value: 'Any', untrusted: 'bool' = False) -> 'CausalLink'
+praxo.correlation.ValidateRef(value: 'Any', expected_types: 'Any' = None, untrusted: 'bool' = False) -> 'Ref'
+praxo.correlation.ValidateSnapshot(value: 'Any', untrusted: 'bool' = False, profile: 'Any' = None) -> 'Snapshot'
+praxo.correlation.ValidateSnapshotUntrusted(snapshot: 'Any') -> 'Snapshot'
+praxo.correlation.ValidateTraceParent(value: 'Any') -> 'TraceParent'
+praxo.correlation.ValidateTraceState(value: 'Any') -> 'list[TraceStateMember]'
+praxo.correlation.WORLD_BASIS_STATUSES
+praxo.correlation.WORLD_STATE_KINDS
+praxo.correlation.WorldBasisStatusValues
+praxo.correlation.WorldDerived
+praxo.correlation.WorldInferred
+praxo.correlation.WorldObserved
+praxo.correlation.WorldPredicted
+praxo.correlation.WorldReported
+praxo.correlation.WorldSimulated
+praxo.correlation.WorldStateKindValues
+praxo.correlation.add_causal_link(snapshot: 'Any', link: 'Any', untrusted: 'bool' = False) -> 'Snapshot'
+praxo.correlation.add_domain_ref(snapshot: 'Any', ref: 'Any', untrusted: 'bool' = False) -> 'Snapshot'
+praxo.correlation.adopt_context(incoming: 'Any', local_run_id: 'str', session_id: 'str | None' = None, host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.correlation.adopt_mcp_context(meta: 'Any', local_run_id: 'str', session_id: 'str | None' = None, host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.correlation.adopt_worker_context(payload: 'Any', local_run_id: 'str', session_id: 'str | None' = None, host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.correlation.as_mapping(value: 'Any', label: 'str' = 'value') -> 'Mapping[str, Any]'
+praxo.correlation.authorize_retry(data: 'Any') -> 'RetryDecision'
+praxo.correlation.byte_len(value: 'Any') -> 'int'
+praxo.correlation.canonical_json(value: 'Any') -> 'str'
+praxo.correlation.conflict(detail: 'str' = '') -> 'CorrelationError'
+praxo.correlation.current_correlation() -> 'ExecutionCorrelation | None'
+praxo.correlation.current_snapshot() -> 'Any | None'
+praxo.correlation.decode_envelope(value: 'Any') -> 'Snapshot'
+praxo.correlation.decode_mcp_meta(meta: 'Any') -> 'Snapshot'
+praxo.correlation.decode_observation(headers: 'Any') -> 'Observation'
+praxo.correlation.decode_snapshot(data: 'Any', untrusted: 'bool' = False) -> 'Snapshot'
+praxo.correlation.decode_worker(payload: 'Any') -> 'Snapshot'
+praxo.correlation.encode_envelope(snapshot: 'Any') -> 'Envelope'
+praxo.correlation.encode_mcp_meta(snapshot: 'Any') -> 'dict[str, Envelope]'
+praxo.correlation.encode_observation(trace_id: 'Any' = None, span_id: 'Any' = None, flags: 'str' = '01', tracestate: 'str | None' = None, traceparent: 'str | None' = None) -> 'dict[str, str]'
+praxo.correlation.encode_observation_from_traceparent(traceparent: 'str', trace_state: 'str | None' = None) -> 'dict[str, str]'
+praxo.correlation.encode_snapshot(snapshot: 'Any') -> 'bytes'
+praxo.correlation.encode_worker(snapshot: 'Any') -> 'str'
+praxo.correlation.error_code(error: 'object') -> 'str'
+praxo.correlation.format_trace_parent(trace_id: 'Any', span_id: 'Any', flags: 'str' = '01') -> 'str'
+praxo.correlation.format_trace_state(members: 'Any') -> 'str'
+praxo.correlation.format_traceparent(trace_id: 'Any', span_id: 'Any', flags: 'str' = '01') -> 'str'
+praxo.correlation.format_tracestate(members: 'Any') -> 'str'
+praxo.correlation.from_context() -> 'tuple[Any | None, bool]'
+praxo.correlation.has_control(text: 'str') -> 'bool'
+praxo.correlation.invalid(detail: 'str' = '') -> 'CorrelationError'
+praxo.correlation.link_key(link: 'Mapping[str, Any]') -> 'tuple[Any, ...]'
+praxo.correlation.map_aegivela_record(record: 'Any') -> 'Any'
+praxo.correlation.map_eidovela_context(record: 'Any', profile: 'str') -> 'Any'
+praxo.correlation.map_harmovela_envelope(record: 'Any') -> 'Any'
+praxo.correlation.map_kelivela_record(record: 'Any') -> 'Any'
+praxo.correlation.map_nomivela_evidence(record: 'Any') -> 'Any'
+praxo.correlation.map_ontovela_assertion(record: 'Any') -> 'Any'
+praxo.correlation.map_ontovela_effect(record: 'Any') -> 'Any'
+praxo.correlation.map_ref(product: 'str', kind: 'str', record: 'Any', trusted: 'bool' = False) -> 'Any'
+praxo.correlation.map_rheovela_record(record: 'Any') -> 'Any'
+praxo.correlation.map_symbivela_record(record: 'Any') -> 'Any'
+praxo.correlation.new_id() -> 'str'
+praxo.correlation.parse_trace_parent(value: 'Any') -> 'TraceParent'
+praxo.correlation.parse_trace_state(value: 'Any') -> 'list[TraceStateMember]'
+praxo.correlation.project(snapshot: 'Any', include_scope_ref: 'bool' = False, include_domain_refs: 'bool' = False) -> 'Projection'
+praxo.correlation.project_ref(ref: 'Any') -> 'Ref'
+praxo.correlation.ref_key(ref: 'Mapping[str, Any]') -> 'tuple[Any, ...]'
+praxo.correlation.resolve_context(explicit: 'Any', ambient: 'Any', untrusted_explicit: 'bool' = False) -> 'Snapshot'
+praxo.correlation.resume_run(previous: 'Any', new_run_id: 'str', checkpoint_ref: 'Any' = None, relation: 'str' = 'resume-of', host_scope_ref: 'Any' = None) -> 'Snapshot'
+praxo.correlation.snapshot_scope(snapshot: 'Any', untrusted: 'bool' = False) -> 'Iterator[Any]'
+praxo.correlation.start_action(snapshot: 'Any', action_id: 'str') -> 'Snapshot'
+praxo.correlation.start_attempt(snapshot: 'Any', attempt_id: 'str') -> 'Snapshot'
+praxo.correlation.start_run(parent: 'Any', run_id: 'str', session_id: 'str | None' = None, host: 'Any' = None) -> 'Snapshot'
+praxo.correlation.use_snapshot(snapshot: 'Any', untrusted: 'bool' = False) -> 'Iterator[Any]'
+praxo.correlation.valid_id(value: 'Any') -> 'str'
+praxo.correlation.validate(value: 'Any', untrusted: 'bool' = False, profile: 'Any' = None) -> 'Snapshot'
+praxo.correlation.validate_causal_link(value: 'Any', untrusted: 'bool' = False) -> 'CausalLink'
+praxo.correlation.validate_id(value: 'Any') -> 'str'
+praxo.correlation.validate_link(value: 'Any', untrusted: 'bool' = False) -> 'CausalLink'
+praxo.correlation.validate_link_untrusted(link)
+praxo.correlation.validate_ref(value: 'Any', expected_types: 'Any' = None, untrusted: 'bool' = False) -> 'Ref'
+praxo.correlation.validate_ref_untrusted(ref, expected=None)
+praxo.correlation.validate_snapshot(value: 'Any', untrusted: 'bool' = False, profile: 'Any' = None) -> 'Snapshot'
+praxo.correlation.validate_snapshot_untrusted(snapshot: 'Any') -> 'Snapshot'
+praxo.correlation.validate_traceparent(value: 'Any') -> 'TraceParent'
+praxo.correlation.validate_tracestate(value: 'Any') -> 'list[TraceStateMember]'
+praxo.correlation.with_snapshot(snapshot: 'Any', untrusted: 'bool' = False) -> 'Iterator[Any]'
+praxo.correlation.wrap(value: 'Any') -> 'Any'
+
+## praxo.errors
+praxo.errors.ApprovalDeniedError
+praxo.errors.BodyTooLargeError
+praxo.errors.CheckpointError
+praxo.errors.ContextBudgetError
+praxo.errors.DeadlineExceededError
+praxo.errors.DrainCanceledError
+praxo.errors.DrainTimeoutError
+praxo.errors.InterruptDecisionInvalidError
+praxo.errors.InterruptUnhandledError
+praxo.errors.InvalidTransitionError
+praxo.errors.MCPClosedError
+praxo.errors.MCPDuplicateToolError
+praxo.errors.MCPError
+praxo.errors.MCPHandshakeError
+praxo.errors.MCPPaginationError
+praxo.errors.MCPProtocolError
+praxo.errors.MCPRPCError
+praxo.errors.MCPTimeoutError
+praxo.errors.MCPToolError
+praxo.errors.MCPTransportError
+praxo.errors.MaxStepsError
+praxo.errors.MaxTokensError
+praxo.errors.ModelCallLimitError
+praxo.errors.NotActiveError
+praxo.errors.PluginError
+praxo.errors.PolicyDeniedError
+praxo.errors.PolicyError
+praxo.errors.PraxoError
+praxo.errors.RubricFailedError
+praxo.errors.StreamDeliveryError
+praxo.errors.StructuredOutputError
+praxo.errors.SubagentUpdateUnsupportedError
+praxo.errors.ToolCallLimitError
+praxo.errors.ToolNotFoundError
+praxo.errors.ToolNotSelectedError
+praxo.errors.TypeNotAllowedError
+praxo.errors.UnderflowError
+praxo.errors.attach_secondary(primary: 'BaseException', secondary: 'BaseException') -> 'BaseException'
+praxo.errors.secondary_errors(error: 'BaseException') -> 'list[BaseException]'
+
+## praxo.event
+praxo.event.Event
+praxo.event.FilterSink
+praxo.event.MultiSink
+praxo.event.Sink
+
+## praxo.hitl
+praxo.hitl.INTERRUPT_APPROVE
+praxo.hitl.INTERRUPT_EDIT
+praxo.hitl.INTERRUPT_REJECT
+praxo.hitl.INTERRUPT_RESPOND
+praxo.hitl.Interrupt
+praxo.hitl.InterruptApproval
+praxo.hitl.InterruptDecision
+praxo.hitl.InterruptHandler
+
+## praxo.jsonschema
+praxo.jsonschema.Schema
+praxo.jsonschema.ValidationError
+praxo.jsonschema.from_json(raw: 'str | bytes') -> 'Schema'
+praxo.jsonschema.validate(schema: 'Schema | dict[str, Any]', data: 'Any') -> 'list[ValidationError]'
+
+## praxo.lifecycle
+praxo.lifecycle.LIFECYCLE_END
+praxo.lifecycle.LIFECYCLE_KINDS
+praxo.lifecycle.LIFECYCLE_MODEL_ACTION
+praxo.lifecycle.LIFECYCLE_MODEL_ATTEMPT
+praxo.lifecycle.LIFECYCLE_OBSERVATION_METRICS
+praxo.lifecycle.LIFECYCLE_OBSERVATION_MODES
+praxo.lifecycle.LIFECYCLE_OBSERVATION_SPAN_NAMES
+praxo.lifecycle.LIFECYCLE_OUTCOMES
+praxo.lifecycle.LIFECYCLE_OUTCOME_CANCELLED
+praxo.lifecycle.LIFECYCLE_OUTCOME_COMPLETED
+praxo.lifecycle.LIFECYCLE_OUTCOME_FAILED
+praxo.lifecycle.LIFECYCLE_OUTCOME_POLICY_DENIED
+praxo.lifecycle.LIFECYCLE_OUTCOME_TIMEOUT
+praxo.lifecycle.LIFECYCLE_OUTCOME_UNKNOWN
+praxo.lifecycle.LIFECYCLE_PHASES
+praxo.lifecycle.LIFECYCLE_POLICY
+praxo.lifecycle.LIFECYCLE_PRIVACY_EXCLUDED
+praxo.lifecycle.LIFECYCLE_RUN
+praxo.lifecycle.LIFECYCLE_START
+praxo.lifecycle.LIFECYCLE_TOOL_ACTION
+praxo.lifecycle.LIFECYCLE_TOOL_ATTEMPT
+praxo.lifecycle.LIFECYCLE_V1
+praxo.lifecycle.LifecycleError
+praxo.lifecycle.LifecycleEvent
+praxo.lifecycle.LifecycleKind
+praxo.lifecycle.LifecycleObserver
+praxo.lifecycle.LifecycleObserverFunc
+praxo.lifecycle.LifecycleOutcome
+praxo.lifecycle.LifecyclePhase
+praxo.lifecycle.TraceContext
+praxo.lifecycle.current_trace_context() -> 'TraceContext | None'
+praxo.lifecycle.use_trace_context(context: 'TraceContext | None') -> 'Iterator[TraceContext | None]'
+
+## praxo.memory
+praxo.memory.ContextAssembler
+praxo.memory.FRAME_CONSTRAINT
+praxo.memory.FRAME_DECISION
+praxo.memory.FRAME_EVENT
+praxo.memory.FRAME_EXPERIENCE
+praxo.memory.FRAME_INTENTION
+praxo.memory.FRAME_PROCEDURE
+praxo.memory.FRAME_WORKSPACE_STATE
+praxo.memory.MemoryStore
+praxo.memory.Record
+praxo.memory.Store
+
+## praxo.middleware
+praxo.middleware.Middleware
+praxo.middleware.ModelCall
+praxo.middleware.ModelHandler
+praxo.middleware.ModelMiddleware
+praxo.middleware.ModelToolSelector
+praxo.middleware.PIIBlockPolicy
+praxo.middleware.PIIRedactedSink
+praxo.middleware.PIIRedactor
+praxo.middleware.PIIRule
+praxo.middleware.PII_FIELD_DROP
+praxo.middleware.PII_FIELD_KEEP
+praxo.middleware.PII_FIELD_REJECT
+praxo.middleware.RunState
+praxo.middleware.STRATEGY_AUTO
+praxo.middleware.STRATEGY_PROVIDER
+praxo.middleware.STRATEGY_TOOL
+praxo.middleware.StructuredOutput
+praxo.middleware.ToolCall
+praxo.middleware.ToolResult
+praxo.middleware.ToolSelector
+praxo.middleware.call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middleware'
+praxo.middleware.default_pii_rules() -> 'list[PIIRule]'
+praxo.middleware.extract_json(output: 'str') -> 'Any'
+praxo.middleware.fallback_model(fallback: 'Model | None') -> 'ModelMiddleware'
+praxo.middleware.last_user_message(messages: 'list[Message]') -> 'str'
+praxo.middleware.maybe_await(value: 'Any') -> 'Any'
+praxo.middleware.merge_middleware(items: 'list[Middleware]') -> 'list[Middleware]'
+praxo.middleware.new_pii_rule(name: 'str', pattern: 'str', replacement: 'str') -> 'PIIRule'
+praxo.middleware.pii_middleware(redactor: 'PIIRedactor', block_policy: 'PIIBlockPolicy | None' = None) -> 'Middleware'
+praxo.middleware.tool_selection_middleware(selector: 'ToolSelector | None') -> 'Middleware'
+
+## praxo.middleware.base
+praxo.middleware.base.AfterModel
+praxo.middleware.base.AfterRun
+praxo.middleware.base.AfterTool
+praxo.middleware.base.BeforeModel
+praxo.middleware.base.BeforeRun
+praxo.middleware.base.BeforeTool
+praxo.middleware.base.Middleware
+praxo.middleware.base.ModelCall
+praxo.middleware.base.ModelHandler
+praxo.middleware.base.ModelMiddleware
+praxo.middleware.base.RunState
+praxo.middleware.base.ToolCall
+praxo.middleware.base.ToolResult
+praxo.middleware.base.maybe_await(value: 'Any') -> 'Any'
+praxo.middleware.base.merge_middleware(items: 'list[Middleware]') -> 'list[Middleware]'
+
+## praxo.middleware.calllimit
+praxo.middleware.calllimit.call_limit_middleware(model_limit: 'int', tool_limit: 'int') -> 'Middleware'
+
+## praxo.middleware.fallback
+praxo.middleware.fallback.fallback_model(fallback: 'Model | None') -> 'ModelMiddleware'
+
+## praxo.middleware.pii
+praxo.middleware.pii.PIIBlockPolicy
+praxo.middleware.pii.PIIRedactedSink
+praxo.middleware.pii.PIIRedactor
+praxo.middleware.pii.PIIRule
+praxo.middleware.pii.PII_FIELD_DROP
+praxo.middleware.pii.PII_FIELD_KEEP
+praxo.middleware.pii.PII_FIELD_REJECT
+praxo.middleware.pii.default_pii_rules() -> 'list[PIIRule]'
+praxo.middleware.pii.new_pii_rule(name: 'str', pattern: 'str', replacement: 'str') -> 'PIIRule'
+praxo.middleware.pii.pii_middleware(redactor: 'PIIRedactor', block_policy: 'PIIBlockPolicy | None' = None) -> 'Middleware'
+praxo.middleware.pii.redact_value(redactor: 'PIIRedactor', value: 'Any') -> 'Any'
+
+## praxo.middleware.structured
+praxo.middleware.structured.STRATEGY_AUTO
+praxo.middleware.structured.STRATEGY_PROVIDER
+praxo.middleware.structured.STRATEGY_TOOL
+praxo.middleware.structured.StructuredOutput
+praxo.middleware.structured.extract_json(output: 'str') -> 'Any'
+
+## praxo.middleware.toolselect
+praxo.middleware.toolselect.DEFAULT_TOOL_SELECTOR_PROMPT
+praxo.middleware.toolselect.ModelToolSelector
+praxo.middleware.toolselect.ROLE_SYSTEM
+praxo.middleware.toolselect.ROLE_USER
+praxo.middleware.toolselect.ToolSelector
+praxo.middleware.toolselect.last_user_message(messages: 'list[Message]') -> 'str'
+praxo.middleware.toolselect.tool_selection_middleware(selector: 'ToolSelector | None') -> 'Middleware'
+
+## praxo.model
+praxo.model.CacheHint
+praxo.model.ChatModel
+praxo.model.ContentBlock
+praxo.model.Message
+praxo.model.Model
+praxo.model.ModelRouter
+praxo.model.Provider
+praxo.model.ROLE_ASSISTANT
+praxo.model.ROLE_SYSTEM
+praxo.model.ROLE_TOOL
+praxo.model.ROLE_USER
+praxo.model.Request
+praxo.model.Response
+praxo.model.ResponseFormat
+praxo.model.StreamEvent
+praxo.model.StreamingModel
+praxo.model.TOOL_CHOICE_AUTO
+praxo.model.TOOL_CHOICE_NONE
+praxo.model.TOOL_CHOICE_REQUIRED
+praxo.model.ToolCall
+praxo.model.ToolSpec
+praxo.model.Usage
+
+## praxo.plugin
+praxo.plugin.CALL_ERROR_CODES
+praxo.plugin.EVENT_KINDS
+praxo.plugin.KINDS
+praxo.plugin.Manifest
+praxo.plugin.STATES
+praxo.plugin.parse_manifest(data: 'bytes | str') -> 'Manifest'
+praxo.plugin.validate_trust(manifest: 'Manifest', profile: 'str') -> 'None'
+
+## praxo.policy
+praxo.policy.ACCESS_READ
+praxo.policy.ACCESS_READWRITE
+praxo.policy.ACCESS_WRITE
+praxo.policy.Action
+praxo.policy.Decision
+praxo.policy.FuncHook
+praxo.policy.Hook
+praxo.policy.PathChecker
+praxo.policy.PathGrant
+
+## praxo.stream
+praxo.stream.STREAM_CHECKPOINT
+praxo.stream.STREAM_DEBUG
+praxo.stream.STREAM_KINDS
+praxo.stream.STREAM_MESSAGES
+praxo.stream.STREAM_TASKS
+praxo.stream.STREAM_UPDATES
+praxo.stream.STREAM_VALUES
+praxo.stream.StreamPart
+
+## praxo.tool
+praxo.tool.FuncTool
+praxo.tool.Gateway
+praxo.tool.GatewayInfo
+praxo.tool.GatewayTool
+praxo.tool.Registry
+praxo.tool.SpecProvider
+praxo.tool.Tool
+praxo.tool.new_gateway_tools(gateway: 'Gateway') -> 'list[Tool]'
+
+## praxo.toolcall
+praxo.toolcall.ToolCall
+praxo.toolcall.parse_input_json(raw: 'str') -> 'dict[str, Any] | None'
+praxo.toolcall.parse_tool_call(content: 'str') -> 'ToolCall | None'
+praxo.toolcall.strip_tool_call_markup(content: 'str') -> 'str'

@@ -49,7 +49,7 @@ def stage_package(temp: Path) -> tuple[Path, Path, Path]:
 
 
 def check_staged_complete(staged_pkg: Path, staged_spec: Path) -> None:
-    if (staged_pkg / "VERSION").read_text(encoding="utf-8").strip() != "0.24.0":
+    if (staged_pkg / "VERSION").read_text(encoding="utf-8").strip() != "0.25.0":
         raise RuntimeError("staged package VERSION mismatch")
     for name in local04.C04_ORDER:
         path = staged_pkg / "src" / f"{name}.f90"

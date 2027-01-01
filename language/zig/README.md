@@ -4,9 +4,9 @@ Zig 0.17 implementation of the PRAXO-CORE AI agent framework contract. The norma
 contract is [`spec/`](../../spec/README.md); Go remains the reference
 implementation.
 
-- `SPEC_VERSION`: `0.4.0`
-- Core version: `0.23.0`
-- Planned source tag: `zig/v0.23.0`
+- `SPEC_VERSION`: `0.5.0`
+- Core version: `0.24.0`
+- Planned source tag: `zig/v0.24.0`
 - Tier: core
 - License: MIT
 - Dependencies: Zig standard library only
@@ -183,7 +183,10 @@ const task = try delegation.subagentRun(
 `completed` or `failed` status, and a failed task preserves the runner error
 code. Empty parent session or agent IDs return
 `SubagentError.SubagentInvalid` (`SUBAGENT_INVALID`). This seam does not provide
-an asynchronous manager, queues, cancellation, or durable workers.
+an asynchronous manager, queues, cancellation, or durable workers. No legacy
+ungoverned `SubagentManager` public symbol is exposed; the synchronous
+`delegation.subagentRun` helper seam remains as documented, and governed
+delegation is available through `src/contract04/delegation.zig`.
 
 ## Build and test
 

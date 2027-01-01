@@ -58,10 +58,13 @@ public final class Agent {
         private final boolean skip;
         private final Object value;
         private final Throwable error;
+        private final String actionId;
+        private final LifecycleSupport.Context lifecycleContext;
 
         private PreparedTool(MiddlewareToolCall toolCall, ToolCall active,
                 ToolCall execution, Tool tool, boolean skip,
-                Object value, Throwable error) {
+                Object value, Throwable error, String actionId,
+                LifecycleSupport.Context lifecycleContext) {
             this.toolCall = toolCall;
             this.active = active;
             this.execution = execution;
@@ -69,6 +72,8 @@ public final class Agent {
             this.skip = skip;
             this.value = value;
             this.error = error;
+            this.actionId = actionId;
+            this.lifecycleContext = lifecycleContext;
         }
     }
 
@@ -163,7 +168,9 @@ public final class Agent {
         }
         String runId = "run-" + System.nanoTime() + "-" + RUN_SEQUENCE.incrementAndGet();
         try (ExecutionCorrelation.Scope ignored =
-                ExecutionCorrelation.enter(runId, session.id)) {
+                ExecutionCorrelation.enter(runId, session.id);
+                LifecycleSupport.Scope lifecycleIgnored =
+                        LifecycleSupport.enterRun()) {
             return runCorrelated(session, prompt, runId);
         }
     }
@@ -186,6 +193,8 @@ public final class Agent {
             afterRun(entered, null, error);
             throw error;
         }
+        LifecycleSupport.observe(options.lifecycle, LifecycleSupport.current(),
+                LifecycleKind.RUN, LifecyclePhase.START, null);
             boolean afterRunInvoked = false;
             boolean completionStarted = false;
             boolean outcomeRecorded = false;
@@ -198,25 +207,58 @@ public final class Agent {
             emit(new Event("run.started", session.id, runId, null, null));
             for (int step = 1; step <= maxSteps; step++) {
                 throwIfCancelled();
-                authorize(Action.of("model.generate", session.id));
-                messages = new ArrayList<>(compact(messages));
-                Request request = new Request(
-                        null, messages, toolSpecs(), options.toolChoice,
-                        options.responseFormat, null, 0);
-                ModelCall call = new ModelCall(runId, session.id, request);
-                beforeModel(call);
+                String modelActionId = runId + ":model:" + step;
                 Response response;
-                if (call.skip) {
-                    if (call.response == null) {
-                        throw new IllegalStateException(
-                                "agent: model middleware skipped without a response");
+                try (LifecycleSupport.Scope actionScope =
+                        LifecycleSupport.withAction(modelActionId)) {
+                    LifecycleSupport.Context actionContext =
+                            LifecycleSupport.current();
+                    LifecycleSupport.observe(options.lifecycle, actionContext,
+                            LifecycleKind.MODEL_ACTION, LifecyclePhase.START, null);
+                    Throwable actionFailure = null;
+                    try {
+                        authorize(Action.of("model.generate", session.id));
+                        messages = new ArrayList<>(compact(messages));
+                        Request request = new Request(
+                                null, messages, toolSpecs(), options.toolChoice,
+                                options.responseFormat, null, 0);
+                        ModelCall call = new ModelCall(runId, session.id, request);
+                        beforeModel(call);
+                        if (call.skip) {
+                            if (call.response == null) {
+                                throw new IllegalStateException(
+                                        "agent: model middleware skipped without a response");
+                            }
+                            response = call.response;
+                        } else {
+                            LifecycleSupport.Context attemptContext =
+                                    actionContext.nextAttempt("model");
+                            LifecycleSupport.observe(options.lifecycle,
+                                    attemptContext, LifecycleKind.MODEL_ATTEMPT,
+                                    LifecyclePhase.START, null);
+                            Throwable attemptFailure = null;
+                            try {
+                                response = AgentTasks.generate(
+                                        call.request, executor, options, modelMiddleware);
+                            } catch (Exception | Error error) {
+                                attemptFailure = error;
+                                throw error;
+                            } finally {
+                                LifecycleSupport.observe(options.lifecycle,
+                                        attemptContext, LifecycleKind.MODEL_ATTEMPT,
+                                        LifecyclePhase.END, attemptFailure);
+                            }
+                        }
+                        afterModel(call, response);
+                    } catch (Exception | Error error) {
+                        actionFailure = error;
+                        throw error;
+                    } finally {
+                        LifecycleSupport.observe(options.lifecycle, actionContext,
+                                LifecycleKind.MODEL_ACTION, LifecyclePhase.END,
+                                actionFailure);
                     }
-                    response = call.response;
-                } else {
-                    response = AgentTasks.generate(
-                            call.request, executor, options, modelMiddleware);
                 }
-                afterModel(call, response);
                 emitStream(runId, session.id, Streams.MESSAGES, step,
                         response.message());
                 if (response.usage() == null) {
@@ -257,6 +299,9 @@ public final class Agent {
                     emit(new Event("run.completed", session.id, runId, null, null));
                     outcomeRecorded = true;
                     recordOutcome(runId, session.id, "succeeded", "OK");
+                    LifecycleSupport.observe(options.lifecycle,
+                            LifecycleSupport.current(), LifecycleKind.RUN,
+                            LifecyclePhase.END, null);
                     return result;
                 }
                 ToolBatch batch = invokeTools(
@@ -319,6 +364,9 @@ public final class Agent {
                     finalError.addSuppressed(ledgerError);
                 }
             }
+            LifecycleSupport.observe(options.lifecycle,
+                    LifecycleSupport.current(), LifecycleKind.RUN,
+                    LifecyclePhase.END, finalError);
             throw finalError;
         } finally {
             AgentTasks.close(executor);
@@ -525,13 +573,15 @@ public final class Agent {
         if (options.maxParallelTools <= 1 || calls.size() <= 1) {
             List<Message> out = new ArrayList<>();
             List<ToolCall> effective = new ArrayList<>();
-            for (ToolCall call : calls) {
+            for (int index = 0; index < calls.size(); index++) {
+                ToolCall call = calls.get(index);
+                String actionId = runId + ":tool:" + step + ":" + index;
                 PreparedTool item = prepareTool(
-                        call, runId, sessionId, step);
+                        call, runId, sessionId, step, actionId);
                 effective.add(item.active);
                 ToolOutcome outcome = AgentTasks.single(
                         item, executor, options.cancellation,
-                        this::executePrepared,
+                        this::executeTool,
                         (current, result) -> new ToolOutcome(
                                 finish.finish(current, result),
                                 current.active));
@@ -540,12 +590,14 @@ public final class Agent {
             return new ToolBatch(out, effective);
         }
         List<PreparedTool> prepared = new ArrayList<>();
-        for (ToolCall call : calls) {
-            prepared.add(prepareTool(call, runId, sessionId, step));
+        for (int index = 0; index < calls.size(); index++) {
+            String actionId = runId + ":tool:" + step + ":" + index;
+            prepared.add(prepareTool(
+                    calls.get(index), runId, sessionId, step, actionId));
         }
         List<Message> messages = AgentTasks.parallel(prepared,
                 options.maxParallelTools, executor, options.cancellation,
-                this::executePrepared, finish);
+                this::executeTool, finish);
         List<ToolCall> effective = new ArrayList<>();
         for (PreparedTool item : prepared) {
             effective.add(item.active);
@@ -554,64 +606,72 @@ public final class Agent {
     }
 
     private PreparedTool prepareTool(
-            ToolCall call, String runId, String sessionId, int step)
-            throws Exception {
-        String originalName = call.name();
-        Map<String, Object> originalArguments = copyArguments(call.arguments());
-        if (!toolAllowed(originalName)) {
-            throw new IllegalArgumentException(
-                    "agent: tool " + originalName + " is not allowed");
-        }
-        authorize(new Action("tool.invoke", sessionId, originalName,
-                copyArguments(originalArguments)));
-        if (options.tools == null) {
-            throw PraxoException.toolNotFound(
-                    "tool " + originalName + " is not registered");
-        }
-        MiddlewareToolCall toolCall = new MiddlewareToolCall(
-                runId, sessionId, call);
-        beforeTool(toolCall);
-        ToolCall active = toolCall.call;
-        if (toolCall.skip) {
+            ToolCall call, String runId, String sessionId, int step,
+            String actionId) throws Exception {
+        try (LifecycleSupport.Scope actionScope =
+                LifecycleSupport.withAction(actionId)) {
+            LifecycleSupport.Context lifecycleContext =
+                    LifecycleSupport.current();
+            String originalName = call.name();
+            Map<String, Object> originalArguments = copyArguments(call.arguments());
+            if (!toolAllowed(originalName)) {
+                throw new IllegalArgumentException(
+                        "agent: tool " + originalName + " is not allowed");
+            }
+            authorize(new Action("tool.invoke", sessionId, originalName,
+                    copyArguments(originalArguments)));
+            if (options.tools == null) {
+                throw PraxoException.toolNotFound(
+                        "tool " + originalName + " is not registered");
+            }
+            MiddlewareToolCall toolCall = new MiddlewareToolCall(
+                    runId, sessionId, call);
+            beforeTool(toolCall);
+            ToolCall active = toolCall.call;
+            if (toolCall.skip) {
+                return new PreparedTool(
+                        toolCall, active, active, null, true,
+                        toolCall.result, toolCall.error,
+                        actionId, lifecycleContext);
+            }
+            if (!toolAllowed(active.name())) {
+                throw new IllegalArgumentException(
+                        "agent: tool " + active.name() + " is not allowed");
+            }
+            InterruptOutcome interrupt = applyInterrupt(toolCall, runId, sessionId);
+            active = toolCall.call;
+            if (interrupt.skip()) {
+                return new PreparedTool(
+                        toolCall, active, active, null, true,
+                        interrupt.value(), null, actionId, lifecycleContext);
+            }
+            if (!toolAllowed(active.name())) {
+                throw new IllegalArgumentException(
+                        "agent: tool " + active.name() + " is not allowed");
+            }
+            if (!active.name().equals(originalName)
+                    || !active.arguments().equals(originalArguments)) {
+                authorize(new Action("tool.invoke", sessionId, active.name(),
+                        copyArguments(active.arguments())));
+            }
+            ToolCall execution = new ToolCall(
+                    active.id(), active.name(), copyArguments(active.arguments()));
+            Registry tools = governedRegistry != null
+                    ? governedRegistry : options.tools;
+            Tool tool = tools.get(execution.name());
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("name", execution.name());
+            data.put("arguments", copyArguments(execution.arguments()));
+            emit(new Event("tool.call", sessionId, runId, data, null));
+            Map<String, Object> task = new LinkedHashMap<>();
+            task.put("status", "start");
+            task.put("name", execution.name());
+            task.put("arguments", copyArguments(execution.arguments()));
+            emitStream(runId, sessionId, Streams.TASKS, step, task);
             return new PreparedTool(
-                    toolCall, active, active, null, true,
-                    toolCall.result, toolCall.error);
+                    toolCall, active, execution, tool, false, null, null,
+                    actionId, lifecycleContext);
         }
-        if (!toolAllowed(active.name())) {
-            throw new IllegalArgumentException(
-                    "agent: tool " + active.name() + " is not allowed");
-        }
-        InterruptOutcome interrupt = applyInterrupt(toolCall, runId, sessionId);
-        active = toolCall.call;
-        if (interrupt.skip()) {
-            return new PreparedTool(
-                    toolCall, active, active, null, true, interrupt.value(), null);
-        }
-        if (!toolAllowed(active.name())) {
-            throw new IllegalArgumentException(
-                    "agent: tool " + active.name() + " is not allowed");
-        }
-        if (!active.name().equals(originalName)
-                || !active.arguments().equals(originalArguments)) {
-            authorize(new Action("tool.invoke", sessionId, active.name(),
-                    copyArguments(active.arguments())));
-        }
-        ToolCall execution = new ToolCall(
-                active.id(), active.name(), copyArguments(active.arguments()));
-        Registry tools = governedRegistry != null
-                ? governedRegistry : options.tools;
-        Tool tool = tools.get(execution.name());
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("name", execution.name());
-        data.put("arguments", copyArguments(execution.arguments()));
-        emit(new Event("tool.call", sessionId, runId, data, null));
-        Map<String, Object> task = new LinkedHashMap<>();
-        task.put("status", "start");
-        task.put("name", execution.name());
-        task.put("arguments", copyArguments(execution.arguments()));
-        emitStream(runId, sessionId, Streams.TASKS, step, task);
-        return new PreparedTool(
-                toolCall, active, execution, tool, false, null, null);
     }
 
     private InterruptOutcome applyInterrupt(
@@ -670,15 +730,50 @@ public final class Agent {
         return new InterruptOutcome(false, null);
     }
 
+    private ToolResult executeTool(PreparedTool prepared) {
+        if (prepared.skip) {
+            return executePrepared(prepared);
+        }
+        LifecycleSupport.Context actionContext = prepared.lifecycleContext;
+        LifecycleSupport.observe(options.lifecycle, actionContext,
+                LifecycleKind.TOOL_ACTION, LifecyclePhase.START, null);
+        Throwable failure = null;
+        try {
+            ToolResult result = executePrepared(prepared);
+            failure = result.error;
+            return result;
+        } catch (RuntimeException | Error error) {
+            failure = error;
+            throw error;
+        } finally {
+            LifecycleSupport.observe(options.lifecycle, actionContext,
+                    LifecycleKind.TOOL_ACTION, LifecyclePhase.END, failure);
+        }
+    }
+
     private ToolResult executePrepared(PreparedTool prepared) {
         if (prepared.skip) {
             return new ToolResult(prepared.value, prepared.error);
         }
+        LifecycleSupport.Context attemptContext =
+                prepared.lifecycleContext == null
+                        ? null
+                        : prepared.lifecycleContext.nextAttempt("tool");
+        LifecycleSupport.observe(options.lifecycle, attemptContext,
+                LifecycleKind.TOOL_ATTEMPT, LifecyclePhase.START, null);
+        Throwable failure = null;
         try {
             return new ToolResult(prepared.tool.invoke(
                     copyArguments(prepared.execution.arguments())), null);
         } catch (Exception caught) {
+            failure = caught;
             return new ToolResult(null, caught);
+        } catch (Error error) {
+            failure = error;
+            throw error;
+        } finally {
+            LifecycleSupport.observe(options.lifecycle, attemptContext,
+                    LifecycleKind.TOOL_ATTEMPT, LifecyclePhase.END, failure);
         }
     }
 
@@ -810,25 +905,43 @@ public final class Agent {
         if (options.policy == null) {
             return;
         }
+        LifecycleSupport.Context base = LifecycleSupport.current();
+        LifecycleSupport.Context policyContext =
+                base == null ? null : base.nextAttempt("policy");
+        LifecycleSupport.observe(options.lifecycle, policyContext,
+                LifecycleKind.POLICY, LifecyclePhase.START, null);
         Decision decision;
         try {
             decision = options.policy.authorize(action);
         } catch (PraxoException error) {
+            LifecycleSupport.observe(options.lifecycle, policyContext,
+                    LifecycleKind.POLICY, LifecyclePhase.END, error);
             throw error;
         } catch (Exception error) {
             PraxoException failure = PraxoException.policy("policy backend failed");
             failure.initCause(error);
+            LifecycleSupport.observe(options.lifecycle, policyContext,
+                    LifecycleKind.POLICY, LifecyclePhase.END, failure);
             throw failure;
         }
         if (decision == null) {
-            throw PraxoException.policy("policy: invalid authorization decision");
+            PraxoException failure =
+                    PraxoException.policy("policy: invalid authorization decision");
+            LifecycleSupport.observe(options.lifecycle, policyContext,
+                    LifecycleKind.POLICY, LifecyclePhase.END, failure);
+            throw failure;
         }
         if (!decision.allowed()) {
-            throw new PraxoException(
+            PraxoException denied = new PraxoException(
                     "AGENT_POLICY_DENIED",
                     "agent: " + action.kind() + " denied: "
                             + (decision.reason() == null ? "" : decision.reason()));
+            LifecycleSupport.observe(options.lifecycle, policyContext,
+                    LifecycleKind.POLICY, LifecyclePhase.END, denied);
+            throw denied;
         }
+        LifecycleSupport.observe(options.lifecycle, policyContext,
+                LifecycleKind.POLICY, LifecyclePhase.END, null);
     }
 
     private void throwIfCancelled() {

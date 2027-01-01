@@ -4,6 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const { runAll } = require("../dist/conformance/run");
+const { selectVectors } = require("../dist/conformance/contract");
 const { SPEC_VERSION } = require("../dist/index");
 const source = path.resolve(__dirname, "../../..");
 
@@ -14,7 +15,7 @@ test("old SDK contract survives a newer active version", async () => {
     fs.cpSync(path.join(source, "spec", "vectors-0.2.0"), path.join(spec, "vectors"), {
       recursive: true,
     });
-    fs.cpSync(path.join(source, "spec", "vectors"), path.join(spec, "new-vectors"), {
+    fs.cpSync(selectVectors(source, SPEC_VERSION), path.join(spec, "new-vectors"), {
       recursive: true,
     });
     fs.writeFileSync(path.join(spec, "SPEC_VERSION"), SPEC_VERSION);

@@ -17,6 +17,9 @@ entries = []
 paths = Dir.glob(File.join(ROOT, 'lib', 'praxo', '*.rb'))
 paths.concat(Dir.glob(File.join(ROOT, 'lib', 'praxo', 'candidate', '*.rb')))
 paths.concat(Dir.glob(File.join(ROOT, 'lib', 'praxo', 'contract04', '*.rb')))
+%w[otel_lifecycle.rb otel_lifecycle_payload.rb otel_propagation.rb otel_legacy_projection_dedup.rb].each do |name|
+  paths << File.join(ROOT, 'lib', 'praxo', 'adapters', name)
+end
 paths.sort.each do |path|
   File.readlines(path, chomp: true).each do |line|
     stripped = line.strip

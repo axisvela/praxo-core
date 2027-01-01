@@ -1,7 +1,7 @@
 program hitl_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_agent;
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_agent;
 
 type
   THitlHost = class(TPraxoAgentHost)

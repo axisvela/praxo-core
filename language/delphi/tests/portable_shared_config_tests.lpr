@@ -2,6 +2,7 @@ program portable_shared_config_tests;
 {$mode objfpc}{$H+}
 
 uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
   SysUtils, StrUtils, fpjson, praxo, praxo_agent,
   portable_shared_parse, portable_shared_validation, portable_shared_config,
   portable_shared_test_support, portable_shared_installer_tests;

@@ -8,6 +8,7 @@ import praxo
 import praxo.experimental
 import praxo.experimental.portableshared
 import praxo.spec04suite
+import praxo.spec05suite
 import time
 import x.json2
 
@@ -1617,66 +1618,6 @@ fn test_retriever() {
 		[]praxo.Document{}
 	}
 	assert code == 'RETRIEVER_INVALID'
-}
-
-fn test_delegation() {
-	runner := fn (request praxo.SubagentRequest) !praxo.SubagentResult {
-		return praxo.subagent_result('task-1', request.agent_id, 'done')
-	}
-	mut manager := praxo.subagent_manager(runner)
-	manager.clock = fn () i64 { return 1700000000123456789 }
-	task := manager.run(praxo.subagent_request_mode('parent', 'child', 'look up', 'fork')) or {
-		panic(err)
-	}
-	assert task.status == 'completed'
-	assert task.mode == 'fork'
-	assert task.output == 'done'
-	assert task.error == ''
-	assert task.created_at == '2023-11-14T22:13:20.123456789Z'
-	direct := praxo.subagent_run(runner, praxo.subagent_request('parent', 'child', 'look up')) or {
-		panic(err)
-	}
-	assert direct.status == 'completed'
-
-	failing := fn (_request praxo.SubagentRequest) !praxo.SubagentResult {
-		return praxo.praxo_error('BOOM', 'boom')
-	}
-	failing_manager := praxo.subagent_manager(failing)
-	failed := failing_manager.run(praxo.subagent_request('parent', 'child', 'look up')) or {
-		panic(err)
-	}
-	assert failed.status == 'failed'
-	assert failed.error == 'BOOM'
-
-	generic := fn (_request praxo.SubagentRequest) !praxo.SubagentResult {
-		return error('bad')
-	}
-	generic_manager := praxo.subagent_manager(generic)
-	generic_task := generic_manager.run(praxo.subagent_request('parent', 'child', 'look up')) or {
-		panic(err)
-	}
-	assert generic_task.status == 'failed'
-	assert generic_task.error == 'SUBAGENT_ERROR'
-
-	mut code := ''
-	manager.run(praxo.SubagentRequest{ parent_session_id: '', agent_id: 'child' }) or {
-		code = praxo.error_code(err)
-		praxo.SubagentTask{}
-	}
-	assert code == 'SUBAGENT_INVALID'
-	code = ''
-	manager.run(praxo.SubagentRequest{ parent_session_id: 'parent', agent_id: '' }) or {
-		code = praxo.error_code(err)
-		praxo.SubagentTask{}
-	}
-	assert code == 'SUBAGENT_INVALID'
-	code = ''
-	missing_manager := &praxo.SubagentManager{}
-	missing_manager.run(praxo.subagent_request('parent', 'child', 'look up')) or {
-		code = praxo.error_code(err)
-		praxo.SubagentTask{}
-	}
-	assert code == 'SUBAGENT_INVALID'
 }
 
 fn test_mcp() {
@@ -3815,10 +3756,10 @@ fn main() {
 	test_harmovela()
 	test_otel_sink()
 	test_retriever()
-	test_delegation()
 	test_mcp()
 	test_plugin_process()
 	spec04suite.run_all04()
+	spec05suite.run_all05()
 	println('v tests passed')
 }
 

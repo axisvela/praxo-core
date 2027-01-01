@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo_core`
 - registry: [Hex](https://hex.pm/packages/praxo_core)
-- version: `0.26.0`
+- version: `0.27.0`
 - install: `{:praxo_core, "~> 0.26.0"}`
 - install_source: `{:praxo_core, path: "language/elixir"}`
-- source_tag: `elixir/v0.26.0`
+- source_tag: `elixir/v0.27.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/elixir/
 
 ## Start
@@ -50,7 +50,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`Praxo.Mcp`; stdio, plus `Praxo.McpHttp.transport` for Streamable HTTP 2025-03-26; loopback coverage includes redirect refusal, empty non-2xx rejection and timeout mapping)
 - Harmovela sink: native (`Praxo.HarmovelaSink`)
 - OpenTelemetry sink: native (transport seam) (`Praxo.OtelSink` and `Praxo.OtelMetrics`; caller supplies OTLP/HTTP transport)
-- Subagent delegation: native (`Praxo.SubagentManager`)
+- Subagent delegation: native (governed) (`Praxo.Contract04.Delegation`; shared `SubagentRequest`/`SubagentResult`/`SubagentTask`; legacy `Praxo.SubagentManager` removed)
 - Retriever: native (`Praxo.Document`, `Praxo.FuncRetriever`)
 
 ## Boundaries

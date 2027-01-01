@@ -161,12 +161,16 @@ Compaction and offload are observable through `Hooks.OnCompaction` and
 
 ## Delegation
 
-- `SubagentManager` runs delegated child tasks asynchronously with
-  launch/check/wait/update/cancel/list/prune.
+- `pkg/agent/governeddelegation` is the public governed delegation engine
+  (`Node`, `Manager`, `Handle`): launch, wait, cancel and bounded close with
+  inherited policy, narrowed tool scope, shared count budgets and bounded depth.
+- `contract04` re-exports the same governed facade for contract `0.4.0`.
+- Shared delegation data contracts remain in `pkg/agent/delegation`; the legacy
+  ungoverned `SubagentManager` symbols were removed in Go on 2026-12-30 under
+  the named compatibility exception and remain only in other language
+  implementations.
 - `SubagentIsolated` starts a child with only the request context;
   `SubagentFork` carries the parent message history.
-- A runner that implements `ControllableRunner` can accept mid-flight steering.
-- `Cancel` leaves terminal tasks unchanged; `Update` requires a running task.
 
 ## Virtual Filesystem
 

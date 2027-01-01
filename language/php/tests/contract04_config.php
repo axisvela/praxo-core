@@ -16,7 +16,7 @@ use Praxo\Core\Contract04\McpServerBinding;
 use Praxo\Core\Contract04\McpServerPlan;
 use Praxo\Core\Session;
 
-check(\Praxo\Core\SPEC_VERSION === '0.4.0', 'active SPEC_VERSION must be 0.4.0');
+check(\Praxo\Core\SPEC_VERSION === '0.5.0', 'active SPEC_VERSION must be 0.5.0');
 check(ConfigLoader::SUPPORTED_CONTRACT === '0.4.0', '0.4.0 loader contract');
 check(LegacyConfigLoader::SUPPORTED_CONTRACT === '0.3.0', 'legacy loader contract');
 

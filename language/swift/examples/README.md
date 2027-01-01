@@ -6,7 +6,7 @@
   caller-selected endpoint and model.
 - [`representative-chain/`](representative-chain/): deterministic MCP, policy,
   delegation, OTel/Harmovela, and edited-denial end-to-end chain.
-- [`advanced-delegation/`](advanced-delegation/): application-level governance
+- [`advanced-delegation/`](advanced-delegation/): governed `Contract04Delegation`
   negative checks for delegated child agents.
 - [`checkpoint/`](checkpoint/): checkpoint allowlist round trip.
 - [`event-sink/`](event-sink/): event fan-out and tool-only filtering.

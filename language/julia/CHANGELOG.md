@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.25.0 - 2026-12-31
+
+Source tag `julia/v0.25.0`.
+
+- Add native SPEC 0.5.0 ExecutionCorrelation profile under
+  `PraxoCore.Correlation` (qualified public module; root exports unchanged so
+  the published `api/0.24.0.txt` snapshot stays current): snapshot/ref/causal
+  validation and untrusted handling; `start_run`, `start_action`,
+  `start_attempt`, `authorize_retry`, `resume_run`, `add_causal_link`,
+  `add_domain_ref`, `resolve_context`, and `project`; strict W3C
+  traceparent/tracestate validation and observation codecs; bounded
+  envelope/worker/MCP `_meta` codecs and worker/MCP context adoption; product
+  mappings for NOMIVELA, EIDOVELA, SYMBIVELA, RHEOVELA, AEGIVELA, Harmovela,
+  ONTOVELA, and Kelivela; `AGENT_CORRELATION_INVALID` and
+  `AGENT_CORRELATION_CONFLICT` errors.
+- Add native Julia tests consuming all 56 SPEC 0.5.0 hand vectors and 24
+  `cor.json` scenarios. Record exported symbols in `api/0.5.0-pending.txt` for
+  the next version bump; keep published API snapshot and runtime
+  `SPEC_VERSION` `0.4.0` unchanged.
+
 ## 0.24.0 - 2026-12-28
 
 Source tag `julia/v0.24.0`.
@@ -16,10 +36,9 @@ Source tag `julia/v0.24.0`.
 
 Source tag `julia/v0.23.0`.
 
-- Staged source release `0.23.0` with public runtime `SPEC_VERSION` `0.4.0`;
-  Julia General Registry publication remains pending at the prior published
-  surface (`0.22.0` is the previous source version), and no tag is created by
-  this change.
+- Source release `0.23.0` with public runtime `SPEC_VERSION` `0.4.0` (source tag
+  pushed, created 2026-12-26); Julia General Registry publication remains pending
+  and unregistered (`0.22.0` was the previous source version at that bump).
 - Add public native `PraxoCore.Contract04` for portable configuration and
   host-bound MCP assembly: strict bounded UTF-8 JSON parsing with duplicate-key,
   unknown-field, integer-range, bool-as-integer and nested non-finite rejection;
@@ -44,8 +63,10 @@ Source tag `julia/v0.23.0`.
 - Retain the legacy `tool/portable_config.jl` `0.3.0` loader and explicitly
   reject `0.4.0` documents with `CONFIG_CONTRACT_UNSUPPORTED` before model
   resolution; keep historical `Candidate.TARGET_SPEC_VERSION` /
-  `RELEASED_SPEC_VERSION` at `0.3.0`. The generic `SubagentManager` /
-  `subagent_run` delegation path remains ungoverned and unchanged.
+  `RELEASED_SPEC_VERSION` at `0.3.0`. No legacy ungoverned `SubagentManager`
+  public symbol is exposed; the synchronous `subagent_run` helper seam remains
+  as documented, and governed delegation is available through
+  `PraxoCore.Contract04.DelegationManager`.
 - Migration: call `PraxoCore.Contract04.load` / `assemble` for exact `0.4.0`
   definitions and `Contract04.DelegationManager` for governed child work instead
   of injecting parent IDs, depth or budgets. `intentionalChanges`: present

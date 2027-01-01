@@ -2,6 +2,72 @@
 
 ## Unreleased
 
+- Add optional lifecycle-v1 observation hooks and OTLP transport-seam adapter,
+  bounded metrics/export queue, strict W3C propagation, links and identifier
+  opt-in. Observation is independent of HTTP export.
+- Cover real legacy/governed loops, physical model retries, admitted tool
+  batches, policy denial with zero attempts/effects, HITL responses, bounded
+  outcomes, privacy and explicit export failure/retry.
+- Split tool preparation/dispatch from the main loop and include previously
+  omitted correlation modules in the rockspec. Verify the isolated installed
+  rock with lifecycle allow/deny tests.
+## 0.24.0 - 2026-12-31
+
+Source tag `lua/v0.24.0`.
+
+- Add native SPEC `0.5.0` execution-correlation profile support in
+  `praxo.correlation` (aliased by `praxo.execution_correlation`) with helpers
+  `praxo.correlation.model`, `praxo.correlation.transitions`,
+  `praxo.correlation.propagation`, and `praxo.correlation.mapping`:
+  snapshot/ref/causal validation and untrusted handling, run/action/attempt/
+  retry/resume/link/ref/context/project transitions, strict W3C observation
+  codecs, envelope/worker/MCP `_meta` codecs and adoption, product mappings,
+  and `AGENT_CORRELATION_INVALID` / `AGENT_CORRELATION_CONFLICT` errors.
+- Add native Lua runner tests consuming all 56 hand vectors and COR-01..24 in
+  `tests/correlation_profile.lua` and `tests/correlation_cor.lua`.
+- Published API snapshot `api/0.23.0.txt` is intentionally left unchanged until
+  the next version bump; the future rockspec must package the new modules.
+  Exported `praxo.correlation` symbols recorded for that bump: `SPEC_VERSION`,
+  `INVALID_CODE`, `CONFLICT_CODE`, `PROPAGATION_KIND`, `PROPAGATION_VERSION`,
+  `MCP_META_KEY`, `REF_TYPES`, `CAUSAL_EDGES`, `PRODUCT_TYPES`,
+  `spec_version`, `invalid_code`, `conflict_code`, `propagation_kind`,
+  `propagation_version`, `mcp_meta_key`, `ref_types`, `causal_edges`,
+  `product_types`, `canonical_json`, `error_code`, `validate_id`,
+  `validate_ref`, `project_ref`, `validate_link`, `validate_snapshot`,
+  `validate_snapshot_untrusted`, `validate_traceparent`, `format_traceparent`,
+  `validate_tracestate`, `encode_observation`, `decode_observation`,
+  `encode_envelope`, `decode_envelope`, `encode_worker`, `decode_worker`,
+  `encode_mcp_meta`, `decode_mcp_meta`, `adopt_context`,
+  `adopt_worker_context`, `adopt_mcp_context`, `start_run`, `start_action`,
+  `start_attempt`, `authorize_retry`, `resume_run`, `add_causal_link`,
+  `add_domain_ref`, `resolve_context`, `project`, `map_ref`,
+  `map_nomivela_evidence`, `map_eidovela_context`, `map_symbivela_record`,
+  `map_rheovela_record`, `map_aegivela_record`, `map_harmovela_envelope`,
+  `map_ontovela_assertion`, `map_ontovela_effect`, `map_kelivela_record`.
+  Helper module exports recorded: model (`SPEC_VERSION`, `INVALID_CODE`,
+  `CONFLICT_CODE`, `PROPAGATION_KIND`, `PROPAGATION_VERSION`, `MCP_META_KEY`,
+  `OWN_RUN_SOURCE`, `REF_TYPES`, `REF_TYPE_SET`, `CAUSAL_EDGES`,
+  `SNAPSHOT_FIELDS`, `STRING_FIELDS`, `REF_FIELDS`, `REF_FIELD_TYPES`,
+  `MAX_SNAPSHOT_BYTES`, `MAX_ENVELOPE_BYTES`, `MAX_DOMAIN_REFS`,
+  `MAX_CAUSAL_LINKS`, `MAX_WORKER_DOMAIN_REFS`, `MAX_PROPAGATION_LINKS`,
+  `MAX_TRACESTATE_BYTES`, `MAX_TRACESTATE_MEMBERS`, `EFFECT_CERTAINTIES`,
+  `WORLD_STATE_KINDS`, `WORLD_BASIS_STATUSES`, `REAL_BASIS_KINDS`, `invalid`,
+  `conflict`, `has_control`, `trimmed`, `is_array`, `is_object`, `has`,
+  `valid_id`, `valid_session_id`, `validate_ref`, `project_ref`,
+  `validate_link`, `ref_key`, `link_key`, `validate_snapshot`,
+  `validate_snapshot_untrusted`, `deep_copy`, `canonical_json`, `byte_len`),
+  transitions (`start_run`, `start_action`, `start_attempt`, `authorize_retry`,
+  `resume_run`, `add_causal_link`, `add_domain_ref`, `resolve_context`,
+  `project`), propagation (`validate_traceparent`, `format_traceparent`,
+  `validate_tracestate`, `encode_observation`, `decode_observation`,
+  `encode_envelope`, `decode_envelope`, `encode_worker`, `decode_worker`,
+  `encode_mcp_meta`, `decode_mcp_meta`, `adopt_context`,
+  `adopt_worker_context`, `adopt_mcp_context`), mapping (`PRODUCT_TYPES`,
+  `map_ref`, `map_nomivela_evidence`, `map_eidovela_context`,
+  `map_symbivela_record`, `map_rheovela_record`, `map_aegivela_record`,
+  `map_harmovela_envelope`, `map_ontovela_assertion`, `map_ontovela_effect`,
+  `map_kelivela_record`).
+
 ## 0.23.0 - 2026-12-28
 
 Source tag `lua/v0.23.0`.

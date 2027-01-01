@@ -5,6 +5,7 @@ module praxo_agent_types
   use praxo_context, only: context_budget
   use praxo_stream, only: stream_part
   use praxo_middleware
+  use praxo_lifecycle, only: lifecycle_observer
   implicit none
   private
   public :: agent_before_run_hook, agent_after_run_hook, agent_before_tool_hook
@@ -69,6 +70,8 @@ module praxo_agent_types
   end type
 
   type :: agent_options
+    procedure(lifecycle_observer), pointer, nopass :: observe_lifecycle => null()
+    class(*), pointer :: lifecycle_ctx => null()
     class(model), pointer :: provider => null()
     type(registry), pointer :: tools => null()
     class(event_sink), pointer :: events => null()

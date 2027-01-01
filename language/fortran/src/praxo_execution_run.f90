@@ -7,6 +7,8 @@ module praxo_execution_run
   use praxo_execution
   use praxo_execution_helpers
   use praxo_stream, only: stream_part
+  use praxo_lifecycle
+  use praxo_execution_batch
   implicit none
   private
   public :: execution_options, execution_run
@@ -23,12 +25,6 @@ module praxo_execution_run
       class(*), pointer, intent(in) :: ctx
       type(run_result), intent(in) :: result
       type(sdk_error), intent(inout) :: error
-    end subroutine
-    subroutine execution_observer_hook(ctx, call, status, output, code)
-      import :: tool_call
-      class(*), pointer, intent(in) :: ctx
-      type(tool_call), intent(in) :: call
-      character(*), intent(in) :: status, output, code
     end subroutine
   end interface
 
@@ -51,6 +47,21 @@ contains
     type(session), intent(in) :: state
     character(*), intent(in) :: prompt, run_id
     type(run_result), intent(out) :: result
+    type(candidate_failure), intent(out) :: failure, delivery
+    type(lifecycle_scope), target :: observation
+    type(sdk_error) :: error
+    call lifecycle_enter(observation, options%base%observe_lifecycle, options%base%lifecycle_ctx, &
+      run_id, string_value(state%id))
+    call execution_run_body(options, state, prompt, run_id, result, failure, delivery)
+    error%code = string_value(failure%code)
+    call lifecycle_leave(observation, error)
+  end subroutine
+
+  subroutine execution_run_body(options, state, prompt, run_id, result, failure, delivery)
+    type(execution_options), intent(in) :: options
+    type(session), intent(in) :: state
+    character(*), intent(in) :: prompt, run_id
+    type(run_result), intent(out) :: result
     type(candidate_failure), intent(out) :: failure
     type(candidate_failure), intent(out) :: delivery
     type(agent_options) :: effective
@@ -69,6 +80,8 @@ contains
     character(:), allocatable :: names(:), boundary, code
     integer :: steps, step_limit, call_count, index, active, count, invoked, entered
     logical :: ok, prep_failed, cleaned, deadline_entered
+    integer :: model_token
+    integer, allocatable :: tool_tokens(:)
 
     call candidate_failure_init(failure)
     call candidate_failure_init(delivery)
@@ -192,12 +205,15 @@ contains
           exit
         end if
       end if
+      call lifecycle_begin('modelAction', model_token)
       if (.not. execution_authorize(effective, state%id, 'model.generate', '', '', local)) then
         call execution_ledger_primary(ledger, string_value(local%code), &
           authorization_boundary(string_value(local%code), 'model.generate'))
         exit
       end if
       call run_model(effective%provider, effective%delta, req, res, local)
+      if (execution_deadline_expired()) local%code = 'AGENT_DEADLINE_EXCEEDED'
+      call lifecycle_end(model_token, local)
       if (execution_deadline_expired()) then
         call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
         exit
@@ -255,7 +271,8 @@ contains
         end if
         exit
       end if
-      allocate(exec_calls(call_count), skipped(call_count), synthetic(call_count))
+      allocate(exec_calls(call_count), skipped(call_count), synthetic(call_count), tool_tokens(call_count))
+      tool_tokens = 0
       prep_failed = .false.
       do index = 1, call_count
         if (execution_deadline_expired()) then
@@ -264,8 +281,10 @@ contains
           exit
         end if
         exec_calls(index) = res%message%tool_calls(index)
+        call lifecycle_begin('toolAction', tool_tokens(index), target=string_value(exec_calls(index)%name))
         call execution_prepare_call(effective, state%id, run_id, effective%allowed_tools, &
           exec_calls(index), skipped(index), synthetic(index)%value, local)
+        call lifecycle_target(tool_tokens(index), string_value(exec_calls(index)%name))
         if (execution_deadline_expired()) then
           call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
           prep_failed = .true.
@@ -298,6 +317,15 @@ contains
       end if
       call execution_observe_batch(effective, invoke_calls, options%observer, options%observer_ctx, &
         batch_results, local)
+      count = 0
+      do index = 1, call_count
+        complete_error%code = ''
+        if (.not. skipped(index)) then
+          count = count + 1
+          complete_error%code = string_value(batch_results(count)%error)
+        end if
+        call lifecycle_end(tool_tokens(index), complete_error)
+      end do
       if (execution_deadline_expired()) then
         call execution_ledger_primary(ledger, 'AGENT_DEADLINE_EXCEEDED', 'run.execute')
         exit
@@ -317,7 +345,7 @@ contains
         call execution_ledger_primary(ledger, string_value(local%code), 'tool.invoke')
         exit
       end if
-      deallocate(exec_calls, skipped, synthetic, invoke_calls, batch_results)
+      deallocate(exec_calls, skipped, synthetic, invoke_calls, batch_results, tool_tokens)
     end do
 
     if (.not. cleaned) then
@@ -430,37 +458,6 @@ contains
           call execution_ledger_primary(ledger, string_value(hook_error%code), 'hook.invoke')
         end if
       end if
-    end do
-  end subroutine
-
-  subroutine execution_observe_batch(base, calls, observer, observer_ctx, results, primary)
-    type(agent_options), intent(in) :: base
-    type(tool_call), intent(in) :: calls(:)
-    procedure(execution_observer_hook), pointer :: observer
-    class(*), pointer, intent(in) :: observer_ctx
-    type(tool_batch_result), allocatable, intent(out) :: results(:)
-    type(sdk_error), intent(out) :: primary
-    type(sdk_error) :: local
-    character(:), allocatable :: output
-    integer :: index
-    primary%code = ''
-    allocate(results(size(calls)))
-    do index = 1, size(calls)
-      results(index)%id = calls(index)%id
-      if (associated(observer)) call observer(observer_ctx, calls(index), 'start', '', '')
-      output = ''
-      local%code = ''
-      if (associated(base%tools)) then
-        call base%tools%invoke(calls(index)%name, string_value(calls(index)%arguments), output, local)
-      else
-        local%code = 'TOOL_NOT_FOUND'
-      end if
-      results(index)%output = output
-      results(index)%error = local%code
-      if (associated(observer)) then
-        call observer(observer_ctx, calls(index), 'end', string_value(output), string_value(local%code))
-      end if
-      if (local%failed() .and. .not. primary%failed()) primary = local
     end do
   end subroutine
 

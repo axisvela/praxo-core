@@ -11,7 +11,6 @@ on:
       - "language/haskell/**"
       - "language/julia/**"
       - "language/r/**"
-      - "language/swift/**"
       - ".github/workflows/ci-optional.yml"
       - "!scripts/discovery/**"
       - "!scripts/checks/**"
@@ -25,6 +24,7 @@ on:
       - "!language/registry-metadata.json"
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
+      - "!spec/published-package-bindings.json"
       - "!spec/release-records/**"
       - "!spec/contract-0.4.0/**"
       - "spec/portable-config/**"
@@ -56,6 +56,7 @@ on:
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
       - "!scripts/languages/ruby/**"
+      - "!scripts/languages/swift/**"
       - "!scripts/languages/v/**"
       - "!scripts/consumers/upgrade_baseline.py"
   pull_request:
@@ -67,7 +68,6 @@ on:
       - "language/haskell/**"
       - "language/julia/**"
       - "language/r/**"
-      - "language/swift/**"
       - ".github/workflows/ci-optional.yml"
       - "!scripts/discovery/**"
       - "!scripts/checks/**"
@@ -81,6 +81,7 @@ on:
       - "!language/registry-metadata.json"
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
+      - "!spec/published-package-bindings.json"
       - "!spec/release-records/**"
       - "!spec/contract-0.4.0/**"
       - "spec/portable-config/**"
@@ -112,6 +113,7 @@ on:
       - "!scripts/languages/ocaml/**"
       - "!scripts/languages/php/**"
       - "!scripts/languages/ruby/**"
+      - "!scripts/languages/swift/**"
       - "!scripts/languages/v/**"
       - "!scripts/consumers/upgrade_baseline.py"
   workflow_dispatch:
@@ -176,31 +178,6 @@ jobs:
       - run: runghc -ilanguage/haskell/src language/haskell/application/policy-simulation-review/app.hs --test
       - run: cabal build --offline all
         working-directory: language/haskell
-
-  swift-conformance:
-    needs: changes
-    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'swift')
-    runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: language/swift
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.12"
-      - run: python -m unittest scripts.languages.test_split_package -v
-        working-directory: ${{ github.workspace }}
-      - run: python -m scripts.languages.swift.build_swift_package --output "$RUNNER_TEMP/swift-package"
-        working-directory: ${{ github.workspace }}
-      - run: python -m scripts.languages.swift.build_swift_package --output "$RUNNER_TEMP/swift-package" --check
-        working-directory: ${{ github.workspace }}
-      - run: swift test --package-path "$RUNNER_TEMP/swift-package"
-      - run: swift run praxo-conformance
-      - run: python3 api-snapshot.py --check
-      - run: python3 api-snapshot.py --check --candidate
-      - run: python3 language/swift/Tests/run_spec04_artifact_consumer.py
-        working-directory: ${{ github.workspace }}
 
   dart-conformance:
     needs: changes

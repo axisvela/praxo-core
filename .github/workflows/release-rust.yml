@@ -137,3 +137,10 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
         run: python ../../scripts/release/rust_publish.py crate
+      - name: Verify post-publish registry retrieval
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          version="$(python3 -c 'import pathlib, tomllib; print(tomllib.loads(pathlib.Path("language/rust/Cargo.toml").read_text(encoding="utf-8"))["package"]["version"])')"
+          artifact="$(sha256sum language/rust/crate/*.crate | awk '{print $1}')"
+          python3 -m scripts.release.post_publish_registry_smoke --registry crates --package praxo-core --version "${version}" --expected-sha256 "${artifact}"

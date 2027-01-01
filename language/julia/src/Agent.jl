@@ -12,6 +12,7 @@ using ..Middleware
 import ..Middleware: middleware_name
 import ..Middleware: before_run!, before_model!, after_model!, before_tool!, after_tool!, after_run!
 import ..Execution: _with_execution_correlation, _run_correlation
+import ..Lifecycle
 
 export AbstractModel, generate, StaticModel
 export AbstractTool, FuncTool, ToolRegistry, tool_spec
@@ -103,6 +104,7 @@ mutable struct AgentOptions
     require_tool_scope::Bool
     deadline_ms::Union{Nothing,Real}
     outcome_ledger::Any
+    lifecycle::Any
 end
 
 function AgentOptions(model::AbstractModel;
@@ -114,12 +116,13 @@ function AgentOptions(model::AbstractModel;
                       on_delta = nothing,
                       on_stream = nothing,
                       deadline_ms = nothing,
-                      outcome_ledger = nothing)
+                      outcome_ledger = nothing,
+                      lifecycle = nothing)
     AgentOptions(model, nothing, nothing, nothing, "", nothing,
         AbstractMiddleware[], Function[], nothing, String[], nothing, nothing,
         0, 0, nothing, nothing, nothing, 8, 0, Set{String}(interrupt_on),
         on_interrupt_decision, on_interrupt, on_delta, on_stream,
-        require_policy, require_tool_scope, deadline_ms, outcome_ledger)
+        require_policy, require_tool_scope, deadline_ms, outcome_ledger, lifecycle)
 end
 
 mutable struct Agent
@@ -167,35 +170,59 @@ function _run_impl(agent::Agent, session::Session, prompt::String)
     run_id = "run-$(time_ns())-$(sequence)"
     correlation = _run_correlation(run_id, session.id)
     return _with_execution_correlation(correlation) do
+    lifecycle = agent.options.lifecycle
+    attempt_counter = 0
+    run_lifecycle_finished = false
+    run_lifecycle = function(phase, error=nothing)
+        lifecycle === nothing && return
+        run_lifecycle_finished && return
+        phase == "end" && (run_lifecycle_finished = true)
+        Lifecycle.lifecycle_observe(lifecycle, Lifecycle.lifecycle_event("run", phase;
+            run_id=correlation.run_id, root_run_id=correlation.root_run_id,
+            parent_run_id=correlation.parent_run_id, session_id=correlation.session_id,
+            error=error))
+    end
     messages = copy(session.messages)
     isempty(agent.system_prompt) || pushfirst!(messages, Message(Roles.SYSTEM, agent.system_prompt))
     push!(messages, Message(Roles.USER, prompt))
     usage = Usage()
 
     before_run!(agent, RunState(run_id, prompt))
+    run_lifecycle("start")
     after_run_invoked = false
     try
         emit_stream(agent, run_id, session.id, STREAM_VALUES, 0,
                     Dict{String,Any}("prompt" => prompt, "messages" => length(messages)))
         emit_event(agent, "run.started", session.id, run_id, nothing)
         for step in 1:max_steps
-            ensure_deadline()
-            authorize(agent, Action("model.generate", session.id))
-            messages = compact(agent, messages)
-            request = Request(messages, toolspecs(agent), agent.options.tool_choice,
-                              agent.options.response_format, 0.0)
-            call = ModelCall(run_id, session.id, request)
-            before_model!(agent, call)
-            response = if call.skip
-                call.response === nothing && throw(PraxoError("AGENT_MIDDLEWARE", "agent: skipped without response"))
-                call.response
-            else
-                agent.options.on_delta === nothing ?
-                    generate_chain(agent, call.request) :
-                    generate_chain_stream(agent, call.request, agent.options.on_delta)
-            end
-            ensure_deadline()
-            after_model!(agent, call, response)
+            model_action_id = "$(run_id):model:$(step)"
+            response = Lifecycle.lifecycle_span(lifecycle, "modelAction",
+                model_action_id, "", "model.generate", correlation, () -> begin
+                ensure_deadline()
+                authorize(agent, Action("model.generate", session.id);
+                          action_id=model_action_id)
+                messages = compact(agent, messages)
+                request = Request(messages, toolspecs(agent), agent.options.tool_choice,
+                                  agent.options.response_format, 0.0)
+                call = ModelCall(run_id, session.id, request)
+                before_model!(agent, call)
+                attempt_counter += 1
+                attempt_id = "$(model_action_id):model:$(attempt_counter)"
+                result = Lifecycle.lifecycle_span(lifecycle, "modelAttempt",
+                    model_action_id, attempt_id, "model.generate", correlation, () -> begin
+                    if call.skip
+                        call.response === nothing && throw(PraxoError("AGENT_MIDDLEWARE", "agent: skipped without response"))
+                        call.response
+                    else
+                        agent.options.on_delta === nothing ?
+                            generate_chain(agent, call.request) :
+                            generate_chain_stream(agent, call.request, agent.options.on_delta)
+                    end
+                end)
+                ensure_deadline()
+                after_model!(agent, call, result)
+                result
+            end)
             emit_stream(agent, run_id, session.id, STREAM_MESSAGES, step,
                         response.message)
             usage = plus(usage, response.usage)
@@ -214,11 +241,12 @@ function _run_impl(agent::Agent, session::Session, prompt::String)
                 emit_event(agent, "run.completed", session.id, run_id, nothing)
                 record_terminal_outcome(agent, run_id, session.id, "succeeded",
                                         "OK", nothing, result)
+                run_lifecycle("end")
                 return result
             end
-            for tool_call in response.message.tool_calls
+            for (tool_index, tool_call) in enumerate(response.message.tool_calls)
                 ensure_deadline()
-                message = invoke_tool(agent, tool_call, run_id, session.id, step)
+                message = invoke_tool(agent, tool_call, run_id, session.id, step, tool_index)
                 ensure_deadline()
                 push!(messages, message)
                 emit_stream(agent, run_id, session.id, STREAM_UPDATES, step,
@@ -255,6 +283,7 @@ function _run_impl(agent::Agent, session::Session, prompt::String)
         reason = code in ("AGENT_CANCELLED", "AGENT_ABORTED") ? "AGENT_CANCELLED" :
                  (isempty(code) ? "EXECUTION_INTERNAL" : code)
         record_terminal_outcome(agent, run_id, session.id, state, reason, primary, nothing)
+        run_lifecycle("end", primary)
         throw(primary)
     end
     end
@@ -342,13 +371,15 @@ struct InterruptOutcome
 end
 
 function invoke_tool(agent::Agent, call::ToolCall, run_id::String, session_id::String,
-                     step::Integer=0)
+                     step::Integer=0, tool_index::Integer=0)
     original_name = call.name
     original_arguments = deepcopy(call.arguments)
+    tool_action_id = "$(run_id):tool:$(step):$(tool_index)"
     (isempty(agent.options.allowed_tools) || original_name in agent.options.allowed_tools) ||
         throw(PraxoError("AGENT_TOOL_NOT_ALLOWED",
             "agent: tool $(original_name) is not allowed"))
-    authorize(agent, Action("tool.invoke", session_id, original_name, original_arguments))
+    authorize(agent, Action("tool.invoke", session_id, original_name, original_arguments);
+              action_id=tool_action_id)
     agent.options.tools === nothing &&
         throw(PraxoError("TOOL_NOT_FOUND", "tool $(original_name) is not registered"))
     context = ToolCallContext(run_id, session_id, call)
@@ -370,7 +401,8 @@ function invoke_tool(agent::Agent, call::ToolCall, run_id::String, session_id::S
             "agent: tool $(active.name) is not allowed"))
     if outcome.edited || active.name != original_name ||
        !Json.equals(active.arguments, original_arguments)
-        authorize(agent, Action("tool.invoke", session_id, active.name, active.arguments))
+        authorize(agent, Action("tool.invoke", session_id, active.name, active.arguments);
+                  action_id=tool_action_id)
     end
     tool = get(agent.options.tools, active.name)
     emit_event(agent, "tool.call", session_id, run_id,
@@ -380,8 +412,15 @@ function invoke_tool(agent::Agent, call::ToolCall, run_id::String, session_id::S
                                  "arguments" => active.arguments))
     value = nothing
     error = nothing
+    lifecycle = agent.options.lifecycle
     try
-        value = invoke(tool, active.arguments)
+        value = Lifecycle.lifecycle_span(lifecycle, "toolAction",
+            tool_action_id, "", "tool.invoke", current_correlation(), () -> begin
+            attempt_id = "$(tool_action_id):tool:$(time_ns())"
+            Lifecycle.lifecycle_span(lifecycle, "toolAttempt",
+                tool_action_id, attempt_id, "tool.invoke", current_correlation(),
+                () -> invoke(tool, active.arguments))
+        end)
     catch exception
         error = exception isa PraxoError ? exception :
             PraxoError("TOOL_ERROR", sprint(showerror, exception))
@@ -521,11 +560,20 @@ function validate_decision(decision)
     decision
 end
 
-function authorize(agent::Agent, action::Action)
+function authorize(agent::Agent, action::Action; action_id::String="")
     agent.options.policy === nothing && return
-    decision = validate_decision(authorize(agent.options.policy, action))
-    decision.allowed || throw(PraxoError("AGENT_POLICY_DENIED",
-        "agent: $(action.kind) denied: $(decision.reason)"))
+    check = () -> begin
+        decision = validate_decision(authorize(agent.options.policy, action))
+        decision.allowed || throw(PraxoError("AGENT_POLICY_DENIED",
+            "agent: $(action.kind) denied: $(decision.reason)"))
+        nothing
+    end
+    lifecycle = agent.options.lifecycle
+    lifecycle === nothing && return check()
+    attempt_id = "$(isempty(action_id) ? "policy" : action_id):policy:$(time_ns())"
+    Lifecycle.lifecycle_span(lifecycle, "policy", action_id, attempt_id,
+        "policy.authorize", current_correlation(), check)
+    nothing
 end
 
 function emit_event(agent::Agent, type::String, session_id::String, run_id::String, data)

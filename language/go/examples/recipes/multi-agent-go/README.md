@@ -1,8 +1,8 @@
 # Multi-Agent Delegation Recipe (Go)
 
-This recipe exercises the asynchronous subagent manager: launch, observe, wait,
-steer, cancel, list, and prune delegated tasks. It uses deterministic fake
-runners and no model service or external agent.
+This recipe exercises the public governed delegation facade in `contract04`:
+trusted root construction, policy-inheriting launch, shared model budgets, wait,
+cancel, and bounded close over deterministic fake models and no external model service.
 
 **Evidence level: L1 contract recipe.** It demonstrates the delegation manager's
 local task semantics. It does not prove durable child execution, remote agent
@@ -18,13 +18,11 @@ GOWORK=off go test -mod=readonly -v ./...
 
 The tests show:
 
-- launch requires a parent session and agent id;
-- completion, failure, cancellation, and default isolated mode;
-- a mid-flight update is forwarded only while the task is running;
-- an update is rejected when the runner is not controllable or the task is
-  terminal;
-- List filters by parent session and Prune removes terminal tasks only;
-- Wait honors context cancellation and rejects unknown task ids.
+- launch requires a trusted parent handle and rejects reset fields;
+- completion, failure and cancellation states;
+- bounded close reports incomplete while entered work is still active;
+- siblings share one cumulative model-call budget;
+- Wait honors context cancellation and rejects unknown or root handles.
 
 From the repository root, `python -m scripts.consumers.go.test_go_multi_agent_recipe -v`
 repeats the checks in a fresh temporary module using the published package.

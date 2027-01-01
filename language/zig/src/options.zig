@@ -3,6 +3,7 @@ const contract = @import("contract.zig");
 const execution = @import("execution.zig");
 const models = @import("models.zig");
 const runtime = @import("runtime.zig");
+const lifecycle = @import("lifecycle.zig");
 
 pub const PolicyResultFn = *const fn (ctx: *anyopaque, action: models.Action) anyerror!models.Decision;
 
@@ -15,6 +16,7 @@ pub const Options = struct {
     model: agent.Model,
     tools: ?*agent.Registry = null,
     events: ?runtime.EventSink = null,
+    lifecycle_observer: ?lifecycle.Observer = null,
     policy: ?agent.PolicyFn = null,
     policy_ctx: ?*anyopaque = null,
     policy_result: ?PolicyResultFn = null,

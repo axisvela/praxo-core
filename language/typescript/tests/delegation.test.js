@@ -1,120 +1,76 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const {
-  SubagentManager,
-  SubagentUpdateUnsupported,
-} = require("../dist");
+const praxo = require("../dist");
+const delegated = require("../dist/delegation");
+const governed = require("../dist/contract04");
 
-function request() {
-  return {
-    parentSessionId: "parent",
-    agentId: "child",
-    prompt: "do work",
-    mode: "fork",
-  };
+function root(generate = async () => ({ message: { role: "assistant", content: "done" } })) {
+  return governed.newRoot(
+    { generate },
+    [],
+    [],
+    [],
+    { authorize: () => ({ allowed: true }) },
+    { childRuns: 4, modelCalls: 4, toolCalls: 0, maxDepth: 2 }
+  );
 }
 
-test("launch and wait complete a child run", async () => {
-  const runner = {
-    async run() {
-      return { output: "done" };
-    },
-  };
-  const manager = new SubagentManager(runner);
-  const task = await manager.launch(request());
-  assert.equal(task.parentSessionId, "parent");
-  assert.equal(task.agentId, "child");
-  assert.equal(task.mode, "fork");
-  const final = await manager.wait(task.id, 2000);
-  assert.equal(final.status, "completed");
-  assert.equal(final.output, "done");
+test("legacy ungoverned manager export is removed", () => {
+  assert.equal(Object.hasOwn(praxo, "SubagentManager"), false);
+  assert.equal(Object.hasOwn(delegated, "SubagentManager"), false);
+  assert.equal(delegated.SubagentManager, undefined);
 });
 
-test("failure is reported", async () => {
-  const manager = new SubagentManager({
-    async run() {
-      throw new Error("boom");
-    },
-  });
-  const task = await manager.launch(request());
-  const final = await manager.wait(task.id, 2000);
-  assert.equal(final.status, "failed");
-  assert.match(final.error, /boom/);
+test("shared update-unsupported error contract is retained", () => {
+  const error = new praxo.SubagentUpdateUnsupported();
+  assert.ok(error instanceof praxo.PraxoError);
+  assert.equal(error.code, "AGENT_SUBAGENT_UPDATE_UNSUPPORTED");
+  assert.equal(error.message, "agent: subagent update unsupported");
+  assert.equal(error.name, "SubagentUpdateUnsupported");
 });
 
-test("queued cancellation before dispatch never calls the runner", async () => {
-  let calls = 0;
-  const manager = new SubagentManager({
-    async run() {
-      calls += 1;
-      return { output: "unexpected" };
-    },
-  });
-  const task = await manager.launch(request());
-  assert.equal(task.status, "queued");
-  assert.equal(manager.check(task.id).status, "queued");
-  await manager.cancel(task.id);
-  const final = await manager.wait(task.id, 2000);
-  assert.equal(final.status, "canceled");
-  await new Promise((resolve) => setImmediate(resolve));
-  await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.equal(calls, 0);
-  assert.equal(manager.check(task.id).status, "canceled");
+test("governed delegation manager completes a child run", async () => {
+  const manager = new governed.DelegationManager(root(), 1, 4);
+  try {
+    const handle = manager.launch(manager.root, "do work", []);
+    assert.equal(handle.id, "child-1");
+    const final = await manager.wait(handle, 2000);
+    assert.equal(final.parentId, "root");
+    assert.equal(final.status, "completed");
+    assert.equal(final.output, "done");
+  } finally {
+    assert.equal(await manager.close(), true);
+  }
 });
 
-test("cancel requests do not settle a running task before its runner exits", async () => {
-  let release;
-  const manager = new SubagentManager({ run: () => new Promise(resolve => {
-    release = () => resolve({ output: "late" });
-  }) });
-  const task = await manager.launch(request());
-  await new Promise((resolve) => setImmediate(resolve));
-  await manager.cancel(task.id);
-  assert.equal(manager.check(task.id).status, "running");
-  release();
-  const final = await manager.wait(task.id, 2000);
-  assert.equal(final.status, "canceled");
-  assert.equal(final.output, "");
+test("governed delegation manager reports model failure", async () => {
+  const manager = new governed.DelegationManager(root(async () => {
+    throw new Error("boom");
+  }), 1, 4);
+  try {
+    const handle = manager.launch(manager.root, "do work", []);
+    const final = await manager.wait(handle, 2000);
+    assert.equal(final.status, "failed");
+    assert.equal(final.output, "");
+    assert.equal(final.error, "delegation execution failed");
+  } finally {
+    assert.equal(await manager.close(), true);
+  }
 });
 
-test("update forwards to a controllable runner", async () => {
-  let release;
-  const updates = [];
-  const runner = {
-    async run() {
-      await new Promise((resolve) => {
-        release = resolve;
-      });
-      return { output: "released" };
-    },
-    async update(taskId, prompt) {
-      updates.push([taskId, prompt]);
-    },
-  };
-  const manager = new SubagentManager(runner);
-  const task = await manager.launch(request());
-  await new Promise((resolve) => setImmediate(resolve));
-  await manager.update(task.id, "steer");
-  assert.deepEqual(updates, [[task.id, "steer"]]);
-  release();
-  const final = await manager.wait(task.id, 2000);
-  assert.equal(final.status, "completed");
-});
-
-test("update is rejected without a controllable runner", async () => {
-  const manager = new SubagentManager({ run: () => new Promise(() => {}) });
-  const task = await manager.launch(request());
-  await new Promise((resolve) => setImmediate(resolve));
-  await assert.rejects(
-    () => manager.update(task.id, "steer"),
-    SubagentUpdateUnsupported
-  );
-  await manager.cancel(task.id);
-});
-
-test("unknown tasks are rejected", async () => {
-  const manager = new SubagentManager({ async run() { return { output: "" }; } });
-  assert.equal(manager.check("missing"), undefined);
-  await assert.rejects(() => manager.wait("missing", 100));
+test("governed delegation manager rejects unknown handles", async () => {
+  const manager = new governed.DelegationManager(root(), 1, 4);
+  try {
+    await assert.rejects(
+      () => manager.wait({ id: "missing" }, 100),
+      error => error instanceof governed.DelegationError && error.reason === "parent-denied"
+    );
+    assert.throws(
+      () => manager.cancel({ id: "missing" }),
+      error => error instanceof governed.DelegationError && error.reason === "parent-denied"
+    );
+  } finally {
+    assert.equal(await manager.close(), true);
+  }
 });

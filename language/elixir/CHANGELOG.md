@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- Add native SPEC `0.5.0` execution-correlation profile support under
+  `Praxo.ExecutionCorrelation` with helpers `Praxo.Correlation.Model`,
+  `Praxo.Correlation.Transitions`, `Praxo.Correlation.Propagation`, and
+  `Praxo.Correlation.Mapping`: snapshot/ref/causal-link validation and
+  untrusted handling, `start_run`, `start_action`, `start_attempt`,
+  `authorize_retry`, `resume_run`, `add_causal_link`, `add_domain_ref`,
+  `resolve_context`, `project`, strict W3C traceparent/tracestate headers,
+  observation/envelope/worker/MCP `_meta` codecs, worker/MCP adoption, and
+  product mappings with `AGENT_CORRELATION_INVALID` /
+  `AGENT_CORRELATION_CONFLICT` errors.
+- Add native Elixir runner tests covering all 56 0.5.0 correlation,
+  propagation and product-mapping vectors plus COR-01..24 model scenarios
+  (`tests/correlation_profile_test.exs`, `tests/correlation_cor_test.exs`),
+  and refresh `api/0.27.0.txt` for the added public exports.
+
+## 0.27.0 - 2026-12-30
+
+Source tag `elixir/v0.27.0`.
+
+- Remove the legacy ungoverned `Praxo.SubagentManager` symbols under the named
+  2026-12-30 compatibility exception and migrate to `Praxo.Contract04.Delegation`.
+  Shared `Praxo.SubagentRequest`, `Praxo.SubagentResult`, and
+  `Praxo.SubagentTask` structs remain public.
+
 ## 0.26.0 - 2026-12-28
 
 Source tag `elixir/v0.26.0`.

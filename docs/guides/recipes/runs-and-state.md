@@ -160,23 +160,26 @@ exercise, not process/WASM isolation or manifest trust evidence.
 
 ## Delegated Subagents {#delegated-subagents}
 
-`pkg/agent/delegation.SubagentManager` launches asynchronous child tasks over a
-`SubagentRunner`, tracks queued/running/terminal state, and supports optional
-mid-flight steering.
+`pkg/agent/governeddelegation` launches governed asynchronous child tasks over a
+model/tool/policy root, tracks queued/running/terminal state, and enforces
+policy inheritance, narrowed scope, shared budgets and bounded depth. The
+legacy `pkg/agent/delegation.SubagentManager` was removed in Go on 2026-12-30
+under the named compatibility exception.
 
 ```go
-manager := delegation.NewSubagentManager(runner)
-task, err := manager.Launch(ctx, delegation.SubagentRequest{
-    ParentSessionID: "parent", AgentID: "researcher", Prompt: "inspect the issue",
+root, err := governeddelegation.New(ctx, model, tools, []string{"read"}, []string{"read"}, policyHook, governeddelegation.Limits{
+    ChildRuns: 2, ModelCalls: 4, ToolCalls: 1, MaxDepth: 1,
 })
+manager, err := governeddelegation.NewManager(root, 1, 2)
+handle, err := manager.Launch(manager.Root(), "inspect the issue", []string{"read"}, nil)
 if err != nil {
     return err
 }
-finished, err := manager.Wait(ctx, task.ID)
+finished, err := manager.Wait(ctx, handle)
 ```
 
-Only running tasks accept updates; cancellation is terminal; `List` filters by
-parent session; `Prune` removes terminal tasks only. See the
+Cancellation is a request and only terminal after runner exit; `Close` is
+bounded while entered work is active. See the
 [multi-agent recipe](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/recipes/multi-agent-go)
 and the [multi-agent guide](../multi-agent.md). The manager is local task
 coordination, not a durable remote worker or cross-process recovery service.

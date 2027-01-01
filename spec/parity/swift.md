@@ -1,14 +1,14 @@
 # Swift Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source `0.24.0` (source tag `swift/v0.24.0` source tag pushed to origin)
+Source `0.25.0` (source tag `swift/v0.25.0`, source tag not created yet; staged in source metadata)
 carries the core loop and execution contract 0.4.0. The
 Core passes all eleven vector groups at `SPEC_VERSION` 0.4.0, its core and
 execution-contract tests, the active SPEC 0.4.0 governance, configuration/MCP
 lifecycle and governed-delegation suites, and its released public API snapshot
-(`language/swift/api/0.24.0.txt`). `partial` marks a surface that
+(`language/swift/api/0.25.0.txt`). `partial` marks a surface that
 covers the vector behavior and common path but not every optional Go hook or
 provider adapter. `n/a` marks a Go surface with no Swift equivalent claim.
 
@@ -61,6 +61,28 @@ provider adapter. `n/a` marks a Go surface with no Swift equivalent claim.
 | `agent.StatusCancelled` | `CandidateOptions.cancellation`, `AGENT_CANCELLED` | partial | P2 |
 | `agent.Options.MaxParallelTools` | `CandidateOptions.maxParallelTools` (bounded batch observer) | partial | P2 |
 | `agent.Agent.Run` | `CandidateRunner.run` released governed entry with final effective-call history, shared stream model middleware, observed batch outcomes, cancellation ordering, primary-error precedence and completion delivery handling | parity | P2 |
+
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Swift symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `LifecycleKind` | partial | P2 |
+| `agent.LifecyclePhase` | `LifecyclePhase` | parity | P2 |
+| `agent.LifecycleOutcome` | `LifecycleOutcome` | parity | P2 |
+| `agent.LifecycleError` | `LifecycleError` | partial | P2 |
+| `agent.LifecycleEvent` | `LifecycleEvent` | partial | P2 |
+| `agent.LifecycleObserver` | `LifecycleObserver`, `LifecycleObserverFunc`, `AgentOptions.lifecycle`, `CandidateOptions.lifecycle` | partial | P2 |
+| `agent.Options.Lifecycle` | `Lifecycle`, `OtelLifecycle`, `LifecycleOptions`, `LifecycleProfile` | partial | P2 |
+| `correlation.ParseTraceParent` | `W3CPropagator`, `Propagator`, `newW3CPropagator`, `TraceContext`, `InvalidTraceParentError`, `parseTraceParent` | partial | P2 |
+| `correlation.FormatTraceParent` | `formatTraceParent`, `currentTraceContext`, `withTraceContext` | partial | P2 |
+| `correlation.ParseTraceState` | `parseTraceState` | partial | P2 |
+
+`Tests/PraxoCoreTests/LifecycleOtelTests.swift` is included in SwiftPM discovery
+and the Windows contract runner. Its injected-transport tests cover Agent
+topology, policy-denied tools without attempts, duration/status mapping, bounded
+metric keys, privacy defaults and opt-in, W3C propagation/links, and failed export
+retention without changing execution results. Windows runner verification is
+separate from full SwiftPM/macOS and live collector acceptance.
 
 ## Execution Contract 0.4.0
 

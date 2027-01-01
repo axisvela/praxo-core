@@ -14,64 +14,75 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 jobs:
-  pr-gate:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.route.outputs.full }}
+      core: ${{ steps.route.outputs.core }}
+      docs: ${{ steps.route.outputs.docs }}
+      languages: ${{ steps.route.outputs.languages }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: route
+        name: Classify changed paths
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          WORKFLOW_FILE: .github/workflows/pr-gate.yml
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: python3 -m scripts.ci.ci_changes
+
+  docs-build:
+    needs: changes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - id: core
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="${{ github.event.pull_request.base.sha }}"
-          elif [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
-            base="${{ github.event.before }}"
-          else
-            echo "core=true" >> "$GITHUB_OUTPUT"
-            echo "python=true" >> "$GITHUB_OUTPUT"
-            echo "typescript=true" >> "$GITHUB_OUTPUT"
-            echo "java=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          changed="$(git diff --name-only "$base" HEAD)"
-          if printf '%s\n' "$changed" | grep -Eq '^(language/go/(pkg|internal|cmd|api|tests|benchmarks|contract04|adapters)/|language/go/(go\.mod|go\.sum|VERSION)$|spec/|\.github/workflows/pr-gate\.yml$)'; then
-            echo "core=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "core=false" >> "$GITHUB_OUTPUT"
-          fi
-          if printf '%s\n' "$changed" | grep -Eq '^(spec/|language/python/|\.github/workflows/pr-gate\.yml$)'; then
-            echo "python=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "python=false" >> "$GITHUB_OUTPUT"
-          fi
-          if printf '%s\n' "$changed" | grep -Eq '^(spec/|language/typescript/|\.github/workflows/pr-gate\.yml$)'; then
-            echo "typescript=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "typescript=false" >> "$GITHUB_OUTPUT"
-          fi
-          if printf '%s\n' "$changed" | grep -Eq '^(spec/|language/java/|\.github/workflows/pr-gate\.yml$)'; then
-            echo "java=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "java=false" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.core.outputs.core == 'true'
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m scripts.checks.check_contract_versions
+      - run: python -m scripts.checks.check_implementation_bindings
+      - run: python -m scripts.checks.check_published_package_bindings
+      - run: python -m scripts.checks.check_contract_isolation
+      - run: python -m scripts.checks.check_language_releases --no-tags
+      - run: python -m scripts.checks.check_registry_state
+      - run: python -m scripts.checks.check_current_status
+      - run: python -m scripts.checks.check_consumer_pins
+      - run: python -m scripts.checks.check_version_tags --no-tags
+      - run: python -m scripts.discovery.sync_language_registry_docs --check
+      - run: python -m scripts.discovery.sync_support_status --check
+      - run: python -m unittest scripts.discovery.test_language_registry_docs scripts.checks.test_contract04_public_candidates
+      - run: python -m scripts.ci.check_ci_workflow_coverage
+      - run: python -m scripts.ci.sync_ci_routing --check
+
+  core-runtime:
+    needs: changes
+    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.core == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'go')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.26.12"
-      - if: steps.core.outputs.core == 'true'
-        run: go test -timeout=120s ./pkg/... ./internal/... ./contract04/...
+      - run: go test -timeout=120s ./pkg/... ./internal/... ./contract04/...
         working-directory: language/go
         env:
           GOWORK: "off"
-      - if: steps.core.outputs.core == 'true'
-        run: go vet ./pkg/... ./internal/... ./contract04/...
+      - run: go vet ./pkg/... ./internal/... ./contract04/...
         working-directory: language/go
         env:
           GOWORK: "off"
-      - if: steps.core.outputs.core == 'true'
-        name: Test Go adapter modules
+      - name: Test Go adapter modules
         shell: bash
         working-directory: language/go
         env:
@@ -81,83 +92,86 @@ jobs:
           for mod in mcp otel anthropic gemini harmovela a2a multiagent workspace kelivela; do
             (cd "adapters/$mod" && go test -timeout=120s ./... && go vet ./...)
           done
+
+  python-runtime:
+    needs: changes
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'python')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - if: steps.core.outputs.python == 'true'
-        run: python -m unittest tests.test_governance_candidate -v
+      - run: python -m unittest tests.test_governance_candidate -v
         working-directory: language/python
-      - if: steps.core.outputs.python == 'true'
-        run: python conformance/run.py
+      - run: python conformance/run.py
         working-directory: language/python
-      - if: steps.core.outputs.python == 'true'
-        run: python api-snapshot.py --check
+      - run: python api-snapshot.py --check
         working-directory: language/python
-      - if: steps.core.outputs.python == 'true'
-        run: python api-signatures.py --check
+      - run: python api-signatures.py --check
         working-directory: language/python
-      - if: steps.core.outputs.python == 'true'
-        run: python -m unittest discover -s tests
+      - run: python -m unittest discover -s tests
         working-directory: language/python
-      - if: steps.core.outputs.typescript == 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+
+  typescript-runtime:
+    needs: changes
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'typescript')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
-      - if: steps.core.outputs.typescript == 'true'
-        run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
         working-directory: language/typescript
-      - if: steps.core.outputs.typescript == 'true'
-        run: npm run build
+      - run: npm run build
         working-directory: language/typescript
-      - if: steps.core.outputs.typescript == 'true'
-        run: npm run api:check
+      - run: npm run api:check
         working-directory: language/typescript
-      - if: steps.core.outputs.typescript == 'true'
-        run: node api-snapshot.js --contract04 --check && node api-signatures.js --contract04 --check
+      - run: node api-snapshot.js --contract04 --check && node api-signatures.js --contract04 --check
         working-directory: language/typescript
-      - if: steps.core.outputs.typescript == 'true'
-        run: npm run conformance
+      - run: npm run conformance
         working-directory: language/typescript
-      - if: steps.core.outputs.typescript == 'true'
-        run: node --test tests/governance-candidate.test.js
+      - run: node --test tests/governance-candidate.test.js
         working-directory: language/typescript
-      - if: steps.core.outputs.typescript == 'true'
-        run: node --test tests/all.test.js
+      - run: node --test tests/all.test.js
         working-directory: language/typescript
-      - if: steps.core.outputs.typescript == 'true'
-        run: node examples/kelivela/main.js
+      - run: node examples/kelivela/main.js
         working-directory: language/typescript
-      - if: steps.core.outputs.java == 'true'
-        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+
+  java-runtime:
+    needs: changes
+    if: needs.changes.outputs.full == 'true' || contains(fromJSON(needs.changes.outputs.languages), 'java')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: "21"
-      - if: steps.core.outputs.java == 'true'
-        run: mvn -q -DskipTests test-compile
+      - run: mvn -q -DskipTests test-compile
         working-directory: language/java
-      - if: steps.core.outputs.java == 'true'
-        run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceCandidateSelfTest
+      - run: java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceCandidateSelfTest
         working-directory: language/java
-      - if: steps.core.outputs.java == 'true'
-        run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check
+      - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check
         working-directory: language/java
-      - if: steps.core.outputs.java == 'true'
-        run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --contract04 --check
+      - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --contract04 --check
         working-directory: language/java
-      - if: steps.core.outputs.java == 'true'
-        run: java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --check
+      - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --check
         working-directory: language/java
-      - if: steps.core.outputs.java == 'true'
-        run: java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --contract04 --check
+      - run: java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --contract04 --check
         working-directory: language/java
-      - if: steps.core.outputs.java == 'true'
-        run: java -cp target/classes com.axisvela.praxo.conformance.Run
+      - run: java -cp target/classes com.axisvela.praxo.conformance.Run
         working-directory: language/java
-      - if: steps.core.outputs.java == 'true'
-        run: java -Xint -cp target/classes:target/test-classes com.axisvela.praxo.contract04tests.Contract04SelfTest
+      - run: java -Xint -cp target/classes:target/test-classes com.axisvela.praxo.contract04tests.Contract04SelfTest
         working-directory: language/java
-      - if: steps.core.outputs.java == 'true'
-        name: Java public self-tests
+      - name: Java public self-tests
         shell: bash
         working-directory: language/java
         run: |
@@ -172,16 +186,22 @@ jobs:
           java -cp target/classes:target/test-classes com.axisvela.praxo.adapters.KelivelaSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentLifecycleSelfTest
           java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentStreamSelfTest
-      - run: python -m scripts.checks.check_contract_versions
-      - run: python -m scripts.checks.check_implementation_bindings
-      - run: python -m scripts.checks.check_contract_isolation
-      - run: python -m scripts.checks.check_language_releases --no-tags
-      - run: python -m scripts.checks.check_registry_state
-      - run: python -m scripts.checks.check_current_status
-      - run: python -m scripts.checks.check_consumer_pins
-      - run: python -m scripts.checks.check_version_tags --no-tags
-      - run: python -m scripts.discovery.sync_language_registry_docs --check
-      - run: python -m scripts.discovery.sync_support_status --check
-      - run: python -m unittest scripts.discovery.test_language_registry_docs scripts.checks.test_contract04_public_candidates
-      - run: python -m scripts.ci.check_ci_workflow_coverage
-      - run: python -m scripts.ci.sync_ci_routing --check
+
+  pr-gate:
+    if: always()
+    needs:
+      - changes
+      - docs-build
+      - core-runtime
+      - python-runtime
+      - typescript-runtime
+      - java-runtime
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Evaluate scoped PR gate
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 -m scripts.ci.evaluate_pr_gate

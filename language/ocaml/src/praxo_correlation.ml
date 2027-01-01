@@ -1,0 +1,41 @@
+type json = Praxo_types.json
+
+include Praxo_correlation_types
+
+let validate_id = valid_id_json
+
+let start_run = Praxo_correlation_state.start_run
+let start_action = Praxo_correlation_state.start_action
+let start_attempt = Praxo_correlation_state.start_attempt
+let authorize_retry = Praxo_correlation_state.authorize_retry
+let resume_run = Praxo_correlation_state.resume_run
+let add_causal_link = Praxo_correlation_state.add_causal_link
+let add_domain_ref = Praxo_correlation_state.add_domain_ref
+let resolve_context = Praxo_correlation_state.resolve_context
+let project = Praxo_correlation_state.project
+
+let validate_traceparent = Praxo_correlation_propagation.validate_traceparent
+let format_traceparent = Praxo_correlation_propagation.format_traceparent
+let validate_tracestate = Praxo_correlation_propagation.validate_tracestate
+let encode_observation = Praxo_correlation_propagation.encode_observation
+let decode_observation = Praxo_correlation_propagation.decode_observation
+let encode_envelope = Praxo_correlation_propagation.encode_envelope
+let decode_envelope = Praxo_correlation_propagation.decode_envelope
+let encode_worker = Praxo_correlation_propagation.encode_worker
+let decode_worker = Praxo_correlation_propagation.decode_worker
+let encode_mcp_meta = Praxo_correlation_propagation.encode_mcp_meta
+let decode_mcp_meta = Praxo_correlation_propagation.decode_mcp_meta
+let adopt_context = Praxo_correlation_propagation.adopt_context
+let adopt_worker_context = Praxo_correlation_propagation.adopt_worker_context
+let adopt_mcp_context = Praxo_correlation_propagation.adopt_mcp_context
+
+let map_ref = Praxo_correlation_mapping.map_ref
+let map_nomivela_evidence = Praxo_correlation_mapping.map_nomivela_evidence
+let map_eidovela_context = Praxo_correlation_mapping.map_eidovela_context
+let map_symbivela_record = Praxo_correlation_mapping.map_symbivela_record
+let map_rheovela_record = Praxo_correlation_mapping.map_rheovela_record
+let map_aegivela_record = Praxo_correlation_mapping.map_aegivela_record
+let map_harmovela_envelope = Praxo_correlation_mapping.map_harmovela_envelope
+let map_ontovela_assertion = Praxo_correlation_mapping.map_ontovela_assertion
+let map_ontovela_effect = Praxo_correlation_mapping.map_ontovela_effect
+let map_kelivela_record = Praxo_correlation_mapping.map_kelivela_record

@@ -1,6 +1,6 @@
 # PRAXO-CORE C Framework Implementation
 
-C11 implementation of the PRAXO-CORE Core contract (`SPEC_VERSION` `0.4.0`) with source version `0.30.0`.
+C11 implementation of the PRAXO-CORE Core contract (`SPEC_VERSION` `0.5.0`) with source version `0.30.0`.
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.
 
@@ -176,6 +176,10 @@ are not all public header symbols, so this check does not validate parity rows.
 | `src/plugin.c` | Manifest v1 parsing and validation |
 | `src/conformance.c` | Vector groups |
 | `src/main.c` | Conformance entry point |
+
+No legacy ungoverned `SubagentManager` public symbol is exposed. The synchronous
+subagent helper seam remains as documented, and governed delegation is available
+through the public `0.4.0` `include/praxo_delegation04.h` API.
 
 Wire names preserve the Go casing, including `image_url` and `runId`.
 

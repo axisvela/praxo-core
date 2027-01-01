@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for PHP, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on Packagist. Current version `0.27.0`, source
-tag `php/v0.27.0`. Registry pages are release snapshots; verify
+**Status:** published on Packagist. Current version `0.28.0`, source
+tag `php/v0.28.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `axisvela/praxo-core` |
 | Registry | [Packagist](https://packagist.org/packages/axisvela/praxo-core) |
-| Version | `0.27.0` |
+| Version | `0.28.0` |
 | Install | `composer require axisvela/praxo-core` |
 | Install (source/release prepared) | `Composer path repository: language/php` |
-| Source tag | `php/v0.27.0` |
+| Source tag | `php/v0.28.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.4.0` |
+| Contract | `SPEC_VERSION` `0.5.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/php/ |
 
 ## Get Started
@@ -73,7 +73,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | MCP client | native | `Praxo\Core\Adapters\MCPClient`; stdio, plus `HttpMCPTransport` for Streamable HTTP 2025-03-26 |
 | Harmovela sink | native | `Praxo\Core\Adapters\HarmovelaSink` |
 | OpenTelemetry sink | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
-| Subagent delegation | native (synchronous seam) | `SubagentManager::run`; no asynchronous manager |
+| Subagent delegation | native (governed) | `Praxo\Core\Contract04\DelegationManager`; shared request/result/task DTOs; legacy `SubagentManager` removed |
 | Retriever | native | `Document`, `Retriever`, `FuncRetriever` |
 
 ## Boundaries

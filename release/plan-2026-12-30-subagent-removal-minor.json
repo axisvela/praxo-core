@@ -1,0 +1,135 @@
+{
+  "schema": "praxo-language-release-plan",
+  "version": 1,
+  "date": "2026-12-30",
+  "target_spec_version": "0.4.0",
+  "note": "Staged minor source-version bump for the 14 implementations that removed legacy SubagentManager after the last published source tags. Published API snapshots remain immutable; new source snapshots are generated at the target version. No tags or registry publication are performed.",
+  "languages": {
+    "Python": {
+      "current": "0.28.0",
+      "target": "0.29.0",
+      "source_tag": "python/v0.29.0",
+      "mirror_repo": "axisvela/praxo-core-python",
+      "mirror_tag": "v0.29.0",
+      "registry_workflow": "release-python.yml",
+      "bump": "minor"
+    },
+    "TypeScript": {
+      "current": "0.28.0",
+      "target": "0.29.0",
+      "source_tag": "typescript/v0.29.0",
+      "mirror_repo": "axisvela/praxo-core-typescript",
+      "mirror_tag": "v0.29.0",
+      "registry_workflow": "release-typescript.yml",
+      "bump": "minor"
+    },
+    "Java": {
+      "current": "0.28.0",
+      "target": "0.29.0",
+      "source_tag": "java/v0.29.0",
+      "mirror_repo": "axisvela/praxo-core-java",
+      "mirror_tag": "v0.29.0",
+      "registry_workflow": "release-java.yml",
+      "bump": "minor"
+    },
+    "Rust": {
+      "current": "0.27.0",
+      "target": "0.28.0",
+      "source_tag": "rust/v0.28.0",
+      "mirror_repo": "axisvela/praxo-core-rust",
+      "mirror_tag": "v0.28.0",
+      "registry_workflow": "release-rust.yml",
+      "bump": "minor"
+    },
+    "C#": {
+      "current": "0.25.0",
+      "target": "0.26.0",
+      "source_tag": "csharp/v0.26.0",
+      "mirror_repo": "axisvela/praxo-core-csharp",
+      "mirror_tag": "v0.26.0",
+      "registry_workflow": "release-csharp.yml",
+      "bump": "minor"
+    },
+    "PowerShell": {
+      "current": "0.21.0",
+      "target": "0.22.0",
+      "source_tag": "powershell/v0.22.0",
+      "mirror_repo": "axisvela/praxo-core-powershell",
+      "mirror_tag": "v0.22.0",
+      "registry_workflow": "release-powershell.yml",
+      "bump": "minor"
+    },
+    "PHP": {
+      "current": "0.27.0",
+      "target": "0.28.0",
+      "source_tag": "php/v0.28.0",
+      "mirror_repo": "axisvela/praxo-core-php",
+      "mirror_tag": "v0.28.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "Swift": {
+      "current": "0.24.0",
+      "target": "0.25.0",
+      "source_tag": "swift/v0.25.0",
+      "mirror_repo": "axisvela/praxo-core-swift",
+      "mirror_tag": "v0.25.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "D": {
+      "current": "0.22.0",
+      "target": "0.23.0",
+      "source_tag": "d/v0.23.0",
+      "mirror_repo": "axisvela/praxo-core-d",
+      "mirror_tag": "v0.23.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    },
+    "Dart": {
+      "current": "0.22.0",
+      "target": "0.23.0",
+      "source_tag": "dart/v0.23.0",
+      "mirror_repo": "axisvela/praxo-core-dart",
+      "mirror_tag": "v0.23.0",
+      "registry_workflow": "release-dart.yml",
+      "bump": "minor"
+    },
+    "Delphi / Free Pascal": {
+      "current": "0.23.0",
+      "target": "0.24.0",
+      "source_tag": "delphi/v0.24.0",
+      "mirror_repo": "axisvela/praxo-core-delphi",
+      "mirror_tag": "v0.24.0",
+      "registry_workflow": "release-delphi-dpm.yml",
+      "bump": "minor"
+    },
+    "Elixir": {
+      "current": "0.26.0",
+      "target": "0.27.0",
+      "source_tag": "elixir/v0.27.0",
+      "mirror_repo": "axisvela/praxo-core-elixir",
+      "mirror_tag": "v0.27.0",
+      "registry_workflow": "release-elixir.yml",
+      "bump": "minor"
+    },
+    "Ruby": {
+      "current": "0.26.0",
+      "target": "0.27.0",
+      "source_tag": "ruby/v0.27.0",
+      "mirror_repo": "axisvela/praxo-core-ruby",
+      "mirror_tag": "v0.27.0",
+      "registry_workflow": "release-ruby.yml",
+      "bump": "minor"
+    },
+    "V": {
+      "current": "0.22.0",
+      "target": "0.23.0",
+      "source_tag": "v/v0.23.0",
+      "mirror_repo": "axisvela/praxo-core-v",
+      "mirror_tag": "v0.23.0",
+      "registry_workflow": null,
+      "bump": "minor"
+    }
+  }
+}

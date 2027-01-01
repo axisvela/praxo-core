@@ -42,7 +42,7 @@ def main():
     subprocess.run([sys.executable, str(ROOT / "api-snapshot.py"), "--check"], check=True)
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
-    flags = ["-Mobjfpc", "-Scghi", "-O2", "-Fusrc"]
+    flags = ["-Mobjfpc", "-Scghi", "-O2", "-Fusrc", "-Fusrc/adapters"]
     subprocess.run([compiler, *flags, f"-FE{build}", "src/praxo_pattern.pas"], cwd=ROOT, check=True)
     subprocess.run([compiler, *flags, f"-FE{build}", "src/praxo.pas"], cwd=ROOT, check=True)
     subprocess.run([compiler, *flags, f"-FE{build}", "src/praxo_core.pas"], cwd=ROOT, check=True)
@@ -152,6 +152,14 @@ def main():
     subprocess.run([compiler, *flags, "-Futests", f"-FE{build}", "tests/spec04_tests.lpr"],
                    cwd=ROOT, check=True)
     executable = build / ("spec04_tests.exe" if os.name == "nt" else "spec04_tests")
+    subprocess.run([str(executable), str(ROOT.parents[1] / "spec")], cwd=ROOT, check=True, timeout=180)
+    subprocess.run([compiler, *flags, "-Futests", f"-FE{build}", "tests/lifecycle_tests.lpr"],
+                   cwd=ROOT, check=True)
+    executable = build / ("lifecycle_tests.exe" if os.name == "nt" else "lifecycle_tests")
+    subprocess.run([str(executable)], cwd=ROOT, check=True, timeout=120)
+    subprocess.run([compiler, *flags, "-Futests", f"-FE{build}", "tests/correlation_tests.lpr"],
+                   cwd=ROOT, check=True)
+    executable = build / ("correlation_tests.exe" if os.name == "nt" else "correlation_tests")
     subprocess.run([str(executable), str(ROOT.parents[1] / "spec")], cwd=ROOT, check=True, timeout=180)
 
 

@@ -4,6 +4,7 @@ const ids = @import("ids.zig");
 const json = @import("json.zig");
 const models = @import("models.zig");
 const runtime = @import("runtime.zig");
+const lifecycle = @import("lifecycle.zig");
 
 const Allocator = std.mem.Allocator;
 
@@ -172,6 +173,7 @@ pub const AgentOptions = struct {
     on_stream: ?StreamHandler = null,
     require_policy: bool = false,
     require_tool_scope: bool = false,
+    lifecycle_observer: ?lifecycle.Observer = null,
 };
 
 pub const AgentError = error{
@@ -206,6 +208,16 @@ pub const Agent = struct {
         const run_id = try std.fmt.allocPrint(allocator, "run-{d}", .{ids.next()});
         var correlation_scope = correlation.init(run_id, session.id);
         defer correlation_scope.deinit();
+        var run_scope = lifecycle.Scope.init(options.lifecycle_observer, .run, run_id, session.id);
+        run_scope.start();
+        return self.runInner(allocator, session, prompt, run_id, max_steps, &run_scope) catch |err| {
+            run_scope.finish(lifecycle.outcomeFor(err));
+            return err;
+        };
+    }
+
+    fn runInner(self: *Agent, allocator: Allocator, session: models.Session, prompt: []const u8, run_id: []const u8, max_steps: i64, run_scope: *lifecycle.Scope) !models.RunResult {
+        const options = self.options;
         var messages = std.array_list.Managed(models.Message).init(allocator);
         for (session.messages) |message| try messages.append(message);
         if (options.system_prompt.len > 0) {
@@ -224,7 +236,12 @@ pub const Agent = struct {
         var step: i64 = 0;
         while (step < max_steps) : (step += 1) {
             const step_number = step + 1;
+            var model_scope = lifecycle.current(.model_action);
+            model_scope.start();
+            defer model_scope.finish(.completed);
+            errdefer model_scope.finish(.failed);
             self.authorize(.{ .kind = "model.generate", .session_id = session.id }) catch |error_value| {
+                model_scope.finish(lifecycle.outcomeFor(error_value));
                 self.emitFailure(session.id, run_id, error_value);
                 return error_value;
             };
@@ -244,16 +261,25 @@ pub const Agent = struct {
                 .messages = messages.items,
                 .tools = try self.advertisedTools(allocator),
             };
+            var attempt = lifecycle.current(.model_attempt);
+            attempt.start();
+            errdefer attempt.finish(.failed);
             const response = if (options.on_delta) |on_delta|
                 options.model.generateStream(request, on_delta) catch |error_value| {
+                    attempt.finish(lifecycle.outcomeFor(error_value));
+                    model_scope.finish(lifecycle.outcomeFor(error_value));
                     self.emitFailure(session.id, run_id, error_value);
                     return error_value;
                 }
             else
                 options.model.generate(request) catch |error_value| {
+                    attempt.finish(lifecycle.outcomeFor(error_value));
+                    model_scope.finish(lifecycle.outcomeFor(error_value));
                     self.emitFailure(session.id, run_id, error_value);
                     return error_value;
                 };
+            attempt.finish(.completed);
+            model_scope.finish(.completed);
             const message_data = try models.messageWire(allocator, response.message);
             self.emitStream(allocator, run_id, session.id, models.STREAM_MESSAGES, step_number, message_data) catch |error_value| {
                 self.emitFailure(session.id, run_id, error_value);
@@ -278,6 +304,7 @@ pub const Agent = struct {
                     return error_value;
                 };
                 self.emit(.{ .type = "run.completed", .session_id = session.id, .run_id = run_id });
+                run_scope.finish(.completed);
                 return result;
             }
             for (response.message.tool_calls) |call| {
@@ -300,6 +327,17 @@ pub const Agent = struct {
     }
 
     fn invokeTool(self: *Agent, allocator: Allocator, call: models.ToolCall, run_id: []const u8, session_id: []const u8, step: i64) !models.Message {
+        var action_scope = lifecycle.current(.tool_action);
+        action_scope.start();
+        const result = self.invokeToolInner(allocator, call, run_id, session_id, step) catch |err| {
+            action_scope.finish(lifecycle.outcomeFor(err));
+            return err;
+        };
+        action_scope.finish(.completed);
+        return result;
+    }
+
+    fn invokeToolInner(self: *Agent, allocator: Allocator, call: models.ToolCall, run_id: []const u8, session_id: []const u8, step: i64) !models.Message {
         if (!self.allowed(call.name)) return AgentError.AgentToolNotAllowed;
         try self.authorize(.{ .kind = "tool.invoke", .session_id = session_id, .tool_name = call.name, .arguments = call.arguments });
         const registry = self.options.tools orelse return AgentError.ToolNotFound;
@@ -329,7 +367,11 @@ pub const Agent = struct {
             self.emitFailure(session_id, run_id, error_value);
             return error_value;
         };
+        var attempt = lifecycle.current(.tool_attempt);
+        attempt.start();
+        errdefer attempt.finish(.failed);
         const value = tool.invoke(active.arguments) catch |error_value| {
+            attempt.finish(lifecycle.outcomeFor(error_value));
             var end_data = std.json.ObjectMap.empty;
             try end_data.put(allocator, "status", .{ .string = "end" });
             try end_data.put(allocator, "name", .{ .string = active.name });
@@ -342,6 +384,7 @@ pub const Agent = struct {
             self.emitFailure(session_id, run_id, error_value);
             return error_value;
         };
+        attempt.finish(.completed);
         var end_data = std.json.ObjectMap.empty;
         try end_data.put(allocator, "status", .{ .string = "end" });
         try end_data.put(allocator, "name", .{ .string = active.name });
@@ -423,7 +466,10 @@ pub const Agent = struct {
     fn authorize(self: *Agent, action: models.Action) !void {
         const policy = self.options.policy orelse return;
         const ctx = self.options.policy_ctx orelse return AgentError.PolicyError;
+        var scope = lifecycle.current(.policy);
+        scope.start();
         const decision = policy(ctx, action);
+        scope.finish(if (decision.allowed) .completed else .policy_denied);
         if (!decision.allowed) return AgentError.PolicyError;
     }
 

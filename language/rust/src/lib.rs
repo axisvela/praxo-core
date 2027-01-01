@@ -5,6 +5,7 @@ pub mod classify;
 pub mod conformance;
 pub mod context;
 pub mod contract04;
+pub mod correlation;
 pub mod delegation;
 pub mod errors;
 pub mod event;
@@ -28,5 +29,5 @@ pub mod toolcall;
 pub use adapters::{harmovela, mcp, openai_compat, otel};
 pub use classify::{classify_error, ErrorClass};
 
-pub const SDK_VERSION: &str = "0.27.0";
-pub const SPEC_VERSION: &str = "0.4.0";
+pub const SDK_VERSION: &str = "0.28.0";
+pub const SPEC_VERSION: &str = "0.5.0";

@@ -10,6 +10,7 @@ import praxo.errors : ApprovalDeniedError, InterruptDecisionInvalidError,
 import praxo.hitl : INTERRUPT_APPROVE, INTERRUPT_EDIT, INTERRUPT_REJECT,
     INTERRUPT_RESPOND, Interrupt, InterruptApproval, InterruptHandler;
 import praxo.json;
+import praxo.lifecycle;
 import praxo.models;
 import praxo.runtime;
 
@@ -157,6 +158,7 @@ class AgentOptions {
     BeforeToolHandler[] beforeToolMiddleware;
     void delegate(string) onDelta;
     void delegate(StreamPart) onStream;
+    LifecycleObserver lifecycle;
     bool requirePolicy = false;
     bool requireToolScope = false;
 
@@ -191,6 +193,19 @@ class Agent {
         auto runId = "run-" ~ to!string(atomicOp!"+="(runSequence, 1));
         auto correlationScope = enterCorrelation(runId, session.id);
         scope(exit) correlationScope.close();
+        auto correlation = currentCorrelation();
+        auto lifecycleScope = new LifecycleScope(runId,
+            correlation is null ? runId : correlation.rootRunId,
+            correlation is null ? "" : correlation.parentRunId, session.id);
+        Throwable runFailure;
+        bool lifecycleStarted = false;
+        scope(exit) {
+            if (lifecycleStarted) {
+                observeLifecycleEvent(options.lifecycle, lifecycleScope,
+                    LifecycleIds.init, LIFECYCLE_RUN, LIFECYCLE_END, runFailure,
+                    false);
+            }
+        }
         Message[] messages = session.messages.dup;
         if (options.systemPrompt.length > 0) {
             messages = Message.text(SYSTEM, options.systemPrompt) ~ messages;
@@ -198,30 +213,64 @@ class Agent {
         messages ~= Message.text(USER, prompt);
         Usage usage;
         try {
+            lifecycleStarted = true;
+            observeLifecycleEvent(options.lifecycle, lifecycleScope,
+                LifecycleIds.init, LIFECYCLE_RUN, LIFECYCLE_START, null, false);
             JSONValue[string] valuesData;
             valuesData["prompt"] = JSONValue(prompt);
             valuesData["messages"] = JSONValue(cast(long) messages.length);
             emitStream(runId, session.id, "values", 0, JSONValue(valuesData));
             emit("run.started", session.id, runId);
             for (long step = 1; step <= maxSteps; step++) {
-                authorize(Action("model.generate", session.id));
-                if (options.context !is null) {
-                    auto result = compact(*options.context, messages);
-                    if (!result.ok) throw new PraxoError("AGENT_CONTEXT_BUDGET", "context budget");
-                    messages = result.messages;
-                }
-                auto request = Request(messages, advertisedTools());
+                auto modelActionId = runId ~ ":model:" ~ step.to!string;
+                auto modelIds = LifecycleIds(modelActionId, "");
+                observeLifecycleEvent(options.lifecycle, lifecycleScope,
+                    modelIds, LIFECYCLE_MODEL_ACTION, LIFECYCLE_START, null,
+                    false);
                 Response response;
-                if (options.onDelta is null) {
-                    response = options.model.generate(request);
-                } else {
-                    auto streaming = cast(StreamingModel) options.model;
-                    if (streaming is null) {
-                        throw new PraxoError("AGENT_STREAM",
-                            "agent: model does not support streaming");
+                try {
+                    authorize(Action("model.generate", session.id),
+                        lifecycleScope, modelIds);
+                    if (options.context !is null) {
+                        auto result = compact(*options.context, messages);
+                        if (!result.ok) throw new PraxoError("AGENT_CONTEXT_BUDGET", "context budget");
+                        messages = result.messages;
                     }
-                    response = streaming.generateStream(request, options.onDelta);
+                    auto request = Request(messages, advertisedTools());
+                    auto attemptIds = LifecycleIds(modelActionId,
+                        modelActionId ~ ":model:" ~
+                        lifecycleScope.nextAttempt().to!string);
+                    observeLifecycleEvent(options.lifecycle, lifecycleScope,
+                        attemptIds, LIFECYCLE_MODEL_ATTEMPT, LIFECYCLE_START,
+                        null, false);
+                    try {
+                        if (options.onDelta is null) {
+                            response = options.model.generate(request);
+                        } else {
+                            auto streaming = cast(StreamingModel) options.model;
+                            if (streaming is null) {
+                                throw new PraxoError("AGENT_STREAM",
+                                    "agent: model does not support streaming");
+                            }
+                            response = streaming.generateStream(request, options.onDelta);
+                        }
+                    } catch (Exception error) {
+                        observeLifecycleEvent(options.lifecycle, lifecycleScope,
+                            attemptIds, LIFECYCLE_MODEL_ATTEMPT, LIFECYCLE_END,
+                            error, false);
+                        throw error;
+                    }
+                    observeLifecycleEvent(options.lifecycle, lifecycleScope,
+                        attemptIds, LIFECYCLE_MODEL_ATTEMPT, LIFECYCLE_END, null,
+                        false);
+                } catch (Exception error) {
+                    observeLifecycleEvent(options.lifecycle, lifecycleScope,
+                        modelIds, LIFECYCLE_MODEL_ACTION, LIFECYCLE_END, error,
+                        false);
+                    throw error;
                 }
+                observeLifecycleEvent(options.lifecycle, lifecycleScope,
+                    modelIds, LIFECYCLE_MODEL_ACTION, LIFECYCLE_END, null, false);
                 emitStream(runId, session.id, "messages", step, messageWire(response.message));
                 usage = usage.plus(response.usage);
                 if (options.maxTokens > 0 && usage.inputTokens + usage.outputTokens > options.maxTokens) {
@@ -237,10 +286,13 @@ class Agent {
                     emit("run.completed", session.id, runId);
                     return result;
                 }
-                foreach (call; response.message.toolCalls) {
+                foreach (index, call; response.message.toolCalls) {
+                    auto toolActionId = runId ~ ":tool:" ~ step.to!string ~ ":"
+                        ~ index.to!string;
+                    auto toolIds = LifecycleIds(toolActionId, "");
                     string effectiveName;
                     auto toolMessage = invokeTool(call, runId, session.id, step,
-                        effectiveName);
+                        effectiveName, lifecycleScope, toolIds);
                     messages ~= toolMessage;
                     JSONValue[string] updateData;
                     updateData["messages"] = JSONValue(cast(long) messages.length);
@@ -251,6 +303,7 @@ class Agent {
             }
             throw new PraxoError("AGENT_MAX_STEPS", "maximum steps");
         } catch (Exception error) {
+            runFailure = error;
             try {
                 emit("run.failed", session.id, runId);
             } catch (Exception) {
@@ -274,13 +327,15 @@ class Agent {
     }
 
     private Message invokeTool(ToolCall call, string runId, string sessionId,
-        long step, out string effectiveName) {
+        long step, out string effectiveName, LifecycleScope lifecycleScope,
+        LifecycleIds toolIds) {
         auto originalName = call.name;
         auto originalArguments = cloneJson(call.arguments);
         if (options.allowedTools.length > 0 && !options.allowedTools.canFind(originalName)) {
             throw new PraxoError("AGENT_TOOL_NOT_ALLOWED", "tool not allowed");
         }
-        authorize(Action("tool.invoke", sessionId, originalName, originalArguments));
+        authorize(Action("tool.invoke", sessionId, originalName, originalArguments),
+            lifecycleScope, toolIds);
         foreach (handler; options.beforeToolMiddleware) handler(call, runId, sessionId);
         auto active = call;
         auto outcome = applyInterrupt(active, runId, sessionId);
@@ -298,7 +353,8 @@ class Agent {
         }
         if (outcome.edited || active.name != originalName
             || !equals(active.arguments, originalArguments)) {
-            authorize(Action("tool.invoke", sessionId, active.name, active.arguments));
+            authorize(Action("tool.invoke", sessionId, active.name, active.arguments),
+                lifecycleScope, toolIds);
         }
         if (options.tools is null) throw new PraxoError("TOOL_NOT_FOUND", "tool is not registered");
         auto tool = options.tools.get(active.name);
@@ -311,10 +367,21 @@ class Agent {
         startData["name"] = JSONValue(active.name);
         startData["arguments"] = cloneJson(active.arguments);
         emitStream(runId, sessionId, "tasks", step, JSONValue(startData));
+        observeLifecycleEvent(options.lifecycle, lifecycleScope, toolIds,
+            LIFECYCLE_TOOL_ACTION, LIFECYCLE_START, null, false);
+        auto attemptIds = LifecycleIds(toolIds.actionId,
+            toolIds.actionId ~ ":tool:" ~
+            lifecycleScope.nextAttempt().to!string);
+        observeLifecycleEvent(options.lifecycle, lifecycleScope, attemptIds,
+            LIFECYCLE_TOOL_ATTEMPT, LIFECYCLE_START, null, false);
         JSONValue value;
         try {
             value = tool.invoke(active.arguments);
         } catch (Exception error) {
+            observeLifecycleEvent(options.lifecycle, lifecycleScope, attemptIds,
+                LIFECYCLE_TOOL_ATTEMPT, LIFECYCLE_END, error, false);
+            observeLifecycleEvent(options.lifecycle, lifecycleScope, toolIds,
+                LIFECYCLE_TOOL_ACTION, LIFECYCLE_END, error, false);
             JSONValue[string] endData;
             endData["status"] = JSONValue("end");
             endData["name"] = JSONValue(active.name);
@@ -323,6 +390,10 @@ class Agent {
             emitStream(runId, sessionId, "tasks", step, JSONValue(endData));
             throw error;
         }
+        observeLifecycleEvent(options.lifecycle, lifecycleScope, attemptIds,
+            LIFECYCLE_TOOL_ATTEMPT, LIFECYCLE_END, null, false);
+        observeLifecycleEvent(options.lifecycle, lifecycleScope, toolIds,
+            LIFECYCLE_TOOL_ACTION, LIFECYCLE_END, null, false);
         JSONValue[string] endData;
         endData["status"] = JSONValue("end");
         endData["name"] = JSONValue(active.name);
@@ -405,54 +476,16 @@ class Agent {
         return filtered;
     }
 
-    private void authorize(Action action) {
+    private void authorize(Action action, LifecycleScope lifecycleScope,
+        LifecycleIds ids) {
         if (options.policy is null) return;
-        Decision decision;
-        try {
-            decision = options.policy(action);
-        } catch (PraxoError error) {
-            if (error.code == "AGENT_CANCELLED" || error.code == "AGENT_DEADLINE_EXCEEDED") {
-                throw error;
-            }
-            throw new PraxoError("POLICY_ERROR", "policy backend failed");
-        } catch (Exception error) {
-            throw new PraxoError("POLICY_ERROR", "policy backend failed");
-        }
-        if (!decision.allowed) throw new PraxoError("POLICY_ERROR", "policy denied the action");
+        authorizeWithLifecycle(options.policy, action, options.lifecycle,
+            lifecycleScope, ids);
     }
 
     private void emit(string type, string sessionId, string runId, JSONValue data = JSONValue.init) {
         if (options.events is null) return;
         options.events.emit(Event(type, sessionId, runId, data));
-    }
-}
-
-private JSONValue cloneJson(JSONValue value) {
-    switch (value.type) {
-        case JSONType.null_:
-            return JSONValue(null);
-        case JSONType.string:
-            return JSONValue(value.str);
-        case JSONType.integer:
-            return JSONValue(value.integer);
-        case JSONType.uinteger:
-            return JSONValue(value.uinteger);
-        case JSONType.float_:
-            return JSONValue(value.floating);
-        case JSONType.true_:
-            return JSONValue(true);
-        case JSONType.false_:
-            return JSONValue(false);
-        case JSONType.array:
-            JSONValue[] items;
-            foreach (item; value.array) items ~= cloneJson(item);
-            return JSONValue(items);
-        case JSONType.object:
-            JSONValue[string] result;
-            foreach (key, item; value.object) result[key] = cloneJson(item);
-            return JSONValue(result);
-        default:
-            return JSONValue(null);
     }
 }
 

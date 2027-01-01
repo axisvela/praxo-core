@@ -99,8 +99,8 @@ com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoExcep
 com.axisvela.praxo.PraxoException :: public static com.axisvela.praxo.PraxoException com.axisvela.praxo.PraxoException.typeNotAllowed(java.lang.String)
 com.axisvela.praxo.Version :: extends java.lang.Object
 com.axisvela.praxo.Version :: public final class com.axisvela.praxo.Version
-com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SDK_VERSION = "0.28.0"
-com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SPEC_VERSION = "0.4.0"
+com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SDK_VERSION = "0.29.0"
+com.axisvela.praxo.Version :: public static final java.lang.String com.axisvela.praxo.Version.SPEC_VERSION = "0.5.0"
 com.axisvela.praxo.adapters.AnthropicConfig :: extends java.lang.Record
 com.axisvela.praxo.adapters.AnthropicConfig :: public com.axisvela.praxo.adapters.AnthropicConfig(java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,long,java.util.Map<java.lang.String, java.lang.String>)
 com.axisvela.praxo.adapters.AnthropicConfig :: public final boolean com.axisvela.praxo.adapters.AnthropicConfig.equals(java.lang.Object)
@@ -317,6 +317,50 @@ com.axisvela.praxo.adapters.OpenAIConfig :: public java.lang.String com.axisvela
 com.axisvela.praxo.adapters.OpenAIConfig :: public java.util.Map<java.lang.String, java.lang.String> com.axisvela.praxo.adapters.OpenAIConfig.headers()
 com.axisvela.praxo.adapters.OpenAIConfig :: public long com.axisvela.praxo.adapters.OpenAIConfig.timeoutSeconds()
 com.axisvela.praxo.adapters.OpenAIConfig :: public static com.axisvela.praxo.adapters.OpenAIConfig com.axisvela.praxo.adapters.OpenAIConfig.of(java.lang.String,java.lang.String)
+com.axisvela.praxo.adapters.OtelLifecycle :: extends java.lang.Object
+com.axisvela.praxo.adapters.OtelLifecycle :: implements com.axisvela.praxo.agent.LifecycleObserver
+com.axisvela.praxo.adapters.OtelLifecycle :: public com.axisvela.praxo.adapters.OtelLifecycle()
+com.axisvela.praxo.adapters.OtelLifecycle :: public com.axisvela.praxo.adapters.OtelLifecycle(com.axisvela.praxo.adapters.OtelLifecycle$Options)
+com.axisvela.praxo.adapters.OtelLifecycle :: public com.axisvela.praxo.adapters.OtelLifecycle(com.axisvela.praxo.adapters.OtelSink$Transport)
+com.axisvela.praxo.adapters.OtelLifecycle :: public com.axisvela.praxo.adapters.OtelLifecycle(java.lang.String,com.axisvela.praxo.adapters.OtelSink$Transport)
+com.axisvela.praxo.adapters.OtelLifecycle :: public com.axisvela.praxo.adapters.OtelLifecycle(java.lang.String,java.lang.String,com.axisvela.praxo.adapters.OtelSink$Transport)
+com.axisvela.praxo.adapters.OtelLifecycle :: public com.axisvela.praxo.adapters.OtelLifecycle(java.lang.String,java.lang.String,java.lang.String,com.axisvela.praxo.adapters.OtelSink$Transport)
+com.axisvela.praxo.adapters.OtelLifecycle :: public final class com.axisvela.praxo.adapters.OtelLifecycle
+com.axisvela.praxo.adapters.OtelLifecycle :: public static final java.lang.String com.axisvela.praxo.adapters.OtelLifecycle.LIFECYCLE_V1 = "lifecycle-v1"
+com.axisvela.praxo.adapters.OtelLifecycle :: public static final java.lang.String com.axisvela.praxo.adapters.OtelLifecycle.MODE = "lifecycle-v1"
+com.axisvela.praxo.adapters.OtelLifecycle :: public void com.axisvela.praxo.adapters.OtelLifecycle.observeLifecycle(com.axisvela.praxo.agent.LifecycleEvent)
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: extends java.lang.Object
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public boolean com.axisvela.praxo.adapters.OtelLifecycle$Options.emitMetrics
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public boolean com.axisvela.praxo.adapters.OtelLifecycle$Options.includeCorrelationIds
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public com.axisvela.praxo.adapters.OtelLifecycle$Options()
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public com.axisvela.praxo.adapters.OtelLifecycle$SpanContext com.axisvela.praxo.adapters.OtelLifecycle$Options.parent
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public com.axisvela.praxo.adapters.OtelSink$Transport com.axisvela.praxo.adapters.OtelLifecycle$Options.transport
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public java.lang.String com.axisvela.praxo.adapters.OtelLifecycle$Options.endpoint
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public java.lang.String com.axisvela.praxo.adapters.OtelLifecycle$Options.metricsEndpoint
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public java.lang.String com.axisvela.praxo.adapters.OtelLifecycle$Options.mode
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public java.lang.String com.axisvela.praxo.adapters.OtelLifecycle$Options.serviceName
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public java.util.function.Function<com.axisvela.praxo.agent.LifecycleEvent, java.util.List<com.axisvela.praxo.adapters.OtelLifecycle$SpanLink>> com.axisvela.praxo.adapters.OtelLifecycle$Options.links
+com.axisvela.praxo.adapters.OtelLifecycle$Options :: public static final class com.axisvela.praxo.adapters.OtelLifecycle$Options
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: extends java.lang.Record
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public boolean com.axisvela.praxo.adapters.OtelLifecycle$SpanContext.sampled()
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public com.axisvela.praxo.adapters.OtelLifecycle$SpanContext(java.lang.String,java.lang.String)
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public com.axisvela.praxo.adapters.OtelLifecycle$SpanContext(java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public final boolean com.axisvela.praxo.adapters.OtelLifecycle$SpanContext.equals(java.lang.Object)
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public final int com.axisvela.praxo.adapters.OtelLifecycle$SpanContext.hashCode()
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public final java.lang.String com.axisvela.praxo.adapters.OtelLifecycle$SpanContext.toString()
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public java.lang.String com.axisvela.praxo.adapters.OtelLifecycle$SpanContext.flags()
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public java.lang.String com.axisvela.praxo.adapters.OtelLifecycle$SpanContext.spanId()
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public java.lang.String com.axisvela.praxo.adapters.OtelLifecycle$SpanContext.traceId()
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public java.lang.String com.axisvela.praxo.adapters.OtelLifecycle$SpanContext.traceState()
+com.axisvela.praxo.adapters.OtelLifecycle$SpanContext :: public static final record com.axisvela.praxo.adapters.OtelLifecycle$SpanContext
+com.axisvela.praxo.adapters.OtelLifecycle$SpanLink :: extends java.lang.Record
+com.axisvela.praxo.adapters.OtelLifecycle$SpanLink :: public com.axisvela.praxo.adapters.OtelLifecycle$SpanContext com.axisvela.praxo.adapters.OtelLifecycle$SpanLink.context()
+com.axisvela.praxo.adapters.OtelLifecycle$SpanLink :: public com.axisvela.praxo.adapters.OtelLifecycle$SpanLink(com.axisvela.praxo.adapters.OtelLifecycle$SpanContext)
+com.axisvela.praxo.adapters.OtelLifecycle$SpanLink :: public com.axisvela.praxo.adapters.OtelLifecycle$SpanLink(java.lang.String,java.lang.String)
+com.axisvela.praxo.adapters.OtelLifecycle$SpanLink :: public final boolean com.axisvela.praxo.adapters.OtelLifecycle$SpanLink.equals(java.lang.Object)
+com.axisvela.praxo.adapters.OtelLifecycle$SpanLink :: public final int com.axisvela.praxo.adapters.OtelLifecycle$SpanLink.hashCode()
+com.axisvela.praxo.adapters.OtelLifecycle$SpanLink :: public final java.lang.String com.axisvela.praxo.adapters.OtelLifecycle$SpanLink.toString()
+com.axisvela.praxo.adapters.OtelLifecycle$SpanLink :: public static final record com.axisvela.praxo.adapters.OtelLifecycle$SpanLink
 com.axisvela.praxo.adapters.OtelMetrics :: extends java.lang.Object
 com.axisvela.praxo.adapters.OtelMetrics :: public com.axisvela.praxo.adapters.OtelMetrics()
 com.axisvela.praxo.adapters.OtelMetrics :: public com.axisvela.praxo.adapters.OtelMetrics(java.lang.String,com.axisvela.praxo.adapters.OtelSink$Transport)
@@ -351,6 +395,11 @@ com.axisvela.praxo.adapters.OtelSink$HttpResponse :: public java.lang.String com
 com.axisvela.praxo.adapters.OtelSink$HttpResponse :: public static final record com.axisvela.praxo.adapters.OtelSink$HttpResponse
 com.axisvela.praxo.adapters.OtelSink$Transport :: public abstract com.axisvela.praxo.adapters.OtelSink$HttpResponse com.axisvela.praxo.adapters.OtelSink$Transport.send(com.axisvela.praxo.adapters.OtelSink$HttpRequest) throws java.lang.Exception
 com.axisvela.praxo.adapters.OtelSink$Transport :: public abstract static interface com.axisvela.praxo.adapters.OtelSink$Transport
+com.axisvela.praxo.adapters.W3cPropagator :: extends java.lang.Object
+com.axisvela.praxo.adapters.W3cPropagator :: public com.axisvela.praxo.adapters.OtelLifecycle$SpanContext com.axisvela.praxo.adapters.W3cPropagator.extract(java.util.Map<java.lang.String, java.lang.String>)
+com.axisvela.praxo.adapters.W3cPropagator :: public com.axisvela.praxo.adapters.W3cPropagator()
+com.axisvela.praxo.adapters.W3cPropagator :: public final class com.axisvela.praxo.adapters.W3cPropagator
+com.axisvela.praxo.adapters.W3cPropagator :: public java.util.Map<java.lang.String, java.lang.String> com.axisvela.praxo.adapters.W3cPropagator.inject(com.axisvela.praxo.adapters.OtelLifecycle$SpanContext)
 com.axisvela.praxo.agent.Agent :: extends java.lang.Object
 com.axisvela.praxo.agent.Agent :: public com.axisvela.praxo.agent.Agent(com.axisvela.praxo.agent.AgentOptions)
 com.axisvela.praxo.agent.Agent :: public com.axisvela.praxo.agent.Result com.axisvela.praxo.agent.Agent.run(com.axisvela.praxo.agent.Session,java.lang.String) throws java.lang.Exception
@@ -363,6 +412,7 @@ com.axisvela.praxo.agent.AgentOptions :: public boolean com.axisvela.praxo.agent
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.ExecutionLedger$OutcomeLedger com.axisvela.praxo.agent.AgentOptions.outcomeLedger
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.agent.AgentOptions(com.axisvela.praxo.model.Model)
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.agent.CancellationToken com.axisvela.praxo.agent.AgentOptions.cancellation
+com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.agent.LifecycleObserver com.axisvela.praxo.agent.AgentOptions.lifecycle
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.agent.ToolScope com.axisvela.praxo.agent.AgentOptions.scope
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.context.ContextBudget com.axisvela.praxo.agent.AgentOptions.context
 com.axisvela.praxo.agent.AgentOptions :: public com.axisvela.praxo.context.ContextCompactor com.axisvela.praxo.agent.AgentOptions.compactor
@@ -422,6 +472,65 @@ com.axisvela.praxo.agent.ExecutionDeadline$Scope :: extends java.lang.Object
 com.axisvela.praxo.agent.ExecutionDeadline$Scope :: implements java.lang.AutoCloseable
 com.axisvela.praxo.agent.ExecutionDeadline$Scope :: public static final class com.axisvela.praxo.agent.ExecutionDeadline$Scope
 com.axisvela.praxo.agent.ExecutionDeadline$Scope :: public void com.axisvela.praxo.agent.ExecutionDeadline$Scope.close()
+com.axisvela.praxo.agent.LifecycleError :: extends java.lang.Record
+com.axisvela.praxo.agent.LifecycleError :: public com.axisvela.praxo.agent.LifecycleError(java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.agent.LifecycleError :: public final boolean com.axisvela.praxo.agent.LifecycleError.equals(java.lang.Object)
+com.axisvela.praxo.agent.LifecycleError :: public final int com.axisvela.praxo.agent.LifecycleError.hashCode()
+com.axisvela.praxo.agent.LifecycleError :: public final java.lang.String com.axisvela.praxo.agent.LifecycleError.toString()
+com.axisvela.praxo.agent.LifecycleError :: public final record com.axisvela.praxo.agent.LifecycleError
+com.axisvela.praxo.agent.LifecycleError :: public java.lang.String com.axisvela.praxo.agent.LifecycleError.category()
+com.axisvela.praxo.agent.LifecycleError :: public java.lang.String com.axisvela.praxo.agent.LifecycleError.code()
+com.axisvela.praxo.agent.LifecycleError :: public java.lang.String com.axisvela.praxo.agent.LifecycleError.operation()
+com.axisvela.praxo.agent.LifecycleEvent :: extends java.lang.Record
+com.axisvela.praxo.agent.LifecycleEvent :: public com.axisvela.praxo.agent.LifecycleError com.axisvela.praxo.agent.LifecycleEvent.error()
+com.axisvela.praxo.agent.LifecycleEvent :: public com.axisvela.praxo.agent.LifecycleEvent(com.axisvela.praxo.agent.LifecycleKind,com.axisvela.praxo.agent.LifecyclePhase,java.lang.String)
+com.axisvela.praxo.agent.LifecycleEvent :: public com.axisvela.praxo.agent.LifecycleEvent(com.axisvela.praxo.agent.LifecycleKind,com.axisvela.praxo.agent.LifecyclePhase,java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.agent.LifecycleEvent :: public com.axisvela.praxo.agent.LifecycleEvent(com.axisvela.praxo.agent.LifecycleKind,com.axisvela.praxo.agent.LifecyclePhase,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.time.Instant,com.axisvela.praxo.agent.LifecycleOutcome,com.axisvela.praxo.agent.LifecycleError)
+com.axisvela.praxo.agent.LifecycleEvent :: public com.axisvela.praxo.agent.LifecycleKind com.axisvela.praxo.agent.LifecycleEvent.kind()
+com.axisvela.praxo.agent.LifecycleEvent :: public com.axisvela.praxo.agent.LifecycleOutcome com.axisvela.praxo.agent.LifecycleEvent.outcome()
+com.axisvela.praxo.agent.LifecycleEvent :: public com.axisvela.praxo.agent.LifecyclePhase com.axisvela.praxo.agent.LifecycleEvent.phase()
+com.axisvela.praxo.agent.LifecycleEvent :: public final boolean com.axisvela.praxo.agent.LifecycleEvent.equals(java.lang.Object)
+com.axisvela.praxo.agent.LifecycleEvent :: public final int com.axisvela.praxo.agent.LifecycleEvent.hashCode()
+com.axisvela.praxo.agent.LifecycleEvent :: public final java.lang.String com.axisvela.praxo.agent.LifecycleEvent.toString()
+com.axisvela.praxo.agent.LifecycleEvent :: public final record com.axisvela.praxo.agent.LifecycleEvent
+com.axisvela.praxo.agent.LifecycleEvent :: public java.lang.String com.axisvela.praxo.agent.LifecycleEvent.actionId()
+com.axisvela.praxo.agent.LifecycleEvent :: public java.lang.String com.axisvela.praxo.agent.LifecycleEvent.attemptId()
+com.axisvela.praxo.agent.LifecycleEvent :: public java.lang.String com.axisvela.praxo.agent.LifecycleEvent.parentRunId()
+com.axisvela.praxo.agent.LifecycleEvent :: public java.lang.String com.axisvela.praxo.agent.LifecycleEvent.rootRunId()
+com.axisvela.praxo.agent.LifecycleEvent :: public java.lang.String com.axisvela.praxo.agent.LifecycleEvent.runId()
+com.axisvela.praxo.agent.LifecycleEvent :: public java.lang.String com.axisvela.praxo.agent.LifecycleEvent.sessionId()
+com.axisvela.praxo.agent.LifecycleEvent :: public java.time.Instant com.axisvela.praxo.agent.LifecycleEvent.at()
+com.axisvela.praxo.agent.LifecycleKind :: extends java.lang.Enum<com.axisvela.praxo.agent.LifecycleKind>
+com.axisvela.praxo.agent.LifecycleKind :: public final enum com.axisvela.praxo.agent.LifecycleKind
+com.axisvela.praxo.agent.LifecycleKind :: public java.lang.String com.axisvela.praxo.agent.LifecycleKind.wire()
+com.axisvela.praxo.agent.LifecycleKind :: public static com.axisvela.praxo.agent.LifecycleKind com.axisvela.praxo.agent.LifecycleKind.valueOf(java.lang.String)
+com.axisvela.praxo.agent.LifecycleKind :: public static com.axisvela.praxo.agent.LifecycleKind[] com.axisvela.praxo.agent.LifecycleKind.values()
+com.axisvela.praxo.agent.LifecycleKind :: public static final com.axisvela.praxo.agent.LifecycleKind com.axisvela.praxo.agent.LifecycleKind.MODEL_ACTION
+com.axisvela.praxo.agent.LifecycleKind :: public static final com.axisvela.praxo.agent.LifecycleKind com.axisvela.praxo.agent.LifecycleKind.MODEL_ATTEMPT
+com.axisvela.praxo.agent.LifecycleKind :: public static final com.axisvela.praxo.agent.LifecycleKind com.axisvela.praxo.agent.LifecycleKind.POLICY
+com.axisvela.praxo.agent.LifecycleKind :: public static final com.axisvela.praxo.agent.LifecycleKind com.axisvela.praxo.agent.LifecycleKind.RUN
+com.axisvela.praxo.agent.LifecycleKind :: public static final com.axisvela.praxo.agent.LifecycleKind com.axisvela.praxo.agent.LifecycleKind.TOOL_ACTION
+com.axisvela.praxo.agent.LifecycleKind :: public static final com.axisvela.praxo.agent.LifecycleKind com.axisvela.praxo.agent.LifecycleKind.TOOL_ATTEMPT
+com.axisvela.praxo.agent.LifecycleObserver :: public abstract interface com.axisvela.praxo.agent.LifecycleObserver
+com.axisvela.praxo.agent.LifecycleObserver :: public abstract void com.axisvela.praxo.agent.LifecycleObserver.observeLifecycle(com.axisvela.praxo.agent.LifecycleEvent)
+com.axisvela.praxo.agent.LifecycleOutcome :: extends java.lang.Enum<com.axisvela.praxo.agent.LifecycleOutcome>
+com.axisvela.praxo.agent.LifecycleOutcome :: public final enum com.axisvela.praxo.agent.LifecycleOutcome
+com.axisvela.praxo.agent.LifecycleOutcome :: public java.lang.String com.axisvela.praxo.agent.LifecycleOutcome.wire()
+com.axisvela.praxo.agent.LifecycleOutcome :: public static com.axisvela.praxo.agent.LifecycleOutcome com.axisvela.praxo.agent.LifecycleOutcome.valueOf(java.lang.String)
+com.axisvela.praxo.agent.LifecycleOutcome :: public static com.axisvela.praxo.agent.LifecycleOutcome[] com.axisvela.praxo.agent.LifecycleOutcome.values()
+com.axisvela.praxo.agent.LifecycleOutcome :: public static final com.axisvela.praxo.agent.LifecycleOutcome com.axisvela.praxo.agent.LifecycleOutcome.CANCELLED
+com.axisvela.praxo.agent.LifecycleOutcome :: public static final com.axisvela.praxo.agent.LifecycleOutcome com.axisvela.praxo.agent.LifecycleOutcome.COMPLETED
+com.axisvela.praxo.agent.LifecycleOutcome :: public static final com.axisvela.praxo.agent.LifecycleOutcome com.axisvela.praxo.agent.LifecycleOutcome.FAILED
+com.axisvela.praxo.agent.LifecycleOutcome :: public static final com.axisvela.praxo.agent.LifecycleOutcome com.axisvela.praxo.agent.LifecycleOutcome.POLICY_DENIED
+com.axisvela.praxo.agent.LifecycleOutcome :: public static final com.axisvela.praxo.agent.LifecycleOutcome com.axisvela.praxo.agent.LifecycleOutcome.TIMEOUT
+com.axisvela.praxo.agent.LifecycleOutcome :: public static final com.axisvela.praxo.agent.LifecycleOutcome com.axisvela.praxo.agent.LifecycleOutcome.UNKNOWN
+com.axisvela.praxo.agent.LifecyclePhase :: extends java.lang.Enum<com.axisvela.praxo.agent.LifecyclePhase>
+com.axisvela.praxo.agent.LifecyclePhase :: public final enum com.axisvela.praxo.agent.LifecyclePhase
+com.axisvela.praxo.agent.LifecyclePhase :: public java.lang.String com.axisvela.praxo.agent.LifecyclePhase.wire()
+com.axisvela.praxo.agent.LifecyclePhase :: public static com.axisvela.praxo.agent.LifecyclePhase com.axisvela.praxo.agent.LifecyclePhase.valueOf(java.lang.String)
+com.axisvela.praxo.agent.LifecyclePhase :: public static com.axisvela.praxo.agent.LifecyclePhase[] com.axisvela.praxo.agent.LifecyclePhase.values()
+com.axisvela.praxo.agent.LifecyclePhase :: public static final com.axisvela.praxo.agent.LifecyclePhase com.axisvela.praxo.agent.LifecyclePhase.END
+com.axisvela.praxo.agent.LifecyclePhase :: public static final com.axisvela.praxo.agent.LifecyclePhase com.axisvela.praxo.agent.LifecyclePhase.START
 com.axisvela.praxo.agent.Result :: extends java.lang.Object
 com.axisvela.praxo.agent.Result :: public com.axisvela.praxo.agent.Result(java.lang.String,java.lang.String,int,com.axisvela.praxo.model.Usage)
 com.axisvela.praxo.agent.Result :: public com.axisvela.praxo.model.Usage com.axisvela.praxo.agent.Result.usage
@@ -455,16 +564,6 @@ com.axisvela.praxo.agent.ToolScope$Mode :: public static final enum com.axisvela
 com.axisvela.praxo.agent.delegation.ControllableRunner :: implements com.axisvela.praxo.agent.delegation.SubagentRunner
 com.axisvela.praxo.agent.delegation.ControllableRunner :: public abstract interface com.axisvela.praxo.agent.delegation.ControllableRunner
 com.axisvela.praxo.agent.delegation.ControllableRunner :: public abstract void com.axisvela.praxo.agent.delegation.ControllableRunner.update(java.lang.String,java.lang.String) throws java.lang.Exception
-com.axisvela.praxo.agent.delegation.SubagentManager :: extends java.lang.Object
-com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentManager(com.axisvela.praxo.agent.delegation.SubagentRunner)
-com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentTask com.axisvela.praxo.agent.delegation.SubagentManager.check(java.lang.String)
-com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentTask com.axisvela.praxo.agent.delegation.SubagentManager.launch(com.axisvela.praxo.agent.delegation.SubagentRequest)
-com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentTask com.axisvela.praxo.agent.delegation.SubagentManager.wait(java.lang.String) throws java.lang.Exception
-com.axisvela.praxo.agent.delegation.SubagentManager :: public com.axisvela.praxo.agent.delegation.SubagentTask com.axisvela.praxo.agent.delegation.SubagentManager.wait(java.lang.String,java.time.Duration) throws java.lang.Exception
-com.axisvela.praxo.agent.delegation.SubagentManager :: public final class com.axisvela.praxo.agent.delegation.SubagentManager
-com.axisvela.praxo.agent.delegation.SubagentManager :: public int com.axisvela.praxo.agent.delegation.SubagentManager.prune(java.time.Duration)
-com.axisvela.praxo.agent.delegation.SubagentManager :: public void com.axisvela.praxo.agent.delegation.SubagentManager.cancel(java.lang.String)
-com.axisvela.praxo.agent.delegation.SubagentManager :: public void com.axisvela.praxo.agent.delegation.SubagentManager.update(java.lang.String,java.lang.String) throws java.lang.Exception
 com.axisvela.praxo.agent.delegation.SubagentMode :: extends java.lang.Enum<com.axisvela.praxo.agent.delegation.SubagentMode>
 com.axisvela.praxo.agent.delegation.SubagentMode :: public final enum com.axisvela.praxo.agent.delegation.SubagentMode
 com.axisvela.praxo.agent.delegation.SubagentMode :: public java.lang.String com.axisvela.praxo.agent.delegation.SubagentMode.wire()
@@ -570,6 +669,228 @@ com.axisvela.praxo.context.ModelSummarizer :: public final class com.axisvela.pr
 com.axisvela.praxo.context.ModelSummarizer :: public java.util.List<com.axisvela.praxo.model.Message> com.axisvela.praxo.context.ModelSummarizer.compact(java.util.List<com.axisvela.praxo.model.Message>,com.axisvela.praxo.context.ContextBudget) throws java.lang.Exception
 com.axisvela.praxo.context.Offloader :: public abstract interface com.axisvela.praxo.context.Offloader
 com.axisvela.praxo.context.Offloader :: public abstract java.lang.String com.axisvela.praxo.context.Offloader.offload(java.lang.String,java.lang.String,byte[]) throws java.lang.Exception
+com.axisvela.praxo.correlation.CausalLink :: extends java.lang.Object
+com.axisvela.praxo.correlation.CausalLink :: public boolean com.axisvela.praxo.correlation.CausalLink.equals(java.lang.Object)
+com.axisvela.praxo.correlation.CausalLink :: public com.axisvela.praxo.correlation.CausalLink com.axisvela.praxo.correlation.CausalLink.copy()
+com.axisvela.praxo.correlation.CausalLink :: public com.axisvela.praxo.correlation.CausalLink()
+com.axisvela.praxo.correlation.CausalLink :: public com.axisvela.praxo.correlation.CausalLink(java.lang.String,com.axisvela.praxo.correlation.Ref)
+com.axisvela.praxo.correlation.CausalLink :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.CausalLink.target
+com.axisvela.praxo.correlation.CausalLink :: public final class com.axisvela.praxo.correlation.CausalLink
+com.axisvela.praxo.correlation.CausalLink :: public int com.axisvela.praxo.correlation.CausalLink.hashCode()
+com.axisvela.praxo.correlation.CausalLink :: public java.lang.String com.axisvela.praxo.correlation.CausalLink.type
+com.axisvela.praxo.correlation.CausalLink :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.CausalLink.toMap()
+com.axisvela.praxo.correlation.CausalLink :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.CausalLink.toProjectedMap()
+com.axisvela.praxo.correlation.Correlation :: extends java.lang.Object
+com.axisvela.praxo.correlation.Correlation :: public final class com.axisvela.praxo.correlation.Correlation
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.CausalLink com.axisvela.praxo.correlation.Correlation.decodeCausalLink(java.lang.Object,boolean)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.CausalLink com.axisvela.praxo.correlation.Correlation.validateCausalLink(com.axisvela.praxo.correlation.CausalLink,boolean)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Envelope com.axisvela.praxo.correlation.Correlation.encodeEnvelope(com.axisvela.praxo.correlation.Snapshot)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.HostContext com.axisvela.praxo.correlation.Correlation.decodeHostContext(java.lang.Object)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Observation com.axisvela.praxo.correlation.Correlation.decodeObservation(java.util.Map<java.lang.String, java.lang.String>)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Projection com.axisvela.praxo.correlation.Correlation.project(com.axisvela.praxo.correlation.Snapshot,com.axisvela.praxo.correlation.ProjectionOptions)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Correlation.projectRef(com.axisvela.praxo.correlation.Ref)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Correlation.validateRef(com.axisvela.praxo.correlation.Ref,java.util.List<java.lang.String>,boolean)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.RetryDecision com.axisvela.praxo.correlation.Correlation.authorizeRetry(com.axisvela.praxo.correlation.RetryInput)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.addCausalLink(com.axisvela.praxo.correlation.Snapshot,com.axisvela.praxo.correlation.CausalLink,boolean)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.addDomainRef(com.axisvela.praxo.correlation.Snapshot,com.axisvela.praxo.correlation.Ref,boolean)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.adoptContext(com.axisvela.praxo.correlation.Snapshot,java.lang.String,java.lang.String,com.axisvela.praxo.correlation.Ref)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.adoptMcpMeta(java.util.Map<java.lang.String, java.lang.Object>,java.lang.String,java.lang.String,com.axisvela.praxo.correlation.Ref)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.adoptWorker(java.lang.String,java.lang.String,java.lang.String,com.axisvela.praxo.correlation.Ref)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.decodeEnvelope(com.axisvela.praxo.correlation.Envelope)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.decodeEnvelope(java.lang.Object)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.decodeMcpMeta(java.util.Map<java.lang.String, java.lang.Object>)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.decodeSnapshot(java.lang.Object,boolean)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.decodeWorker(java.lang.String)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.resolveContext(com.axisvela.praxo.correlation.Snapshot,com.axisvela.praxo.correlation.Snapshot,boolean)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.resumeRun(com.axisvela.praxo.correlation.Snapshot,java.lang.String,com.axisvela.praxo.correlation.Ref,java.lang.String,com.axisvela.praxo.correlation.Ref)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.startAction(com.axisvela.praxo.correlation.Snapshot,java.lang.String)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.startAttempt(com.axisvela.praxo.correlation.Snapshot,java.lang.String)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.startRun(com.axisvela.praxo.correlation.Snapshot,java.lang.String,java.lang.String,com.axisvela.praxo.correlation.HostContext)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.validateSnapshot(com.axisvela.praxo.correlation.Snapshot)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.validateSnapshot(com.axisvela.praxo.correlation.Snapshot,boolean)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Correlation.validateSnapshotUntrusted(com.axisvela.praxo.correlation.Snapshot)
+com.axisvela.praxo.correlation.Correlation :: public static com.axisvela.praxo.correlation.TraceParent com.axisvela.praxo.correlation.Correlation.parseTraceParent(java.lang.String)
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_CAUSAL_LINKS = 16
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_DOMAIN_REFS = 32
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_ENVELOPE_BYTES = 4096
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_ID_LENGTH = 128
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_PROPAGATION_CAUSAL_LINKS = 8
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_REF_ID_LENGTH = 256
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_REF_VERSION_LENGTH = 64
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_SESSION_ID_LENGTH = 128
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_SNAPSHOT_BYTES = 4096
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_TRACESTATE_BYTES = 512
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_TRACESTATE_MEMBERS = 32
+com.axisvela.praxo.correlation.Correlation :: public static final int com.axisvela.praxo.correlation.Correlation.MAX_WORKER_ENVELOPE_DOMAIN_REFS = 8
+com.axisvela.praxo.correlation.Correlation :: public static final java.lang.String com.axisvela.praxo.correlation.Correlation.ERROR_CONFLICT = "AGENT_CORRELATION_CONFLICT"
+com.axisvela.praxo.correlation.Correlation :: public static final java.lang.String com.axisvela.praxo.correlation.Correlation.ERROR_INVALID = "AGENT_CORRELATION_INVALID"
+com.axisvela.praxo.correlation.Correlation :: public static final java.lang.String com.axisvela.praxo.correlation.Correlation.MCP_META_KEY = "praxo.correlation/0.5.0"
+com.axisvela.praxo.correlation.Correlation :: public static final java.lang.String com.axisvela.praxo.correlation.Correlation.PROFILE_NAME = "execution-correlation"
+com.axisvela.praxo.correlation.Correlation :: public static final java.lang.String com.axisvela.praxo.correlation.Correlation.PROPAGATION_KIND = "praxo/correlation"
+com.axisvela.praxo.correlation.Correlation :: public static final java.lang.String com.axisvela.praxo.correlation.Correlation.PROPAGATION_VERSION = "0.5.0"
+com.axisvela.praxo.correlation.Correlation :: public static final java.lang.String com.axisvela.praxo.correlation.Correlation.SPEC_VERSION = "0.5.0"
+com.axisvela.praxo.correlation.Correlation :: public static java.lang.String com.axisvela.praxo.correlation.Correlation.canonicalJson(java.lang.Object)
+com.axisvela.praxo.correlation.Correlation :: public static java.lang.String com.axisvela.praxo.correlation.Correlation.encodeWorker(com.axisvela.praxo.correlation.Snapshot)
+com.axisvela.praxo.correlation.Correlation :: public static java.lang.String com.axisvela.praxo.correlation.Correlation.formatTraceParent(java.lang.String,java.lang.String)
+com.axisvela.praxo.correlation.Correlation :: public static java.lang.String com.axisvela.praxo.correlation.Correlation.formatTraceParent(java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.correlation.Correlation :: public static java.lang.String com.axisvela.praxo.correlation.Correlation.formatTraceState(java.util.List<com.axisvela.praxo.correlation.TraceStateMember>)
+com.axisvela.praxo.correlation.Correlation :: public static java.lang.String com.axisvela.praxo.correlation.Correlation.newId()
+com.axisvela.praxo.correlation.Correlation :: public static java.lang.String com.axisvela.praxo.correlation.Correlation.validateId(java.lang.String)
+com.axisvela.praxo.correlation.Correlation :: public static java.util.List<com.axisvela.praxo.correlation.TraceStateMember> com.axisvela.praxo.correlation.Correlation.parseTraceState(java.lang.String)
+com.axisvela.praxo.correlation.Correlation :: public static java.util.List<com.axisvela.praxo.correlation.TraceStateMember> com.axisvela.praxo.correlation.Correlation.validateTraceState(java.lang.String)
+com.axisvela.praxo.correlation.Correlation :: public static java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.Correlation.encodeMcpMeta(com.axisvela.praxo.correlation.Snapshot)
+com.axisvela.praxo.correlation.Correlation :: public static java.util.Map<java.lang.String, java.lang.String> com.axisvela.praxo.correlation.Correlation.encodeObservation(java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.correlation.Correlation :: public static java.util.Map<java.lang.String, java.lang.String> com.axisvela.praxo.correlation.Correlation.encodeObservationFromTraceParent(java.lang.String,java.lang.String)
+com.axisvela.praxo.correlation.CorrelationException :: extends com.axisvela.praxo.PraxoException
+com.axisvela.praxo.correlation.CorrelationException :: public com.axisvela.praxo.correlation.CorrelationException(java.lang.String,java.lang.String)
+com.axisvela.praxo.correlation.CorrelationException :: public final class com.axisvela.praxo.correlation.CorrelationException
+com.axisvela.praxo.correlation.CorrelationException :: public static com.axisvela.praxo.correlation.CorrelationException com.axisvela.praxo.correlation.CorrelationException.conflict(java.lang.String)
+com.axisvela.praxo.correlation.CorrelationException :: public static com.axisvela.praxo.correlation.CorrelationException com.axisvela.praxo.correlation.CorrelationException.invalid(java.lang.String)
+com.axisvela.praxo.correlation.CorrelationException :: public static final java.lang.String com.axisvela.praxo.correlation.CorrelationException.CONFLICT_CODE = "AGENT_CORRELATION_CONFLICT"
+com.axisvela.praxo.correlation.CorrelationException :: public static final java.lang.String com.axisvela.praxo.correlation.CorrelationException.INVALID_CODE = "AGENT_CORRELATION_INVALID"
+com.axisvela.praxo.correlation.CorrelationJson :: extends java.lang.Object
+com.axisvela.praxo.correlation.CorrelationJson :: public final class com.axisvela.praxo.correlation.CorrelationJson
+com.axisvela.praxo.correlation.CorrelationJson :: public static com.axisvela.praxo.correlation.CausalLink com.axisvela.praxo.correlation.CorrelationJson.decodeCausalLink(java.lang.Object,boolean)
+com.axisvela.praxo.correlation.CorrelationJson :: public static com.axisvela.praxo.correlation.Envelope com.axisvela.praxo.correlation.CorrelationJson.envelopeFromValue(java.lang.Object)
+com.axisvela.praxo.correlation.CorrelationJson :: public static com.axisvela.praxo.correlation.HostContext com.axisvela.praxo.correlation.CorrelationJson.decodeHostContext(java.lang.Object)
+com.axisvela.praxo.correlation.CorrelationJson :: public static com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.CorrelationJson.decodeRef(java.lang.Object,java.util.List<java.lang.String>,boolean)
+com.axisvela.praxo.correlation.CorrelationJson :: public static com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.CorrelationJson.decodeSnapshot(java.lang.Object,boolean)
+com.axisvela.praxo.correlation.CorrelationJson :: public static java.lang.String com.axisvela.praxo.correlation.CorrelationJson.canonicalJson(java.lang.Object)
+com.axisvela.praxo.correlation.CorrelationMapping :: extends java.lang.Object
+com.axisvela.praxo.correlation.CorrelationMapping :: public final class com.axisvela.praxo.correlation.CorrelationMapping
+com.axisvela.praxo.correlation.CorrelationMapping :: public static com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.CorrelationMapping.mapNomivelaEvidence(java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.CorrelationMapping.mapNomivelaEvidence(java.util.Map<java.lang.String, java.lang.Object>)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.CorrelationMapping.mapRef(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.CorrelationMapping.mapRef(java.lang.String,java.lang.String,java.util.Map<java.lang.String, java.lang.Object>,boolean)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.CorrelationMapping.mapAegivelaRecord(java.util.Map<java.lang.String, java.lang.Object>)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.CorrelationMapping.mapEidovelaContext(java.util.Map<java.lang.String, java.lang.Object>,java.lang.String)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.CorrelationMapping.mapHarmovelaEnvelope(java.util.Map<java.lang.String, java.lang.Object>)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.CorrelationMapping.mapKelivelaRecord(java.util.Map<java.lang.String, java.lang.Object>)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.CorrelationMapping.mapOntovelaAssertion(java.util.Map<java.lang.String, java.lang.Object>)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.CorrelationMapping.mapOntovelaEffect(java.util.Map<java.lang.String, java.lang.Object>)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.CorrelationMapping.mapRheovelaRecord(java.util.Map<java.lang.String, java.lang.Object>)
+com.axisvela.praxo.correlation.CorrelationMapping :: public static java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.CorrelationMapping.mapSymbivelaRecord(java.util.Map<java.lang.String, java.lang.Object>)
+com.axisvela.praxo.correlation.Envelope :: extends java.lang.Object
+com.axisvela.praxo.correlation.Envelope :: public com.axisvela.praxo.correlation.Envelope()
+com.axisvela.praxo.correlation.Envelope :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Envelope.checkpointRef
+com.axisvela.praxo.correlation.Envelope :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Envelope.correlationRef
+com.axisvela.praxo.correlation.Envelope :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Envelope.processRef
+com.axisvela.praxo.correlation.Envelope :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Envelope.sessionRef
+com.axisvela.praxo.correlation.Envelope :: public final class com.axisvela.praxo.correlation.Envelope
+com.axisvela.praxo.correlation.Envelope :: public java.lang.String com.axisvela.praxo.correlation.Envelope.kind
+com.axisvela.praxo.correlation.Envelope :: public java.lang.String com.axisvela.praxo.correlation.Envelope.rootRunId
+com.axisvela.praxo.correlation.Envelope :: public java.lang.String com.axisvela.praxo.correlation.Envelope.runId
+com.axisvela.praxo.correlation.Envelope :: public java.lang.String com.axisvela.praxo.correlation.Envelope.sessionId
+com.axisvela.praxo.correlation.Envelope :: public java.lang.String com.axisvela.praxo.correlation.Envelope.version
+com.axisvela.praxo.correlation.Envelope :: public java.util.List<com.axisvela.praxo.correlation.CausalLink> com.axisvela.praxo.correlation.Envelope.causalLinks
+com.axisvela.praxo.correlation.Envelope :: public java.util.List<com.axisvela.praxo.correlation.Ref> com.axisvela.praxo.correlation.Envelope.domainRefs
+com.axisvela.praxo.correlation.Envelope :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.Envelope.toMap()
+com.axisvela.praxo.correlation.HostContext :: extends java.lang.Object
+com.axisvela.praxo.correlation.HostContext :: public com.axisvela.praxo.correlation.HostContext()
+com.axisvela.praxo.correlation.HostContext :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.HostContext.correlationRef
+com.axisvela.praxo.correlation.HostContext :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.HostContext.processRef
+com.axisvela.praxo.correlation.HostContext :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.HostContext.scopeRef
+com.axisvela.praxo.correlation.HostContext :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.HostContext.sessionRef
+com.axisvela.praxo.correlation.HostContext :: public final class com.axisvela.praxo.correlation.HostContext
+com.axisvela.praxo.correlation.Observation :: extends java.lang.Object
+com.axisvela.praxo.correlation.Observation :: public boolean com.axisvela.praxo.correlation.Observation.sampled
+com.axisvela.praxo.correlation.Observation :: public com.axisvela.praxo.correlation.Observation()
+com.axisvela.praxo.correlation.Observation :: public final class com.axisvela.praxo.correlation.Observation
+com.axisvela.praxo.correlation.Observation :: public java.lang.String com.axisvela.praxo.correlation.Observation.flags
+com.axisvela.praxo.correlation.Observation :: public java.lang.String com.axisvela.praxo.correlation.Observation.spanId
+com.axisvela.praxo.correlation.Observation :: public java.lang.String com.axisvela.praxo.correlation.Observation.traceId
+com.axisvela.praxo.correlation.Observation :: public java.lang.String com.axisvela.praxo.correlation.Observation.traceState
+com.axisvela.praxo.correlation.Observation :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.Observation.toMap()
+com.axisvela.praxo.correlation.Projection :: extends java.lang.Object
+com.axisvela.praxo.correlation.Projection :: public com.axisvela.praxo.correlation.Projection()
+com.axisvela.praxo.correlation.Projection :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Projection.checkpointRef
+com.axisvela.praxo.correlation.Projection :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Projection.correlationRef
+com.axisvela.praxo.correlation.Projection :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Projection.processRef
+com.axisvela.praxo.correlation.Projection :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Projection.scopeRef
+com.axisvela.praxo.correlation.Projection :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Projection.sessionRef
+com.axisvela.praxo.correlation.Projection :: public final class com.axisvela.praxo.correlation.Projection
+com.axisvela.praxo.correlation.Projection :: public java.lang.String com.axisvela.praxo.correlation.Projection.actionId
+com.axisvela.praxo.correlation.Projection :: public java.lang.String com.axisvela.praxo.correlation.Projection.attemptId
+com.axisvela.praxo.correlation.Projection :: public java.lang.String com.axisvela.praxo.correlation.Projection.parentRunId
+com.axisvela.praxo.correlation.Projection :: public java.lang.String com.axisvela.praxo.correlation.Projection.rootRunId
+com.axisvela.praxo.correlation.Projection :: public java.lang.String com.axisvela.praxo.correlation.Projection.runId
+com.axisvela.praxo.correlation.Projection :: public java.lang.String com.axisvela.praxo.correlation.Projection.sessionId
+com.axisvela.praxo.correlation.Projection :: public java.lang.String com.axisvela.praxo.correlation.Projection.specVersion
+com.axisvela.praxo.correlation.Projection :: public java.util.List<com.axisvela.praxo.correlation.CausalLink> com.axisvela.praxo.correlation.Projection.causalLinks
+com.axisvela.praxo.correlation.Projection :: public java.util.List<com.axisvela.praxo.correlation.Ref> com.axisvela.praxo.correlation.Projection.domainRefs
+com.axisvela.praxo.correlation.Projection :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.Projection.toMap()
+com.axisvela.praxo.correlation.ProjectionOptions :: extends java.lang.Object
+com.axisvela.praxo.correlation.ProjectionOptions :: public boolean com.axisvela.praxo.correlation.ProjectionOptions.includeDomainRefs
+com.axisvela.praxo.correlation.ProjectionOptions :: public boolean com.axisvela.praxo.correlation.ProjectionOptions.includeScopeRef
+com.axisvela.praxo.correlation.ProjectionOptions :: public com.axisvela.praxo.correlation.ProjectionOptions()
+com.axisvela.praxo.correlation.ProjectionOptions :: public com.axisvela.praxo.correlation.ProjectionOptions(boolean,boolean)
+com.axisvela.praxo.correlation.ProjectionOptions :: public final class com.axisvela.praxo.correlation.ProjectionOptions
+com.axisvela.praxo.correlation.Ref :: extends java.lang.Object
+com.axisvela.praxo.correlation.Ref :: public boolean com.axisvela.praxo.correlation.Ref.equals(java.lang.Object)
+com.axisvela.praxo.correlation.Ref :: public boolean com.axisvela.praxo.correlation.Ref.verified
+com.axisvela.praxo.correlation.Ref :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Ref.copy()
+com.axisvela.praxo.correlation.Ref :: public com.axisvela.praxo.correlation.Ref()
+com.axisvela.praxo.correlation.Ref :: public com.axisvela.praxo.correlation.Ref(java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.correlation.Ref :: public com.axisvela.praxo.correlation.Ref(java.lang.String,java.lang.String,java.lang.String,java.lang.String)
+com.axisvela.praxo.correlation.Ref :: public com.axisvela.praxo.correlation.Ref(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean)
+com.axisvela.praxo.correlation.Ref :: public final class com.axisvela.praxo.correlation.Ref
+com.axisvela.praxo.correlation.Ref :: public int com.axisvela.praxo.correlation.Ref.hashCode()
+com.axisvela.praxo.correlation.Ref :: public java.lang.String com.axisvela.praxo.correlation.Ref.id
+com.axisvela.praxo.correlation.Ref :: public java.lang.String com.axisvela.praxo.correlation.Ref.source
+com.axisvela.praxo.correlation.Ref :: public java.lang.String com.axisvela.praxo.correlation.Ref.toString()
+com.axisvela.praxo.correlation.Ref :: public java.lang.String com.axisvela.praxo.correlation.Ref.type
+com.axisvela.praxo.correlation.Ref :: public java.lang.String com.axisvela.praxo.correlation.Ref.version
+com.axisvela.praxo.correlation.Ref :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.Ref.toMap()
+com.axisvela.praxo.correlation.Ref :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.Ref.toProjectedMap()
+com.axisvela.praxo.correlation.RetryDecision :: extends java.lang.Object
+com.axisvela.praxo.correlation.RetryDecision :: public boolean com.axisvela.praxo.correlation.RetryDecision.allowRetry
+com.axisvela.praxo.correlation.RetryDecision :: public com.axisvela.praxo.correlation.RetryDecision()
+com.axisvela.praxo.correlation.RetryDecision :: public com.axisvela.praxo.correlation.RetryDecision(boolean,java.lang.String)
+com.axisvela.praxo.correlation.RetryDecision :: public final class com.axisvela.praxo.correlation.RetryDecision
+com.axisvela.praxo.correlation.RetryDecision :: public java.lang.String com.axisvela.praxo.correlation.RetryDecision.reason
+com.axisvela.praxo.correlation.RetryDecision :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.RetryDecision.toMap()
+com.axisvela.praxo.correlation.RetryInput :: extends java.lang.Object
+com.axisvela.praxo.correlation.RetryInput :: public boolean com.axisvela.praxo.correlation.RetryInput.effectConfirmedAbsent
+com.axisvela.praxo.correlation.RetryInput :: public boolean com.axisvela.praxo.correlation.RetryInput.hasIdempotencyKey
+com.axisvela.praxo.correlation.RetryInput :: public boolean com.axisvela.praxo.correlation.RetryInput.idempotent
+com.axisvela.praxo.correlation.RetryInput :: public boolean com.axisvela.praxo.correlation.RetryInput.reconciled
+com.axisvela.praxo.correlation.RetryInput :: public com.axisvela.praxo.correlation.RetryInput()
+com.axisvela.praxo.correlation.RetryInput :: public final class com.axisvela.praxo.correlation.RetryInput
+com.axisvela.praxo.correlation.RetryInput :: public java.lang.String com.axisvela.praxo.correlation.RetryInput.effectCertainty
+com.axisvela.praxo.correlation.Snapshot :: extends java.lang.Object
+com.axisvela.praxo.correlation.Snapshot :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Snapshot.checkpointRef
+com.axisvela.praxo.correlation.Snapshot :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Snapshot.correlationRef
+com.axisvela.praxo.correlation.Snapshot :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Snapshot.processRef
+com.axisvela.praxo.correlation.Snapshot :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Snapshot.scopeRef
+com.axisvela.praxo.correlation.Snapshot :: public com.axisvela.praxo.correlation.Ref com.axisvela.praxo.correlation.Snapshot.sessionRef
+com.axisvela.praxo.correlation.Snapshot :: public com.axisvela.praxo.correlation.Snapshot com.axisvela.praxo.correlation.Snapshot.copy()
+com.axisvela.praxo.correlation.Snapshot :: public com.axisvela.praxo.correlation.Snapshot()
+com.axisvela.praxo.correlation.Snapshot :: public final class com.axisvela.praxo.correlation.Snapshot
+com.axisvela.praxo.correlation.Snapshot :: public java.lang.String com.axisvela.praxo.correlation.Snapshot.actionId
+com.axisvela.praxo.correlation.Snapshot :: public java.lang.String com.axisvela.praxo.correlation.Snapshot.attemptId
+com.axisvela.praxo.correlation.Snapshot :: public java.lang.String com.axisvela.praxo.correlation.Snapshot.parentRunId
+com.axisvela.praxo.correlation.Snapshot :: public java.lang.String com.axisvela.praxo.correlation.Snapshot.rootRunId
+com.axisvela.praxo.correlation.Snapshot :: public java.lang.String com.axisvela.praxo.correlation.Snapshot.runId
+com.axisvela.praxo.correlation.Snapshot :: public java.lang.String com.axisvela.praxo.correlation.Snapshot.sessionId
+com.axisvela.praxo.correlation.Snapshot :: public java.util.List<com.axisvela.praxo.correlation.CausalLink> com.axisvela.praxo.correlation.Snapshot.causalLinks
+com.axisvela.praxo.correlation.Snapshot :: public java.util.List<com.axisvela.praxo.correlation.Ref> com.axisvela.praxo.correlation.Snapshot.domainRefs
+com.axisvela.praxo.correlation.Snapshot :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.Snapshot.toMap()
+com.axisvela.praxo.correlation.TraceParent :: extends java.lang.Object
+com.axisvela.praxo.correlation.TraceParent :: public boolean com.axisvela.praxo.correlation.TraceParent.sampled
+com.axisvela.praxo.correlation.TraceParent :: public com.axisvela.praxo.correlation.TraceParent()
+com.axisvela.praxo.correlation.TraceParent :: public final class com.axisvela.praxo.correlation.TraceParent
+com.axisvela.praxo.correlation.TraceParent :: public java.lang.String com.axisvela.praxo.correlation.TraceParent.flags
+com.axisvela.praxo.correlation.TraceParent :: public java.lang.String com.axisvela.praxo.correlation.TraceParent.spanId
+com.axisvela.praxo.correlation.TraceParent :: public java.lang.String com.axisvela.praxo.correlation.TraceParent.traceId
+com.axisvela.praxo.correlation.TraceParent :: public java.lang.String com.axisvela.praxo.correlation.TraceParent.version
+com.axisvela.praxo.correlation.TraceParent :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.TraceParent.toMap()
+com.axisvela.praxo.correlation.TraceStateMember :: extends java.lang.Object
+com.axisvela.praxo.correlation.TraceStateMember :: public com.axisvela.praxo.correlation.TraceStateMember()
+com.axisvela.praxo.correlation.TraceStateMember :: public com.axisvela.praxo.correlation.TraceStateMember(java.lang.String,java.lang.String)
+com.axisvela.praxo.correlation.TraceStateMember :: public final class com.axisvela.praxo.correlation.TraceStateMember
+com.axisvela.praxo.correlation.TraceStateMember :: public java.lang.String com.axisvela.praxo.correlation.TraceStateMember.key
+com.axisvela.praxo.correlation.TraceStateMember :: public java.lang.String com.axisvela.praxo.correlation.TraceStateMember.value
+com.axisvela.praxo.correlation.TraceStateMember :: public java.util.Map<java.lang.String, java.lang.Object> com.axisvela.praxo.correlation.TraceStateMember.toMap()
 com.axisvela.praxo.event.Event :: extends java.lang.Record
 com.axisvela.praxo.event.Event :: public com.axisvela.praxo.event.Event(java.lang.String,java.lang.String,java.lang.String,java.util.Map<java.lang.String, java.lang.Object>,java.lang.String)
 com.axisvela.praxo.event.Event :: public final boolean com.axisvela.praxo.event.Event.equals(java.lang.Object)

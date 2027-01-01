@@ -3,7 +3,7 @@ Initialize-Spec04Fixtures
 Assert-Spec04IsolatedOrigin
 
 $info = Get-PraxoCoreInfo
-Assert-Spec04True ($info.SpecVersion -eq '0.4.0') 'SPEC_VERSION 0.4.0'
+Assert-Spec04True ($info.SpecVersion -eq '0.5.0') 'SPEC_VERSION 0.5.0'
 Assert-Spec04True ($info.Version -eq $script:Spec04ExpectedVersion) 'wrapper version matches VERSION'
 
 $fixturePath = Get-Spec04FixturePath 'contract-0.4.0/governance.json'

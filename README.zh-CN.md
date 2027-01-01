@@ -104,7 +104,7 @@ Go 是参考实现；各语言实现分别声明范围与证据。
 | Sandbox Support | 执行契约与适配器 | 契约行为与选定适配器边界 | 真实隔离运行时和部署加固；接口不等于操作系统隔离 |
 | Recoverable | Session/Checkpoint 契约与恢复集成 | 序列化与限定范围的恢复夹具 | 持久存储、效果验证和幂等；Checkpoint 不保证外部事务或 exactly-once |
 | Multilingual | 共享规范与独立语言实现 | 各语言声明的向量和行为覆盖 | 按语言限制选型，不假设完整 Go 功能对齐 |
-| Multi-Agent | 局部 Subagent 委派 | 启动、状态、取消和可选更新测试 | 按需实现父子策略/工具范围收窄、分布式协调与持久编排 |
+| Multi-Agent | 全部 31 个 Core 实现提供受治理 `contract04` 委派（Go 中为 `pkg/agent/governeddelegation`）；旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go 及暴露它的 14 个实现移除；其余 16 个实现保留同步 helper seam；共享 `Subagent*` DTO 保留 | 受治理 launch、wait、cancel 与有界 close；声明绑定的 DELEG4 策略继承、范围收窄、共享预算与深度检查 | 受治理调用方获得父子策略/工具范围收窄、共享预算、深度限制与生命周期约束；同步 helper seam 不是受治理委派；分布式协调与持久编排仍由消费者负责 |
 
 证据层次见[测试分类](docs/zh-CN/project/evaluation/test-and-evidence-taxonomy.md)，发布包验证见
 [消费者 Starter](docs/zh-CN/getting-started/coding-agents.md)。
@@ -233,19 +233,20 @@ PRAXO-CORE 是独立的 MIT 框架。
 
 ## 版本与贡献
 
-Go `2.20.0` 是当前发布版本，激活 `SPEC_VERSION` 0.4.0，包含默认治理、
-稳定执行分类和按发行版绑定。安装已发布版本使用
-`go get github.com/axisvela/praxo-core-go/v2`。Go 模块路径为
-`github.com/axisvela/praxo-core-go/v2`。`2.20.0` 源码标签、`axisvela/praxo-core-go`
-GitHub Release 与 Go 模块代理解析均已完成；其他 Registry 或发布资产仍按各自发布记录处理。
-可选适配器发布与根发布分开处理。
+契约 `SPEC_VERSION` `0.4.0` 于 2026-12-24 随 `2.24.0`（当时的根公共部分与 `go/v2.24.0`）
+激活，包含默认治理、稳定执行分类和按发行版绑定。当前 Go 参考源码/模块版本为 `2.26.0`
+（monorepo 标签 `go/v2.26.0`），根公共部分保持 `2.24.0`（根标签 `v2.24.0`，GitHub Latest）。
+安装已发布版本使用 `go get github.com/axisvela/praxo-core-go/v2`。Go 模块路径为
+`github.com/axisvela/praxo-core-go/v2`。`go/v2.26.0` 源码标签、`axisvela/praxo-core-go`
+GitHub Release `v2.26.0` 与 Go 模块代理 `v2.26.0` 均已完成发布与下载包消费者核验；其他
+Registry 或发布资产仍按各自发布记录处理。可选适配器发布与根发布分开处理。
 
 [路线图](docs/zh-CN/project/planning/roadmap.md)确立维护导向，不表示弃用或全面禁止新增。
 独立 0.x 框架实现按各自的[就绪门禁](docs/zh-CN/project/status/compatibility-policy.md#sdk-1-0-readiness)
 向 1.0 推进，Go 保持 v2。
 
 - [2.24.0 发布说明](docs/zh-CN/releases/2.24.0.md)
-- [2.26.0 暂存源码说明](docs/zh-CN/releases/2.26.0.md)
+- [2.26.0 源码发布说明](docs/zh-CN/releases/2.26.0.md) 与 [2.27.0 预备源码说明](docs/zh-CN/releases/2.27.0.md)
 - [2.17.0 发布说明](docs/zh-CN/releases/2.17.0.md)
 - [版本历史](docs/zh-CN/releases/index.md)
 - [兼容政策](docs/zh-CN/project/status/compatibility-policy.md)

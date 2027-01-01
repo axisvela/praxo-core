@@ -17,6 +17,8 @@ fn cancellable(operation: &str) -> bool {
 fn known(code: &str) -> Option<(&'static str, &'static str)> {
     let entry = match code {
         "AGENT_ABORTED" => ("lifecycle", "run.execute"),
+        "AGENT_CORRELATION_INVALID" => ("configuration", "correlation.validate"),
+        "AGENT_CORRELATION_CONFLICT" => ("configuration", "correlation.validate"),
         "AGENT_DEADLINE_EXCEEDED" => ("lifecycle", "run.execute"),
         "AGENT_MAX_STEPS" => ("resource", "run.execute"),
         "AGENT_MAX_TOKENS" => ("resource", "run.execute"),

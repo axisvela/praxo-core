@@ -1,0 +1,302 @@
+{
+  "specVersion": "0.5.0",
+  "kind": "execution-correlation-propagation-vectors",
+  "cases": [
+    {
+      "id": "traceparent-valid",
+      "description": "Strict version 00 lowercase traceparent is accepted.",
+      "op": "validate_traceparent",
+      "input": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01",
+      "expect": {
+        "ok": true,
+        "result": {
+          "version": "00",
+          "traceId": "0123456789abcdef0123456789abcdef",
+          "spanId": "0123456789abcdef",
+          "flags": "01",
+          "sampled": true
+        }
+      }
+    },
+    {
+      "id": "traceparent-uppercase-rejected",
+      "description": "Uppercase hex traceparent is rejected.",
+      "op": "validate_traceparent",
+      "input": "00-0123456789ABCDEF0123456789ABCDEF-0123456789abcdef-01",
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "traceparent-zero-trace-rejected",
+      "description": "All-zero trace-id is rejected.",
+      "op": "validate_traceparent",
+      "input": "00-00000000000000000000000000000000-0123456789abcdef-01",
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "traceparent-zero-span-rejected",
+      "description": "All-zero parent-id is rejected.",
+      "op": "validate_traceparent",
+      "input": "00-0123456789abcdef0123456789abcdef-0000000000000000-01",
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "observation-encode",
+      "description": "Observation propagation emits only W3C traceparent and tracestate headers.",
+      "op": "encode_observation",
+      "input": {
+        "trace_id": "0123456789abcdef0123456789abcdef",
+        "span_id": "0123456789abcdef",
+        "flags": "01",
+        "tracestate": "vendor=value,other=two"
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "traceparent": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01",
+          "tracestate": "vendor=value,other=two"
+        }
+      }
+    },
+    {
+      "id": "observation-decode-ignores-baggage",
+      "description": "Inbound observation headers parse traceparent/tracestate and ignore baggage.",
+      "op": "decode_observation",
+      "input": {
+        "Traceparent": "00-0123456789abcdef0123456789abcdef-0123456789abcdef-00",
+        "Tracestate": "vendor=value",
+        "baggage": "tenant=secret"
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "traceId": "0123456789abcdef0123456789abcdef",
+          "spanId": "0123456789abcdef",
+          "flags": "00",
+          "sampled": false,
+          "tracestate": "vendor=value"
+        }
+      }
+    },
+    {
+      "id": "tracestate-duplicate-rejected",
+      "description": "Duplicate tracestate keys are rejected.",
+      "op": "validate_tracestate",
+      "input": "vendor=one,vendor=two",
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "envelope-encode",
+      "description": "Envelope projects only allowed cross-process fields and strips verified flags and private scope/attempt fields.",
+      "op": "encode_envelope",
+      "input": {
+        "snapshot": {
+          "runId": "run-1",
+          "rootRunId": "run-1",
+          "parentRunId": "run-parent",
+          "actionId": "action-1",
+          "attemptId": "attempt-1",
+          "sessionId": "session-1",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-1", "verified": true},
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": true},
+          "processRef": {"source": "rheovela", "type": "process", "id": "work-1", "verified": true},
+          "domainRefs": [{"source": "ontovela", "type": "assertion", "id": "a-1", "verified": true}],
+          "causalLinks": [{"type": "links-run", "target": {"source": "praxo-core", "type": "run", "id": "run-0", "verified": true}}]
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "kind": "praxo/correlation",
+          "version": "0.5.0",
+          "runId": "run-1",
+          "rootRunId": "run-1",
+          "sessionId": "session-1",
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1"},
+          "processRef": {"source": "rheovela", "type": "process", "id": "work-1"},
+          "domainRefs": [{"source": "ontovela", "type": "assertion", "id": "a-1"}],
+          "causalLinks": [{"type": "links-run", "target": {"source": "praxo-core", "type": "run", "id": "run-0"}}]
+        }
+      }
+    },
+    {
+      "id": "envelope-reject-scope-field",
+      "description": "Envelope containing scopeRef is rejected by frozen field allowlist.",
+      "op": "decode_envelope",
+      "input": {
+        "kind": "praxo/correlation",
+        "version": "0.5.0",
+        "runId": "run-1",
+        "rootRunId": "run-1",
+        "scopeRef": {"source": "host", "type": "scope", "id": "scope-1"}
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "envelope-decode-untrusted",
+      "description": "Decoded envelope clears verified flags on every reference.",
+      "op": "decode_envelope",
+      "input": {
+        "kind": "praxo/correlation",
+        "version": "0.5.0",
+        "runId": "run-1",
+        "rootRunId": "run-1",
+        "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": true},
+        "causalLinks": [{"type": "links-run", "target": {"source": "praxo-core", "type": "run", "id": "run-0", "verified": true}}]
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-1",
+          "rootRunId": "run-1",
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": false},
+          "causalLinks": [{"type": "links-run", "target": {"source": "praxo-core", "type": "run", "id": "run-0", "verified": false}}]
+        }
+      }
+    },
+    {
+      "id": "worker-adopt-context",
+      "description": "Worker adoption mints local root identity, applies only trusted host scope, and links run to propagated run.",
+      "op": "adopt_worker_context",
+      "input": {
+        "payload": "{\"kind\":\"praxo/correlation\",\"version\":\"0.5.0\",\"runId\":\"run-parent\",\"rootRunId\":\"run-root\",\"sessionId\":\"sess-1\",\"correlationRef\":{\"source\":\"host\",\"type\":\"correlation\",\"id\":\"corr-1\"},\"domainRefs\":[{\"source\":\"ontovela\",\"type\":\"assertion\",\"id\":\"a-1\"}],\"causalLinks\":[{\"type\":\"links-run\",\"target\":{\"source\":\"praxo-core\",\"type\":\"run\",\"id\":\"run-ancestor\"}}]}",
+        "local_run_id": "run-local",
+        "session_id": "sess-local",
+        "host_scope_ref": {"source": "host", "type": "scope", "id": "scope-local", "verified": true}
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-local",
+          "rootRunId": "run-local",
+          "sessionId": "sess-local",
+          "scopeRef": {"source": "host", "type": "scope", "id": "scope-local", "verified": true},
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-1", "verified": false},
+          "domainRefs": [{"source": "ontovela", "type": "assertion", "id": "a-1", "verified": false}],
+          "causalLinks": [
+            {"type": "links-run", "target": {"source": "praxo-core", "type": "run", "id": "run-ancestor", "verified": false}},
+            {"type": "links-run", "target": {"source": "praxo-core", "type": "run", "id": "run-parent", "verified": false}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "worker-adopt-same-run-rejected",
+      "description": "Worker adoption must mint a local runId distinct from propagated runId.",
+      "op": "adopt_worker_context",
+      "input": {
+        "payload": "{\"kind\":\"praxo/correlation\",\"version\":\"0.5.0\",\"runId\":\"run-same\",\"rootRunId\":\"run-same\"}",
+        "local_run_id": "run-same"
+      },
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    },
+    {
+      "id": "mcp-meta-decode",
+      "description": "MCP _meta entry under praxo.correlation/0.5.0 is decoded with untrusted references.",
+      "op": "decode_mcp_meta",
+      "input": {
+        "other": "ignored",
+        "praxo.correlation/0.5.0": {
+          "kind": "praxo/correlation",
+          "version": "0.5.0",
+          "runId": "run-mcp",
+          "rootRunId": "run-mcp",
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-mcp", "verified": true}
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-mcp",
+          "rootRunId": "run-mcp",
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-mcp", "verified": false}
+        }
+      }
+    },
+    {
+      "id": "encode-worker-canonical",
+      "description": "Worker payload is canonical compact JSON of the bounded envelope.",
+      "op": "encode_worker",
+      "input": {
+        "snapshot": {
+          "runId": "run-w",
+          "rootRunId": "run-w",
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-w", "verified": true}
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": "{\"correlationRef\":{\"id\":\"corr-w\",\"source\":\"host\",\"type\":\"correlation\"},\"kind\":\"praxo/correlation\",\"rootRunId\":\"run-w\",\"runId\":\"run-w\",\"version\":\"0.5.0\"}"
+      }
+    },
+    {
+      "id": "decode-worker-untrusted",
+      "description": "Worker payload decodes to an untrusted snapshot without verified references.",
+      "op": "decode_worker",
+      "input": {
+        "payload": "{\"correlationRef\":{\"id\":\"corr-w\",\"source\":\"host\",\"type\":\"correlation\"},\"kind\":\"praxo/correlation\",\"rootRunId\":\"run-w\",\"runId\":\"run-w\",\"version\":\"0.5.0\"}"
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-w",
+          "rootRunId": "run-w",
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-w", "verified": false}
+        }
+      }
+    },
+    {
+      "id": "encode-mcp-meta",
+      "description": "MCP propagation stores the envelope under the frozen versioned _meta key.",
+      "op": "encode_mcp_meta",
+      "input": {"snapshot": {"runId": "run-mcp", "rootRunId": "run-mcp"}},
+      "expect": {
+        "ok": true,
+        "result": {
+          "praxo.correlation/0.5.0": {
+            "kind": "praxo/correlation",
+            "version": "0.5.0",
+            "runId": "run-mcp",
+            "rootRunId": "run-mcp"
+          }
+        }
+      }
+    },
+    {
+      "id": "adopt-mcp-context",
+      "description": "MCP context adoption mints local run identity and links to propagated run.",
+      "op": "adopt_mcp_context",
+      "input": {
+        "meta": {
+          "praxo.correlation/0.5.0": {
+            "kind": "praxo/correlation",
+            "version": "0.5.0",
+            "runId": "run-remote",
+            "rootRunId": "run-remote",
+            "correlationRef": {"source": "host", "type": "correlation", "id": "corr-m"}
+          }
+        },
+        "local_run_id": "run-local-mcp",
+        "session_id": "sess-mcp"
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "runId": "run-local-mcp",
+          "rootRunId": "run-local-mcp",
+          "sessionId": "sess-mcp",
+          "correlationRef": {"source": "host", "type": "correlation", "id": "corr-m", "verified": false},
+          "causalLinks": [
+            {"type": "links-run", "target": {"source": "praxo-core", "type": "run", "id": "run-remote", "verified": false}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "mcp-meta-missing-key-rejected",
+      "description": "MCP _meta without the correlation key fails closed.",
+      "op": "decode_mcp_meta",
+      "input": {"other": 1},
+      "expect": {"ok": false, "code": "AGENT_CORRELATION_INVALID"}
+    }
+  ]
+}

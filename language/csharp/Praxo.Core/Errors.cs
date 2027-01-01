@@ -1,6 +1,6 @@
 namespace Praxo.Core;
 
-public sealed class PraxoException : Exception
+public class PraxoException : Exception
 {
     public string Code { get; }
 

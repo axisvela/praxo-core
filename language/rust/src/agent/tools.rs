@@ -10,6 +10,7 @@ use crate::policy::Action;
 use crate::stream::{STREAM_TASKS, STREAM_UPDATES};
 use crate::tool::Tool;
 
+use super::lifecycle::{self, LifecycleContext, LifecycleKind, LifecyclePhase};
 use super::Agent;
 
 impl Agent {
@@ -62,8 +63,11 @@ impl Agent {
         base_messages: usize,
     ) -> Result<(Vec<Message>, Vec<ToolCall>)> {
         let mut prepared = Vec::with_capacity(calls.len());
-        for call in calls {
-            prepared.push(self.prepare_tool(call, run_id, session_id, step)?);
+        for (index, call) in calls.iter().enumerate() {
+            let action_id = format!("{run_id}:tool:{step}:{index}");
+            prepared.push(
+                self.prepare_tool(call, run_id, session_id, step, action_id)?,
+            );
         }
         let results: Vec<ToolResult> = if self.options.max_parallel_tools <= 1
             || prepared.len() <= 1
@@ -136,7 +140,13 @@ impl Agent {
         run_id: &str,
         session_id: &str,
         step: usize,
+        action_id: String,
     ) -> Result<PreparedTool> {
+        let lifecycle_context = lifecycle::current_context()
+            .map(|context| context.with_action(action_id));
+        let _action_scope = lifecycle_context
+            .clone()
+            .map(lifecycle::enter_context);
         self.throw_if_cancelled()?;
         let original_name = call.name.clone();
         let original_arguments = call.arguments.clone();
@@ -178,6 +188,7 @@ impl Agent {
                 skip: true,
                 value,
                 error,
+                lifecycle_context,
             });
         }
         if let Some(value) = self.apply_interrupt(&mut active, run_id, session_id)? {
@@ -189,6 +200,7 @@ impl Agent {
                 skip: true,
                 value,
                 error: None,
+                lifecycle_context,
             });
         }
         middleware_call.call = active.clone();
@@ -229,11 +241,29 @@ impl Agent {
             skip: false,
             value: Value::Null,
             error: None,
+            lifecycle_context,
         })
     }
 
     fn execute_prepared(&self, prepared: &PreparedTool) -> ToolResult {
         if let Err(error) = self.throw_if_cancelled() {
+            if !prepared.skip {
+                let context = prepared.lifecycle_context.as_ref();
+                lifecycle::observe(
+                    self.options.lifecycle.as_ref(),
+                    context,
+                    LifecycleKind::ToolAction,
+                    LifecyclePhase::Start,
+                    None,
+                );
+                lifecycle::observe(
+                    self.options.lifecycle.as_ref(),
+                    context,
+                    LifecycleKind::ToolAction,
+                    LifecyclePhase::End,
+                    Some(&error),
+                );
+            }
             return ToolResult {
                 value: Value::Null,
                 error: Some(error),
@@ -245,14 +275,48 @@ impl Agent {
                 error: prepared.error.clone(),
             };
         }
+        let action_context = prepared.lifecycle_context.as_ref();
+        lifecycle::observe(
+            self.options.lifecycle.as_ref(),
+            action_context,
+            LifecycleKind::ToolAction,
+            LifecyclePhase::Start,
+            None,
+        );
+        let attempt_context = prepared
+            .lifecycle_context
+            .as_ref()
+            .map(|context| context.next_attempt("tool"));
+        lifecycle::observe(
+            self.options.lifecycle.as_ref(),
+            attempt_context.as_ref(),
+            LifecycleKind::ToolAttempt,
+            LifecyclePhase::Start,
+            None,
+        );
         let tool = prepared.tool.as_ref().expect("prepared tool");
-        match tool.invoke(&prepared.active.arguments) {
+        let result = match tool.invoke(&prepared.active.arguments) {
             Ok(value) => ToolResult { value, error: None },
             Err(error) => ToolResult {
                 value: Value::Null,
                 error: Some(error),
             },
-        }
+        };
+        lifecycle::observe(
+            self.options.lifecycle.as_ref(),
+            attempt_context.as_ref(),
+            LifecycleKind::ToolAttempt,
+            LifecyclePhase::End,
+            result.error.as_ref(),
+        );
+        lifecycle::observe(
+            self.options.lifecycle.as_ref(),
+            action_context,
+            LifecycleKind::ToolAction,
+            LifecyclePhase::End,
+            result.error.as_ref(),
+        );
+        result
     }
 
     fn finish_tool(
@@ -319,6 +383,7 @@ struct PreparedTool {
     skip: bool,
     value: Value,
     error: Option<PraxoError>,
+    lifecycle_context: Option<LifecycleContext>,
 }
 
 fn with_secondary_diagnostic(

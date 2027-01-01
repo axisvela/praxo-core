@@ -1,7 +1,7 @@
 function test_contract04_config()
 root = contract04_test_root();
-assert(strcmp(praxo.spec_version(), '0.4.0'));
-assert(strcmp(praxo.sdk_version(), '0.23.0'));
+assert(strcmp(praxo.spec_version(), '0.5.0'));
+assert(strcmp(praxo.sdk_version(), '0.24.0'));
 manifest = praxo.parse_json(fileread(fullfile(root, 'contract-0.4.0', 'config-manifest.json')));
 assert(strcmp(get_string(manifest, 'targetSpecVersion'), '0.4.0'));
 assert(strcmp(get_string(manifest, 'apiVersion'), 'praxo.config/v1'));
@@ -457,16 +457,19 @@ assert(~isempty(old_case));
 end
 
 function metadata_contract_binding(root)
-assert(strcmp(praxo.spec_version(), '0.4.0'));
+assert(strcmp(praxo.spec_version(), '0.5.0'));
 catalog = praxo.parse_json(fileread(fullfile(root, 'contract-versions.json')));
 versions = get_node(catalog, 'versions');
-entry = get_node(versions, '0.4.0');
+entry = get_node(versions, '0.5.0');
 assert(strcmp(get_string(entry, 'status'), 'active'));
 assert(strcmp(get_string(entry, 'vectors'), 'vectors'));
 assert(strcmp(get_string(entry, 'execution'), 'execution'));
 assert(strcmp(get_string(entry, 'wire'), 'wire'));
+legacy = get_node(versions, '0.4.0');
+assert(strcmp(get_string(legacy, 'status'), 'supported'));
+assert(strcmp(get_string(legacy, 'vectors'), 'vectors-0.4.0'));
 errors = praxo.parse_json(fileread(fullfile(root, 'execution', 'errors.json')));
-assert(strcmp(get_string(errors, 'baseSpecVersion'), '0.4.0'));
+assert(strcmp(get_string(errors, 'baseSpecVersion'), '0.5.0'));
 codes = praxo.contract04.node('array', get_node(errors, 'codes'));
 for index = 1:numel(codes)
     code = get_string(codes{index}, 'code');

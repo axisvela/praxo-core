@@ -67,15 +67,19 @@ fn composed_policy(action praxo.Action) praxo.Decision {
 	return permissive_record(action)
 }
 
-fn denied_task(status string, code string) praxo.SubagentTask {
-	return praxo.SubagentTask{
-		id: 'subagent'
+struct ChildOutcome {
+	status string
+	error  string
+}
+
+fn denied_task(status string, code string) ChildOutcome {
+	return ChildOutcome{
 		status: status
 		error: code
 	}
 }
 
-fn run_child(mut state GovState, model &praxo.Model, config RunConfig) praxo.SubagentTask {
+fn run_child(mut state GovState, model &praxo.Model, config RunConfig) ChildOutcome {
 	if config.cancelled {
 		return denied_task('cancelled', 'CANCELLED')
 	}
@@ -111,16 +115,16 @@ fn run_child(mut state GovState, model &praxo.Model, config RunConfig) praxo.Sub
 			}
 		}
 	}
-	task := praxo.subagent_run(fn [options] (request praxo.SubagentRequest) !praxo.SubagentResult {
-		result := praxo.run_agent(options, praxo.session('governance-child', []), 'run child')!
-		return praxo.subagent_result('child', 'child', result.output)
-	}, praxo.subagent_request('governance-parent', 'governance-child', 'run child')) or {
+	_ := praxo.run_agent(options, praxo.session('governance-child', []), 'run child') or {
 		return denied_task('failed', err.msg())
 	}
-	if config.use_budget && task.status == 'completed' {
+	if config.use_budget {
 		state.budget--
 	}
-	return task
+	return ChildOutcome{
+		status: 'completed'
+		error: ''
+	}
 }
 
 fn model_for(tool string, target string) &praxo.Model {

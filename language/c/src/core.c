@@ -19,6 +19,7 @@
 typedef struct {
     const char *name;
     const char *id;
+    char action_id[320];
     char *arguments_json;
     char *result_json;
     const char *error;
@@ -32,6 +33,7 @@ typedef struct {
     CAgentJob *job;
     PxExecutionCorrelation correlation;
     int has_correlation;
+    void *lifecycle;
 } CWorker;
 #endif
 
@@ -335,4 +337,5 @@ PxValue *px_tool_spec(PxArena *arena, const char *name,
 }
 
 #include "core_agent.inc"
+#include "core_lifecycle.inc"
 #include "core_agent_run.inc"

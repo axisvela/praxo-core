@@ -16,7 +16,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 The [0.4.0 governance path](CHANGELOG.md) is available through
 `require 'praxo/contract04'` as well as the legacy `Praxo::Candidate` path.
 `Praxo::Contract04` provides public native 0.4.0 governance, portable
-configuration and governed delegation under `SPEC_VERSION` `0.4.0`.
+configuration and governed delegation under `SPEC_VERSION` `0.5.0`.
 
 - A native, dependency-free Ruby agent loop with tool registration and dispatch.
 - Explicit tool scope, policy hooks, final-argument reauthorization, and HITL
@@ -24,7 +24,8 @@ configuration and governed delegation under `SPEC_VERSION` `0.4.0`.
 - Typed events, memory, context budgets, middleware, checkpoints, and a JSON
   Schema subset.
 - OpenAI-compatible, Anthropic, and Gemini adapters with SSE streaming; stdio
-  MCP, OpenTelemetry, Harmovela, retriever, and synchronous delegation seams.
+  MCP, OpenTelemetry, Harmovela, retriever, and governed delegation under
+  `Praxo::Contract04`.
 - Streaming callbacks, cancellation, bounded parallel tools, and run-scoped call
   limits.
 - An MIT-licensed embedding boundary with no hosted service or provider SDK.
@@ -98,8 +99,8 @@ Runnable examples live under [`language/ruby/examples`](https://github.com/axisv
 
 ## Package
 
-- `SPEC_VERSION`: `0.4.0`
-- Core version: `0.26.0`
+- `SPEC_VERSION`: `0.5.0`
+- Core version: `0.27.0`
 - Tier: core
 - License: MIT
 - Dependencies: Ruby standard library only
@@ -285,6 +286,6 @@ cooperative cancel, and typed call errors.
 
 ## Release
 
-Tag shape: `ruby/v0.26.0`. The tag targets `SPEC_VERSION` `0.4.0`. See
+Tag shape: `ruby/v0.27.0`. The tag targets `SPEC_VERSION` `0.5.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 

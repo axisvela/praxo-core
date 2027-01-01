@@ -2,9 +2,26 @@
 
 ## Unreleased
 
+- Activate `SPEC_VERSION` `0.5.0` with `spec/contract-0.5.0/` as the active execution-correlation component profile; freeze `0.4.0` vectors, wire, execution and component fixtures as supported snapshots and keep `0.3.0`/`0.2.0` supported. Bind staged Go source candidate `go/v2.27.0` to `0.5.0` while the other 30 Core implementations remain bound to supported `0.4.0` until their native correlation migration is accepted.
+- Add the Go reference `lifecycle-v1` OpenTelemetry lifecycle observer with real run/policy/model/tool/attempt spans, W3C propagation, span links, bounded outcomes and lifecycle metrics, plus Go COR-01..24 mapping/concurrency harness coverage and local loopback OTLP payload validation.
+- Extend local product-mapper gap fixtures and O5 timeline/analytics projection validation for EIDOVELA contexts, AEGIVELA evaluations/trace naming, SYMBIVELA source-aware approvals, RHEOVELA work-item/lease boundaries, Harmovela envelope delivery semantics, Kelivela stop evidence/outcome certainty and ONTOVELA wire aliases without weakening the frozen 0.5.0 vector contract.
+- Remove legacy ungoverned named `SubagentManager` public symbols from Python, TypeScript, Java, Rust, C#, PowerShell, PHP, Swift, D, Dart, Delphi, Elixir, Ruby, and V, and migrate in-repo callers/tests/examples/docs to versioned `contract04` governed delegation while keeping shared DTO/runner contracts. The remaining 16 Core implementations expose only synchronous helper seams and were audited with no legacy named manager symbols. Stage the next 0.x minor source versions for those 14 implementations (Python/TypeScript/Java `0.29.0`, Rust `0.28.0`, C# `0.26.0`, PowerShell `0.22.0`, PHP `0.28.0`, Swift `0.25.0`, D `0.23.0`, Dart `0.23.0`, Delphi `0.24.0`, Elixir `0.27.0`, Ruby `0.27.0`, V `0.23.0`) with newly generated source snapshots while preserving the published versioned API snapshots unchanged. New source tags are staged, not created.
+
+## [2.27.0] - 2026-12-30
+
+Unpublished candidate: adds public execution correlation profile package and public governed delegation engine; removes legacy ungoverned SubagentManager under the named compatibility exception. Source tag `go/v2.27.0` is staged in metadata and not created.
+
 ## [2.26.0] - 2026-12-28
 
-Prepared source version; `go/v2.26.0` has not been created.
+Scope: Go reference and independent language source minor release batch (version entry dated 2026-12-28; source tags published 2026-12-30).
+
+This entry covers the Go and per-language source minor batch, advancing Go to
+`2.26.0` and Python, TypeScript and Java source to `0.28.0`. Source tag
+`go/v2.26.0` and all 31 Core minor source tags were published on 2026-12-30; Go
+module `v2.26.0`, PyPI `0.28.0` and npm `0.28.0` are published and passed
+downloaded-package consumer checks on 2026-12-30. Java `java/v0.28.0` is a
+JAR/GitHub Release build without Maven Central publication. The root common part
+remains at `2.24.0` with root tag `v2.24.0`.
 
 - Add read-only native execution correlation, including candidate runner paths,
   without activating the proposed `0.5.0` profile or changing shared wire shapes.
@@ -70,7 +87,7 @@ Source tags `v2.21.1` and `go/v2.21.1`.
 
 ## [2.21.0] - 2026-12-21
 
-Source tag `go/v2.21.0`.
+Source tags `v2.21.0` and `go/v2.21.0`.
 
 ### Added
 

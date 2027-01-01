@@ -15,6 +15,7 @@
 ]).
 
 -include("praxo_correlation.hrl").
+-include("praxo_agent_models.hrl").
 -include("praxo_agent_run.hrl").
 -include("praxo_agent_tools.hrl").
 -include("praxo_agent_candidate.hrl").

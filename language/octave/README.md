@@ -1,7 +1,7 @@
 # PRAXO-CORE GNU Octave Framework Implementation
 
 Native Octave Core for the PRAXO-CORE agent framework. This is the independent
-Octave package root at current source version `0.23.0` (published source tag `octave/v0.23.0`).
+Octave package root at current source version `0.23.0` (published source tag `octave/v0.24.0`).
 Registry publication follows the Octave Packages release workflow and may lag
 source. See [CHANGELOG.md](CHANGELOG.md) for path-policy upgrade notes. It shares the implementation
 in `language/matlab-octave-core/+praxo` with the MATLAB package. It passes all
@@ -228,7 +228,10 @@ task = praxo.subagent_run( ...
 returns a task in the terminal `completed` or `failed` state. A failed task
 preserves the runner's error code. An empty parent session or agent ID raises
 `praxo:delegation` with `SUBAGENT_INVALID`. The seam provides no asynchronous
-queue, remote worker, cancellation, update, or exactly-once guarantee.
+queue, remote worker, cancellation, update, or exactly-once guarantee. No legacy
+ungoverned `SubagentManager` public symbol is exposed; the synchronous
+`praxo.subagent_run` helper seam remains as documented, and governed delegation
+is available through `delegation04_manager`.
 
 ## Current Limits
 

@@ -4,6 +4,7 @@ use std::sync::Arc;
 use crate::context::{ContextBudget, ContextCompactor, Offloader};
 use crate::event::Sink;
 use crate::execution::OutcomeLedger;
+use crate::agent::lifecycle::LifecycleObserver;
 use crate::hitl::{InterruptApproval, InterruptHandler};
 use crate::middleware::{
     Middleware, ModelMiddleware, PiiRedactor, StructuredOutput, ToolSelector,
@@ -110,6 +111,7 @@ pub struct AgentOptions {
     pub legacy: bool,
     pub deadline_ms: u64,
     pub outcome_ledger: Option<Arc<dyn OutcomeLedger>>,
+    pub lifecycle: Option<Arc<dyn LifecycleObserver>>,
 }
 
 impl AgentOptions {
@@ -152,6 +154,7 @@ impl AgentOptions {
             legacy: false,
             deadline_ms: 0,
             outcome_ledger: None,
+            lifecycle: None,
         }
     }
 

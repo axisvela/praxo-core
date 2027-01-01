@@ -1,0 +1,2900 @@
+{
+  "status": "active",
+  "targetSpecVersion": "0.5.0",
+  "activeSpecVersion": "0.5.0",
+  "note": "Inventory matching implementation-bindings.json (language, releaseTag) pairs. Go go/v2.27.0 is the staged 0.5.0 source candidate; 0.4.0 bindings remain supported on their frozen directories.",
+  "runners": [
+    {
+      "language": "Visual Basic",
+      "releaseTag": "visual-basic/v0.9.1",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Shell",
+      "releaseTag": "shell/v0.1.0",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Lisp",
+      "releaseTag": "lisp/v0.1.0",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "JavaScript",
+      "releaseTag": "javascript/v0.8.0",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Kotlin",
+      "releaseTag": "kotlin/v0.10.0",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "shared-runtime-sample",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Scala",
+      "releaseTag": "scala/v0.10.0",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "shared-runtime-sample",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "F#",
+      "releaseTag": "fsharp/v0.9.1",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Clojure",
+      "releaseTag": "clojure/v0.10.0",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "shared-runtime-sample",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "OpenCL",
+      "releaseTag": "opencl/v0.10.0",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "shared-runtime-sample",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Groovy",
+      "releaseTag": "groovy/v0.10.0",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "shared-runtime-sample",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "TCL",
+      "releaseTag": "tcl/v0.1.0",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Prolog",
+      "releaseTag": "prolog/v0.1.1",
+      "boundSpecVersion": "0.2.0",
+      "currentVectorDirectory": "vectors-0.2.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.2.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Go",
+      "releaseTag": "go/v2.23.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Python",
+      "releaseTag": "python/v0.25.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "TypeScript",
+      "releaseTag": "typescript/v0.25.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Java",
+      "releaseTag": "java/v0.25.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Rust",
+      "releaseTag": "rust/v0.25.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "C#",
+      "releaseTag": "csharp/v0.23.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "PowerShell",
+      "releaseTag": "powershell/v0.19.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "PHP",
+      "releaseTag": "php/v0.25.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Ruby",
+      "releaseTag": "ruby/v0.24.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Lua",
+      "releaseTag": "lua/v0.21.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "C",
+      "releaseTag": "c/v0.28.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "C++",
+      "releaseTag": "cpp/v0.23.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Swift",
+      "releaseTag": "swift/v0.22.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Julia",
+      "releaseTag": "julia/v0.22.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Dart",
+      "releaseTag": "dart/v0.20.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Haskell",
+      "releaseTag": "haskell/v0.21.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "R",
+      "releaseTag": "r/v0.25.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Fortran",
+      "releaseTag": "fortran/v0.22.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "MATLAB",
+      "releaseTag": "matlab/v0.21.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-native-not-installed",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Octave",
+      "releaseTag": "octave/v0.21.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Perl",
+      "releaseTag": "perl/v0.20.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Delphi",
+      "releaseTag": "delphi/v0.21.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "OCaml / Caml",
+      "releaseTag": "ocaml/v0.22.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Objective-C",
+      "releaseTag": "objc/v0.20.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Elixir",
+      "releaseTag": "elixir/v0.24.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Erlang",
+      "releaseTag": "erlang/v0.23.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Nim",
+      "releaseTag": "nim/v0.20.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "V",
+      "releaseTag": "v/v0.20.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "D",
+      "releaseTag": "d/v0.20.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "Zig",
+      "releaseTag": "zig/v0.21.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "COBOL",
+      "releaseTag": "cobol/v0.19.0",
+      "boundSpecVersion": "0.3.0",
+      "currentVectorDirectory": "vectors-0.3.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "keep-bound-until-upgraded",
+      "spec04TargetGroup": "0.3.0",
+      "spec04Claims": null,
+      "sourceTagStatus": null
+    },
+    {
+      "language": "COBOL",
+      "releaseTag": "cobol/v0.21.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-live-github-ci-native-and-artifact",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Visual Basic",
+      "releaseTag": "visual-basic/v0.10.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-local",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Shell",
+      "releaseTag": "shell/v0.2.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample-local",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Lisp",
+      "releaseTag": "lisp/v0.2.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample-local",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "JavaScript",
+      "releaseTag": "javascript/v0.9.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-local",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Kotlin",
+      "releaseTag": "kotlin/v0.11.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "shared-runtime-sample",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Scala",
+      "releaseTag": "scala/v0.11.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "shared-runtime-sample",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "F#",
+      "releaseTag": "fsharp/v0.10.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-local",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Clojure",
+      "releaseTag": "clojure/v0.11.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "shared-runtime-sample",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "OpenCL",
+      "releaseTag": "opencl/v0.11.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "shared-runtime-sample",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Groovy",
+      "releaseTag": "groovy/v0.11.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "shared-runtime-sample",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "TCL",
+      "releaseTag": "tcl/v0.2.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample-local",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Prolog",
+      "releaseTag": "prolog/v0.2.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "bridge-or-runtime-sample",
+      "localRegressionStatus": "passed-bridge-or-sample-local",
+      "spec04Action": "bound-0.4.0",
+      "spec04TargetGroup": "0.4.0",
+      "spec04Claims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": false,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Go",
+      "releaseTag": "go/v2.27.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-candidate-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Python",
+      "releaseTag": "python/v0.29.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "TypeScript",
+      "releaseTag": "typescript/v0.29.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Java",
+      "releaseTag": "java/v0.29.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Rust",
+      "releaseTag": "rust/v0.28.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "C#",
+      "releaseTag": "csharp/v0.26.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "C",
+      "releaseTag": "c/v0.31.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "PHP",
+      "releaseTag": "php/v0.28.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Ruby",
+      "releaseTag": "ruby/v0.27.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Lua",
+      "releaseTag": "lua/v0.24.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Dart",
+      "releaseTag": "dart/v0.23.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Elixir",
+      "releaseTag": "elixir/v0.27.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Perl",
+      "releaseTag": "perl/v0.23.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "R",
+      "releaseTag": "r/v0.28.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Erlang",
+      "releaseTag": "erlang/v0.26.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Julia",
+      "releaseTag": "julia/v0.25.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "PowerShell",
+      "releaseTag": "powershell/v0.22.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "MATLAB",
+      "releaseTag": "matlab/v0.24.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-native-not-installed",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Octave",
+      "releaseTag": "octave/v0.24.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "C++",
+      "releaseTag": "cpp/v0.26.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "D",
+      "releaseTag": "d/v0.23.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Nim",
+      "releaseTag": "nim/v0.23.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Objective-C",
+      "releaseTag": "objc/v0.23.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Zig",
+      "releaseTag": "zig/v0.24.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "OCaml / Caml",
+      "releaseTag": "ocaml/v0.25.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Haskell",
+      "releaseTag": "haskell/v0.24.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "V",
+      "releaseTag": "v/v0.23.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Delphi",
+      "releaseTag": "delphi/v0.24.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Swift",
+      "releaseTag": "swift/v0.25.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "not-run-local-toolchain",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "Fortran",
+      "releaseTag": "fortran/v0.25.0",
+      "boundSpecVersion": "0.5.0",
+      "currentVectorDirectory": "vectors",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "spec04Action": "bound-0.5.0",
+      "spec04TargetGroup": "0.5.0",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true,
+        "execution-correlation": true
+      },
+      "sourceTagStatus": "planned-source-tag-not-created"
+    },
+    {
+      "language": "C",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "c/v0.30.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Go",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "go/v2.24.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Python",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "python/v0.26.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "TypeScript",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "typescript/v0.26.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Java",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "java/v0.26.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": false,
+        "governed-delegation": false
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Go",
+      "releaseTag": "go/v2.25.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-candidate-native-and-artifact-local",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Python",
+      "releaseTag": "python/v0.27.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-candidate-native-and-artifact-local",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "TypeScript",
+      "releaseTag": "typescript/v0.27.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-candidate-native-and-artifact-local",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Java",
+      "releaseTag": "java/v0.27.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-candidate-native-and-artifact-local",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Rust",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "rust/v0.26.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "C#",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "csharp/v0.24.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "C",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "c/v0.29.1",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "C++",
+      "releaseTag": "cpp/v0.24.1",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "PHP",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "php/v0.26.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Ruby",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "ruby/v0.25.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Lua",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "lua/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Dart",
+      "releaseTag": "dart/v0.21.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Zig",
+      "releaseTag": "zig/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "D",
+      "releaseTag": "d/v0.21.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Perl",
+      "releaseTag": "perl/v0.21.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Elixir",
+      "releaseTag": "elixir/v0.25.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Erlang",
+      "releaseTag": "erlang/v0.24.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Julia",
+      "releaseTag": "julia/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "R",
+      "releaseTag": "r/v0.26.2",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "MATLAB",
+      "releaseTag": "matlab/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-shared-core-under-octave-and-isolated-artifact-matlab-runtime-not-installed",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Octave",
+      "releaseTag": "octave/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-under-octave-and-isolated-pkg-artifact",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Nim",
+      "releaseTag": "nim/v0.21.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "OCaml / Caml",
+      "releaseTag": "ocaml/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Objective-C",
+      "releaseTag": "objc/v0.21.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Swift",
+      "releaseTag": "swift/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Delphi",
+      "releaseTag": "delphi/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "V",
+      "releaseTag": "v/v0.21.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Haskell",
+      "releaseTag": "haskell/v0.22.1",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Fortran",
+      "releaseTag": "fortran/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "COBOL",
+      "releaseTag": "cobol/v0.20.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-live-github-ci-native-and-artifact",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "PowerShell",
+      "releaseTag": "powershell/v0.20.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Objective-C",
+      "releaseTag": "objc/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Go",
+      "releaseTag": "go/v2.26.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-candidate-native-and-artifact-local",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Python",
+      "releaseTag": "python/v0.28.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-candidate-native-and-artifact-local",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "TypeScript",
+      "releaseTag": "typescript/v0.28.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-candidate-native-and-artifact-local",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Java",
+      "releaseTag": "java/v0.28.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-candidate-native-and-artifact-local",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Rust",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "rust/v0.27.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "C#",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "csharp/v0.25.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "PowerShell",
+      "releaseTag": "powershell/v0.21.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "PHP",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "php/v0.27.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Swift",
+      "releaseTag": "swift/v0.24.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "D",
+      "releaseTag": "d/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Dart",
+      "releaseTag": "dart/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Delphi",
+      "releaseTag": "delphi/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Elixir",
+      "releaseTag": "elixir/v0.26.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Ruby",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "ruby/v0.26.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "V",
+      "releaseTag": "v/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "C",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "c/v0.30.1",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Lua",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native",
+      "releaseTag": "lua/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Perl",
+      "releaseTag": "perl/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "R",
+      "releaseTag": "r/v0.27.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Erlang",
+      "releaseTag": "erlang/v0.25.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Julia",
+      "releaseTag": "julia/v0.24.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-local-windows",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "MATLAB",
+      "releaseTag": "matlab/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-shared-core-under-octave-and-isolated-artifact-matlab-runtime-not-installed",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Octave",
+      "releaseTag": "octave/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-under-octave-and-isolated-pkg-artifact",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "C++",
+      "releaseTag": "cpp/v0.25.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Nim",
+      "releaseTag": "nim/v0.22.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Objective-C",
+      "releaseTag": "objc/v0.22.1",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Zig",
+      "releaseTag": "zig/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "OCaml / Caml",
+      "releaseTag": "ocaml/v0.24.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Haskell",
+      "releaseTag": "haskell/v0.23.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    },
+    {
+      "language": "Fortran",
+      "releaseTag": "fortran/v0.24.0",
+      "boundSpecVersion": "0.4.0",
+      "currentVectorDirectory": "vectors-0.4.0",
+      "deliveryKind": "independent-core",
+      "localRegressionStatus": "passed-native-and-artifact-github-ci",
+      "spec04Action": "retained-historical-binding-0.4.0",
+      "spec04TargetGroup": "0.4.0-historical",
+      "spec04Claims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "firstPartyPraxoCoreClaims": {
+        "governance": true,
+        "portable-configuration": true,
+        "governed-delegation": true
+      },
+      "sourceTagStatus": "pushed-source-tag"
+    }
+  ],
+  "activationBindingPolicy": "new-release-tags-only; existing release tags and their 0.3.0/0.2.0 bindings are never rebound",
+  "consumerOwner": "praxo-core",
+  "claimsSemantics": {
+    "spec04Claims": "external-public-release-claims",
+    "firstPartyPraxoCoreClaims": "first-party-praxo-core-host-composition-claims"
+  }
+}

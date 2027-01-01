@@ -8,6 +8,7 @@ BUILD = ROOT / "build" / "checkpoint-example"
 BUILD.mkdir(parents=True, exist_ok=True)
 sources = [
     ROOT / "src" / "praxo_types.f90",
+    ROOT / "src" / "praxo_lifecycle.f90",
     ROOT / "src" / "praxo_unicode.f90",
     ROOT / "src" / "praxo_json.f90",
     ROOT / "src" / "praxo_checkpoint.f90",

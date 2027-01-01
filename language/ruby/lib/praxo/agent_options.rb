@@ -7,7 +7,7 @@ module Praxo
                     :max_parallel_tools, :interrupt_on, :on_interrupt_decision,
                     :on_interrupt, :require_policy, :require_tool_scope,
                     :model_middleware, :on_tool_result, :scope, :deadline,
-                    :outcome_ledger
+                    :outcome_ledger, :lifecycle
 
       def initialize(model)
         @model = model
@@ -35,6 +35,7 @@ module Praxo
         @scope = nil
         @deadline = nil
         @outcome_ledger = nil
+        @lifecycle = nil
       end
     end
   end

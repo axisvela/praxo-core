@@ -1,72 +1,25 @@
 open Praxo_core
 open Praxo_candidate_support
 include Praxo_candidate_contract
-let candidate_version = "0.24.0"
+let candidate_version = "0.25.0"
 let target_spec_version = "0.3.0"
 let released_spec_version = "0.4.0"
-type model_middleware = model -> model
-type tool_middleware = tool_invocation -> tool_invocation
-type tool_result_observer = tool_invocation -> json -> exn option -> unit
-type cleanup = run_result option -> exn option -> unit
-type options = {
-  base : agent_options;
-  scope : string list option;
-  allow_no_policy : bool;
-  allow_all_tools : bool;
-  tool_middleware : tool_middleware list;
-  model_middleware : model_middleware list;
-  on_tool_result : tool_result_observer option;
-  cancellation : (unit -> bool) option;
-  cleanups : cleanup list;
-}
-let options model = {
-  base = agent_options model; scope = None; allow_no_policy = false;
-  allow_all_tools = false; tool_middleware = []; model_middleware = [];
-  on_tool_result = None; cancellation = None; cleanups = [];
-}
-let all_registered_tools candidate =
-  { candidate with scope = Some (List.map (fun tool -> tool.tool_name) candidate.base.agent_tools) }
-let allow_without_policy candidate = { candidate with allow_no_policy = true }
-let allow_all_registered_tools candidate = { candidate with allow_all_tools = true }
-let snapshot candidate =
-  let base = candidate.base in
-  if base.agent_policy = None && base.agent_action_policy = None &&
-     (not candidate.allow_no_policy || base.agent_require_policy) then
-    raise_core "AGENT_POLICY_REQUIRED" "candidate: policy required";
-  (match candidate.scope with
-   | None ->
-       if not candidate.allow_all_tools || base.agent_require_tool_scope then
-         raise_core "AGENT_TOOL_SCOPE_REQUIRED" "candidate: tool scope required"
-   | Some _ -> ());
-  if candidate.allow_all_tools && candidate.scope <> None then
-    raise_core "AGENT_INVALID_OPTIONS" "candidate: scope conflicts with all-tools opt-out";
-  (match candidate.scope with
-   | Some names ->
-       List.iter (fun name ->
-         if name = "" then
-           raise_core "AGENT_INVALID_OPTIONS" "candidate: scope names must be nonempty") names
-   | None -> ());
-  let scope = match candidate.scope with
-    | Some names -> names
-    | None -> List.map (fun tool -> tool.tool_name) base.agent_tools
-  in
-  let effective = {
-    base with
-    agent_tools = bind_tools scope base.agent_tools;
-    agent_allowed_tools = scope;
-    agent_tool_selection = base.agent_tool_selection;
-    agent_interrupt_on = List.map (fun name -> name) base.agent_interrupt_on;
-    agent_call_limit = copy_limit base.agent_call_limit;
-    agent_structured_output = copy_structured base.agent_structured_output;
-    agent_system_prompt = base.agent_system_prompt;
-  } in
-  (effective, scope)
+include Praxo_candidate_options
 let execute candidate effective scope session prompt =
   let max_steps = if effective.agent_max_steps > 0 then effective.agent_max_steps else 8 in
   let max_tokens = effective.agent_max_tokens in
+  let base_model = effective.agent_model in
+  let observed_model = {
+    generate = (fun request -> Praxo_observation.attempt "model.attempt"
+      (fun () -> let value = base_model.generate request in check_deadline (); value));
+    generate_stream = Option.map (fun stream request delta ->
+      Praxo_observation.attempt "model.attempt"
+        (fun () -> let value = stream request delta in check_deadline (); value))
+      base_model.generate_stream;
+  } in
   let model =
     List.fold_right (fun wrap current -> wrap current)
-      candidate.model_middleware effective.agent_model
+      candidate.model_middleware observed_model
   in
   let tools = effective.agent_tools in
   let call_limit = effective.agent_call_limit in
@@ -84,6 +37,10 @@ let execute candidate effective scope session prompt =
   let run_id = Praxo_runtime.new_run_id () in
   let correlation = Praxo_runtime.run_correlation run_id session.session_id in
   Praxo_runtime.with_execution_correlation correlation (fun () ->
+  let pending = ref [] in
+  let close_pending error = List.iter (Praxo_observation.finish ?error) !pending in
+  try
+  Praxo_observation.protect ~run_id "agent.run" (fun () ->
   let messages = ref session.session_messages in
   if effective.agent_system_prompt <> "" then
     messages := text_message "system" effective.agent_system_prompt :: !messages;
@@ -133,6 +90,7 @@ let execute candidate effective scope session prompt =
            (if result.decision_reason <> "" then ": " ^ result.decision_reason else ""))
   in
   let authorize_action kind tool_name arguments =
+    Praxo_observation.protect "policy.evaluate" (fun () ->
     Boundary.call "policy.authorize" (fun () ->
       match action_policy with
       | Some hook -> apply_decision kind tool_name arguments hook
@@ -141,7 +99,7 @@ let execute candidate effective scope session prompt =
           | Some allowed ->
               if not (allowed kind) then
                 raise_core "AGENT_POLICY_DENIED" ("agent: " ^ kind ^ " denied")
-          | None -> ())
+           | None -> ()))
   in
   let authorize kind = authorize_action kind "" Null in
   let apply_interrupt call =
@@ -197,6 +155,10 @@ let execute candidate effective scope session prompt =
       candidate.tool_middleware
   in
   let prepare_call call =
+    let action = Praxo_observation.start "tool.invoke" in
+    pending := action :: !pending;
+    Praxo_observation.within action (fun () ->
+    try
     let rewritten = rewrite_call call in
     let rewritten_name = rewritten.invocation_name in
     let rewritten_arguments = rewritten.invocation_arguments in
@@ -209,7 +171,7 @@ let execute candidate effective scope session prompt =
     authorize_action "tool.invoke" rewritten_name rewritten_arguments;
     let active, interrupt_response = apply_interrupt rewritten in
     match interrupt_response with
-    | Some _ -> (rewritten, active, interrupt_response, None)
+    | Some _ -> ((rewritten, action), active, interrupt_response, None)
     | None ->
         if not (List.mem active.invocation_name scope) then
           raise_core "AGENT_TOOL_NOT_ALLOWED"
@@ -222,7 +184,8 @@ let execute candidate effective scope session prompt =
         | None ->
             raise_core "TOOL_NOT_FOUND"
               ("tool not found: " ^ active.invocation_name)
-        | Some tool -> (rewritten, active, None, Some tool)
+        | Some tool -> ((rewritten, action), active, None, Some tool)
+    with error -> Praxo_observation.finish ~error action; raise error)
   in
   let result = ref None in
   (try
@@ -240,7 +203,10 @@ let execute candidate effective scope session prompt =
        if cancelled () then
          raise_core "AGENT_CANCELLED" "candidate: cancelled";
        incr step;
-       authorize "model.generate";
+        let model_action = Praxo_observation.start "model.generate" in
+        let response = Praxo_observation.within model_action (fun () ->
+        try
+        authorize "model.generate";
        let specs =
          let specs = List.map tool_spec tools in
          let specs =
@@ -256,7 +222,7 @@ let execute candidate effective scope session prompt =
        in
        let request = request_make request_messages specs in
        check_deadline ();
-       let response =
+        let response =
          match on_delta with
          | Some handler ->
              let deliver delta =
@@ -272,7 +238,9 @@ let execute candidate effective scope session prompt =
          | None ->
              Boundary.call "model.generate" (fun () ->
                validate_response (model.generate request))
-       in
+        in
+        Praxo_observation.finish model_action; response
+        with error -> Praxo_observation.finish ~error model_action; raise error) in
        check_deadline ();
        emit_stream "messages" !step (message_wire response.response_message);
        total := usage_add !total response.response_usage;
@@ -318,8 +286,8 @@ let execute candidate effective scope session prompt =
            ("messages", Number (float_of_int (List.length !messages)));
            ("tool", String active.invocation_name);
          ] in
-         List.iter (fun (_, active, interrupt_response, tool) ->
-           match interrupt_response, tool with
+          List.iter (fun (_, active, interrupt_response, tool) ->
+            match interrupt_response, tool with
            | None, Some _ ->
                emit_event "tool.call" (Object [
                  ("name", String active.invocation_name);
@@ -341,8 +309,10 @@ let execute candidate effective scope session prompt =
                     batch_primary :=
                       Some (Boundary.at "hook.invoke" observer_error))
          in
-         List.iter (fun (_, active, interrupt_response, tool) ->
-           match interrupt_response, tool with
+          List.iter (fun ((_, action), active, interrupt_response, tool) ->
+            Praxo_observation.within action (fun () ->
+            try
+            (match interrupt_response, tool with
            | Some text, _ ->
                let value = String text in
                messages := !messages @
@@ -354,15 +324,18 @@ let execute candidate effective scope session prompt =
                (match call_limit with
                 | Some limit -> limit.tools_called <- limit.tools_called + 1
                 | None -> ());
-               let tool_call_outcome =
-                 try
-                   Ok (Boundary.call "tool.invoke" (fun () ->
-                         tool.tool_invoke active.invocation_arguments))
+                let tool_call_outcome =
+                  try
+                    Ok (Praxo_observation.attempt "tool.attempt" (fun () ->
+                      Boundary.call "tool.invoke" (fun () ->
+                        let value = tool.tool_invoke active.invocation_arguments in
+                        check_deadline (); value)))
                  with error -> Error error
                in
                check_deadline ();
                (match tool_call_outcome with
-                | Error error ->
+                 | Error error ->
+                     Praxo_observation.finish ~error action;
                     let classified = Boundary.at "tool.invoke" error in
                     batch_stream "tasks" !step (Object [
                       ("status", String "end");
@@ -394,7 +367,9 @@ let execute candidate effective scope session prompt =
                          observe active raw None;
                          batch_stream "updates" !step (update_data active)))
            | None, None ->
-               raise_core "INTERNAL" "agent: prepared tool is missing"
+                 raise_core "INTERNAL" "agent: prepared tool is missing");
+            Praxo_observation.finish action
+            with error -> Praxo_observation.finish ~error action; raise error)
          ) prepared;
          (match !batch_primary with Some error -> raise error | None -> ())
        end
@@ -403,8 +378,14 @@ let execute candidate effective scope session prompt =
      let final_error =
        if deadline_expired () then
          match error with
-         | Core_error ("AGENT_DEADLINE_EXCEEDED", _) -> error
-         | Execution_failure { failure_code = "AGENT_DEADLINE_EXCEEDED"; _ } -> error
+         | Core_error ("AGENT_DEADLINE_EXCEEDED", _) ->
+             Boundary.at "run.execute" error
+         | Execution_failure { failure_code = "AGENT_DEADLINE_EXCEEDED"; _ } as failure ->
+             (match failure with
+              | Execution_failure value
+                when value.failure_operation <> "run.execute" ->
+                  Execution_failure { value with failure_operation = "run.execute" }
+              | _ -> error)
          | _ ->
              let mapped = Core_error ("AGENT_DEADLINE_EXCEEDED",
                "agent: execution deadline exceeded") in
@@ -479,8 +460,9 @@ let execute candidate effective scope session prompt =
               ignore (attach_result_secondary value ledger_error));
            value
        | None ->
-           raise (Boundary.at "run.execute"
-             (Core_error ("EXECUTION_INTERNAL", "candidate: no result")))))
+            raise (Boundary.at "run.execute"
+              (Core_error ("EXECUTION_INTERNAL", "candidate: no result")))));
+  with error -> close_pending (Some error); raise error)
 let run candidate session prompt =
   (match candidate.base.agent_deadline with
    | Some timeout when timeout <= 0.0 ->
@@ -488,6 +470,9 @@ let run candidate session prompt =
          (Core_error ("AGENT_DEADLINE_EXCEEDED",
            "agent: execution deadline exceeded")))
    | _ -> ());
+  Praxo_observation.with_error_mapper (fun error ->
+    let failure = Boundary.project error in
+    Praxo_types.Core_error (failure.failure_code, "")) (fun () ->
   Boundary.call "run.execute" (fun () ->
     let effective, scope =
       Boundary.call "run.validate" (fun () -> snapshot candidate) in
@@ -495,5 +480,5 @@ let run candidate session prompt =
     | Some timeout ->
         with_deadline_context timeout (fun () ->
           execute candidate effective scope session prompt)
-    | None -> execute candidate effective scope session prompt)
+    | None -> execute candidate effective scope session prompt))
 let run_stream candidate session prompt on_delta = run { candidate with base = { candidate.base with agent_on_delta = Some on_delta } } session prompt

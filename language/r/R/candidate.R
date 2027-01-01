@@ -16,7 +16,7 @@ candidate_options <- function(model, tools = NULL, events = NULL, max_steps = 8L
                               require_tool_scope = FALSE,
                               model_middleware = list(), on_tool_result = NULL,
                               on_stream = NULL, deadline = NULL,
-                              outcome_ledger = NULL) {
+                              outcome_ledger = NULL, lifecycle = NULL) {
   options <- new.env(parent = emptyenv())
   options$model <- model
   options$tools <- tools
@@ -45,6 +45,7 @@ candidate_options <- function(model, tools = NULL, events = NULL, max_steps = 8L
   options$on_stream <- on_stream
   options$deadline <- deadline
   options$outcome_ledger <- outcome_ledger
+  options$lifecycle <- lifecycle
   options$registered_snapshot <- if (isTRUE(allow_all_tools) && is.null(scope)) {
     candidate_tool_names(tools)
   } else {
@@ -313,7 +314,8 @@ candidate_prepare <- function(source) {
     error_projector = candidate_projection,
     on_stream = candidate_wrap_stream(source$on_stream),
     deadline = source$deadline,
-    outcome_ledger = source$outcome_ledger
+    outcome_ledger = source$outcome_ledger,
+    lifecycle = source$lifecycle
   )
 }
 
@@ -342,7 +344,8 @@ candidate_runner <- function(options) {
       registered_snapshot = options$registered_snapshot,
       tools = candidate_registry(options$tools),
       deadline = options$deadline,
-      outcome_ledger = options$outcome_ledger
+      outcome_ledger = options$outcome_ledger,
+      lifecycle = options$lifecycle
     )
   }
   function(prompt, session = NULL, session_id = NULL) {

@@ -105,8 +105,7 @@ class CiExecutionTests(unittest.TestCase):
                 self.assertIn("mcp-candidate-lifecycle", selected_jobs([file], workflow, "pull_request"))
         for file in ("docs/reference/contract-0-4.md", "spec/portable-config/README.md",
                      "language/go/tests/portable-config/lifecycle/README.md",
-                     "language/go/adapters/anthropic/adapter.go", "language/python/praxo/agent.py",
-                     "language/go/internal/governeddelegation/node.go"):
+                     "language/go/adapters/anthropic/adapter.go", "language/python/praxo/agent.py"):
             with self.subTest(file=file):
                 self.assertFalse(workflow_triggered([file], workflow, "pull_request"))
 
@@ -448,67 +447,87 @@ class CiExecutionTests(unittest.TestCase):
         config = yaml.safe_load(
             (sync_ci_routing.WORKFLOWS / "pr-gate.yml").read_text(encoding="utf-8")
         )
-        steps = config["jobs"]["pr-gate"]["steps"]
-        commands = [step.get("run", "") for step in steps]
-        for command in (
-            "python -m unittest tests.test_governance_candidate -v",
-            "node --test tests/governance-candidate.test.js",
-            "java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceCandidateSelfTest",
+        jobs = config["jobs"]
+        for name in ("changes", "docs-build", "core-runtime", "python-runtime",
+                     "typescript-runtime", "java-runtime", "pr-gate"):
+            self.assertIn(name, jobs)
+        self.assertEqual(jobs["pr-gate"]["if"], "always()")
+        self.assertIn("changes", jobs["pr-gate"]["needs"])
+        self.assertIn("NEEDS_JSON", jobs["pr-gate"]["steps"][-1]["env"])
+        self.assertIn("scripts.ci.evaluate_pr_gate", jobs["pr-gate"]["steps"][-1]["run"])
+        for job_name, language in (("core-runtime", "core"), ("python-runtime", "python"),
+                                   ("typescript-runtime", "typescript"), ("java-runtime", "java")):
+            condition = jobs[job_name]["if"]
+            self.assertIn("needs.changes.outputs.full == 'true'", condition)
+            if language == "core":
+                self.assertIn("needs.changes.outputs.core == 'true'", condition)
+                self.assertIn("contains(fromJSON(needs.changes.outputs.languages), 'go')", condition)
+            else:
+                self.assertIn(
+                    f"contains(fromJSON(needs.changes.outputs.languages), '{language}')", condition
+                )
+        commands_by_job = {
+            name: [step.get("run", "") for step in job.get("steps", [])]
+            for name, job in jobs.items()
+        }
+        all_commands = [command for commands in commands_by_job.values() for command in commands]
+        for job_name, command in (
+            ("python-runtime", "python -m unittest tests.test_governance_candidate -v"),
+            ("typescript-runtime", "node --test tests/governance-candidate.test.js"),
+            ("java-runtime", "java -cp target/classes:target/test-classes com.axisvela.praxo.agent.AgentGovernanceCandidateSelfTest"),
+            ("python-runtime", "python conformance/run.py"),
+            ("python-runtime", "python api-snapshot.py --check"),
+            ("python-runtime", "python api-signatures.py --check"),
+            ("python-runtime", "python -m unittest discover -s tests"),
+            ("core-runtime", "go test -timeout=120s ./pkg/... ./internal/... ./contract04/..."),
+            ("core-runtime", "go vet ./pkg/... ./internal/... ./contract04/..."),
+            ("typescript-runtime", "npm run api:check"),
+            ("typescript-runtime", "npm run conformance"),
+            ("typescript-runtime", "node --test tests/all.test.js"),
+            ("java-runtime", "java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check"),
+            ("java-runtime", "java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --contract04 --check"),
+            ("java-runtime", "java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --check"),
+            ("java-runtime", "java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --contract04 --check"),
+            ("java-runtime", "java -cp target/classes com.axisvela.praxo.conformance.Run"),
+            ("java-runtime", "java -Xint -cp target/classes:target/test-classes com.axisvela.praxo.contract04tests.Contract04SelfTest"),
+            ("docs-build", "python -m scripts.checks.check_current_status"),
+            ("docs-build", "python -m scripts.checks.check_consumer_pins"),
+            ("docs-build", "python -m scripts.discovery.sync_language_registry_docs --check"),
+            ("docs-build", "python -m scripts.discovery.sync_support_status --check"),
         ):
-            self.assertIn(command, commands)
-        conditions = [step.get("if", "") for step in steps]
-        for language in ("python", "typescript", "java"):
-            self.assertIn(f"steps.core.outputs.{language} == 'true'", conditions)
-        checkout = next(step for step in steps if str(step.get("uses", "")).startswith("actions/checkout@"))
-        check_step = next(step for step in steps if "id" in step and step["id"] == "core")
-        for language in ("python", "typescript", "java"):
-            self.assertIn(f'echo "{language}=true" >> "$GITHUB_OUTPUT"', check_step["run"])
-        self.assertIn("fetch-depth", checkout["with"])
+            self.assertIn(command, commands_by_job[job_name], (job_name, command))
+        self.assertIn("classify", (sync_ci_routing.ROOT / "scripts/ci/ci_changes.py").read_text(encoding="utf-8"))
         text = (sync_ci_routing.WORKFLOWS / "pr-gate.yml").read_text(encoding="utf-8")
         self.assertNotIn("kelivela-open", text)
         self.assertNotIn("Install KELIVELA", text)
-        for command in (
-            "python conformance/run.py",
-            "python api-snapshot.py --check",
-            "python api-signatures.py --check",
-            "python -m unittest discover -s tests",
-            "go test -timeout=120s ./pkg/... ./internal/... ./contract04/...",
-            "go vet ./pkg/... ./internal/... ./contract04/...",
-            "npm run api:check",
-            "npm run conformance",
-            "node --test tests/all.test.js",
-            "java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --check",
-            "java -cp target/classes com.axisvela.praxo.conformance.ApiSnapshot --contract04 --check",
-            "java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --check",
-            "java -cp target/classes com.axisvela.praxo.conformance.ApiSignatures --contract04 --check",
-            "java -cp target/classes com.axisvela.praxo.conformance.Run",
-            "java -Xint -cp target/classes:target/test-classes com.axisvela.praxo.contract04tests.Contract04SelfTest",
-            "python -m scripts.checks.check_current_status",
-            "python -m scripts.checks.check_consumer_pins",
-            "python -m scripts.discovery.sync_language_registry_docs --check",
-            "python -m scripts.discovery.sync_support_status --check",
-        ):
-            self.assertIn(command, commands)
-        self.assertIn("contract04|adapters", check_step["run"])
         self.assertIn('adapters/$mod', text)
 
     def test_pr_gate_path_filters_cover_contract_adapters_and_workflow_itself(self):
-        config = yaml.safe_load(
-            (sync_ci_routing.WORKFLOWS / "pr-gate.yml").read_text(encoding="utf-8")
-        )
-        check_step = next(step for step in config["jobs"]["pr-gate"]["steps"] if step.get("id") == "core")
-        patterns = re.findall(r"grep -Eq '([^']+)'", check_step["run"])
-        self.assertEqual(len(patterns), 4)
-        go_pat, py_pat, ts_pat, java_pat = patterns
-        for pattern in patterns:
-            self.assertTrue(re.search(pattern, ".github/workflows/pr-gate.yml"))
-        self.assertTrue(re.search(go_pat, "language/go/contract04/configuration.go"))
-        self.assertTrue(re.search(go_pat, "language/go/adapters/kelivela/session.go"))
-        self.assertFalse(re.search(go_pat, "language/python/praxo/agent.py"))
-        self.assertTrue(re.search(py_pat, "language/python/tests/test_delegation.py"))
-        self.assertTrue(re.search(ts_pat, "language/typescript/src/adapters/kelivela.ts"))
-        self.assertTrue(re.search(ts_pat, "language/typescript/src/index.ts"))
-        self.assertTrue(re.search(java_pat, "language/java/src/main/java/com/axisvela/praxo/Version.java"))
+        from scripts.ci import ci_changes
+        def selected(files):
+            values = ci_changes.classify(
+                files, event="pull_request", ref_type="branch",
+                workflow_file=".github/workflows/pr-gate.yml",
+            )
+            return values
+        go = selected(["language/go/pkg/agent/agent.go"])
+        self.assertEqual(go["core"], "true")
+        self.assertNotIn("python", json.loads(go["languages"]))
+        go_contract = selected(["language/go/contract04/configuration.go"])
+        self.assertEqual(go_contract["core"], "true")
+        go_adapter = selected(["language/go/adapters/kelivela/session.go"])
+        self.assertEqual(go_adapter["core"], "true")
+        self.assertNotIn("go", json.loads(go_adapter["languages"]))
+        py = selected(["language/python/tests/test_delegation.py"])
+        self.assertIn("python", json.loads(py["languages"]))
+        self.assertEqual(py["core"], "false")
+        ts = selected(["language/typescript/src/adapters/kelivela.ts"])
+        self.assertIn("typescript", json.loads(ts["languages"]))
+        java = selected(["language/java/src/main/java/com/axisvela/praxo/Version.java"])
+        self.assertIn("java", json.loads(java["languages"]))
+        workflow = selected([".github/workflows/pr-gate.yml"])
+        self.assertEqual(workflow["full"], "true")
+        self.assertEqual(workflow["core"], "true")
 
     def test_representative_runner_counts(self):
         cases = {"README.md": (1, 3), "language/python/Tutorial/bug-repair/README.md": (4, 7),

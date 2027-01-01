@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- Add the native SPEC `0.5.0` execution-correlation profile module
+  `praxo_core::correlation` with snapshot/ref/causal validation, untrusted
+  handling, run/action/attempt/retry/resume/context/projection transitions,
+  strict W3C observation propagation, envelope/worker/MCP codecs, context
+  adoption, product mappings, and frozen correlation errors, plus native
+  runners covering all 56 hand vectors and 24 COR scenarios.
+- Add optional `agent::LifecycleObserver` hooks and `otel::Lifecycle`
+  `lifecycle-v1` observation with real run, policy, model/tool action and
+  attempt spans and durations, W3C `traceparent`/`tracestate` propagation,
+  span links, bounded lifecycle metrics, non-blocking transport export, and
+  privacy defaults excluding correlation IDs and sensitive payloads. Legacy
+  event projection remains separate and does not duplicate the legacy failure
+  metric.
+
+## 0.28.0 - 2026-12-30
+
+Source tag `rust/v0.28.0`.
+
+- Remove the legacy ungoverned `delegation::SubagentManager` public API under
+  the dated compatibility exception; migrate callers to governed
+  `contract04::delegation` (`Node`, `DelegationManager`). Shared `delegation`
+  request/result/task/runner DTOs remain.
+
 ## 0.27.0 - 2026-12-28
 
 Source tag `rust/v0.27.0`.

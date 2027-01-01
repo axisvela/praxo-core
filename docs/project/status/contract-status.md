@@ -1,20 +1,20 @@
 # Contract and Evidence Status
 
-**Status:** public planning reference, source/default and release bindings reconciled 2026-12-28; registry evidence retains its recorded dates. Current core release:
-`2.26.0` (Go source released; latest published root release `2.24.0`). Historical evidence retains its original revisions and limits. This page defines the
+**Status:** public planning reference, source/default and release bindings reconciled 2026-12-30; registry evidence retains its recorded dates. Root common part release: `2.24.0` (root tag `v2.24.0` and GitHub Release Latest). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` staged in source metadata and not created; published module tag `v2.26.0`). Historical evidence retains its original revisions and limits. This page defines the
 status words used in the roadmap and records the current state of major contract
 areas. It is not a release schedule and does not expand any API or profile.
 
-The `v2.24.0` root tag, matching GitHub Release (Latest), `go/v2.24.0` source
-tag and Release, and the Go module publication release `v2.24.0` on
-`axisvela/praxo-core-go` are published (verified 2026-12-25); `v2.23.0` is the
-preceding published release.
+The `v2.24.0` root tag and matching GitHub Release (Latest) are published
+(verified 2026-12-25); `v2.24.0` is the latest root common-part release (there are
+no root `v2.25.0` or `v2.26.0` tags). Go source and module releases advanced
+independently: `go/v2.26.0`, `axisvela/praxo-core-go` module `v2.26.0` and Go module
+proxy `v2.26.0` are published and passed consumer checks on 2026-12-30.
 Root `VERSION` and root `vX.Y.Z` tags version the praxo-core common part; Go
 source releases use `go/vX.Y.Z` in this monorepo and Go module tags remain
 unprefixed `vX.Y.Z` on `axisvela/praxo-core-go`. Source version, source tag,
 Release assets, registry availability, and consumer acceptance remain separate
 claims; older run records retain their own scope. The active source contract is
-`0.4.0`; see [migration](../release/migration-governance.md) and
+`0.5.0`; see [migration](../release/migration-governance.md) and
 [status reporting](../../contributing/status-reporting.md).
 
 ## Related Pages
@@ -46,13 +46,14 @@ or the delivery forms in the [language matrix](../../languages/matrix.md).
 
 | Area | Status | Scope and limits |
 | --- | --- | --- |
-| Standard Embedding | Implemented in source at `SPEC_VERSION` `0.4.0`; verification remains revision-scoped | Go `agent.New` requires Policy unless `AllowNoPolicy` is explicit, and requires an explicit `Scope` or named legacy `AllowedTools`; an explicit empty scope exposes zero tools. `NewLegacy` retains permissive defaults for migration. Older published packages keep their own contract; not a security certification |
-| Governance `0.4.0` (GOV4) | Active in declared scope; all 31 Core implementations bound in the `0.4.0` group | All 31 Core implementations have 11 common governance vectors on real public Agent paths plus edge coverage (the Go-only `on-tool-call` seam is not claimed by others); expansion evidence includes native CI suites and isolated artifact checks with omission negative controls. MATLAB shares core code exercised under GNU Octave 11.3.0; native MATLAB is unverified. All 31 new minor source tags and C patch `c/v0.30.1` are pushed; Go module `v2.26.0`, PyPI/npm `0.28.0` are published; Java `java/v0.28.0` has JAR/Release assets only, with Maven Central at `0.20.0`. Historical tags keep their earlier claims |
-| Portable configuration / MCP `0.4.0` (CONFIG4) | Active in declared scope; 31 public release claims on pushed current source tags | Go, Python, TypeScript and Java expose public native configuration/MCP entry points (`contract04`, `praxo.contract04`, `dist/contract04`, `portableconfig.Contract04`) and claim the component for their current 0.4.0 source tags; Go module `v2.26.0` and PyPI/npm `0.28.0` are published, while Java Maven Central remains at `0.20.0`. Native config-manifest/configuration/MCP fixture tests and isolated artifact checks include omission controls; legacy `0.3.0` loaders reject incompatible declared versions |
-| Governed delegation `0.4.0` (DELEG4) | Active in declared scope; 31 public release claims on pushed current source tags | All 31 Core implementations claim governed delegation for their current 0.4.0 bindings with source tags pushed. Declared governed delegation is separate from the generic `SubagentManager`; explicit native managers enforce shared budgets, depth and policy inheritance. MATLAB/Octave, Fortran and COBOL document native serial admission/task execution |
+| Standard Embedding | Implemented in source at `SPEC_VERSION` `0.5.0`; verification remains revision-scoped | Go `agent.New` requires Policy unless `AllowNoPolicy` is explicit, and requires an explicit `Scope` or named legacy `AllowedTools`; an explicit empty scope exposes zero tools. `NewLegacy` retains permissive defaults for migration. Older published packages keep their own contract; not a security certification |
+| Execution correlation `0.5.0` (COR) | Active in declared scope for the Go reference source candidate `go/v2.27.0` and 29 non-Go Core source implementations; COBOL remains bound to supported `0.4.0` | `spec/contract-0.5.0/` binds trusted snapshot/run/action/attempt identity, causal/domain references, cross-process HTTP/worker/MCP propagation codecs, strict W3C traceparent/tracestate validation and product mapping fixtures. All 30 active implementations pass the 56 vectors and 24 COR model scenarios; lifecycle-v1 OTel source adapters exist in all 30 active Core implementations, with local lifecycle tests passing for each (Go, Python, TypeScript, Java, Rust, C, C++, C#, D, Elixir, Julia, MATLAB/Octave, PHP, R, Ruby, Swift, V, Dart, Delphi, Erlang, Fortran, Haskell, Lua, Nim, Objective-C, OCaml, Perl, PowerShell and Zig, as recorded on the Adapter Status page; Swift uses the targeted Windows XCTest runner, Lua includes an isolated LuaRocks consumer, and PowerShell inherits the shared C# hidden-retry attempt boundary). Real cross-product services, sandbox, identity/policy/world-state systems, native MATLAB, live OTLP collector and full SwiftPM/macOS acceptance remain unrun-live |
+| Governance `0.4.0` (GOV4) | Active in declared scope; 30 Core implementations bound to `0.5.0` retain GOV4, and COBOL remains bound to `0.4.0` | All 30 active Core implementations have 11 common governance vectors on real public Agent paths plus edge coverage (the Go-only `on-tool-call` seam is not claimed by others) and retain GOV4 under their 0.5.0 source binding; COBOL retains its recorded 0.4.0 governance scope. Expansion evidence includes native CI suites and isolated artifact checks with omission negative controls. MATLAB shares core code exercised under GNU Octave 11.3.0; native MATLAB is unverified. The 30 new minor Core source tags are staged in source metadata and not created; prior tags and C patch `c/v0.30.1` remain pushed. Go module `v2.26.0`, PyPI/npm `0.28.0` are published; Java `java/v0.29.0` source release and prior `0.28.0` JAR/Release assets exist only, with Maven Central at `0.20.0`. Historical tags keep their earlier claims |
+| Portable configuration / MCP `0.4.0` (CONFIG4) | Active in declared scope; 30 public release claims on staged 0.5.0 source candidates (retaining the 0.4.0 configuration/MCP surface); COBOL remains at `0.4.0` | Go, Python, TypeScript and Java expose public native configuration/MCP entry points (`contract04`, `praxo.contract04`, `dist/contract04`, `portableconfig.Contract04`) and all 30 active Core claim the retained component for their current source versions; their new source tags are staged in source metadata and not created. Go module `v2.26.0` and PyPI/npm `0.28.0` are published, while Java Maven Central remains at `0.20.0`. Native config-manifest/configuration/MCP fixture tests and isolated artifact checks include omission controls; legacy `0.3.0` loaders reject incompatible declared versions |
+| Governed delegation `0.4.0` (DELEG4) | Active in declared scope; 30 public release claims on staged 0.5.0 source candidates (retaining the 0.4.0 governed delegation surface); COBOL remains at `0.4.0` | All 30 active Core implementations claim governed delegation for their current source candidates with new source tags staged in source metadata and not created. Governed delegation is exposed through each `contract04` engine with shared budgets, depth and policy inheritance; legacy ungoverned named `SubagentManager` managers were removed on 2026-12-30 from Go and 14 implementations, while shared DTOs and the remaining 16 synchronous helper seams remain documented and are not governed delegation. MATLAB/Octave, Fortran and COBOL document native serial admission/task execution |
 | Execution Correctness Suite | Proposed inventory; EC-D mechanics scope runner implemented; full suite not run | EC-01 through EC-14; separate EC-D/EC-I/EC-O tracks; the implemented runner covers EC-01/03/04/06/08/10/14 local mechanics (EC-14 is resume ordering only) plus a separate EC-11 local containment scope, not a complete suite or Profile pass. EC-05/EC-07 have boundary tests that record known limits; they remain external and are not counted as scope passes. Core deadline/effect certainty/secondary-error retention and the optional outcome ledger are local observation boundaries; durable outcome/effect ledgers, approval recovery, leases/fencing and exactly-once remain application-owned (see [execution errors](../../reference/execution-errors.md#deadline-outcome-ledger-and-durable-execution-boundary)) |
 | Go reference API and shared wire artifacts (events, errors, JSON Schema subset, plugin) | Implemented; verified per release revision | Normative files and vectors in `spec/`; does not prove live providers or product deployments |
-| Tool, Model, and Checkpoint wire descriptions | Implemented; descriptive at `SPEC_VERSION` 0.4.0 | Shared tool/model shapes and the checkpoint allowlist envelope are wire; Go checkpoint and parsed-tool-call projections are documented as `"wire": false` and are not frozen cross-language contracts |
+| Tool, Model, and Checkpoint wire descriptions | Implemented; descriptive at `SPEC_VERSION` 0.5.0 | Shared tool/model shapes and the checkpoint allowlist envelope are wire; Go checkpoint and parsed-tool-call projections are documented as `"wire": false` and are not frozen cross-language contracts |
 | Go, Python, TypeScript, and Java consumer starters | Implemented; verified at their cited revisions | Published-package installation, build, and deterministic allow/deny checks; integration evidence, not adoption evidence |
 | Ruby, PHP, Elixir, and Lua consumer starters | Implemented; source-mode checks passed locally for all four; RubyGems, Hex, LuaRocks, and Composer installs of the published versions passed locally, and the PHP `0.4.1` starter runs without an autoload bridge | Published-package installation, build, and deterministic allow/deny checks; consumer starters, not the four-language governed pilot |
 | Python published-package upgrade | Implemented; verified by CI | Installs PyPI `0.2.4`, upgrades the unchanged consumer to `0.3.0`, and reruns governed compatibility checks; one version pair, not a general upgrade guarantee |
@@ -118,34 +119,39 @@ separate package-registry release or independent consumer adoption claim.
 ## Release Binding Coverage {#release-binding-coverage}
 
 The 2026-12-30 inventory checks the current matrix release, source contract
-declaration, binding and runner/claim records, including 37 retained historical
-bindings. The prior 31 Core tags and the twelve Bridge/Sample tags exist on
-origin; all 31 new minor Core source tags and C patch `c/v0.30.1` are pushed.
-It does not rerun every runtime or installed registry package.
+declaration, binding and runner/claim records, including 67 retained historical
+`0.4.0` Core bindings. The twelve Bridge/Sample tags, COBOL and prior Core tags
+exist on origin; the 30 new minor Core source tags and C patch `c/v0.30.1` are
+staged in source metadata and not created. It does not rerun every runtime or
+installed registry package.
 PowerShell is a C# shared-runtime Core wrapper, not an independent agent loop.
 
 | Scope | Contract | Current entries |
 | --- | --- | ---: |
-| Released Core Framework Implementations | `0.4.0` | 31 |
+| Released Core Framework Implementations | `0.5.0` | 30 |
 | Released Bridge/Sample snapshots | `0.4.0` | 12 |
 | Planned entries without release bindings | none | 6 |
-| Governance public release claims | `0.4.0` | 31 |
-| Configuration/MCP public release claims | `0.4.0` | 31 |
-| Governed delegation public release claims | `0.4.0` | 31 |
+| Governance public release claims | `0.5.0` | 30 |
+| Configuration/MCP public release claims | `0.5.0` | 30 |
+| Governed delegation public release claims | `0.5.0` | 30 |
+| Execution correlation public release claims | `0.5.0` | 30 |
 
 The four Bridges are Shell, Lisp, TCL and Prolog. The eight Samples are Visual
 Basic, JavaScript, Kotlin, Scala, F#, Clojure, OpenCL and Groovy. Their new
 snapshot bindings are on 0.4.0 with no Core capability claims; the old `0.2.0`
 tags remain immutable historical bindings. Ada, Mojo, Kotlin/Native, Gleam,
-Odin and Solidity remain planned, not implemented releases. All 31 Core
-implementations claim governance, configuration/MCP and governed delegation;
-historical tags that predate this expansion retain their recorded narrower
-claims.
+Odin and Solidity remain planned, not implemented releases. The 30 active Core
+implementations claim governance, configuration/MCP, governed delegation and
+execution correlation under their staged 0.5.0 source bindings; COBOL remains
+bound to `0.4.0`, and historical tags that predate this expansion retain their
+recorded narrower claims.
 
-Thus all current matrix entries are bound to `0.4.0`, but new source tags and
-published registry packages are not the same claim. A binding is declared-scope
-conformance, not all optional capabilities, native MATLAB verification, stable
-`1.0` acceptance or production readiness.
+Thus the 30 active Core entries are bound to `0.5.0`, COBOL and the 12
+Bridge/Sample entries are bound to `0.4.0`, and the 6 planned entries have no
+release tag and no contract binding. New source tags and published registry
+packages are not the same claim. A binding is declared-scope conformance, not
+all optional capabilities, native MATLAB verification, stable `1.0` acceptance
+or production readiness.
 
 ## Citing Evidence
 

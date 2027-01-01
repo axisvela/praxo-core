@@ -2,10 +2,13 @@
 
 PRAXO-CORE (praxo-core, praxocore) exposes native SPEC `0.4.0`
 configuration/MCP and governed delegation through `praxo.contract04` in source
-version `0.28.0` (source tag `python/v0.28.0` is pushed to origin
+version `0.29.0` (source tag `python/v0.29.0` is pushed to origin
 and not created; PyPI `praxo-core==0.27.0` is published; earlier `0.26.0`
 retains its earlier claim). Existing
-`praxo.portable_config` `0.3.0` behavior is unchanged.
+`praxo.portable_config` `0.3.0` behavior is unchanged. The ungoverned legacy
+`praxo.delegation.SubagentManager` has been removed; use
+`praxo.contract04.DelegationManager`, while shared `Subagent*` DTO and runner
+contracts remain in `praxo.delegation`.
 
 Use `load(data, bindings=Bindings(base))`, where `base` is `HostBindings`
 containing trusted model, tool and policy factories. Definitions must declare

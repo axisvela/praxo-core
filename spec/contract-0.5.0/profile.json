@@ -1,0 +1,162 @@
+{
+  "specVersion": "0.5.0",
+  "profile": "execution-correlation",
+  "idRules": {
+    "generatedFormat": "uuidv4-lower-hyphenated",
+    "generatedRegex": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+    "hostOpaqueRegex": "^[A-Za-z0-9._:-]{1,128}$",
+    "allowHostOpaqueLegacyIds": true,
+    "forbidControlCharacters": true,
+    "maxIdLength": 128,
+    "uniqueGeneratedFields": ["runId", "actionId", "attemptId", "eventId"]
+  },
+  "limits": {
+    "maxSnapshotBytes": 4096,
+    "maxEnvelopeBytes": 4096,
+    "maxPropagationLinks": 16,
+    "maxDomainRefs": 32,
+    "maxCausalLinks": 16,
+    "maxRefIdLength": 256,
+    "maxRefSourceLength": 64,
+    "maxRefTypeLength": 64,
+    "maxRefVersionLength": 64,
+    "maxTracestateBytes": 512,
+    "maxTracestateMembers": 32,
+    "maxBaggageMembers": 4,
+    "maxBaggageBytes": 1024,
+    "maxPropagationCausalLinks": 8,
+    "maxWorkerEnvelopeDomainRefs": 8
+  },
+  "ref": {
+    "requiredKeys": ["source", "type", "id"],
+    "optionalKeys": ["version", "verified"],
+    "allowedKeys": ["source", "type", "id", "version", "verified"],
+    "verifiedDefault": false,
+    "untrustedWireVerifiedAlwaysFalse": true,
+    "sourcePattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+    "types": [
+      "scope",
+      "correlation",
+      "session",
+      "process",
+      "checkpoint",
+      "run",
+      "event",
+      "namespace",
+      "registryAgent",
+      "principal",
+      "instance",
+      "policyEvaluation",
+      "policyDecision",
+      "approval",
+      "grant",
+      "humanDecision",
+      "effect",
+      "receipt",
+      "operation",
+      "twin",
+      "assertion",
+      "snapshot",
+      "sandbox",
+      "external"
+    ]
+  },
+  "snapshot": {
+    "fields": [
+      "runId",
+      "rootRunId",
+      "parentRunId",
+      "actionId",
+      "attemptId",
+      "sessionId",
+      "scopeRef",
+      "correlationRef",
+      "sessionRef",
+      "processRef",
+      "checkpointRef",
+      "domainRefs",
+      "causalLinks"
+    ],
+    "stringFields": ["runId", "rootRunId", "parentRunId", "actionId", "attemptId", "sessionId"],
+    "refFields": {
+      "scopeRef": ["scope"],
+      "correlationRef": ["correlation"],
+      "sessionRef": ["session"],
+      "processRef": ["process"],
+      "checkpointRef": ["checkpoint"]
+    },
+    "optionalScalarsOmittedWhenEmpty": true
+  },
+  "causalEdges": {
+    "triggered-by": ["event", "operation", "process"],
+    "retry-of": ["run", "operation"],
+    "resume-of": ["run", "checkpoint"],
+    "compensates": ["effect", "operation"],
+    "authorized-by": ["policyDecision"],
+    "approved-by": ["approval"],
+    "human-decided-by": ["humanDecision"],
+    "evaluated-by": ["policyEvaluation"],
+    "observes": ["effect", "receipt", "assertion"],
+    "links-run": ["run"]
+  },
+  "propagation": {
+    "version": "0.5.0",
+    "kind": "praxo/correlation",
+    "modes": ["observation", "worker", "mcp-meta"],
+    "mcpMetaKey": "praxo.correlation/0.5.0",
+    "traceparentVersion": "00",
+    "strictLowercaseHex": true,
+    "rejectAllZeroTraceId": true,
+    "rejectAllZeroSpanId": true,
+    "baggageDefault": "off",
+    "scopeRefInCrossProcessPayload": false,
+    "attemptIdInCrossProcessPayload": false,
+    "refVerifiedInCrossProcessPayload": false
+  },
+  "errors": {
+    "invalid": {
+      "code": "AGENT_CORRELATION_INVALID",
+      "category": "configuration",
+      "operations": ["correlation.validate", "correlation.propagate"]
+    },
+    "conflict": {
+      "code": "AGENT_CORRELATION_CONFLICT",
+      "category": "configuration",
+      "operations": ["correlation.validate"]
+    }
+  },
+  "world": {
+    "stateKinds": ["observed", "reported", "derived", "inferred", "predicted", "simulated"],
+    "basisStatuses": ["ready", "stale", "unknown", "conflicted"],
+    "realBasisAllowedKinds": ["observed", "reported", "derived"],
+    "observedRequires": ["sourceVerified", "sourceClass=independent-observer", "evidenceRef"],
+    "effectCertaintyValues": ["not-started", "proven-no-effect", "committed", "unknown"],
+    "resolutionPolicy": "bitemporal-v1",
+    "automaticWorldCauses": false,
+    "realityViewIdFabrication": false
+  },
+  "observation": {
+    "lifecycleModes": ["legacy-event-projection", "lifecycle-v1"],
+    "spanNames": {
+      "run": "agent.run",
+      "policy": "policy.evaluate",
+      "modelAction": "model.generate",
+      "modelAttempt": "model.attempt",
+      "toolAction": "tool.invoke",
+      "toolAttempt": "tool.attempt"
+    },
+    "lifecycleMetrics": ["praxo.execution.runs", "praxo.execution.run.duration", "praxo.execution.attempts"],
+    "legacyFailureMetric": "praxo.execution.failures",
+    "defaultMetricLabels": ["code", "category", "operation"],
+    "defaultExportPolicy": "non-blocking",
+    "statusByOutcome": {
+      "completed": "ok",
+      "policy-denied": "unset-with-outcome",
+      "failed": "error-bounded-code",
+      "cancelled": "error-or-unset-by-otel-convention-outcome-cancelled",
+      "timeout": "error-bounded-code",
+      "unknown": "unset-with-outcome-unknown"
+    },
+    "privacyDefaultExcluded": ["scopeRef", "tenantId", "grant", "approvalToken", "prompt", "arguments", "output", "result", "credentials", "providerBody", "errorMessage"]
+  }
+}

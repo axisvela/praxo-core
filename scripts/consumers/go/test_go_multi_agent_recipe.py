@@ -38,15 +38,13 @@ class GoMultiAgentRecipeTests(unittest.TestCase):
                     if args[0] == "test":
                         for name in (
                             "TestLaunchAndWaitCompletes",
-                            "TestLaunchRequiresParentAndAgent",
+                            "TestLaunchRequiresTrustedParent",
                             "TestFailureStatus",
                             "TestCancelRunningTask",
-                            "TestUpdateRunningTask",
-                            "TestUpdateUnsupported",
-                            "TestListAndPrune",
-                            "TestPruneKeepsRunningTask",
+                            "TestCloseBoundedWhileRunning",
+                            "TestSharedModelBudget",
                             "TestWaitContextCanceled",
-                            "TestWaitUnknownTask",
+                            "TestWaitUnknownHandle",
                         ):
                             self.assertIn(name, result.stdout)
 

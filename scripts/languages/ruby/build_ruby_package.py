@@ -14,6 +14,11 @@ EXTRA_SPEC_FILES = (
     "spec/contract-0.4.0/configuration.json",
     "spec/contract-0.4.0/delegation.json",
     "spec/contract-0.4.0/governance.json",
+    "spec/contract-0.5.0/cor.json",
+    "spec/contract-0.5.0/correlation.json",
+    "spec/contract-0.5.0/mapping.json",
+    "spec/contract-0.5.0/profile.json",
+    "spec/contract-0.5.0/propagation.json",
 )
 
 SOURCE_DIRS = ("lib", "api", "tests")

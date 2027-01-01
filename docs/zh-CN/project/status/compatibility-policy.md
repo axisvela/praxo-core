@@ -93,6 +93,19 @@ literal，否则视为破坏性变更。
 
 ## 行为与校验变更
 
+### Legacy `SubagentManager` 移除例外（2026-12-30） {#legacy-subagentmanager-removal-exception-2026-12-30}
+
+2026-12-30 项目所有者批准对普通 v2 弃用规则的一项有限具名例外：立即从 Go `v2` 模块线移除旧的非受治理 `SubagentManager` 公开符号，而不是再保留一个 minor 版本。例外严格限于：
+
+- `pkg/agent/delegation.SubagentManager`、`NewSubagentManager`，及其 `Launch`、`Check`、`Wait`、`Update`、`Cancel`、`Prune` 与 `List` 方法；
+- 对应的 `pkg/agent` 别名 `SubagentManager` 与 `NewSubagentManager`。
+
+本例外不移除其他 Go `v2` 声明。共享委派数据契约（`SubagentMode`、`SubagentStatus`、`SubagentRequest`、`SubagentResult`、`SubagentRunner`、`ControllableRunner`、`SubagentTask` 与 `ErrSubagentUpdateUnsupported`）继续可用，`contract04` 受治理委派别名保持有效。替代入口是 `pkg/agent/governeddelegation` 的公开受治理委派引擎（`New`、`NewManager`、`Node`、`Manager`、`Handle`、`Limits`、`ParseLimits`）及既有 `contract04` facade；`adapters/multiagent.Supervisor` 保留基于 runner 的便利 API，不依赖被移除符号。不提供兼容 shim：固定到 `v2.26.0` 的调用方保留旧声明，而此变更之后的源码发布要求迁移到受治理引擎。该具名移除不放宽其他任何 `pkg/...` API 的仅加法规则，也不改变共享 wire 格式。
+
+### 非 Go 旧版管理器移除迁移（2026-12-30）
+
+对于曾暴露旧的非受治理具名 `SubagentManager` 符号的 `0.x` Core 实现（Python、TypeScript、Java、Rust、C#、PowerShell、PHP、Swift、D、Dart、Delphi、Elixir、Ruby 与 V），2026-12-30 的迁移移除这些具名管理器符号，并把仓库内调用方、测试、示例和文档迁移到带版本的 `contract04` 受治理委派引擎。共享 `Subagent*` DTO/runner 类型与 update-unsupported 错误契约保留。对这些 `0.x` 版本线而言这是破坏性源码变更，发布前需要 minor 源码版本与迁移说明；此前已发布包保留更早的 API。没有具名旧管理器的 16 个实现只暴露同步 helper seam，仍保持文档化，且不属于受治理委派。未改变共享 wire 格式。
+
 ### 默认治理迁移例外
 
 项目所有者于 2026-12-04 明确选择保留 Go v2 模块线完成拟议的默认治理迁移，

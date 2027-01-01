@@ -2,6 +2,7 @@ program praxo_tests;
 {$mode objfpc}{$H+}
 
 uses
+  {$IFDEF UNIX}cthreads,{$ENDIF}
   SysUtils, Classes, Math, fpjson, praxo;
 
 var

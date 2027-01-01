@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Add native lifecycle-v1 observer hooks and bounded OTLP lifecycle adapter with allocator ownership, topology, strict W3C/links and privacy tests; refresh API snapshot.
+
+## 0.24.0 - 2026-12-31
+
+Source tag `zig/v0.24.0`.
+
+- Add the native SPEC `0.5.0` ExecutionCorrelation profile surface under
+  `src/correlation/` (`mod.zig`): snapshot/ref/causal validation and untrusted
+  handling, run/action/attempt/retry/resume/link/domain-ref transitions,
+  context resolution and projection, strict W3C observation codecs,
+  envelope/worker/MCP propagation and adoption, product mappings, and
+  `AGENT_CORRELATION_INVALID` / `AGENT_CORRELATION_CONFLICT` errors.
+- Add the native vector and COR runner (`src/spec05_runner.zig`) covering all
+  56 hand vectors and 24 COR scenarios.
+- Keep published `api/0.23.0.txt` unchanged; record the new exported symbols in
+  `api/0.5.0-correlation.symbols.txt` for a later version bump.
+
 ## 0.23.0 - 2026-12-28
 
 Source tag `zig/v0.23.0`.
@@ -14,7 +31,7 @@ Source tag `zig/v0.23.0`.
 
 ## 0.22.0 - 2026-12-26
 
-Source tag `zig/v0.22.0` (planned source tag; not created or published).
+Source tag `zig/v0.22.0` (pushed; source-only, no central package registry).
 
 - Implement SPEC 0.4.0 governance, portable configuration/MCP lifecycle, and
   governed delegation through public `src/contract04.zig` modules:

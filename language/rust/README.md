@@ -18,8 +18,12 @@ cancellation, bounded parallel tools, human-in-the-loop interrupt decisions,
 and the synchronous agent loop are included. An HTTP OpenAI-compatible client
 is available behind the optional `http-ureq` feature.
 
-Current source version is `0.27.0`; the crate package is `praxo-core`. The crate is
-bound to `SPEC_VERSION` `0.4.0` with governed defaults. See [CHANGELOG.md](CHANGELOG.md) and
+Governed delegation is available through `contract04::delegation`
+(`Node`, `DelegationManager`); shared `delegation` request, result, task, and
+runner DTOs remain available.
+
+Current source version is `0.28.0`; the crate package is `praxo-core`. The crate is
+bound to `SPEC_VERSION` `0.5.0` with governed defaults. See [CHANGELOG.md](CHANGELOG.md) and
 [migration governance](../../docs/project/release/migration-governance.md) for
 upgrade notes.
 

@@ -1,0 +1,28 @@
+{
+  "status": "proposed",
+  "targetSpecVersion": "0.5.0",
+  "baseSpecVersion": "0.4.0",
+  "scope": "Error-code mapping review for execution correlation. Profile-local correlation validation and conflict codes are added without changing existing 0.4.0 wire codes.",
+  "decision": {
+    "summary": "Add AGENT_CORRELATION_INVALID and AGENT_CORRELATION_CONFLICT for correlation snapshot validation, propagation and conflict rejection. All existing error mappings remain unchanged.",
+    "wireCodesAdded": 2,
+    "operationsVocabularyChanged": true
+  },
+  "addedCodes": [
+    {
+      "code": "AGENT_CORRELATION_INVALID",
+      "category": "configuration",
+      "operations": [
+        "correlation.validate",
+        "correlation.propagate"
+      ]
+    },
+    {
+      "code": "AGENT_CORRELATION_CONFLICT",
+      "category": "configuration",
+      "operations": [
+        "correlation.validate"
+      ]
+    }
+  ]
+}

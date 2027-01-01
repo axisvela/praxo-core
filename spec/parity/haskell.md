@@ -1,9 +1,9 @@
 # Haskell Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source tag `haskell/v0.23.0` (version `0.23.0`, source tag pushed to origin) binds execution contract `0.4.0` for governance,
+Source tag `haskell/v0.24.0` (version `0.24.0`, source tag not created yet (staged in source metadata)) binds execution contract `0.4.0` for governance,
 portable configuration/MCP and governed delegation; Hackage publication is recorded
 separately. `haskell/v0.14.0` shipped the earlier `0.3.0` surface;
 legacy 0.3.0 portable-config loaders remain bound to 0.3.0 and reject 0.4.0
@@ -110,7 +110,7 @@ Public native entry points: `Praxo.Contract04.Config` (`validateConfig04Text`, `
 - **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: Haskell status: `Praxo.Contract04.Config.validateConfig04Text`; Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`Spec04Configuration.hs`, `Spec04Lifecycle.hs`)
 - **`DELEG4-01`..`DELEG4-06`**: Haskell status: `Praxo.Contract04.Delegation.newDelegationManager`; Evidence: 17 `delegation.json` traces (46 steps) + root/reservation edges and 11 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, cancellation and concurrent admission admitted=4 denied=20 (`Spec04Delegation.hs`, `Spec04DelegationAgent.hs`)
 
-Local no-exe workflow uses `runghc -fghci` against `src` and `tests` with zero executable creation; the packaged-artifact consumer stages the canonical Cabal source package and runs the same suites through the interpreter with omission negative control on the staged delegation module. Source tag `haskell/v0.23.0` is pushed to origin.
+Local no-exe workflow uses `runghc -fghci` against `src` and `tests` with zero executable creation; the packaged-artifact consumer stages the canonical Cabal source package and runs the same suites through the interpreter with omission negative control on the staged delegation module. Source tag `haskell/v0.24.0` is not created yet (staged in source metadata).
 
 ## Tool registry and candidate invocation boundary
 
@@ -124,3 +124,20 @@ caller-owned (`IORef` or other effects are outside the framework boundary).
 Adding a registry API would require a named consumer, ownership/lifecycle
 semantics, and an explicit compatibility decision; the current candidate design
 does not silently bind names to mutable tool objects or widen advertised specs.
+
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Language symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `Praxo.Lifecycle.LifecycleSpan` | partial | P2 |
+| `agent.LifecyclePhase` | `Praxo.Lifecycle.currentLifecycleSpan` | partial | P2 |
+| `agent.LifecycleOutcome` | `Praxo.Lifecycle.lifecycleOutcome` | partial | P2 |
+| `agent.LifecycleError` | `Praxo.Lifecycle.lifecycleOutcome` | partial | P2 |
+| `agent.LifecycleEvent` | `Praxo.Lifecycle.LifecycleSpan` | partial | P2 |
+| `agent.LifecycleObserver` | `Praxo.Lifecycle.LifecycleObserver` | partial | P2 |
+| `agent.Options.Lifecycle` | `Praxo.Lifecycle.withLifecycleObserver` | partial | P2 |
+| `correlation.ParseTraceParent` | `Praxo.Otel.Lifecycle.lifecyclePropagation` | partial | P2 |
+| `correlation.FormatTraceParent` | `Praxo.Otel.Lifecycle.lifecyclePropagation` | partial | P2 |
+| `correlation.ParseTraceState` | `Praxo.Otel.Lifecycle.lifecyclePropagation` | partial | P2 |
+
+`tests/Spec05Observation.hs` runs through the GHC test executable and covers native topology, retries, denial, timeout, cancellation, privacy, links and bounded flush. Full Haskell tests and conformance passed locally after using a monotonic clock; no live collector is claimed.

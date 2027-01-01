@@ -1,9 +1,9 @@
 # Erlang Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source tag `erlang/v0.25.0` (version `0.25.0`, source tag pushed to origin) ships the native core loop on Erlang/OTP 29
+Source tag `erlang/v0.26.0` (version `0.26.0`, source tag not created yet (staged in source metadata)) ships the native core loop on Erlang/OTP 29
 bound to execution contract `SPEC_VERSION` 0.4.0, with HITL interrupt decisions,
 middleware/lifecycle authorization, cancellation, stream callbacks, a native SSE
 parser, bounded parallel tools, run-scoped call limits, the governed
@@ -15,6 +15,23 @@ the released public API snapshot, parity, and an isolated packaged consumer.
 not every optional Go hook or provider adapter. `n/a` marks a Go surface with no
 Erlang equivalent claim. Built-in provider adapters live under `src/adapters/`;
 plugin hosts and durable effects remain application responsibilities.
+
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Language symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `praxo_lifecycle.start/1` | partial | P2 |
+| `agent.LifecyclePhase` | `praxo_lifecycle.finish/2` | partial | P2 |
+| `agent.LifecycleOutcome` | `praxo_lifecycle.classify/2` | partial | P2 |
+| `agent.LifecycleError` | `praxo_lifecycle.classify/2` | partial | P2 |
+| `agent.LifecycleEvent` | `praxo_lifecycle.capture/0` | partial | P2 |
+| `agent.LifecycleObserver` | `praxo_lifecycle.with_options/2` | partial | P2 |
+| `agent.Options.Lifecycle` | `praxo_lifecycle.with_options/2` | partial | P2 |
+| `correlation.ParseTraceParent` | `praxo_correlation_observation.decode_observation/1` | partial | P2 |
+| `correlation.FormatTraceParent` | `praxo_correlation_observation.format_traceparent/3` | partial | P2 |
+| `correlation.ParseTraceState` | `praxo_correlation_observation.validate_tracestate/1` | partial | P2 |
+
+`tests/praxo_lifecycle_tests.erl` runs in the normal `run-tests.py` gate and covers real candidate runs, denial without attempts, provider retries, observer isolation, links, upstream observation context, privacy and bounded OTLP queue/export. Local full Erlang suite passed. No live collector is claimed.
 
 ## Execution Contract 0.4.0
 

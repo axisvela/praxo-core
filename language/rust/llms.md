@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core`
 - registry: [crates.io](https://crates.io/crates/praxo-core)
-- version: `0.27.0`
+- version: `0.28.0`
 - install: `cargo add praxo-core`
 - install_source: `cargo add --path language/rust`
-- source_tag: `rust/v0.27.0`
+- source_tag: `rust/v0.28.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/rust/
 
 ## Start
@@ -66,7 +66,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`mcp::McpClient`; stdio, plus `McpClient::connect_http` over a caller-supplied `McpHttpTransport` seam for Streamable HTTP 2025-03-26)
 - Harmovela sink: native (`harmovela::Sink`)
 - OpenTelemetry sink: native (transport seam) (`adapters::otel::Sink` and `Metrics`; caller supplies OTLP/HTTP transport)
-- Subagent delegation: native (`delegation::SubagentManager`)
+- Subagent delegation: native (governed) (`contract04::delegation::DelegationManager`, `contract04::delegation::Node`; shared `delegation` DTOs; legacy `SubagentManager` removed)
 - Retriever: native (`retriever::Document` and `Retriever`)
 
 ## Boundaries

@@ -8,14 +8,14 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `com.axisvela:praxo-core`
 - registry: [Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/)
-- version: `0.28.0`
+- version: `0.29.0`
 - install: `Maven: com.axisvela:praxo-core`
 - install_source: `Maven source build (see README)`
 - install_gradle: `implementation("com.axisvela:praxo-core:<version>")`
 - source_release_jar: [java/v0.28.0](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0) (`praxo-core-0.28.0.jar`)
-- source_tag: `java/v0.28.0`
+- source_tag: `java/v0.29.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/java/
 
 ## Start
@@ -73,7 +73,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`adapters.McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26; loopback self-test covers handshake/list/call/DELETE, SSE, redirect refusal, response budget, pagination limit, header/body timeouts and cleanup)
 - Harmovela sink: native (`adapters.HarmovelaSink`)
 - OpenTelemetry sink: native (transport seam) (`adapters.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport)
-- Subagent delegation: native (`agent.delegation.SubagentManager`)
+- Subagent delegation: native (governed) (`portableconfig.Contract04Node`, `portableconfig.Contract04Manager`; shared `agent.delegation` DTOs; legacy `SubagentManager` removed)
 - Retriever: native (`retriever.Document` and `Retriever`)
 
 ## Boundaries

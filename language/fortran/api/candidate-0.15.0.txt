@@ -11,6 +11,15 @@ type(run_result), intent(out) :: result
 type(sdk_error), intent(out) :: error
 end interface declaration
 
+module praxo_agent_hooks
+public :: agent_run_after
+subroutine agent_run_after(options, count, current, error)
+type(agent_options), intent(in) :: options
+integer, intent(in) :: count
+type(run_result), intent(in) :: current
+type(sdk_error), intent(inout) :: error
+end interface declaration
+
 module praxo_agent_types
 public :: agent_after_run_hook, agent_apply_hitl_choice, agent_before_run_hook, agent_before_tool_hook, agent_cancel_hook, agent_interrupt_hook, agent_options, agent_parallel_hook, agent_stream_hook, agent_sync_tool_call, middleware_hook
 abstract interface
@@ -65,6 +74,8 @@ procedure(agent_before_tool_hook), pointer, nopass :: before_tool => null()
 class(*), pointer :: ctx => null()
 end type
 type :: agent_options
+procedure(lifecycle_observer), pointer, nopass :: observe_lifecycle => null()
+class(*), pointer :: lifecycle_ctx => null()
 class(model), pointer :: provider => null()
 type(registry), pointer :: tools => null()
 class(event_sink), pointer :: events => null()
@@ -1339,6 +1350,29 @@ character(:), allocatable, intent(in), optional :: legacy(:)
 character(:), allocatable :: out(:)
 end interface declaration
 
+module praxo_execution_batch
+public :: execution_observe_batch, execution_observer_hook
+abstract interface
+subroutine execution_observer_hook(ctx, call, status, output, code)
+import :: tool_call
+class(*), pointer, intent(in) :: ctx
+type(tool_call), intent(in) :: call
+character(*), intent(in) :: status, output, code
+end subroutine
+end interface
+subroutine execution_observer_hook(ctx, call, status, output, code)
+class(*), pointer, intent(in) :: ctx
+type(tool_call), intent(in) :: call
+character(*), intent(in) :: status, output, code
+end interface declaration
+subroutine execution_observe_batch(base, calls, observer, observer_ctx, results, primary)
+type(agent_options), intent(in) :: base
+type(tool_call), intent(in) :: calls(:)
+class(*), pointer, intent(in) :: observer_ctx
+type(tool_batch_result), allocatable, intent(out) :: results(:)
+type(sdk_error), intent(out) :: primary
+end interface declaration
+
 module praxo_execution_helpers
 public :: execution_allowed, execution_append_message, execution_authorize, execution_emit, execution_prepare_call
 subroutine execution_prepare_call(base, session_id, run_id, names, item, skip, response, error)
@@ -1382,12 +1416,6 @@ class(*), pointer, intent(in) :: ctx
 type(run_result), intent(in) :: result
 type(sdk_error), intent(inout) :: error
 end subroutine
-subroutine execution_observer_hook(ctx, call, status, output, code)
-import :: tool_call
-class(*), pointer, intent(in) :: ctx
-type(tool_call), intent(in) :: call
-character(*), intent(in) :: status, output, code
-end subroutine
 end interface
 type :: execution_options
 type(agent_options) :: base
@@ -1407,8 +1435,7 @@ type(execution_options), intent(in) :: options
 type(session), intent(in) :: state
 character(*), intent(in) :: prompt, run_id
 type(run_result), intent(out) :: result
-type(candidate_failure), intent(out) :: failure
-type(candidate_failure), intent(out) :: delivery
+type(candidate_failure), intent(out) :: failure, delivery
 end interface declaration
 
 module praxo_gemini
@@ -1505,6 +1532,7 @@ type, abstract :: model
 contains
 procedure(generate_interface), deferred :: generate
 procedure :: generate_stream => default_generate_stream
+procedure :: dispatch_attempt => model_dispatch_attempt
 end type
 type, abstract :: tool
 type(tool_spec) :: spec
@@ -1582,6 +1610,9 @@ type(delta_handler), intent(in) :: delta
 type(request), intent(in) :: req
 type(response), intent(out) :: res
 type(sdk_error), intent(out) :: error
+end interface declaration
+logical function model_dispatch_attempt(self)
+class(model), intent(in) :: self
 end interface declaration
 subroutine default_generate_stream(self, req, on_delta, ctx, res, error)
 class(model), intent(inout) :: self
@@ -1825,6 +1856,79 @@ character(:), allocatable, intent(out) :: output
 type(sdk_error), intent(out) :: error
 end interface declaration
 
+module praxo_lifecycle
+public :: lifecycle_batch_end, lifecycle_begin, lifecycle_classify, lifecycle_dispatch, lifecycle_end, lifecycle_enter, lifecycle_event, lifecycle_leave, lifecycle_now, lifecycle_observer, lifecycle_scope, lifecycle_target, lifecycle_uuid
+type :: lifecycle_event
+character(24) :: kind = '', phase = '', outcome = ''
+character(128) :: run_id = '', root_run_id = '', parent_run_id = '', session_id = ''
+character(36) :: id = '', parent_id = '', action_id = '', attempt_id = ''
+character(48) :: code = '', category = '', operation = ''
+integer(int64) :: at_unix_nano = 0
+real(real64) :: monotonic_seconds = 0
+end type
+abstract interface
+subroutine lifecycle_observer(ctx, item, error)
+import :: lifecycle_event, sdk_error
+class(*), pointer, intent(in) :: ctx
+type(lifecycle_event), intent(in) :: item
+type(sdk_error), intent(out) :: error
+end subroutine
+end interface
+type :: lifecycle_scope
+procedure(lifecycle_observer), pointer, nopass :: observer => null()
+class(*), pointer :: ctx => null()
+type(lifecycle_entry), allocatable :: entries(:)
+integer :: run_token = 0
+end type
+subroutine lifecycle_observer(ctx, item, error)
+class(*), pointer, intent(in) :: ctx
+type(lifecycle_event), intent(in) :: item
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine lifecycle_target(token, target)
+integer, intent(in) :: token
+character(*), intent(in) :: target
+end interface declaration
+function lifecycle_uuid() result(id)
+character(36) :: id
+end interface declaration
+subroutine lifecycle_now(stamp, monotonic)
+integer(int64), intent(out) :: stamp
+real(real64), intent(out) :: monotonic
+end interface declaration
+recursive subroutine lifecycle_enter(scope, observer, ctx, run_id, session_id)
+type(lifecycle_scope), target, intent(inout) :: scope
+procedure(lifecycle_observer), pointer, intent(in) :: observer
+class(*), pointer, intent(in) :: ctx
+character(*), intent(in) :: run_id, session_id
+end interface declaration
+recursive subroutine lifecycle_begin(kind, token, target, run_id, session_id, root_id, parent_run)
+character(*), intent(in) :: kind
+integer, intent(out) :: token
+character(*), optional, intent(in) :: target, run_id, session_id, root_id, parent_run
+end interface declaration
+recursive subroutine lifecycle_dispatch(kind, target, token)
+character(*), intent(in) :: kind, target
+integer, intent(out) :: token
+end interface declaration
+recursive subroutine lifecycle_end(token, error)
+integer, intent(in) :: token
+type(sdk_error), intent(in) :: error
+end interface declaration
+subroutine lifecycle_classify(item, code)
+type(lifecycle_event), intent(inout) :: item
+character(*), intent(in) :: code
+end interface declaration
+recursive subroutine lifecycle_leave(scope, error)
+type(lifecycle_scope), target, intent(inout) :: scope
+type(sdk_error), intent(in) :: error
+end interface declaration
+subroutine lifecycle_batch_end(tokens, results, error)
+integer, intent(in) :: tokens(:)
+type(tool_batch_result), allocatable, intent(in) :: results(:)
+type(sdk_error), intent(in) :: error
+end interface declaration
+
 module praxo_mcp
 public :: mcp_client, mcp_client_new, mcp_transport
 abstract interface
@@ -1898,6 +2002,7 @@ type, extends(model) :: fallback_model
 class(model), pointer :: primary => null(), fallback => null()
 contains
 procedure :: generate => generate_fallback
+procedure :: dispatch_attempt => fallback_dispatch_attempt
 end type
 type, extends(model) :: structured_model
 class(model), pointer :: provider => null()
@@ -1906,6 +2011,7 @@ integer :: max_repairs = 0
 procedure(repair_interface), pointer, nopass :: repair => null()
 contains
 procedure :: generate => generate_structured
+procedure :: dispatch_attempt => structured_dispatch_attempt
 end type
 abstract interface
 subroutine repair_interface(previous, errors, attempt, repaired, error)
@@ -1918,6 +2024,12 @@ type(sdk_error), intent(out) :: error
 end subroutine
 end interface
 subroutine repair_interface(previous, errors, attempt, repaired, error)
+end interface declaration
+logical function fallback_dispatch_attempt(self)
+class(fallback_model), intent(in) :: self
+end interface declaration
+logical function structured_dispatch_attempt(self)
+class(structured_model), intent(in) :: self
 end interface declaration
 subroutine check_limit(self, run_id, kind, error)
 class(call_limit), intent(inout) :: self
@@ -2326,8 +2438,8 @@ end interface declaration
 
 module praxo_types
 public :: PRAXO_SDK_VERSION, PRAXO_SPEC_VERSION, action, append_message, current_correlation, decision, event, execution_correlation, execution_correlation_enter, execution_correlation_leave, execution_correlation_scope, execution_deadline_active, execution_deadline_current, execution_deadline_enter, execution_deadline_expired, execution_deadline_leave, execution_deadline_owned, execution_deadline_remaining, execution_deadline_scope, memory_outcome_ledger, memory_outcome_ledger_init, memory_outcome_ledger_load, memory_outcome_ledger_record, memory_outcome_ledger_records, message, outcome_ledger, outcome_record, request, response, run_result, same_string, sdk_error, sdk_error_attach_secondary, session, string_item, string_value, text_message, tool_batch_result, tool_call, tool_parameters_json, tool_spec, usage
-character(*), parameter :: PRAXO_SPEC_VERSION = '0.4.0'
-character(*), parameter :: PRAXO_SDK_VERSION = '0.24.0'
+character(*), parameter :: PRAXO_SPEC_VERSION = '0.5.0'
+character(*), parameter :: PRAXO_SDK_VERSION = '0.25.0'
 type :: string_item
 character(:), allocatable :: value
 end type
@@ -2513,4 +2625,621 @@ character(*), intent(in) :: raw
 integer, intent(inout) :: cursor
 character(:), allocatable, intent(out) :: text
 type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_correlation_context
+public :: correlation_project, correlation_resolve_context
+subroutine correlation_resolve_context(explicit, ambient, untrusted_explicit, result_json, error)
+character(*), intent(in) :: explicit, ambient
+logical, intent(in) :: untrusted_explicit
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_project(snapshot, include_scope_ref, include_domain_refs, result_json, error)
+character(*), intent(in) :: snapshot
+logical, intent(in) :: include_scope_ref, include_domain_refs
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_correlation_envelope
+public :: correlation_adopt_context, correlation_adopt_mcp_context, correlation_adopt_worker_context, correlation_decode_envelope, correlation_decode_mcp_meta, correlation_decode_worker, correlation_encode_envelope, correlation_encode_mcp_meta, correlation_encode_worker
+subroutine correlation_encode_envelope(snapshot_json, result_json, error)
+character(*), intent(in) :: snapshot_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_decode_envelope(envelope_json, result_json, error)
+character(*), intent(in) :: envelope_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_encode_worker(snapshot_json, result_json, error)
+character(*), intent(in) :: snapshot_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_decode_worker(payload_json, result_json, error)
+character(*), intent(in) :: payload_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_encode_mcp_meta(snapshot_json, result_json, error)
+character(*), intent(in) :: snapshot_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_decode_mcp_meta(meta_json, result_json, error)
+character(*), intent(in) :: meta_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_adopt_context(incoming_json, local_run_id_json, session_id_json, host_scope_json, result_json, error)
+character(*), intent(in) :: incoming_json, local_run_id_json
+character(*), intent(in) :: session_id_json, host_scope_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_adopt_worker_context(payload_json, local_run_id_json, session_id_json, host_scope_json, result_json, error)
+character(*), intent(in) :: payload_json, local_run_id_json
+character(*), intent(in) :: session_id_json, host_scope_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_adopt_mcp_context(meta_json, local_run_id_json, session_id_json, host_scope_json, result_json, error)
+character(*), intent(in) :: meta_json, local_run_id_json
+character(*), intent(in) :: session_id_json, host_scope_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_correlation_json
+public :: corr_bool, corr_byte_len, corr_canonical, corr_canonical_text, corr_child_text, corr_field, corr_json_int, corr_null, corr_optional_string, corr_parse, corr_parse_value, corr_quote, corr_required_string
+logical function corr_parse(text, doc) result(ok)
+character(*), intent(in) :: text
+type(json_document), intent(out) :: doc
+end interface declaration
+subroutine corr_parse_value(text, doc, error)
+character(*), intent(in) :: text
+type(json_document), intent(out) :: doc
+type(sdk_error), intent(inout) :: error
+end interface declaration
+function corr_quote(text) result(output)
+character(*), intent(in) :: text
+character(:), allocatable :: output
+end interface declaration
+recursive function corr_canonical(doc, node) result(output)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(:), allocatable :: output
+end interface declaration
+function corr_canonical_text(text, ok) result(output)
+character(*), intent(in) :: text
+logical, intent(out) :: ok
+character(:), allocatable :: output
+end interface declaration
+integer function corr_byte_len(text) result(length_bytes)
+character(*), intent(in) :: text
+end interface declaration
+subroutine corr_required_string(text, value, ok)
+character(*), intent(in) :: text
+character(:), allocatable, intent(out) :: value
+logical, intent(out) :: ok
+end interface declaration
+subroutine corr_optional_string(text, present, value, ok)
+character(*), intent(in) :: text
+logical, intent(out) :: present
+character(:), allocatable, intent(out) :: value
+logical, intent(out) :: ok
+end interface declaration
+subroutine corr_json_int(doc, node, value, ok)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+integer(int64), intent(out) :: value
+logical, intent(out) :: ok
+end interface declaration
+subroutine corr_bool(doc, node, value, ok)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+logical, intent(out) :: value
+logical, intent(out) :: ok
+end interface declaration
+logical function corr_null(doc, node) result(is_null)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+end interface declaration
+integer function corr_field(doc, node, key) result(field)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(*), intent(in) :: key
+end interface declaration
+function corr_child_text(doc, node) result(output)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(:), allocatable :: output
+end interface declaration
+
+module praxo_correlation_mapping_products
+public :: correlation_map_eidovela_context, correlation_map_nomivela_evidence, correlation_map_ref
+subroutine correlation_map_ref(product_json, kind_json, record_json, trusted, result_json, error)
+character(*), intent(in) :: product_json, kind_json, record_json
+logical, intent(in) :: trusted
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_map_nomivela_evidence(record_json, result_json, error)
+character(*), intent(in) :: record_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_map_eidovela_context(record_json, profile_json, result_json, error)
+character(*), intent(in) :: record_json, profile_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_correlation_mapping_records
+public :: correlation_map_aegivela_record, correlation_map_harmovela_envelope, correlation_map_rheovela_record, correlation_map_symbivela_record
+subroutine correlation_map_symbivela_record(record_json, result_json, error)
+character(*), intent(in) :: record_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_map_rheovela_record(record_json, result_json, error)
+character(*), intent(in) :: record_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_map_aegivela_record(record_json, result_json, error)
+character(*), intent(in) :: record_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_map_harmovela_envelope(record_json, result_json, error)
+character(*), intent(in) :: record_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_correlation_mapping_util
+public :: MAP_MAX_RECORDS, map_bool, map_fetch_fallback, map_field_node, map_int, map_node_canonical, map_product_core_type, map_record_object, map_ref_from_parts, map_snake_camel, map_text, map_text_by_key, map_text_of_node
+integer, parameter :: MAP_MAX_RECORDS = 64
+subroutine map_record_object(record_json, doc, error)
+character(*), intent(in) :: record_json
+type(json_document), intent(out) :: doc
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine map_text(doc, node, key, error, output)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(*), intent(in) :: key
+type(sdk_error), intent(inout) :: error
+character(:), allocatable, intent(out) :: output
+end interface declaration
+subroutine map_text_of_node(doc, field, label, error, output)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: field
+character(*), intent(in) :: label
+type(sdk_error), intent(inout) :: error
+character(:), allocatable, intent(out) :: output
+end interface declaration
+subroutine map_text_by_key(doc, node, key, error, output)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(*), intent(in) :: key
+type(sdk_error), intent(inout) :: error
+character(:), allocatable, intent(out) :: output
+end interface declaration
+subroutine map_int(doc, node, key, minimum, error, output)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(*), intent(in) :: key
+integer, intent(in) :: minimum
+type(sdk_error), intent(inout) :: error
+integer(int64), intent(out) :: output
+end interface declaration
+subroutine map_bool(doc, node, key, error, output)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(*), intent(in) :: key
+type(sdk_error), intent(inout) :: error
+logical, intent(out) :: output
+end interface declaration
+function map_node_canonical(doc, node) result(text)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(:), allocatable :: text
+end interface declaration
+subroutine map_snake_camel(doc, node, snake, camel, error, found, key, field)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(*), intent(in) :: snake, camel
+type(sdk_error), intent(inout) :: error
+logical, intent(out) :: found
+character(:), allocatable, intent(out) :: key
+integer, intent(out) :: field
+end interface declaration
+integer function map_fetch_fallback(doc, node, primary, fallback) result(field)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(*), intent(in) :: primary, fallback
+end interface declaration
+integer function map_field_node(doc, node, key) result(field)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(*), intent(in) :: key
+end interface declaration
+subroutine map_product_core_type(product, kind, core_type, error)
+character(*), intent(in) :: product, kind
+character(:), allocatable, intent(out) :: core_type
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine map_ref_from_parts(source, core_type, identifier, version, present_version, verified_value, trusted, result_json, error)
+character(*), intent(in) :: source, core_type, identifier
+character(*), intent(in) :: version
+logical, intent(in) :: present_version, verified_value, trusted
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(inout) :: error
+end interface declaration
+
+module praxo_correlation_mapping_world
+public :: correlation_map_kelivela_record, correlation_map_ontovela_assertion, correlation_map_ontovela_effect
+subroutine correlation_map_ontovela_assertion(record_json, result_json, error)
+character(*), intent(in) :: record_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_map_ontovela_effect(record_json, result_json, error)
+character(*), intent(in) :: record_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_map_kelivela_record(record_json, result_json, error)
+character(*), intent(in) :: record_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_correlation_observation
+public :: correlation_decode_observation, correlation_encode_observation, correlation_format_traceparent, correlation_validate_traceparent, correlation_validate_tracestate
+subroutine correlation_validate_traceparent(value_json, result_json, error)
+character(*), intent(in) :: value_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_format_traceparent(trace_id_json, span_id_json, flags_json, result_json, error)
+character(*), intent(in) :: trace_id_json, span_id_json, flags_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_validate_tracestate(value_json, result_json, error)
+character(*), intent(in) :: value_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_encode_observation(trace_id_json, span_id_json, flags_json, tracestate_json, traceparent_json, result_json, error)
+character(*), intent(in) :: trace_id_json, span_id_json, flags_json
+character(*), intent(in) :: tracestate_json, traceparent_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_decode_observation(headers_json, result_json, error)
+character(*), intent(in) :: headers_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_correlation_profile
+public :: CORRELATION_MAX_CAUSAL_LINKS, CORRELATION_MAX_DOMAIN_REFS, CORRELATION_MAX_REF_ID, CORRELATION_MAX_REF_VERSION, CORRELATION_MAX_SNAPSHOT_BYTES, correlation_causal_limits, correlation_project_ref, correlation_snapshot_allowed_key, correlation_validate, correlation_validate_link, correlation_validate_link_full, correlation_validate_ref, correlation_validate_ref_full, correlation_validate_ref_typed
+integer, parameter :: CORRELATION_MAX_SNAPSHOT_BYTES = 4096
+integer, parameter :: CORRELATION_MAX_DOMAIN_REFS = 32
+integer, parameter :: CORRELATION_MAX_CAUSAL_LINKS = 16
+integer, parameter :: CORRELATION_MAX_REF_ID = 256
+integer, parameter :: CORRELATION_MAX_REF_VERSION = 64
+logical function correlation_snapshot_allowed_key(key) result(ok)
+character(*), intent(in) :: key
+end interface declaration
+subroutine correlation_causal_limits(ltype, ok)
+character(*), intent(in) :: ltype
+logical, intent(out) :: ok
+end interface declaration
+subroutine correlation_validate_ref(ref_json, untrusted, result_json, error)
+character(*), intent(in) :: ref_json
+logical, intent(in) :: untrusted
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_validate_ref_typed(ref_json, expected_type, untrusted, result_json, error)
+character(*), intent(in) :: ref_json, expected_type
+logical, intent(in) :: untrusted
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_validate_ref_full(ref_json, expected_type, untrusted, result_json, key, error)
+character(*), intent(in) :: ref_json, expected_type
+logical, intent(in) :: untrusted
+character(:), allocatable, intent(out) :: result_json, key
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine correlation_validate_link(link_json, untrusted, result_json, error)
+character(*), intent(in) :: link_json
+logical, intent(in) :: untrusted
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_validate_link_full(link_json, untrusted, result_json, key, error)
+character(*), intent(in) :: link_json
+logical, intent(in) :: untrusted
+character(:), allocatable, intent(out) :: result_json, key
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine correlation_validate(snapshot_json, untrusted, result_json, error)
+character(*), intent(in) :: snapshot_json
+logical, intent(in) :: untrusted
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_project_ref(ref_json, result_json, error)
+character(*), intent(in) :: ref_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_correlation_refs
+public :: correlation_add_causal_link, correlation_add_domain_ref
+subroutine correlation_add_causal_link(snapshot_json, link_json, untrusted, result_json, error)
+character(*), intent(in) :: snapshot_json, link_json
+logical, intent(in) :: untrusted
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_add_domain_ref(snapshot_json, ref_json, untrusted, result_json, error)
+character(*), intent(in) :: snapshot_json, ref_json
+logical, intent(in) :: untrusted
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_correlation_snapshot_util
+public :: corr_absent_json, corr_copy_object, corr_get_child, corr_get_string, corr_link_target_json, corr_member, corr_optional_value, corr_ref_rebuild, corr_ref_verified, corr_required_id
+subroutine corr_member(out, first, key, value)
+character(:), allocatable, intent(inout) :: out
+logical, intent(inout) :: first
+character(*), intent(in) :: key, value
+end interface declaration
+subroutine corr_get_string(doc, node, key, present, value)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(*), intent(in) :: key
+logical, intent(out) :: present
+character(:), allocatable, intent(out) :: value
+end interface declaration
+subroutine corr_get_child(doc, node, key, present, value)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(*), intent(in) :: key
+logical, intent(out) :: present
+character(:), allocatable, intent(out) :: value
+end interface declaration
+subroutine corr_copy_object(doc, node, out, first, skip_a, skip_b)
+type(json_document), intent(in) :: doc
+integer, intent(in) :: node
+character(:), allocatable, intent(inout) :: out
+logical, intent(inout) :: first
+character(*), intent(in) :: skip_a, skip_b
+end interface declaration
+subroutine corr_required_id(text, value, error)
+character(*), intent(in) :: text
+character(:), allocatable, intent(out) :: value
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine corr_optional_value(text, present, value, error)
+character(*), intent(in) :: text
+logical, intent(out) :: present
+character(:), allocatable, intent(out) :: value
+type(sdk_error), intent(inout) :: error
+end interface declaration
+logical function corr_absent_json(text) result(absent)
+character(*), intent(in) :: text
+end interface declaration
+subroutine corr_ref_verified(ref_json, error, verified)
+character(*), intent(in) :: ref_json
+type(sdk_error), intent(inout) :: error
+logical, intent(out) :: verified
+end interface declaration
+subroutine corr_ref_rebuild(ref_json, verified, out_json, error)
+character(*), intent(in) :: ref_json
+logical, intent(in) :: verified
+character(:), allocatable, intent(out) :: out_json
+type(sdk_error), intent(inout) :: error
+end interface declaration
+subroutine corr_link_target_json(link_json, out_json, error)
+character(*), intent(in) :: link_json
+character(:), allocatable, intent(out) :: out_json
+type(sdk_error), intent(inout) :: error
+end interface declaration
+
+module praxo_correlation_transitions
+public :: correlation_authorize_retry, correlation_resume_run, correlation_start_action, correlation_start_attempt, correlation_start_run
+subroutine correlation_start_run(parent_json, run_id_json, session_id_json, host_json, result_json, error)
+character(*), intent(in) :: parent_json, run_id_json, session_id_json, host_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_start_action(snapshot_json, action_id_json, result_json, error)
+character(*), intent(in) :: snapshot_json, action_id_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_start_attempt(snapshot_json, attempt_id_json, result_json, error)
+character(*), intent(in) :: snapshot_json, attempt_id_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_authorize_retry(input_json, result_json, error)
+character(*), intent(in) :: input_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+subroutine correlation_resume_run(previous_json, new_run_id_json, checkpoint_json, relation_json, host_scope_json, result_json, error)
+character(*), intent(in) :: previous_json, new_run_id_json, checkpoint_json
+character(*), intent(in) :: relation_json, host_scope_json
+character(:), allocatable, intent(out) :: result_json
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_correlation_types
+public :: CORRELATION_CONFLICT, CORRELATION_INVALID, CORRELATION_MCP_META_KEY, CORRELATION_OWN_RUN_SOURCE, CORRELATION_PROPAGATION_KIND, CORRELATION_PROPAGATION_VERSION, CORRELATION_SPEC_VERSION, correlation_edge_allows, correlation_edge_exists, correlation_fail, correlation_has_control, correlation_id_valid, correlation_link_key, correlation_ref_key, correlation_ref_type_valid, correlation_session_valid, correlation_set_error, correlation_source_valid, correlation_trimmed, correlation_whitespace_only
+character(*), parameter :: CORRELATION_SPEC_VERSION = '0.5.0'
+character(*), parameter :: CORRELATION_INVALID = 'AGENT_CORRELATION_INVALID'
+character(*), parameter :: CORRELATION_CONFLICT = 'AGENT_CORRELATION_CONFLICT'
+character(*), parameter :: CORRELATION_PROPAGATION_KIND = 'praxo/correlation'
+character(*), parameter :: CORRELATION_PROPAGATION_VERSION = '0.5.0'
+character(*), parameter :: CORRELATION_MCP_META_KEY = 'praxo.correlation/0.5.0'
+character(*), parameter :: CORRELATION_OWN_RUN_SOURCE = 'praxo-core'
+subroutine correlation_set_error(error, code, message)
+type(sdk_error), intent(out) :: error
+character(*), intent(in) :: code, message
+end interface declaration
+subroutine correlation_fail(error, code, message)
+type(sdk_error), intent(inout) :: error
+character(*), intent(in) :: code, message
+end interface declaration
+logical function correlation_has_control(value) result(found)
+character(*), intent(in) :: value
+end interface declaration
+logical function correlation_trimmed(value) result(ok)
+character(*), intent(in) :: value
+end interface declaration
+logical function correlation_whitespace_only(value) result(empty)
+character(*), intent(in) :: value
+end interface declaration
+logical function correlation_source_valid(value) result(ok)
+character(*), intent(in) :: value
+end interface declaration
+logical function correlation_ref_type_valid(value) result(ok)
+character(*), intent(in) :: value
+end interface declaration
+logical function correlation_id_valid(value) result(ok)
+character(*), intent(in) :: value
+end interface declaration
+logical function correlation_session_valid(value) result(ok)
+character(*), intent(in) :: value
+end interface declaration
+logical function correlation_edge_exists(ltype) result(ok)
+character(*), intent(in) :: ltype
+end interface declaration
+logical function correlation_edge_allows(ltype, rtype) result(ok)
+character(*), intent(in) :: ltype, rtype
+end interface declaration
+function correlation_ref_key(source, rtype, rid, version) result(key)
+character(*), intent(in) :: source, rtype, rid, version
+character(:), allocatable :: key
+end interface declaration
+function correlation_link_key(ltype, ref_key_value) result(key)
+character(*), intent(in) :: ltype, ref_key_value
+character(:), allocatable :: key
+end interface declaration
+
+module praxo_otel_lifecycle
+public :: otel_lifecycle, otel_lifecycle_observe
+type :: otel_lifecycle
+character(:), allocatable :: endpoint, service_name
+logical :: include_correlation_ids = .false.
+integer :: capacity = 128, active_capacity = 256
+integer :: dropped = 0, failures = 0
+procedure(otel_transport), pointer, nopass :: transport => null()
+type(otel_trace_context) :: upstream
+type(otel_trace_context), allocatable :: links(:)
+type(otel_active_span), allocatable :: spans(:)
+type(queued_export), allocatable :: queue(:)
+contains
+procedure :: configure => configure_lifecycle
+procedure :: propagation => configure_propagation
+procedure :: observe => observe_lifecycle
+procedure :: flush => flush_lifecycle
+procedure :: inject => inject_lifecycle
+end type
+subroutine configure_lifecycle(self, transport, endpoint, service_name, capacity, include_ids, active_capacity)
+class(otel_lifecycle), intent(inout) :: self
+character(*), optional, intent(in) :: endpoint, service_name
+integer, optional, intent(in) :: capacity, active_capacity
+logical, optional, intent(in) :: include_ids
+end interface declaration
+subroutine configure_propagation(self, traceparent, tracestate, link_parents, link_states, error)
+class(otel_lifecycle), intent(inout) :: self
+character(*), intent(in) :: traceparent, tracestate
+character(*), intent(in) :: link_parents(:), link_states(:)
+type(sdk_error), intent(out) :: error
+end interface declaration
+recursive subroutine otel_lifecycle_observe(ctx, item, error)
+class(*), pointer, intent(in) :: ctx
+type(lifecycle_event), intent(in) :: item
+type(sdk_error), intent(out) :: error
+end interface declaration
+recursive subroutine observe_lifecycle(self, item)
+class(otel_lifecycle), intent(inout) :: self
+type(lifecycle_event), intent(in) :: item
+end interface declaration
+function inject_lifecycle(self, event_id) result(traceparent)
+class(otel_lifecycle), intent(in) :: self
+character(*), intent(in) :: event_id
+character(:), allocatable :: traceparent
+end interface declaration
+subroutine flush_lifecycle(self, max_exports, error)
+class(otel_lifecycle), intent(inout) :: self
+integer, intent(in) :: max_exports
+type(sdk_error), intent(out) :: error
+end interface declaration
+
+module praxo_otel_lifecycle_payload
+public :: otel_active_span, otel_integer, otel_json_quote, otel_metric_payload, otel_span_payload
+type :: otel_active_span
+type(lifecycle_event) :: start
+type(otel_trace_context) :: context
+character(16) :: parent_span_id = ''
+logical :: open = .false.
+end type
+function otel_json_quote(text) result(out)
+character(*), intent(in) :: text
+character(:), allocatable :: out
+end interface declaration
+function otel_integer(value) result(out)
+integer(int64), intent(in) :: value
+character(:), allocatable :: out
+end interface declaration
+function otel_span_payload(span, item, service, ids, links) result(out)
+type(otel_active_span), intent(in) :: span
+type(lifecycle_event), intent(in) :: item
+character(*), intent(in) :: service
+logical, intent(in) :: ids
+type(otel_trace_context), intent(in) :: links(:)
+character(:), allocatable :: out, body, link_json
+end interface declaration
+function otel_metric_payload(span, item, service) result(out)
+type(otel_active_span), intent(in) :: span
+type(lifecycle_event), intent(in) :: item
+character(*), intent(in) :: service
+character(:), allocatable :: out, name, metrics, labels, point, duration
+end interface declaration
+
+module praxo_otel_w3c
+public :: otel_extract, otel_inject, otel_trace_context, otel_tracestate_valid
+type :: otel_trace_context
+character(32) :: trace_id = ''
+character(16) :: span_id = ''
+character(2) :: flags = '01'
+character(512) :: tracestate = ''
+end type
+subroutine otel_extract(traceparent, tracestate, context, valid)
+character(*), intent(in) :: traceparent, tracestate
+type(otel_trace_context), intent(out) :: context
+logical, intent(out) :: valid
+end interface declaration
+function otel_inject(context) result(traceparent)
+type(otel_trace_context), intent(in) :: context
+character(:), allocatable :: traceparent
+end interface declaration
+logical function otel_tracestate_valid(text) result(valid)
+character(*), intent(in) :: text
 end interface declaration

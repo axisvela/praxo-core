@@ -11,6 +11,7 @@ include("stream.jl")
 include("correlation.jl")
 include("portable_config.jl")
 include("jsonschema_pattern.jl")
+include("spec05_correlation.jl")
 mutable struct PiiCaptureSink <: AbstractSink
     events::Vector{Event}
 end

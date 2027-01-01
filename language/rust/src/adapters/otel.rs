@@ -1,3 +1,12 @@
+mod lifecycle;
+mod lifecycle_payloads;
+mod w3c;
+
+pub use lifecycle::{Lifecycle, LifecycleOptions};
+pub use w3c::{SpanContext, SpanLink, W3cPropagator};
+
+pub type Propagator = W3cPropagator;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};

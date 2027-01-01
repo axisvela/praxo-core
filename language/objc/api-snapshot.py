@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
 
 
-RELEASE_HEADERS = ("PraxoJSON.h", "PraxoWire.h", "PraxoCore.h", "PraxoOpenAI.h")
+RELEASE_HEADERS = ("PraxoJSON.h", "PraxoWire.h", "PraxoCore.h", "PraxoOpenAI.h",
+                   "PraxoLifecycle.h", "PraxoLifecycleOtel.h")
 CONTRACT04_HEADER = "PraxoContract04.h"
 CANDIDATE_HEADER = "PraxoCandidate.h"
 
@@ -37,6 +38,10 @@ def declared_symbols(include_candidate=False, include_contract04=True):
         declaration = declaration.replace("( ", "(").replace(" )", ")")
         if "PXR" in declaration:
             symbols.append(declaration)
+    for name in ("PraxoLifecycle.h", "PraxoLifecycleOtel.h"):
+        lifecycle = (ROOT / "src" / name).read_text(encoding="utf-8")
+        symbols.extend(re.sub(r"\s+", " ", item).strip() for item in
+                       re.findall(r"(?:@interface\s+[^:\n]+|[-+]\s*\([^;]+;|@property[^;]+;)", lifecycle))
     return sorted(set(symbols))
 
 

@@ -14,6 +14,7 @@ import Control.Monad (foldM)
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, stripPrefix)
 import qualified Data.Map.Strict as Map
+import qualified Praxo.Lifecycle as LC
 
 import Praxo.Agent (AgentError(..), Message(..), Response(..), SpecProvider(..), ToolCall(..), ToolSpec(..))
 import Praxo.Json (Json(..), asArray, asString, encodeJson, field, parseJson)
@@ -126,10 +127,10 @@ parseResponse text = do
             }
 
 generate :: OpenAIConfig -> [Message] -> IO (Either AgentError Response)
-generate config messages =
+generate config messages = LC.providerOperation $
     case buildRequest config messages of
         Left errorValue -> pure (Left errorValue)
-        Right httpRequest -> do
+        Right httpRequest -> LC.providerAttempt errorCode $ do
             result <- sendTransport (openAITransport config) httpRequest
             pure $ case result of
                 Left errorValue -> Left errorValue
@@ -182,10 +183,10 @@ toolJson tool =
         value -> value
 
 generateStream :: OpenAIConfig -> [Message] -> (String -> IO ()) -> IO (Either AgentError Response)
-generateStream config messages onDelta =
+generateStream config messages onDelta = LC.providerOperation $
     case buildRequestWithStream True config messages of
         Left errorValue -> pure (Left errorValue)
-        Right httpRequest -> do
+        Right httpRequest -> LC.providerAttempt errorCode $ do
             result <- sendTransport (openAITransport config) httpRequest
             case result of
                 Left errorValue -> pure (Left errorValue)

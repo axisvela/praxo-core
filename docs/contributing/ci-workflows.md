@@ -20,7 +20,8 @@ CI is split by path so a language-only change does not run the full matrix.
 | `ci-dotnet.yml` | C# conformance and PowerShell Core | `language/csharp/**`, `language/powershell/**` |
 | `ci-ruby.yml`, `ci-php.yml`, `ci-elixir.yml`, `ci-erlang.yml`, `ci-lua.yml` | Per-language core, consumer, and package checks | That language's source paths |
 | `ci-native.yml` | C, C++, Fortran, COBOL, OpenCL sample | Their paths and `language/opencl/examples/**` |
-| `ci-optional.yml` | Haskell, Swift, Dart, Julia, R | Their `language/<language>/**` paths |
+| `ci-swift.yml` | Swift packaged tests, conformance, API snapshot, artifact consumer | `language/swift/**` |
+| `ci-optional.yml` | Haskell, Dart, Julia, R | Their `language/<language>/**` paths |
 | `ci-optional2.yml` | MATLAB, Octave, OCaml, Objective-C, Nim, V, D, Zig, Perl | Their `language/<language>/**` paths |
 | `ci-adapters.yml` | Adapter modules and adapter module-security | `language/go/adapters/**` |
 | `ci-examples-<language>.yml` | Per-language example matrix | That language's `examples/**` paths and shared-runtime inputs |

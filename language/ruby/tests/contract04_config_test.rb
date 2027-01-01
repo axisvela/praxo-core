@@ -351,18 +351,19 @@ module Contract04ConfigTests
   end
 
   def metadata_contract_binding
-    Contract04Support.check(Praxo::SPEC_VERSION == '0.4.0', 'active Praxo SPEC_VERSION')
+    Contract04Support.check(Praxo::SPEC_VERSION == '0.5.0', 'active Praxo SPEC_VERSION')
     Contract04Support.check(C04::SPEC_VERSION == '0.4.0', 'Contract04 SPEC_VERSION')
     spec_root = Contract04Support.spec_root
     catalog = Contract04Support.read_json(File.join(spec_root, 'contract-versions.json'))
-    Contract04Support.check(catalog['versions']['0.4.0']['vectors'] == 'vectors', '0.4.0 catalog vectors')
-    Contract04Support.check(catalog['versions']['0.4.0']['execution'] == 'execution', '0.4.0 catalog execution')
-    Contract04Support.check(catalog['versions']['0.4.0']['wire'] == 'wire', '0.4.0 catalog wire')
+    entry = catalog['versions']['0.4.0']
+    Contract04Support.check(entry['vectors'] == 'vectors-0.4.0', '0.4.0 catalog vectors')
+    Contract04Support.check(entry['execution'] == 'execution-0.4.0', '0.4.0 catalog execution')
+    Contract04Support.check(entry['wire'] == 'wire-0.4.0', '0.4.0 catalog wire')
 
     errors_path = File.join(spec_root, 'execution/errors.json')
     if File.file?(errors_path)
       catalog_errors = Contract04Support.read_json(errors_path)
-      Contract04Support.check(catalog_errors['baseSpecVersion'] == '0.4.0', 'execution baseSpecVersion active')
+      Contract04Support.check(catalog_errors['baseSpecVersion'] == '0.5.0', 'execution baseSpecVersion active')
       codes = catalog_errors['codes'].map { |entry| entry['code'] }
       Contract04Support.check(!codes.include?('CONFIG_CLEANUP_FAILED') && !codes.include?('CONFIG_CLEANUP_INCOMPLETE'),
                               'cleanup diagnostics must never be wire execution codes')

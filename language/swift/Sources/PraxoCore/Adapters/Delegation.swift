@@ -1,5 +1,3 @@
-import Foundation
-
 public struct SubagentRequest {
     public var parentSessionID: String
     public var agentID: String
@@ -62,45 +60,3 @@ public struct SubagentTask {
 }
 
 public typealias SubagentRunner = (SubagentRequest) throws -> SubagentResult
-
-public final class SubagentManager {
-    public var runner: SubagentRunner
-    public var clock: () -> Date
-
-    public init(runner: @escaping SubagentRunner,
-                clock: @escaping () -> Date = { Date() }) {
-        self.runner = runner
-        self.clock = clock
-    }
-
-    public func run(_ request: SubagentRequest) throws -> SubagentTask {
-        guard !request.parentSessionID.isEmpty, !request.agentID.isEmpty else {
-            throw PraxoError("SUBAGENT_INVALID",
-                             "agent: subagent parent session and agent id are required")
-        }
-        let timestamp = ISO8601DateFormatter().string(from: clock())
-        var task = SubagentTask(
-            id: "subagent",
-            parentSessionID: request.parentSessionID,
-            agentID: request.agentID,
-            mode: request.mode == "fork" ? "fork" : "isolated",
-            status: "running",
-            output: "",
-            error: "",
-            createdAt: timestamp,
-            updatedAt: timestamp
-        )
-        do {
-            let result = try runner(request)
-            task.status = "completed"
-            task.output = result.output
-        } catch let error as PraxoError {
-            task.status = "failed"
-            task.error = error.code
-        } catch {
-            task.status = "failed"
-            task.error = "SUBAGENT_ERROR"
-        }
-        return task
-    }
-}

@@ -1,5 +1,6 @@
 mod governance;
 mod interrupt;
+mod lifecycle;
 mod middleware;
 mod model;
 mod run;
@@ -10,6 +11,10 @@ mod types;
 #[path = "governance_tests.rs"]
 mod governance_tests;
 
+pub use lifecycle::{
+    LifecycleError, LifecycleEvent, LifecycleKind, LifecycleObserver, LifecycleOutcome,
+    LifecyclePhase,
+};
 pub use types::{AgentOptions, CancellationToken, RunResult, Session, ToolScope, ToolScopeMode};
 
 use std::collections::{HashMap, HashSet};

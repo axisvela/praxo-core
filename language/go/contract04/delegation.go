@@ -3,7 +3,7 @@ package contract04
 import (
 	"context"
 
-	"github.com/axisvela/praxo-core-go/v2/internal/governeddelegation"
+	"github.com/axisvela/praxo-core-go/v2/pkg/agent/governeddelegation"
 	"github.com/axisvela/praxo-core-go/v2/pkg/model"
 	"github.com/axisvela/praxo-core-go/v2/pkg/policy"
 	"github.com/axisvela/praxo-core-go/v2/pkg/tool"

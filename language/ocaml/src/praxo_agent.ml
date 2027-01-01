@@ -109,6 +109,9 @@ let run_agent_impl options session prompt =
   let run_id = new_run_id () in
   let correlation = run_correlation run_id session.session_id in
   with_execution_correlation correlation (fun () ->
+  Praxo_observation.protect ~run_id "agent.run" (fun () ->
+  let pending = ref [] in
+  try
   let emit_stream kind step data =
     emit_agent_stream options run_id session.session_id kind step data
   in
@@ -144,6 +147,7 @@ let run_agent_impl options session prompt =
            (if result.decision_reason <> "" then ": " ^ result.decision_reason else ""))
   in
   let authorize_action kind tool_name arguments =
+    Praxo_observation.protect "policy.evaluate" (fun () ->
     match options.agent_action_policy with
     | Some policy -> apply_decision kind tool_name arguments policy
     | None ->
@@ -154,7 +158,7 @@ let run_agent_impl options session prompt =
               try policy kind with error -> raise (policy_exception error)
             in
             if not allowed then
-              raise_core "AGENT_POLICY_DENIED" ("agent: " ^ kind ^ " denied")
+               raise_core "AGENT_POLICY_DENIED" ("agent: " ^ kind ^ " denied"))
   in
   let authorize kind = authorize_action kind "" Null in
   let apply_interrupt call =
@@ -212,6 +216,9 @@ let run_agent_impl options session prompt =
       if !step >= max_steps then raise_core "AGENT_MAX_STEPS" "maximum steps exceeded";
       check_deadline ();
       incr step;
+      let action = Praxo_observation.start "model.generate" in
+      let response = Praxo_observation.within action (fun () ->
+      try
       authorize "model.generate";
       let specs =
         let specs = List.map tool_spec options.agent_tools in
@@ -227,7 +234,7 @@ let run_agent_impl options session prompt =
       (match options.agent_call_limit with Some limit -> call_limit_model limit | None -> ());
       check_deadline ();
       let request_messages = if options.agent_pii then List.map redact_message !messages else !messages in
-      let response =
+      let response = Praxo_observation.attempt "model.attempt" (fun () ->
         match options.agent_on_delta with
         | Some on_delta ->
             (match options.agent_model.generate_stream with
@@ -238,8 +245,10 @@ let run_agent_impl options session prompt =
                    on_delta result.response_message.message_content;
                  result)
         | None -> options.agent_model.generate (request_make request_messages specs)
-      in
+      ) in
       check_deadline ();
+      Praxo_observation.finish action; response
+      with error -> Praxo_observation.finish ~error action; raise error) in
       emit_stream "messages" !step (message_wire response.response_message);
       total := usage_add !total response.response_usage;
       if max_tokens > 0 && (!total).input_tokens + (!total).output_tokens > max_tokens then
@@ -266,6 +275,10 @@ let run_agent_impl options session prompt =
         result := Some completed
       end else begin
         let prepared = List.map (fun call ->
+          let action = Praxo_observation.start "tool.invoke" in
+          pending := action :: !pending;
+          Praxo_observation.within action (fun () ->
+          try
           let original_name = call.invocation_name in
           let original_arguments = call.invocation_arguments in
           if options.agent_allowed_tools <> [] &&
@@ -278,7 +291,7 @@ let run_agent_impl options session prompt =
           authorize_action "tool.invoke" original_name original_arguments;
           let active, interrupt_response = apply_interrupt call in
           match interrupt_response with
-          | Some text -> (active, Some text, None)
+          | Some text -> (action, active, Some text, None)
           | None ->
               if options.agent_allowed_tools <> [] &&
                  not (List.mem active.invocation_name options.agent_allowed_tools) then
@@ -289,17 +302,20 @@ let run_agent_impl options session prompt =
                 authorize_action "tool.invoke" active.invocation_name active.invocation_arguments;
               match find_tool options.agent_tools active.invocation_name with
               | None -> raise_core "TOOL_NOT_FOUND" ("tool not found: " ^ active.invocation_name)
-              | Some tool -> (active, None, Some tool)
+              | Some tool -> (action, active, None, Some tool)
+          with error -> Praxo_observation.finish ~error action; raise error)
         ) response.response_message.message_calls in
         (match options.agent_call_limit with
          | Some limit when limit.tool_limit > 0 ->
-             let executable = List.fold_left (fun count (_, response, _) ->
+              let executable = List.fold_left (fun count (_, _, response, _) ->
                if response = None then count + 1 else count) 0 prepared in
              if limit.tools_called + executable > limit.tool_limit then
                raise_core "AGENT_TOOL_CALL_LIMIT" "tool call limit"
          | _ -> ());
-        List.iter (fun (active, interrupt_response, tool) ->
-          match interrupt_response, tool with
+        List.iter (fun (action, active, interrupt_response, tool) ->
+          Praxo_observation.within action (fun () ->
+          try
+          (match interrupt_response, tool with
           | Some text, _ ->
               let value = String text in
               messages := !messages @
@@ -320,7 +336,9 @@ let run_agent_impl options session prompt =
                 ("name", String active.invocation_name);
                 ("arguments", active.invocation_arguments)]);
               let outcome =
-                try Ok (tool.tool_invoke active.invocation_arguments)
+                try Ok (Praxo_observation.attempt "tool.attempt" (fun () ->
+                  let value = tool.tool_invoke active.invocation_arguments in
+                  check_deadline (); value))
                 with error ->
                   let backtrace = Printexc.get_raw_backtrace () in
                   Error (error, backtrace)
@@ -345,7 +363,9 @@ let run_agent_impl options session prompt =
                    emit_stream "updates" !step (Object [
                      ("messages", Number (float_of_int (List.length !messages)));
                      ("tool", String active.invocation_name)]))
-          | None, None -> raise_core "INTERNAL" "agent: prepared tool is missing"
+          | None, None -> raise_core "INTERNAL" "agent: prepared tool is missing");
+          Praxo_observation.finish action
+          with error -> Praxo_observation.finish ~error action; raise error)
         ) prepared
       end
     done;
@@ -386,7 +406,9 @@ let run_agent_impl options session prompt =
          session.session_id state reason
      with ledger_error ->
        ignore (attach_secondary final_error ledger_error));
-    Printexc.raise_with_backtrace final_error backtrace)
+    Printexc.raise_with_backtrace final_error backtrace
+  with error ->
+    List.iter (Praxo_observation.finish ~error) !pending; raise error))
 
 let run_agent options session prompt =
   (match options.agent_deadline with

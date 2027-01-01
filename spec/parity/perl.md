@@ -1,9 +1,9 @@
 # Perl Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source `perl/v0.22.0` (version `0.22.0`, source tag pushed to origin) ships the core loop and execution contract 0.4.0
+Source `perl/v0.23.0` (version `0.23.0`, source tag not created yet (staged in source metadata)) ships the core loop and execution contract 0.4.0
 governance, native portable configuration/MCP, and governed delegation.
 The Core passes all eleven vector groups at `SPEC_VERSION` 0.4.0,
 its native test suite, and its public API snapshot, which
@@ -56,10 +56,27 @@ or provider adapter.
 | `agent/types.ModelMiddleware` | `Praxo::Candidate::Options` `model_middleware` ordered wrappers | parity | P2 |
 | `agent/types.Hooks.OnToolResult` | `Praxo::Candidate::Options` `on_tool_result` | parity | P2 |
 | `agent.Agent.Run` | `Praxo::Candidate::Runner::run`, `Praxo::Candidate::Error`, `Praxo::Candidate::Boundary::classify`, `Praxo::Candidate::Boundary::project`; `Praxo::Contract04::Assembly::run`, `report`, `revision`, `release`, `cleanup_errors` with revision pinning and owned lease cleanup | parity | P2 |
-| `agent/delegation.SubagentManager` | Explicit `Praxo::Contract04::Delegation::new`, `root`, `snapshot`, `reserve`, `dispatch`, `release`, `call`; trusted root ledger and opaque parent handles, separate from generic manager | partial | P2 |
-| `agent/delegation.SubagentManager.Launch` | `Praxo::Contract04::Delegation::launch`, `run_agent`, `run_next`; frozen scope and parent policy chain, shared budgets, bounded queue | partial | P2 |
-| `agent/delegation.SubagentManager.Cancel` | `Praxo::Contract04::Delegation::cancel`; cascading cancellation and pre-dispatch reservation release | parity | P2 |
-| `agent/delegation.SubagentManager.Check` | `Praxo::Contract04::Delegation::task`; copied task status and runner-entry count | partial | P2 |
+| `agent/governeddelegation.Manager` | Explicit `Praxo::Contract04::Delegation::new`, `root`, `snapshot`, `reserve`, `dispatch`, `release`, `call`; trusted root ledger and opaque parent handles | partial | P2 |
+| `agent/governeddelegation.Manager.Launch` | `Praxo::Contract04::Delegation::launch`, `run_agent`, `run_next`; frozen scope and parent policy chain, shared budgets, bounded queue | partial | P2 |
+| `agent/governeddelegation.Manager.Cancel` | `Praxo::Contract04::Delegation::cancel`; cascading cancellation and pre-dispatch reservation release | parity | P2 |
+| `agent/governeddelegation.Manager.Wait` | `Praxo::Contract04::Delegation::task`; copied task status and runner-entry count | partial | P2 |
+
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Language symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `Praxo::Lifecycle` kind names | partial | P2 |
+| `agent.LifecyclePhase` | `Praxo::Lifecycle` event phase | partial | P2 |
+| `agent.LifecycleOutcome` | `Praxo::Lifecycle::outcome` | partial | P2 |
+| `agent.LifecycleError` | `Praxo::Lifecycle::classify` | partial | P2 |
+| `agent.LifecycleEvent` | `Praxo::Lifecycle` observer event | partial | P2 |
+| `agent.LifecycleObserver` | `lifecycle_observer` option / `observe_lifecycle` | partial | P2 |
+| `agent.Options.Lifecycle` | `Praxo::Adapters::OtelLifecycle` | partial | P2 |
+| `correlation.ParseTraceParent` | `Praxo::Adapters::OtelLifecycle::inject` / correlation validation | partial | P2 |
+| `correlation.FormatTraceParent` | `Praxo::Adapters::OtelLifecycle::inject` | partial | P2 |
+| `correlation.ParseTraceState` | `Praxo::Correlation::Propagation::validate_tracestate` | partial | P2 |
+
+`tests/lifecycle.pl` runs from the regular suite and covers native and governed runs, provider retries, batch denial, cancellation, timeout, observer isolation and bounded OTLP export. Local verification passed 985 core assertions, conformance and the API snapshot. The shared MSVC-free Perl runtime was used; no live collector is claimed.
 
 ## Execution Contract 0.4.0
 
@@ -85,7 +102,7 @@ The ledger uses `threads::shared` locking; callback policies must be available
 in the executing interpreter or fail closed. Queue workers run one Agent at a
 time through `run_next`; thread-safe admission is not parallel tool execution.
 Non-ithreads Perl and non-Windows operating systems have not been runtime tested.
-CPAN publication is recorded separately from the pushed source tag.
+CPAN publication is recorded separately from the staged source tag not created.
 
 ## Execution Contract 0.3.0
 

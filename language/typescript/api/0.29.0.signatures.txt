@@ -1,0 +1,2259 @@
+# PRAXO-CORE TypeScript API Signatures 0.29.0
+# SPEC_VERSION 0.5.0
+# Format 1: source declarations and public members
+
+## AbortError
+class AbortError
+constructor(message?: string): AbortError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## Action
+interface Action
+kind: string
+sessionId: string
+toolName?: string | undefined
+arguments?: Record<string, unknown> | undefined
+
+## addCausalLink
+function addCausalLink
+addCausalLink(snapshot: Snapshot, link: CausalLink | Record<string, unknown>, untrusted?: boolean): Snapshot
+
+## addDomainRef
+function addDomainRef
+addDomainRef(snapshot: Snapshot, ref: Ref | Record<string, unknown>, untrusted?: boolean): Snapshot
+
+## adoptContext
+function adoptContext
+adoptContext(incoming: Snapshot, localRunId: string, sessionId?: string, hostScopeRef?: Ref): Snapshot
+
+## adoptMcpContext
+function adoptMcpContext
+adoptMcpContext(meta: unknown, localRunId: string, sessionId?: string, hostScopeRef?: Ref): Snapshot
+
+## adoptWorkerContext
+function adoptWorkerContext
+adoptWorkerContext(payload: string | Uint8Array, localRunId: string, sessionId?: string, hostScopeRef?: Ref): Snapshot
+
+## Agent
+class Agent
+constructor(options: AgentOptions): Agent
+options: AgentOptions
+run(session: Session, prompt: string): Promise<Result>
+
+## AgentOptions
+interface AgentOptions
+model: Model
+tools?: Registry | undefined
+events?: Sink | undefined
+policy?: Hook | undefined
+systemPrompt?: string | undefined
+memoryFiles?: string[] | undefined
+context?: ContextBudget | undefined
+compactor?: ContextCompactor | undefined
+offloader?: Offloader | undefined
+offloadThresholdBytes?: number | undefined
+middleware?: Middleware[] | undefined
+modelMiddleware?: ModelMiddleware[] | undefined
+structuredOutput?: StructuredOutput | undefined
+allowedTools?: string[] | undefined
+toolSelector?: ToolSelector | undefined
+piiRedactor?: PIIRedactor | undefined
+modelCallLimit?: number | undefined
+toolCallLimit?: number | undefined
+fallbackModel?: Model | undefined
+toolChoice?: string | undefined
+responseFormat?: ResponseFormat | undefined
+maxSteps?: number | undefined
+maxTokens?: number | undefined
+maxParallelTools?: number | undefined
+onDelta?: ((delta: string) => void) | undefined
+onStream?: ((part: StreamPart) => void | Promise<void>) | undefined
+signal?: AbortSignal | undefined
+interruptOn?: string[] | undefined
+onInterruptDecision?: InterruptHandler | undefined
+onInterrupt?: InterruptApproval | undefined
+requirePolicy?: boolean | undefined
+requireToolScope?: boolean | undefined
+scope?: ToolScope | undefined
+allowNoPolicy?: boolean | undefined
+governed?: boolean | undefined
+legacy?: boolean | undefined
+deadlineMs?: number | undefined
+outcomeLedger?: OutcomeLedger | undefined
+lifecycle?: LifecycleObserver | undefined
+
+## Allowlist
+class Allowlist
+constructor(): Allowlist
+register(name: string, factory: Factory): void
+marshal(name: string, value: unknown): string
+unmarshal(data: string | Buffer): unknown
+
+## ANTHROPIC_DEFAULT_BASE_URL
+const ANTHROPIC_DEFAULT_BASE_URL: "https://api.anthropic.com"
+
+## ANTHROPIC_DEFAULT_MAX_TOKENS
+const ANTHROPIC_DEFAULT_MAX_TOKENS: 1024
+
+## ANTHROPIC_DEFAULT_VERSION
+const ANTHROPIC_DEFAULT_VERSION: "2023-06-01"
+
+## AnthropicConfig
+interface AnthropicConfig
+apiKey: string
+model: string
+baseUrl?: string | undefined
+version?: string | undefined
+maxTokens?: number | undefined
+timeoutMs?: number | undefined
+headers?: Record<string, string> | undefined
+
+## AnthropicModel
+class AnthropicModel
+constructor(config: AnthropicConfig): AnthropicModel
+generate(request: Request): Promise<ModelResponse>
+generateStream(request: Request, onDelta: (delta: string) => void): Promise<ModelResponse>
+
+## ApprovalDeniedError
+class ApprovalDeniedError
+constructor(message?: string): ApprovalDeniedError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## attachSecondaryError
+function attachSecondaryError
+attachSecondaryError(primary: unknown, secondary: unknown): unknown
+
+## authorizeRetry
+function authorizeRetry
+authorizeRetry(input: RetryInput | Record<string, unknown>): RetryDecision
+
+## byteLength
+function byteLength
+byteLength(value: unknown): number
+
+## CacheHint
+interface CacheHint
+stablePrefix?: number | undefined
+ttl?: string | undefined
+
+## CALL_ERROR_CODES
+const CALL_ERROR_CODES: readonly ["CAPABILITY_DENIED", "NOT_ACTIVE", "NOT_FOUND", "INVALID_REQUEST", "TIMEOUT", "INTERNAL", "CANCELED"]
+
+## callLimitMiddleware
+function callLimitMiddleware
+callLimitMiddleware(modelLimit: number, toolLimit: number): Middleware
+
+## canonicalJson
+function canonicalJson
+canonicalJson(value: unknown): string
+
+## CAUSAL_EDGES
+const CAUSAL_EDGES: Record<string, readonly string[]>
+
+## CausalLink
+interface CausalLink
+type: string
+target: Ref
+
+## CheckpointError
+class CheckpointError
+constructor(message: string): CheckpointError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## classifyError
+function classifyError
+classifyError(error: unknown, operation: string): ErrorClass
+
+## COMPACT_MARKER_PREFIX
+const COMPACT_MARKER_PREFIX: "[context compacted:"
+
+## conflict
+function conflict
+conflict(detail?: string): CorrelationError
+
+## ContentBlock
+interface ContentBlock
+type: string
+text?: string | undefined
+imageUrl?: string | undefined
+data?: string | undefined
+
+## contentBlockFromWire
+function contentBlockFromWire
+contentBlockFromWire(raw: Record<string, unknown>): ContentBlock
+
+## contentBlockToWire
+function contentBlockToWire
+contentBlockToWire(block: ContentBlock): Record<string, unknown>
+
+## ContextAssembler
+class ContextAssembler
+constructor(store: Store, limit?: number): ContextAssembler
+assemble(sessionId: string, query: string): Promise<MemoryRecord[]>
+
+## ContextBudget
+class ContextBudget
+constructor(maxTokens?: number, keepRecent?: number): ContextBudget
+maxTokens: number
+keepRecent: number
+compact(messages: Message[]): [Message[], boolean]
+
+## ContextBudgetError
+class ContextBudgetError
+constructor(message?: string): ContextBudgetError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## ContextCompactor
+interface ContextCompactor
+compact(messages: Message[], budget: ContextBudget): Promise<Message[]>
+
+## contract04
+const contract04: typeof import("./src/contract04")
+
+## ControllableRunner
+interface ControllableRunner
+update(taskId: string, prompt: string): Promise<void>
+run(request: SubagentRequest): Promise<SubagentResult>
+
+## CorrelationEffectCertainty
+type CorrelationEffectCertainty = "not-started" | "proven-no-effect" | "committed" | "unknown"
+
+## CorrelationEnvelope
+interface CorrelationEnvelope
+kind: string
+version: string
+runId: string
+rootRunId: string
+sessionId?: string | undefined
+correlationRef?: Ref | undefined
+sessionRef?: Ref | undefined
+processRef?: Ref | undefined
+checkpointRef?: Ref | undefined
+domainRefs?: Ref[] | undefined
+causalLinks?: CausalLink[] | undefined
+
+## CorrelationError
+class CorrelationError
+constructor(code: string, detail?: string): CorrelationError
+detail: string
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## CorrelationRefType
+type CorrelationRefType = "scope" | "correlation" | "session" | "process" | "checkpoint" | "run" | "event" | "namespace" | "registryAgent" | "principal" | "instance" | "policyEvaluation" | "policyDecision" | "approval" | "grant" | "humanDecision" | "effect" | "receipt" | "operation" | "twin" | "assertion" | "snapshot" | "sandbox" | "external"
+
+## CorrelationSpecVersion
+const CorrelationSpecVersion: "0.5.0"
+
+## currentCorrelation
+function currentCorrelation
+currentCorrelation(): ExecutionCorrelation | undefined
+
+## currentDeadline
+function currentDeadline
+currentDeadline(): number | null
+
+## currentSnapshot
+function currentSnapshot
+currentSnapshot(): Snapshot | undefined
+
+## currentTraceContext
+function currentTraceContext
+currentTraceContext(): TraceContext | undefined
+
+## DeadlineExceededError
+class DeadlineExceededError
+constructor(message?: string): DeadlineExceededError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## deadlineExpired
+function deadlineExpired
+deadlineExpired(): boolean
+
+## deadlineOwned
+function deadlineOwned
+deadlineOwned(): boolean
+
+## Decision
+interface Decision
+allowed: boolean
+reason?: string | undefined
+
+## decodeEnvelope
+function decodeEnvelope
+decodeEnvelope(value: unknown): Snapshot
+
+## decodeMcpMeta
+function decodeMcpMeta
+decodeMcpMeta(meta: unknown): Snapshot
+
+## decodeObservation
+function decodeObservation
+decodeObservation(headers: Record<string, unknown>): Observation
+
+## decodeSnapshot
+function decodeSnapshot
+decodeSnapshot(data: string | Uint8Array, untrusted?: boolean): Snapshot
+
+## decodeWorker
+function decodeWorker
+decodeWorker(payload: string | Uint8Array): Snapshot
+
+## DEFAULT_SUMMARY_PROMPT
+const DEFAULT_SUMMARY_PROMPT: string
+
+## DEFAULT_TOOL_SELECTOR_PROMPT
+const DEFAULT_TOOL_SELECTOR_PROMPT: string
+
+## defaultPiiRules
+function defaultPiiRules
+defaultPiiRules(): PIIRule[]
+
+## Document
+interface Document
+id: string
+content: string
+metadata?: Record<string, string> | undefined
+score?: number | undefined
+
+## EFFECT_CERTAINTIES
+const EFFECT_CERTAINTIES: readonly ["not-started", "proven-no-effect", "committed", "unknown"]
+
+## EFFECT_CERTAINTY_VALUES
+const EFFECT_CERTAINTY_VALUES: readonly ["committed", "no-effect", "unknown"]
+
+## EFFECT_COMMITTED
+const EFFECT_COMMITTED: "committed"
+
+## EFFECT_NO_EFFECT
+const EFFECT_NO_EFFECT: "no-effect"
+
+## EFFECT_UNKNOWN
+const EFFECT_UNKNOWN: "unknown"
+
+## EffectAssessment
+interface EffectAssessment
+effectCertainty: "committed" | "unknown" | "no-effect"
+retryAuthorized: boolean
+
+## EffectCertainty
+type EffectCertainty = "committed" | "unknown" | "no-effect"
+
+## effects
+function effects
+effects(options?: { effectVerified?: boolean; preEffectVerified?: boolean; retrySafe?: boolean; }): EffectAssessment
+
+## encodeEnvelope
+function encodeEnvelope
+encodeEnvelope(snapshot: Snapshot): CorrelationEnvelope
+
+## encodeMcpMeta
+function encodeMcpMeta
+encodeMcpMeta(snapshot: Snapshot): Record<string, CorrelationEnvelope>
+
+## encodeObservation
+function encodeObservation
+encodeObservation(options?: ObservationOptions | string, spanIdArg?: string, flagsArg?: string, tracestateArg?: string | null, traceparentArg?: string | null): Record<string, string>
+
+## encodeObservationFromTraceparent
+function encodeObservationFromTraceparent
+encodeObservationFromTraceparent(traceparent: string, tracestate?: string | null): Record<string, string>
+
+## encodeSnapshot
+function encodeSnapshot
+encodeSnapshot(snapshot: Snapshot): string
+
+## encodeWorker
+function encodeWorker
+encodeWorker(snapshot: Snapshot): string
+
+## Envelope
+interface Envelope
+type: string
+data: unknown
+
+## ERR_CONFLICT
+const ERR_CONFLICT: "AGENT_CORRELATION_CONFLICT"
+
+## ERR_INVALID
+const ERR_INVALID: "AGENT_CORRELATION_INVALID"
+
+## Error
+const Error: typeof CorrelationError
+
+## ERROR_CODE_CONFLICT
+const ERROR_CODE_CONFLICT: "AGENT_CORRELATION_CONFLICT"
+
+## ERROR_CODE_INVALID
+const ERROR_CODE_INVALID: "AGENT_CORRELATION_INVALID"
+
+## ErrorClass
+interface ErrorClass
+code: string
+category: string
+operation: string
+
+## errorCode
+function errorCode
+errorCode(error: unknown): string
+
+## ErrorCodeConflict
+const ErrorCodeConflict: "AGENT_CORRELATION_CONFLICT"
+
+## ErrorCodeInvalid
+const ErrorCodeInvalid: "AGENT_CORRELATION_INVALID"
+
+## estimateTokens
+function estimateTokens
+estimateTokens(messages: Message[]): number
+
+## Event
+interface Event
+type: string
+sessionId: string
+runId?: string | undefined
+data?: Record<string, unknown> | undefined
+at?: string | undefined
+
+## EVENT_KINDS
+const EVENT_KINDS: readonly ["start", "success", "failure", "stop", "crash", "verification_denied", "registration_denied", "authorization_denied", "resource_limit", "canceled", "terminated"]
+
+## EventPredicate
+type EventPredicate = EventPredicate
+
+## eventToWire
+function eventToWire
+eventToWire(event: Event): Record<string, unknown>
+
+## EXECUTION_STATE_VALUES
+const EXECUTION_STATE_VALUES: readonly ["succeeded", "failed", "cancelled"]
+
+## ExecutionCorrelation
+interface ExecutionCorrelation
+runId: string
+rootRunId: string
+parentRunId: string
+sessionId: string
+
+## ExecutionDeadlineContext
+interface ExecutionDeadlineContext
+deadlineAt: number
+owned: boolean
+
+## ExecutionOutcome
+interface ExecutionOutcome
+state: "succeeded" | "failed" | "cancelled"
+reason: string
+effectCertainty: "committed" | "unknown" | "no-effect"
+retryAuthorized: boolean
+
+## ExecutionState
+type ExecutionState = "succeeded" | "failed" | "cancelled"
+
+## extractJson
+function extractJson
+extractJson(output: string): unknown
+
+## Factory
+type Factory = Factory
+
+## fallbackModel
+function fallbackModel
+fallbackModel(fallback: Model | null): ModelMiddleware
+
+## FilterSink
+class FilterSink
+constructor(sink: Sink, predicate?: EventPredicate | undefined): FilterSink
+emit(event: Event): Promise<void>
+
+## formatTraceparent
+function formatTraceparent
+formatTraceparent(traceId: unknown, spanId: unknown, flags?: string): string
+
+## formatTraceParent
+function formatTraceParent
+formatTraceParent(traceId: string, spanId: string, flags?: string): string
+
+## formatTracestate
+function formatTracestate
+formatTracestate(members: unknown): string
+
+## Frame
+type Frame = string
+
+## FRAME_CONSTRAINT
+const FRAME_CONSTRAINT: "constraint"
+
+## FRAME_DECISION
+const FRAME_DECISION: "decision"
+
+## FRAME_EVENT
+const FRAME_EVENT: "event"
+
+## FRAME_EXPERIENCE
+const FRAME_EXPERIENCE: "experience"
+
+## FRAME_INTENTION
+const FRAME_INTENTION: "intention"
+
+## FRAME_PROCEDURE
+const FRAME_PROCEDURE: "procedure"
+
+## FRAME_WORKSPACE_STATE
+const FRAME_WORKSPACE_STATE: "workspace_state"
+
+## fromContext
+function fromContext
+fromContext(): { snapshot?: Snapshot; found: boolean; }
+
+## fromJson
+function fromJson
+fromJson(raw: string): Schema
+
+## FuncHook
+class FuncHook
+constructor(fn: (action: Action) => Promise<Decision> | Decision): FuncHook
+authorize(action: Action): Promise<Decision> | Decision
+
+## FuncRetriever
+class FuncRetriever
+constructor(retrieveFn: (query: string, limit: number) => Promise<Document[]>): FuncRetriever
+retrieve(query: string, limit: number): Promise<Document[]>
+
+## FuncTool
+class FuncTool
+constructor(name: string, description: string, fn: (args: Record<string, unknown>) => Promise<unknown> | unknown): FuncTool
+name: string
+description: string
+invoke(args: Record<string, unknown>): Promise<unknown> | unknown
+
+## Gateway
+interface Gateway
+execute(name: string, input: Record<string, unknown>, token?: string): Promise<unknown>
+listTools(): GatewayInfo[]
+
+## GatewayInfo
+interface GatewayInfo
+name: string
+description?: string | undefined
+risk?: string | undefined
+
+## GatewayTool
+class GatewayTool
+constructor(gateway: Gateway, info: GatewayInfo): GatewayTool
+name: string
+description: string
+invoke(args: Record<string, unknown>): Promise<unknown>
+
+## GEMINI_DEFAULT_BASE_URL
+const GEMINI_DEFAULT_BASE_URL: "https://generativelanguage.googleapis.com"
+
+## GeminiConfig
+interface GeminiConfig
+apiKey: string
+model: string
+baseUrl?: string | undefined
+maxOutputTokens?: number | undefined
+timeoutMs?: number | undefined
+headers?: Record<string, string> | undefined
+
+## GeminiModel
+class GeminiModel
+constructor(config: GeminiConfig): GeminiModel
+generate(request: Request): Promise<ModelResponse>
+generateStream(request: Request, onDelta: (delta: string) => void): Promise<ModelResponse>
+
+## HarmovelaHttpRequest
+interface HarmovelaHttpRequest
+method: "POST"
+url: string
+headers: Record<string, string>
+body: string
+
+## HarmovelaHttpResponse
+interface HarmovelaHttpResponse
+status: number
+body: string
+
+## HarmovelaSink
+class HarmovelaSink
+constructor(options: HarmovelaSinkOptions): HarmovelaSink
+emit(event: Event): Promise<void>
+
+## HarmovelaSinkOptions
+interface HarmovelaSinkOptions
+baseUrl: string
+source?: string | undefined
+specVersion?: string | undefined
+timeoutMs?: number | undefined
+transport?: HarmovelaTransport | undefined
+
+## HarmovelaTransport
+type HarmovelaTransport = HarmovelaTransport
+
+## hasControl
+function hasControl
+hasControl(text: string): boolean
+
+## Hook
+interface Hook
+authorize(action: Action): Promise<Decision> | Decision
+
+## HostContext
+interface HostContext
+scopeRef?: Ref | undefined
+correlationRef?: Ref | undefined
+sessionRef?: Ref | undefined
+processRef?: Ref | undefined
+
+## ID_RE
+const ID_RE: RegExp
+
+## Interrupt
+interface Interrupt
+runId: string
+sessionId: string
+call: ToolCall
+
+## INTERRUPT_APPROVE
+const INTERRUPT_APPROVE: InterruptAction
+
+## INTERRUPT_EDIT
+const INTERRUPT_EDIT: InterruptAction
+
+## INTERRUPT_REJECT
+const INTERRUPT_REJECT: InterruptAction
+
+## INTERRUPT_RESPOND
+const INTERRUPT_RESPOND: InterruptAction
+
+## InterruptAction
+type InterruptAction = InterruptAction
+
+## InterruptApproval
+type InterruptApproval = InterruptApproval
+
+## InterruptDecision
+interface InterruptDecision
+action: string
+arguments?: Record<string, unknown> | undefined
+response?: string | undefined
+reason?: string | undefined
+
+## InterruptDecisionInvalidError
+class InterruptDecisionInvalidError
+constructor(message?: string): InterruptDecisionInvalidError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## InterruptHandler
+type InterruptHandler = InterruptHandler
+
+## InterruptUnhandledError
+class InterruptUnhandledError
+constructor(message?: string): InterruptUnhandledError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## invalid
+function invalid
+invalid(detail?: string): CorrelationError
+
+## InvalidTraceParentError
+class InvalidTraceParentError
+constructor(message?: string): InvalidTraceParentError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## isRecord
+function isRecord
+isRecord(value: unknown): value is Record<string, unknown>
+
+## KINDS
+const KINDS: Set<string>
+
+## lastUserMessage
+function lastUserMessage
+lastUserMessage(messages: Message[]): string
+
+## Lifecycle
+class Lifecycle
+constructor(options?: LifecycleOptions): Lifecycle
+spans: LifecycleSpan[]
+metrics: LifecycleMetricPoint[]
+activeCount: number
+completedSpans(): LifecycleSpan[]
+metricPoints(): LifecycleMetricPoint[]
+observeLifecycle(event: LifecycleEvent): void
+emit(event: Event): Promise<void>
+flush(): Promise<void>
+export(): Promise<void>
+tracesPayload(): Record<string, unknown>
+metricsPayload(): Record<string, unknown>
+
+## LIFECYCLE_END
+const LIFECYCLE_END: "end"
+
+## LIFECYCLE_KINDS
+const LIFECYCLE_KINDS: readonly ["run", "policy", "modelAction", "modelAttempt", "toolAction", "toolAttempt"]
+
+## LIFECYCLE_LEGACY_EVENT_PROJECTION
+const LIFECYCLE_LEGACY_EVENT_PROJECTION: "legacy-event-projection"
+
+## LIFECYCLE_MODEL_ACTION
+const LIFECYCLE_MODEL_ACTION: "modelAction"
+
+## LIFECYCLE_MODEL_ATTEMPT
+const LIFECYCLE_MODEL_ATTEMPT: "modelAttempt"
+
+## LIFECYCLE_OBSERVATION_METRICS
+const LIFECYCLE_OBSERVATION_METRICS: readonly ["praxo.execution.runs", "praxo.execution.run.duration", "praxo.execution.attempts"]
+
+## LIFECYCLE_OBSERVATION_MODES
+const LIFECYCLE_OBSERVATION_MODES: readonly ["legacy-event-projection", "lifecycle-v1"]
+
+## LIFECYCLE_OBSERVATION_SPAN_NAMES
+const LIFECYCLE_OBSERVATION_SPAN_NAMES: Record<string, string>
+
+## LIFECYCLE_OUTCOME_CANCELLED
+const LIFECYCLE_OUTCOME_CANCELLED: "cancelled"
+
+## LIFECYCLE_OUTCOME_COMPLETED
+const LIFECYCLE_OUTCOME_COMPLETED: "completed"
+
+## LIFECYCLE_OUTCOME_FAILED
+const LIFECYCLE_OUTCOME_FAILED: "failed"
+
+## LIFECYCLE_OUTCOME_POLICY_DENIED
+const LIFECYCLE_OUTCOME_POLICY_DENIED: "policy-denied"
+
+## LIFECYCLE_OUTCOME_TIMEOUT
+const LIFECYCLE_OUTCOME_TIMEOUT: "timeout"
+
+## LIFECYCLE_OUTCOME_UNKNOWN
+const LIFECYCLE_OUTCOME_UNKNOWN: "unknown"
+
+## LIFECYCLE_OUTCOMES
+const LIFECYCLE_OUTCOMES: readonly ["completed", "policy-denied", "failed", "cancelled", "timeout", "unknown"]
+
+## LIFECYCLE_PHASES
+const LIFECYCLE_PHASES: readonly ["start", "end"]
+
+## LIFECYCLE_POLICY
+const LIFECYCLE_POLICY: "policy"
+
+## LIFECYCLE_PRIVACY_EXCLUDED
+const LIFECYCLE_PRIVACY_EXCLUDED: readonly ["scopeRef", "tenantId", "grant", "approvalToken", "prompt", "arguments", "output", "result", "credentials", "providerBody", "errorMessage"]
+
+## LIFECYCLE_RUN
+const LIFECYCLE_RUN: "run"
+
+## LIFECYCLE_START
+const LIFECYCLE_START: "start"
+
+## LIFECYCLE_TOOL_ACTION
+const LIFECYCLE_TOOL_ACTION: "toolAction"
+
+## LIFECYCLE_TOOL_ATTEMPT
+const LIFECYCLE_TOOL_ATTEMPT: "toolAttempt"
+
+## LIFECYCLE_V1
+const LIFECYCLE_V1: "lifecycle-v1"
+
+## LifecycleError
+interface LifecycleError
+code: string
+category: string
+operation: string
+
+## LifecycleEvent
+interface LifecycleEvent
+kind: string
+phase: string
+runId?: string | undefined
+rootRunId?: string | undefined
+parentRunId?: string | undefined
+actionId?: string | undefined
+attemptId?: string | undefined
+sessionId?: string | undefined
+at?: string | undefined
+outcome?: string | undefined
+error?: LifecycleError | undefined
+
+## LifecycleKind
+type LifecycleKind = LifecycleKind
+
+## LifecycleMetricPoint
+interface LifecycleMetricPoint
+name: string
+kind: "sum" | "histogram"
+labels: Record<string, string>
+value: number
+unit: string
+timeUnixNano: string
+
+## LifecycleObserver
+interface LifecycleObserver
+observeLifecycle(event: LifecycleEvent): void | Promise<void>
+
+## LifecycleObserverFunc
+type LifecycleObserverFunc = LifecycleObserverFunc
+
+## LifecycleOptions
+interface LifecycleOptions
+mode?: string | undefined
+includeCorrelationIds?: boolean | undefined
+links?: ((event: LifecycleEvent) => Iterable<TraceContext | Record<string, unknown>>) | undefined
+endpoint?: string | undefined
+metricsEndpoint?: string | undefined
+serviceName?: string | undefined
+transport?: OtelTransport | undefined
+timeoutMs?: number | undefined
+deduplicateLegacyEvents?: boolean | undefined
+
+## LifecycleOutcome
+type LifecycleOutcome = LifecycleOutcome
+
+## LifecyclePhase
+type LifecyclePhase = LifecyclePhase
+
+## LifecycleSpan
+interface LifecycleSpan
+traceId: string
+spanId: string
+parentSpanId?: string | undefined
+traceState?: string | undefined
+name: string
+kind: number
+startTimeUnixNano: string
+endTimeUnixNano: string
+attributes: Record<string, unknown>[]
+links?: Record<string, unknown>[] | undefined
+status?: Record<string, unknown> | undefined
+
+## linkKey
+function linkKey
+linkKey(link: CausalLink): string
+
+## loadAgentsMd
+function loadAgentsMd
+loadAgentsMd(paths: string[]): string
+
+## Manifest
+interface Manifest
+schemaVersion: number
+id: string
+version: string
+kind: string
+entrypoint: Record<string, unknown>
+protocol: string
+capabilities: string[]
+permissions: Record<string, unknown>
+limits: Record<string, unknown>
+isolation: string
+health: Record<string, unknown>
+signature?: Record<string, unknown> | undefined
+sbom: string
+
+## mapAegivelaRecord
+function mapAegivelaRecord
+mapAegivelaRecord(recordValue: unknown): Record<string, unknown>
+
+## mapEidovelaContext
+function mapEidovelaContext
+mapEidovelaContext(recordValue: unknown, profile: string): Record<string, unknown>
+
+## mapHarmovelaEnvelope
+function mapHarmovelaEnvelope
+mapHarmovelaEnvelope(recordValue: unknown): Record<string, unknown>
+
+## mapKelivelaRecord
+function mapKelivelaRecord
+mapKelivelaRecord(recordValue: unknown): Record<string, unknown>
+
+## mapNomivelaEvidence
+function mapNomivelaEvidence
+mapNomivelaEvidence(recordValue: unknown): Record<string, unknown>
+
+## mapOntovelaAssertion
+function mapOntovelaAssertion
+mapOntovelaAssertion(recordValue: unknown): Record<string, unknown>
+
+## mapOntovelaEffect
+function mapOntovelaEffect
+mapOntovelaEffect(recordValue: unknown): Record<string, unknown>
+
+## mapRef
+function mapRef
+mapRef(product: string, kind: string, recordValue: unknown, trusted?: boolean): Record<string, unknown>
+
+## mapRheovelaRecord
+function mapRheovelaRecord
+mapRheovelaRecord(recordValue: unknown): Record<string, unknown>
+
+## mapSymbivelaRecord
+function mapSymbivelaRecord
+mapSymbivelaRecord(recordValue: unknown): Record<string, unknown>
+
+## MAX_AGENTS_MD_BYTES
+const MAX_AGENTS_MD_BYTES: number
+
+## MAX_BAGGAGE_BYTES
+const MAX_BAGGAGE_BYTES: 1024
+
+## MAX_BAGGAGE_MEMBERS
+const MAX_BAGGAGE_MEMBERS: 4
+
+## MAX_CAUSAL_LINKS
+const MAX_CAUSAL_LINKS: 16
+
+## MAX_DOMAIN_REFS
+const MAX_DOMAIN_REFS: 32
+
+## MAX_ENVELOPE_BYTES
+const MAX_ENVELOPE_BYTES: 4096
+
+## MAX_ID_LENGTH
+const MAX_ID_LENGTH: 128
+
+## MAX_PROPAGATION_CAUSAL_LINKS
+const MAX_PROPAGATION_CAUSAL_LINKS: 8
+
+## MAX_PROPAGATION_LINKS
+const MAX_PROPAGATION_LINKS: 16
+
+## MAX_REF_ID_LENGTH
+const MAX_REF_ID_LENGTH: 256
+
+## MAX_REF_SOURCE_LENGTH
+const MAX_REF_SOURCE_LENGTH: 64
+
+## MAX_REF_TYPE_LENGTH
+const MAX_REF_TYPE_LENGTH: 64
+
+## MAX_REF_VERSION_LENGTH
+const MAX_REF_VERSION_LENGTH: 64
+
+## MAX_SESSION_ID_LENGTH
+const MAX_SESSION_ID_LENGTH: 128
+
+## MAX_SNAPSHOT_BYTES
+const MAX_SNAPSHOT_BYTES: 4096
+
+## MAX_TRACESTATE_BYTES
+const MAX_TRACESTATE_BYTES: 512
+
+## MAX_TRACESTATE_MEMBERS
+const MAX_TRACESTATE_MEMBERS: 32
+
+## MAX_WORKER_ENVELOPE_DOMAIN_REFS
+const MAX_WORKER_ENVELOPE_DOMAIN_REFS: 8
+
+## MaxStepsError
+class MaxStepsError
+constructor(message?: string): MaxStepsError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## MaxTokensError
+class MaxTokensError
+constructor(message?: string): MaxTokensError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## maybeAwait
+function maybeAwait
+maybeAwait<T>(value: MaybePromise<T>): Promise<T>
+
+## MaybePromise
+type MaybePromise = MaybePromise<T>
+
+## MCP_META_KEY
+const MCP_META_KEY: "praxo.correlation/0.5.0"
+
+## McpCancelledError
+class McpCancelledError
+constructor(message?: string): McpCancelledError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## McpClient
+class McpClient
+constructor(options: McpClientOptions): McpClient
+pid: number | undefined
+closed: boolean
+ready: boolean
+protocolVersion: string
+listTools(options?: McpRequestOptions): Promise<McpTool[]>
+callTool(name: string, args?: Record<string, unknown>, options?: McpRequestOptions): Promise<unknown>
+close(): Promise<void>
+
+## McpClientOptions
+interface McpClientOptions
+command?: string | undefined
+args?: string[] | undefined
+cwd?: string | undefined
+env?: NodeJS.ProcessEnv | undefined
+transport?: McpTransport | undefined
+protocolVersion?: string | undefined
+clientInfo?: { name: string; version: string; } | undefined
+timeoutMs?: number | undefined
+signal?: AbortSignal | undefined
+
+## McpError
+class McpError
+constructor(message: string, code?: string): McpError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## MCPMetaKey
+const MCPMetaKey: "praxo.correlation/0.5.0"
+
+## McpProtocolError
+class McpProtocolError
+constructor(message: string): McpProtocolError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## McpRequestOptions
+interface McpRequestOptions
+signal?: AbortSignal | undefined
+timeoutMs?: number | undefined
+
+## McpStreamableHTTPOptions
+interface McpStreamableHTTPOptions
+endpoint: string
+headers?: Record<string, string> | undefined
+protocolVersion?: string | undefined
+fetch?: ((input: string | URL | Request, init?: RequestInit) => Promise<Response>) | undefined
+
+## McpStreamableHTTPTransport
+class McpStreamableHTTPTransport
+constructor(options: McpStreamableHTTPOptions): McpStreamableHTTPTransport
+send(line: string): Promise<void>
+onLine(handler: (line: string) => void): void
+onClose(handler: (error?: Error) => void): void
+close(): Promise<void>
+
+## McpTimeoutError
+class McpTimeoutError
+constructor(message?: string): McpTimeoutError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## McpTool
+interface McpTool
+name: string
+description?: string | undefined
+inputSchema?: Record<string, unknown> | undefined
+
+## McpToolAdapter
+class McpToolAdapter
+constructor(client: McpClient, info: McpTool, options?: McpRequestOptions): McpToolAdapter
+name: string
+description: string
+inputSchema?: Record<string, unknown> | undefined
+spec(): ToolSpec
+invoke(args: Record<string, unknown>): Promise<unknown>
+
+## McpToolError
+class McpToolError
+constructor(message: string): McpToolError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## mcpTools
+function mcpTools
+mcpTools(client: McpClient, tools: McpTool[], options?: McpRequestOptions): McpToolAdapter[]
+
+## McpTransport
+interface McpTransport
+pid?: number | undefined
+send(line: string): void | Promise<void>
+onLine(handler: (line: string) => void): void
+onClose?: ((handler: (error?: Error) => void) => void) | undefined
+close(): void | Promise<void>
+
+## McpTransportError
+class McpTransportError
+constructor(message: string): McpTransportError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## MemoryOutcomeLedger
+class MemoryOutcomeLedger
+constructor(): MemoryOutcomeLedger
+recordOutcome(record: OutcomeRecord): void
+loadOutcome(runId: string): OutcomeRecord | undefined
+allRecords(): OutcomeRecord[]
+
+## MemoryRecord
+interface MemoryRecord
+id: string
+frame: string
+content: string
+metadata?: Record<string, unknown> | undefined
+createdAt?: string | undefined
+
+## MemoryStore
+class MemoryStore
+constructor(): MemoryStore
+put(sessionId: string, record: MemoryRecord): Promise<void>
+search(sessionId: string, query: string, limit?: number): Promise<MemoryRecord[]>
+
+## mergeMiddleware
+function mergeMiddleware
+mergeMiddleware(items: Middleware[]): Middleware[]
+
+## Message
+interface Message
+role: string
+content?: string | undefined
+contentBlocks?: ContentBlock[] | undefined
+toolCalls?: ToolCall[] | undefined
+toolId?: string | undefined
+
+## messageFromWire
+function messageFromWire
+messageFromWire(raw: Record<string, unknown>): Message
+
+## messageToWire
+function messageToWire
+messageToWire(message: Message): Record<string, unknown>
+
+## METRIC_LABEL_FIELDS
+const METRIC_LABEL_FIELDS: readonly ["code", "category", "operation"]
+
+## metricLabels
+function metricLabels
+metricLabels(labels: Record<string, unknown>): Record<(typeof METRIC_LABEL_FIELDS)[number], string>
+
+## metricLabelsFromError
+function metricLabelsFromError
+metricLabelsFromError(error: { code?: string; category?: string; operation?: string; }): Record<(typeof METRIC_LABEL_FIELDS)[number], string>
+
+## Middleware
+interface Middleware
+name?: string | undefined
+beforeRun?: ((state: RunState) => MaybePromise<void>) | undefined
+beforeModel?: ((call: ModelCall) => MaybePromise<void>) | undefined
+afterModel?: ((call: ModelCall, response: Response) => MaybePromise<void>) | undefined
+beforeTool?: ((call: MiddlewareToolCall) => MaybePromise<void>) | undefined
+afterTool?: ((call: MiddlewareToolCall, result: ToolResult) => MaybePromise<void>) | undefined
+afterRun?: ((result: unknown, error: unknown) => MaybePromise<void>) | undefined
+
+## MiddlewareToolCall
+interface MiddlewareToolCall
+runId: string
+sessionId: string
+call: ToolCall
+skip?: boolean | undefined
+result?: unknown
+error?: unknown
+
+## Model
+interface Model
+generate(request: Request): Promise<Response>
+
+## ModelCall
+interface ModelCall
+runId: string
+sessionId: string
+request: Request
+skip?: boolean | undefined
+response?: Response | undefined
+
+## ModelCallLimitError
+class ModelCallLimitError
+constructor(message?: string): ModelCallLimitError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## ModelHandler
+type ModelHandler = ModelHandler
+
+## ModelMiddleware
+type ModelMiddleware = ModelMiddleware
+
+## ModelSummarizer
+class ModelSummarizer
+constructor(model: Model | null, prompt?: string, maxSummaryTokens?: number): ModelSummarizer
+withModel(mapper: (model: Model) => Model): ModelSummarizer
+compact(messages: Message[], budget: ContextBudget): Promise<Message[]>
+
+## ModelToolSelector
+class ModelToolSelector
+constructor(model: Model | null, prompt?: string, maxTools?: number): ModelToolSelector
+select(query: string, tools: ToolSpec[]): Promise<string[]>
+
+## MultiSink
+class MultiSink
+constructor(sinks: Sink[]): MultiSink
+emit(event: Event): Promise<void>
+
+## newGatewayTools
+function newGatewayTools
+newGatewayTools(gateway: Gateway): Tool[]
+
+## newId
+function newId
+newId(): string
+
+## newLifecycle
+function newLifecycle
+newLifecycle(options?: LifecycleOptions): Lifecycle
+
+## newPiiRule
+function newPiiRule
+newPiiRule(name: string, pattern: string, replacement: string): PIIRule
+
+## newW3CPropagator
+function newW3CPropagator
+newW3CPropagator(): W3CPropagator
+
+## Observation
+interface Observation
+traceId: string
+spanId: string
+flags: string
+sampled: boolean
+tracestate: string | null
+
+## OBSERVATION_LIFECYCLE_METRICS
+const OBSERVATION_LIFECYCLE_METRICS: readonly ["praxo.execution.runs", "praxo.execution.run.duration", "praxo.execution.attempts"]
+
+## OBSERVATION_LIFECYCLE_MODES
+const OBSERVATION_LIFECYCLE_MODES: readonly ["legacy-event-projection", "lifecycle-v1"]
+
+## OBSERVATION_PRIVACY_EXCLUDED
+const OBSERVATION_PRIVACY_EXCLUDED: readonly ["scopeRef", "tenantId", "grant", "approvalToken", "prompt", "arguments", "output", "result", "credentials", "providerBody", "errorMessage"]
+
+## OBSERVATION_SPAN_NAMES
+const OBSERVATION_SPAN_NAMES: Record<string, string>
+
+## ObservationOptions
+interface ObservationOptions
+traceId?: string | undefined
+spanId?: string | undefined
+flags?: string | undefined
+tracestate?: string | null | undefined
+traceparent?: string | null | undefined
+trace_id?: string | undefined
+span_id?: string | undefined
+trace_parent?: string | undefined
+
+## Offloader
+interface Offloader
+offload(toolName: string, toolCallId: string, data: Buffer): Promise<string>
+
+## OffloadFunc
+class OffloadFunc
+constructor(fn: (toolName: string, toolCallId: string, data: Buffer) => Promise<string> | string): OffloadFunc
+offload(toolName: string, toolCallId: string, data: Buffer): Promise<string>
+
+## openAICompatibleConfig
+function openAICompatibleConfig
+openAICompatibleConfig(provider: string, model: string, apiKey?: string, options?: Omit<OpenAIConfig, "baseUrl" | "model" | "apiKey">): OpenAIConfig
+
+## OpenAICompatibleModel
+class OpenAICompatibleModel
+constructor(config: OpenAIConfig): OpenAICompatibleModel
+generate(request: Request): Promise<ModelResponse>
+generateStream(request: Request, onDelta: (delta: string) => void): Promise<ModelResponse>
+
+## OpenAIConfig
+interface OpenAIConfig
+baseUrl: string
+apiKey?: string | undefined
+model?: string | undefined
+timeoutMs?: number | undefined
+headers?: Record<string, string> | undefined
+
+## OtelHttpRequest
+interface OtelHttpRequest
+method: "POST"
+url: string
+headers: Record<string, string>
+body: string
+
+## OtelHttpResponse
+interface OtelHttpResponse
+status: number
+body: string
+
+## OtelLifecycle
+class OtelLifecycle
+constructor(options?: LifecycleOptions): Lifecycle
+spans: LifecycleSpan[]
+metrics: LifecycleMetricPoint[]
+activeCount: number
+completedSpans(): LifecycleSpan[]
+metricPoints(): LifecycleMetricPoint[]
+observeLifecycle(event: LifecycleEvent): void
+emit(event: Event): Promise<void>
+flush(): Promise<void>
+export(): Promise<void>
+tracesPayload(): Record<string, unknown>
+metricsPayload(): Record<string, unknown>
+
+## OtelMetrics
+class OtelMetrics
+constructor(options?: OtelMetricsOptions): OtelMetrics
+recordFailure(labels: Record<string, unknown>): Promise<void>
+
+## OtelMetricsOptions
+interface OtelMetricsOptions
+endpoint?: string | undefined
+serviceName?: string | undefined
+transport?: OtelTransport | undefined
+timeoutMs?: number | undefined
+
+## OtelSink
+class OtelSink
+constructor(options?: OtelSinkOptions): OtelSink
+emit(event: Event): Promise<void>
+
+## OtelSinkOptions
+interface OtelSinkOptions
+endpoint?: string | undefined
+serviceName?: string | undefined
+transport?: OtelTransport | undefined
+allowedDataKeys?: string[] | undefined
+timeoutMs?: number | undefined
+includeCorrelationIds?: boolean | undefined
+
+## OtelTransport
+type OtelTransport = OtelTransport
+
+## outcome
+function outcome
+outcome(state: string, reason: string | null | undefined, options?: { effectVerified?: boolean; preEffectVerified?: boolean; retrySafe?: boolean; }): ExecutionOutcome
+
+## OutcomeLedger
+interface OutcomeLedger
+recordOutcome(record: OutcomeRecord): void | Promise<void>
+
+## OutcomeRecord
+interface OutcomeRecord
+runId: string
+sessionId: string
+state: "succeeded" | "failed" | "cancelled"
+reason: string
+effectCertainty: "committed" | "unknown" | "no-effect"
+retryAuthorized: boolean
+
+## ParsedToolCall
+interface ParsedToolCall
+callId: string
+name: string
+operation: string
+resource: string
+risk: string
+reason: string
+idempotencyKey: string
+input: Record<string, unknown>
+
+## parseInputJson
+function parseInputJson
+parseInputJson(raw: string): Record<string, unknown> | null
+
+## parseManifest
+function parseManifest
+parseManifest(raw: string | Buffer): Manifest
+
+## parseStrictJson
+function parseStrictJson
+parseStrictJson(text: string): unknown
+
+## parseToolCall
+function parseToolCall
+parseToolCall(content: string): ParsedToolCall | null
+
+## parseTraceParent
+function parseTraceParent
+parseTraceParent(value: string): TraceContext
+
+## parseTraceState
+function parseTraceState
+parseTraceState(value: string): string
+
+## PathAccess
+type PathAccess = PathAccess
+
+## PathChecker
+class PathChecker
+constructor(grants: PathGrant[]): PathChecker
+check(target: string, need?: PathAccess): Decision
+allowed(target: string, need?: PathAccess): boolean
+
+## PathGrant
+interface PathGrant
+root: string
+access: PathAccess
+
+## PIIBlockPolicy
+interface PIIBlockPolicy
+imageUrl?: PIIFieldPolicy | undefined
+data?: PIIFieldPolicy | undefined
+
+## PIIFieldPolicy
+type PIIFieldPolicy = PIIFieldPolicy
+
+## piiMiddleware
+function piiMiddleware
+piiMiddleware(redactor: PIIRedactor, blockPolicy?: PIIBlockPolicy): Middleware
+
+## PIIRedactedSink
+class PIIRedactedSink
+constructor(sink: Sink, redactor: PIIRedactor): PIIRedactedSink
+emit(event: Event): Promise<void>
+
+## PIIRedactor
+class PIIRedactor
+constructor(rules?: PIIRule[]): PIIRedactor
+rules: PIIRule[]
+redact(text: string): string
+
+## PIIRule
+interface PIIRule
+name: string
+pattern: RegExp
+replacement: string
+
+## PLUGIN_CANCEL_METHOD
+const PLUGIN_CANCEL_METHOD: "cancel"
+
+## PLUGIN_CONTROL_SERVICE
+const PLUGIN_CONTROL_SERVICE: "host.control"
+
+## PLUGIN_DEFAULT_TOKEN_ENV
+const PLUGIN_DEFAULT_TOKEN_ENV: "PRAXOVELA_PLUGIN_TOKEN"
+
+## PLUGIN_HEALTH_METHOD
+const PLUGIN_HEALTH_METHOD: "health"
+
+## PLUGIN_PROTOCOL_VERSION
+const PLUGIN_PROTOCOL_VERSION: 1
+
+## PLUGIN_SHUTDOWN_METHOD
+const PLUGIN_SHUTDOWN_METHOD: "shutdown"
+
+## PluginCallCode
+type PluginCallCode = PluginCallCode
+
+## PluginCallError
+class PluginCallError
+constructor(code: string, message?: string): PluginCallError
+callCode: PluginCallCode
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## PluginError
+class PluginError
+constructor(message: string): PluginError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## PolicyDeniedError
+class PolicyDeniedError
+constructor(message: string): PolicyDeniedError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## PolicyError
+class PolicyError
+constructor(message: string): PolicyError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## PraxoError
+class PraxoError
+constructor(message: string, code?: string): PraxoError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## ProcessHost
+class ProcessHost
+constructor(config: ProcessHostConfig): ProcessHost
+pluginId: string
+isActive: boolean
+start(): Promise<void>
+invoke(service: string, method: string, payload?: Buffer, timeoutMs?: number): Promise<Buffer>
+stop(): Promise<void>
+stderrText(): string
+
+## ProcessHostConfig
+interface ProcessHostConfig
+pluginId: string
+path: string
+args?: string[] | undefined
+dir?: string | undefined
+env?: NodeJS.ProcessEnv | undefined
+token?: string | undefined
+tokenEnvVar?: string | undefined
+startTimeoutMs?: number | undefined
+invokeTimeoutMs?: number | undefined
+gracePeriodMs?: number | undefined
+maxFrameBytes?: number | undefined
+
+## PRODUCT_TYPES
+const PRODUCT_TYPES: Record<string, Record<string, string>>
+
+## PROFILE
+const PROFILE: { readonly specVersion: "0.5.0"; readonly profile: "execution-correlation"; readonly idRules: { readonly generatedFormat: "uuidv4-lower-hyphenated"; readonly generatedRegex: string; readonly hostOpaqueRegex: string; readonly allowHostOpaqueLegacyIds: true; readonly forbidControlCharacters: true; readonly maxIdLength: 128; }; readonly limits: { readonly maxSnapshotBytes: 4096; readonly maxEnvelopeBytes: 4096; readonly maxPropagationLinks: 16; readonly maxDomainRefs: 32; readonly maxCausalLinks: 16; readonly maxRefIdLength: 256; readonly maxRefSourceLength: 64; readonly maxRefTypeLength: 64; readonly maxRefVersionLength: 64; readonly maxTracestateBytes: 512; readonly maxTracestateMembers: 32; readonly maxBaggageMembers: 4; readonly maxBaggageBytes: 1024; readonly maxPropagationCausalLinks: 8; readonly maxWorkerEnvelopeDomainRefs: 8; }; readonly ref: { readonly requiredKeys: readonly ["source", "type", "id"]; readonly optionalKeys: readonly ["version", "verified"]; readonly allowedKeys: readonly ["source", "type", "id", "version", "verified"]; readonly types: readonly ["scope", "correlation", "session", "process", "checkpoint", "run", "event", "namespace", "registryAgent", "principal", "instance", "policyEvaluation", "policyDecision", "approval", "grant", "humanDecision", "effect", "receipt", "operation", "twin", "assertion", "snapshot", "sandbox", "external"]; }; readonly snapshot: { readonly fields: readonly ["runId", "rootRunId", "parentRunId", "actionId", "attemptId", "sessionId", "scopeRef", "correlationRef", "sessionRef", "processRef", "checkpointRef", "domainRefs", "causalLinks"]; readonly stringFields: readonly ["runId", "rootRunId", "parentRunId", "actionId", "attemptId", "sessionId"]; readonly refFields: { readonly scopeRef: readonly ["scope"]; readonly correlationRef: readonly ["correlation"]; readonly sessionRef: readonly ["session"]; readonly processRef: readonly ["process"]; readonly checkpointRef: readonly ["checkpoint"]; }; }; readonly causalEdges: Record<string, readonly string[]>; readonly propagation: { readonly version: "0.5.0"; readonly kind: "praxo/correlation"; readonly modes: readonly ["observation", "worker", "mcp-meta"]; readonly mcpMetaKey: "praxo.correlation/0.5.0"; readonly traceparentVersion: "00"; readonly strictLowercaseHex: true; readonly rejectAllZeroTraceId: true; readonly rejectAllZeroSpanId: true; readonly baggageDefault: "off"; readonly scopeRefInCrossProcessPayload: false; readonly attemptIdInCrossProcessPayload: false; readonly refVerifiedInCrossProcessPayload: false; }; readonly world: { readonly stateKinds: readonly ["observed", "reported", "derived", "inferred", "predicted", "simulated"]; readonly basisStatuses: readonly ["ready", "stale", "unknown", "conflicted"]; readonly realBasisAllowedKinds: readonly ["observed", "reported", "derived"]; readonly effectCertaintyValues: readonly ["not-started", "proven-no-effect", "committed", "unknown"]; readonly resolutionPolicy: "bitemporal-v1"; }; }
+
+## PROFILE_NAME
+const PROFILE_NAME: "execution-correlation"
+
+## ProfileName
+const ProfileName: "execution-correlation"
+
+## project
+function project
+project(snapshot: Snapshot, optionsOrScope?: ProjectionOptions | boolean, includeDomainRefsArg?: boolean): Projection
+
+## Projection
+interface Projection
+specVersion: string
+runId?: string | undefined
+rootRunId?: string | undefined
+parentRunId?: string | undefined
+actionId?: string | undefined
+attemptId?: string | undefined
+sessionId?: string | undefined
+scopeRef?: Ref | undefined
+correlationRef?: Ref | undefined
+sessionRef?: Ref | undefined
+processRef?: Ref | undefined
+checkpointRef?: Ref | undefined
+domainRefs?: Ref[] | undefined
+causalLinks?: CausalLink[] | undefined
+
+## ProjectionOptions
+interface ProjectionOptions
+includeScopeRef?: boolean | undefined
+includeDomainRefs?: boolean | undefined
+include_scope_ref?: boolean | undefined
+include_domain_refs?: boolean | undefined
+
+## projectRef
+function projectRef
+projectRef(ref: Ref): Ref
+
+## PROPAGATION_KIND
+const PROPAGATION_KIND: "praxo/correlation"
+
+## PROPAGATION_VERSION
+const PROPAGATION_VERSION: "0.5.0"
+
+## PropagationKind
+const PropagationKind: "praxo/correlation"
+
+## PropagationVersion
+const PropagationVersion: "0.5.0"
+
+## Propagator
+class Propagator
+constructor(): W3CPropagator
+inject(context?: TraceContext): Record<string, string>
+extract(headers: Record<string, unknown>, context?: TraceContext): TraceContext | undefined
+withContext<T>(headers: Record<string, unknown>, callback: () => T): T
+use<T>(headers: Record<string, unknown>, callback: () => T): T
+
+## PROVIDER_BASE_URLS
+const PROVIDER_BASE_URLS: Record<string, string>
+
+## REAL_BASIS_ALLOWED_KINDS
+const REAL_BASIS_ALLOWED_KINDS: readonly ["observed", "reported", "derived"]
+
+## redactValue
+function redactValue
+redactValue(redactor: PIIRedactor, value: unknown): unknown
+
+## Ref
+interface Ref
+source: string
+type: string
+id: string
+version?: string | undefined
+verified?: boolean | undefined
+
+## REF_TYPE_RE
+const REF_TYPE_RE: RegExp
+
+## REF_TYPES
+const REF_TYPES: readonly ["scope", "correlation", "session", "process", "checkpoint", "run", "event", "namespace", "registryAgent", "principal", "instance", "policyEvaluation", "policyDecision", "approval", "grant", "humanDecision", "effect", "receipt", "operation", "twin", "assertion", "snapshot", "sandbox", "external"]
+
+## refKey
+function refKey
+refKey(ref: Ref): string
+
+## registerMcpTools
+function registerMcpTools
+registerMcpTools(registry: Registry, client: McpClient, tools: McpTool[], options?: McpRequestOptions): McpToolAdapter[]
+
+## Registry
+class Registry
+constructor(): Registry
+register(tool: Tool): void
+get(name: string): Tool
+specs(): ToolSpec[]
+size: number
+
+## remainingTimeMs
+function remainingTimeMs
+remainingTimeMs(): number | null
+
+## Request
+interface Request
+model?: string | undefined
+messages: Message[]
+tools?: ToolSpec[] | undefined
+toolChoice?: string | undefined
+responseFormat?: ResponseFormat | undefined
+cacheHint?: CacheHint | undefined
+temperature?: number | undefined
+signal?: AbortSignal | undefined
+
+## resolveContext
+function resolveContext
+resolveContext(explicit: Snapshot | null | undefined, ambient: Snapshot | null | undefined, untrustedExplicit?: boolean): Snapshot
+
+## Response
+interface Response
+message: Message
+usage?: Usage | undefined
+finishReason?: string | undefined
+
+## ResponseFormat
+interface ResponseFormat
+name?: string | undefined
+schema?: Record<string, unknown> | undefined
+
+## Result
+interface Result
+runId: string
+output: string
+steps: number
+usage?: Usage | undefined
+
+## resumeRun
+function resumeRun
+resumeRun(previous: Snapshot, newRunId: string, checkpointRef?: Ref | null, relation?: string, hostScopeRef?: Ref | null): Snapshot
+
+## Retriever
+interface Retriever
+retrieve(query: string, limit: number): Promise<Document[]>
+
+## RetryDecision
+interface RetryDecision
+allowRetry: boolean
+reason: string
+
+## RetryInput
+interface RetryInput
+effectCertainty: string
+idempotent?: boolean | undefined
+hasIdempotencyKey?: boolean | undefined
+reconciled?: boolean | undefined
+effectConfirmedAbsent?: boolean | undefined
+
+## ROLE_ASSISTANT
+const ROLE_ASSISTANT: "assistant"
+
+## ROLE_SYSTEM
+const ROLE_SYSTEM: "system"
+
+## ROLE_TOOL
+const ROLE_TOOL: "tool"
+
+## ROLE_USER
+const ROLE_USER: "user"
+
+## RunState
+interface RunState
+runId: string
+session?: unknown
+prompt?: string | undefined
+
+## runWithSnapshot
+const runWithSnapshot: <T>(snapshot: Snapshot, callback: () => T, untrusted?: boolean) => T
+
+## runWithTraceContext
+function runWithTraceContext
+runWithTraceContext<T>(context: TraceContext | undefined, callback: () => T): T
+
+## Schema
+interface Schema
+type?: string | undefined
+properties?: Record<string, Schema> | undefined
+required?: string[] | undefined
+items?: Schema | undefined
+enum?: unknown[] | undefined
+minLength?: number | undefined
+maxLength?: number | undefined
+minimum?: number | undefined
+maximum?: number | undefined
+pattern?: string | undefined
+description?: string | undefined
+
+## SDK_VERSION
+const SDK_VERSION: "0.29.0"
+
+## secondaryErrors
+function secondaryErrors
+secondaryErrors(error: unknown): unknown[]
+
+## Session
+interface Session
+id: string
+tenantId?: string | undefined
+workspaceId?: string | undefined
+messages?: Message[] | undefined
+
+## Sink
+interface Sink
+emit(event: Event): Promise<void>
+
+## Snapshot
+interface Snapshot
+runId?: string | undefined
+rootRunId?: string | undefined
+parentRunId?: string | undefined
+actionId?: string | undefined
+attemptId?: string | undefined
+sessionId?: string | undefined
+scopeRef?: Ref | undefined
+correlationRef?: Ref | undefined
+sessionRef?: Ref | undefined
+processRef?: Ref | undefined
+checkpointRef?: Ref | undefined
+domainRefs?: Ref[] | undefined
+causalLinks?: CausalLink[] | undefined
+
+## SOURCE_RE
+const SOURCE_RE: RegExp
+
+## SPEC_VERSION
+const SPEC_VERSION: "0.5.0"
+
+## SpecProvider
+interface SpecProvider
+spec(): ToolSpec
+
+## SpecVersion
+const SpecVersion: "0.5.0"
+
+## startAction
+function startAction
+startAction(snapshot: Snapshot, actionId: string): Snapshot
+
+## startAttempt
+function startAttempt
+startAttempt(snapshot: Snapshot, attemptId: string): Snapshot
+
+## startRun
+function startRun
+startRun(parent: Snapshot | null | undefined, runId: string, sessionId?: string | HostContext, host?: HostContext): Snapshot
+
+## STATES
+const STATES: readonly ["FETCHED", "VALIDATED", "LOADED", "ACTIVE", "DRAINING", "STOPPED", "UNLOADED", "FAILED", "QUARANTINED"]
+
+## Store
+interface Store
+put(sessionId: string, record: MemoryRecord): Promise<void>
+search(sessionId: string, query: string, limit?: number): Promise<MemoryRecord[]>
+
+## STRATEGY_AUTO
+const STRATEGY_AUTO: "auto"
+
+## STRATEGY_PROVIDER
+const STRATEGY_PROVIDER: "provider"
+
+## STRATEGY_TOOL
+const STRATEGY_TOOL: "tool"
+
+## STREAM_CHECKPOINT
+const STREAM_CHECKPOINT: "checkpoint"
+
+## STREAM_DEBUG
+const STREAM_DEBUG: "debug"
+
+## STREAM_KINDS
+const STREAM_KINDS: readonly ["values", "updates", "messages", "tasks", "debug", "checkpoint"]
+
+## STREAM_MESSAGES
+const STREAM_MESSAGES: "messages"
+
+## STREAM_TASKS
+const STREAM_TASKS: "tasks"
+
+## STREAM_UPDATES
+const STREAM_UPDATES: "updates"
+
+## STREAM_VALUES
+const STREAM_VALUES: "values"
+
+## StreamDeliveryError
+class StreamDeliveryError
+constructor(message?: string, cause?: unknown): StreamDeliveryError
+cause?: unknown
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+
+## StreamingModel
+interface StreamingModel
+generateStream(request: Request, onDelta: (delta: string) => void): Promise<Response>
+generate(request: Request): Promise<Response>
+
+## StreamKind
+type StreamKind = "checkpoint" | "debug" | "values" | "updates" | "messages" | "tasks"
+
+## StreamPart
+interface StreamPart
+runId: string
+sessionId: string
+kind: "checkpoint" | "debug" | "values" | "updates" | "messages" | "tasks"
+step?: number | undefined
+data?: unknown
+at?: string | undefined
+
+## stripToolCallMarkup
+function stripToolCallMarkup
+stripToolCallMarkup(content: string): string
+
+## StructuredOutput
+class StructuredOutput
+constructor(options?: StructuredOutputOptions): StructuredOutput
+schema: Record<string, unknown>
+name: string
+strategy: string
+maxRepairs: number
+validateOutput?: ((output: string) => MaybePromise<void>) | undefined
+repair?: ((output: string, error: unknown) => MaybePromise<string>) | undefined
+outputName(): string
+responseFormat(): ResponseFormat | undefined
+toolSpec(): ToolSpec
+middleware(): Middleware
+apply(result: { output: string; }): Promise<void>
+validateArguments(args: Record<string, unknown>): Promise<void>
+
+## StructuredOutputError
+class StructuredOutputError
+constructor(message?: string): StructuredOutputError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## StructuredOutputOptions
+interface StructuredOutputOptions
+schema?: Record<string, unknown> | undefined
+name?: string | undefined
+strategy?: string | undefined
+maxRepairs?: number | undefined
+validate?: ((output: string) => MaybePromise<void>) | undefined
+repair?: ((output: string, error: unknown) => MaybePromise<string>) | undefined
+
+## SubagentMode
+type SubagentMode = SubagentMode
+
+## SubagentRequest
+interface SubagentRequest
+parentSessionId: string
+agentId: string
+prompt: string
+context?: Record<string, unknown> | undefined
+mode?: SubagentMode | undefined
+history?: unknown[] | undefined
+
+## SubagentResult
+interface SubagentResult
+taskId?: string | undefined
+agentId?: string | undefined
+output: string
+usage?: unknown
+
+## SubagentRunner
+interface SubagentRunner
+run(request: SubagentRequest): Promise<SubagentResult>
+
+## SubagentStatus
+type SubagentStatus = SubagentStatus
+
+## SubagentTask
+interface SubagentTask
+id: string
+parentSessionId: string
+agentId: string
+mode: SubagentMode
+status: SubagentStatus
+output: string
+error: string
+createdAt: string
+updatedAt: string
+
+## SubagentUpdateUnsupported
+class SubagentUpdateUnsupported
+constructor(): SubagentUpdateUnsupported
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## SUMMARY_MARKER_PREFIX
+const SUMMARY_MARKER_PREFIX: "[context summary:"
+
+## Tool
+interface Tool
+name: string
+description: string
+invoke(args: Record<string, unknown>): Promise<unknown> | unknown
+
+## TOOL_CHOICE_AUTO
+const TOOL_CHOICE_AUTO: "auto"
+
+## TOOL_CHOICE_NONE
+const TOOL_CHOICE_NONE: "none"
+
+## TOOL_CHOICE_REQUIRED
+const TOOL_CHOICE_REQUIRED: "required"
+
+## ToolCall
+interface ToolCall
+id: string
+name: string
+arguments: Record<string, unknown>
+
+## toolCallFromWire
+function toolCallFromWire
+toolCallFromWire(raw: Record<string, unknown>): ToolCall
+
+## ToolCallLimitError
+class ToolCallLimitError
+constructor(message?: string): ToolCallLimitError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## toolCallToWire
+function toolCallToWire
+toolCallToWire(call: ToolCall): Record<string, unknown>
+
+## ToolNotFoundError
+class ToolNotFoundError
+constructor(message: string): ToolNotFoundError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## ToolNotSelectedError
+class ToolNotSelectedError
+constructor(message?: string): ToolNotSelectedError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## ToolResult
+interface ToolResult
+value?: unknown
+error?: unknown
+
+## ToolScope
+interface ToolScope
+mode: ToolScopeMode
+names?: string[] | undefined
+
+## ToolScopeMode
+type ToolScopeMode = ToolScopeMode
+
+## toolSelectionMiddleware
+function toolSelectionMiddleware
+toolSelectionMiddleware(selector: ToolSelector | null): Middleware
+
+## ToolSelector
+interface ToolSelector
+select(query: string, tools: ToolSpec[]): MaybePromise<string[]>
+
+## ToolSpec
+interface ToolSpec
+name: string
+description: string
+parameters?: Record<string, unknown> | undefined
+risk?: string | undefined
+
+## toolSpecToWire
+function toolSpecToWire
+toolSpecToWire(spec: ToolSpec): Record<string, unknown>
+
+## TraceContext
+interface TraceContext
+traceId: string
+spanId: string
+flags?: string | undefined
+tracestate?: string | undefined
+sampled?: boolean | undefined
+
+## TraceParent
+interface TraceParent
+version: string
+traceId: string
+spanId: string
+flags: string
+sampled: boolean
+
+## TraceStateMember
+interface TraceStateMember
+key: string
+value: string
+
+## truncateToTokens
+function truncateToTokens
+truncateToTokens(value: string, tokens: number): string
+
+## TypeNotAllowedError
+class TypeNotAllowedError
+constructor(message: string): TypeNotAllowedError
+code: string
+secondaryErrors: unknown[]
+addSecondary(error: unknown): void
+name: string
+message: string
+stack?: string | undefined
+cause?: unknown
+
+## usage
+function usage
+usage(inputTokens?: number, outputTokens?: number, cachedTokens?: number): Usage
+
+## Usage
+interface Usage
+inputTokens: number
+outputTokens: number
+cachedTokens?: number | undefined
+
+## useSnapshot
+const useSnapshot: <T>(snapshot: Snapshot, callback: () => T, untrusted?: boolean) => T
+
+## UUIDV4_RE
+const UUIDV4_RE: RegExp
+
+## validate
+function validate
+validate(schema: Schema | Record<string, unknown>, data: unknown): ValidationError[]
+
+## validateCausalLink
+const validateCausalLink: (value: unknown, untrusted?: boolean) => CausalLink
+
+## validateCorrelation
+const validateCorrelation: (value: unknown, untrusted?: boolean) => Snapshot
+
+## validateId
+const validateId: (value: unknown) => string
+
+## validateLink
+function validateLink
+validateLink(value: unknown, untrusted?: boolean): CausalLink
+
+## validateLinkUntrusted
+const validateLinkUntrusted: (link: unknown) => CausalLink
+
+## validateRef
+function validateRef
+validateRef(value: unknown, expectedTypes?: readonly string[] | null, untrusted?: boolean): Ref
+
+## validateRefUntrusted
+const validateRefUntrusted: (ref: unknown, expected?: readonly string[]) => Ref
+
+## validateSnapshot
+function validateSnapshot
+validateSnapshot(value: unknown, untrusted?: boolean): Snapshot
+
+## validateSnapshotUntrusted
+function validateSnapshotUntrusted
+validateSnapshotUntrusted(snapshot: unknown): Snapshot
+
+## validateTraceparent
+function validateTraceparent
+validateTraceparent(value: unknown): TraceParent
+
+## validateTracestate
+function validateTracestate
+validateTracestate(value: unknown): TraceStateMember[]
+
+## validateTrust
+function validateTrust
+validateTrust(manifest: Manifest, profile: string): void
+
+## ValidationError
+interface ValidationError
+path: string
+message: string
+
+## validId
+function validId
+validId(value: unknown): string
+
+## W3CPropagator
+class W3CPropagator
+constructor(): W3CPropagator
+inject(context?: TraceContext): Record<string, string>
+extract(headers: Record<string, unknown>, context?: TraceContext): TraceContext | undefined
+withContext<T>(headers: Record<string, unknown>, callback: () => T): T
+use<T>(headers: Record<string, unknown>, callback: () => T): T
+
+## withDeadlineContext
+function withDeadlineContext
+withDeadlineContext<T>(timeoutMs: number, callback: () => T): T
+
+## withSnapshot
+function withSnapshot
+withSnapshot<T>(snapshot: Snapshot, callback: () => T, untrusted?: boolean): T
+
+## WORLD_BASIS_STATUSES
+const WORLD_BASIS_STATUSES: readonly ["ready", "stale", "unknown", "conflicted"]
+
+## WORLD_STATE_KINDS
+const WORLD_STATE_KINDS: readonly ["observed", "reported", "derived", "inferred", "predicted", "simulated"]

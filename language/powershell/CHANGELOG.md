@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Add lifecycle-v1 observer bridge and optional bounded OTLP lifecycle adapter over the shared C# Core, with strict W3C, privacy, queue and flush tests in the normal suite.
+
+- Add public native SPEC `0.5.0` execution correlation commands wrapping the
+  shared C# `Praxo.Core.Correlation` profile for snapshot/ref/causal-link
+  validation, transitions, strict W3C trace context, observation, worker/MCP
+  envelope propagation and adoption, product mappings, and failure codes.
+- Native tests pass all 56 contract correlation vectors and all 24 COR
+  scenarios, including `AGENT_CORRELATION_INVALID` and
+  `AGENT_CORRELATION_CONFLICT` failure checks.
+
+## 0.22.0 - 2026-12-30
+
+Source tag `powershell/v0.22.0`.
+
+- Remove the legacy ungoverned `New-PraxoSubagentManager` export; use the
+  governed 0.4.0 delegation commands with the shared C# request/result/task seam.
+
 ## 0.21.0 - 2026-12-28
 
 Source tag `powershell/v0.21.0`.
@@ -57,11 +74,12 @@ Source tag `powershell/v0.20.0`.
   instead of being skipped, nested non-finite numbers reject, delegation
   requires explicit non-negative integer limits and trusted parent depth, and
   MCP IDs follow the schema pattern rather than the extension ID grammar.
-- Migration: source version `0.20.0` targets contract `0.4.0`; the staged tag is
-  `powershell/v0.20.0`, and PowerShell Gallery publication remains at the
-  previously published `0.19.0` until the release is published. Consumers of
-  the staged source must build `Praxo.PowerShell.dll` and keep it beside
-  `Praxo.Core.dll` in the module directory.
+- Migration: source version `0.20.0` targets contract `0.4.0`; source tag
+  `powershell/v0.20.0` is pushed to origin (tag created 2026-12-26 after the
+  source bump). PowerShell Gallery publication is tracked separately (current
+  recorded Gallery version is `0.21.0`). Building this source tree requires
+  building `Praxo.PowerShell.dll` and keeping it beside `Praxo.Core.dll` in the
+  module directory.
 
 ## 0.19.0 - 2026-12-23
 

@@ -333,7 +333,8 @@ nav:
       - Delegation and Retrieval: reference/delegation-and-retrieval.md
       - Embodied Integration: reference/embodied-integration.md
       - Contract Evolution: reference/contract-evolution.md
-      - Contract 0.4.0 Candidate: reference/contract-0-4.md
+      - Contract 0.4.0: reference/contract-0-4.md
+      - Contract 0.5.0: reference/contract-0-5.md
   - Security:
       - Security Model: security/index.md
       - Boundary Hardening: security/boundary-hardening.md
@@ -381,6 +382,7 @@ nav:
       - CI Workflows: contributing/ci-workflows.md
   - Releases:
       - Release Overview: releases/index.md
-      - Latest Release: releases/2.24.0.md
-      - Staged Source 2.26.0: releases/2.26.0.md
+      - Root Common Release 2.24.0: releases/2.24.0.md
+      - Go 2.26.0 Source Release: releases/2.26.0.md
+      - Go 2.27.0 Prepared Source Notes: releases/2.27.0.md
       - Release Process: project/release/releasing.md

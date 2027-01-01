@@ -43,8 +43,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 
 ## Package
 
-- `SPEC_VERSION`: `0.4.0`
-- Core version: `0.21.0`
+- `SPEC_VERSION`: `0.5.0`
+- Core version: `0.22.0`
 - Package: `praxo-core-ps`
 - Tier: core
 - License: MIT
@@ -171,8 +171,8 @@ PowerShell layer provides typed constructors and command wrappers.
 It also wraps the C# OpenTelemetry sink (`New-PraxoOtelSinkOptions`,
 `New-PraxoOtelSink`, `Send-PraxoOtelEvent`), retriever seam
 (`New-PraxoDocument`, `New-PraxoFuncRetriever`, `Invoke-PraxoRetrieve`), and
-synchronous subagent delegation (`New-PraxoFuncSubagentRunner`,
-`New-PraxoSubagentRequest`, `New-PraxoSubagentManager`, `Invoke-PraxoSubagent`).
+synchronous subagent delegation seam (`New-PraxoFuncSubagentRunner`,
+`New-PraxoSubagentRequest`, `Invoke-PraxoSubagent`).
 Event data stays excluded from OpenTelemetry spans unless listed in
 `AllowedDataKeys`.
 
@@ -189,8 +189,8 @@ frozen scopes, inherited policies, cancellation, and bounded admission
 `Invoke-PraxoDelegationDispatch`, `Invoke-PraxoDelegationRelease`,
 `Get-PraxoDelegationUsage`, `Close-PraxoGovernedDelegation`). The legacy 0.3.0
 portable loader (`PortableConfigBridge`) continues to accept only 0.3.0
-documents, and the generic `SubagentManager` path remains unchanged and separate
-from governed delegation. The module requires `Praxo.PowerShell.dll` beside
+documents; the legacy ungoverned `SubagentManager` path was removed in favor of
+governed delegation. The module requires `Praxo.PowerShell.dll` beside
 `Praxo.Core.dll`; it has no source-checkout fallback once packaged.
 
 The KELIVELA adapter (`New-PraxoKelivelaConfig`, `Open-PraxoKelivelaSession`,

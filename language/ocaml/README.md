@@ -1,8 +1,8 @@
 # PRAXO-CORE OCaml Framework Implementation
 
 PRAXO-CORE is an embeddable, MIT-licensed AI agent framework. This package is its
-native OCaml Core with source tag `ocaml/v0.24.0`, bound to execution contract
-`SPEC_VERSION` `0.4.0` with public governance, portable configuration/MCP and
+native OCaml Core with source tag `ocaml/v0.25.0`, bound to execution contract
+`SPEC_VERSION` `0.5.0` with public governance, portable configuration/MCP and
 governed delegation entry points. It passes all eleven vector groups, the core, candidate,
 contract04 and execution native tests on OCaml 4.14.2 bytecode and includes the native agent
 loop, governed execution entry, memory store,
@@ -247,7 +247,10 @@ Praxo_core.otel_emit sink event
 returns `document` values. `subagent_run` runs a caller-supplied
 `subagent_runner` synchronously and returns a `subagent_task` in a terminal
 state. It does not provide an asynchronous manager, durable queue, or
-cross-process worker.
+cross-process worker. No legacy ungoverned `SubagentManager` public symbol is
+exposed; the synchronous `subagent_run` helper seam remains as documented, and
+governed delegation is available through `Praxo_contract04.Delegation` and
+`Praxo_contract04.Delegation_agent`.
 
 ## Process plugin host
 

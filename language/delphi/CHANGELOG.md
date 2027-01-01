@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Add native lifecycle-v1 observer hooks and bounded OTLP lifecycle adapter with topology, metrics, strict W3C/links and explicit flush tests.
+
+- Add the native SPEC 0.5.0 execution-correlation profile: typed snapshot, reference, causal-link, and untrusted validation; run/action/attempt, retry, resume, context resolution and projection; strict W3C trace context and bounded observation/envelope/worker/MCP codecs; worker/MCP context adoption; and product reference mappings, with fixture-driven tests.
+
+## 0.24.0 - 2026-12-30
+
+Source tag `delphi/v0.24.0`.
+
+- Remove legacy ungoverned `TPraxoSubagentManager`; migrate tests, examples and documentation to governed `TPraxoContract04Delegation`. Shared `TPraxoSubagentRequest`, `TPraxoSubagentResult`, `TPraxoSubagentTask` and `TPraxoSubagentRunner` DTOs remain.
+
 ## 0.23.0 - 2026-12-28
 
 Source tag `delphi/v0.23.0`.
@@ -14,7 +24,7 @@ Source tag `delphi/v0.23.0`.
 
 ## 0.22.0 - 2026-12-25
 
-Staged source tag `delphi/v0.22.0` (tag not created; registry publication unchanged).
+Source tag `delphi/v0.22.0` (pushed); OPM listing remains `0.15.0` (`0.22.0` OPM zip/json are GitHub release assets).
 
 - Bind `SPEC_VERSION` `0.4.0` with public native governance, portable configuration/MCP and governed delegation entry points.
 - Add `praxo_contract04_{json,schema,types,lifecycle,config,delegation}.pas` modules for strict JSON/SHA256, schema validation, config assembly/lifecycle, MCP/extension preflight and governed delegation with shared budgets, inherited policy, frozen scope, immutable depth, cancellation and concurrent admission.
@@ -117,9 +127,11 @@ governed-execution units. Verified under FPC 3.2.2: native suite, API snapshot,
 raw and declared-unit allow/deny consumers, and packaging regressions. OPM
 listing and Lazarus IDE installation remain unverified.
 
-## 0.12.1 - Packaging Correction (Prepared, Not Published)
+## 0.12.1 - Packaging Correction (Source Tag and Release Published)
 
-Prepared source tag `delphi/v0.12.1`; no tag or release has been created.
+Prepared before tagging at the bump commit; source tag `delphi/v0.12.1` was
+subsequently created on 2026-12-07 and pushed, with a published GitHub
+Release. Registry/OPM listing status is separate.
 `PraxoSpecVersion` remains `0.3.0`. This is a packaging-only correction;
 the Pascal runtime behavior and public API are unchanged from `delphi/v0.12.0`.
 
@@ -144,7 +156,8 @@ reports `0.11.0` and declares only 13 units. Raw-source allow/deny passes while
 declared-only compilation fails. Its tag and release assets must remain
 immutable. This separately versioned `0.12.1` packaging patch does not advance
 the verified published metadata baseline of `0.11.0` or establish OPM listing
-or Lazarus IDE installation. Publication remains pending parent verification.
+or Lazarus IDE installation. OPM listing publication remains separate from the
+published source tag and GitHub Release.
 
 ## 0.12.0 - 2026-12-06
 

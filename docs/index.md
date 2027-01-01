@@ -70,11 +70,15 @@ above; source tags do not imply package-registry availability.
 
 ## Current Release
 
-Go `v2.24.0` is the published source release (contract `0.4.0` active); see the
-[2.24.0 release notes](releases/2.24.0.md) for changes and limitations. Install
-without a version pin with
-`go get github.com/axisvela/praxo-core-go/v2` (the registry may lag the source).
-See the [release overview](releases/index.md) for older versions.
+Release streams are versioned independently:
+
+- **Root common part:** GitHub Latest Release is `v2.24.0` (root tag `v2.24.0`); see the [2.24.0 release notes](releases/2.24.0.md) for its scope and limitations.
+- **Go reference source/module:** `v2.26.0` (monorepo source tag `go/v2.26.0`, module tag `v2.26.0` on `axisvela/praxo-core-go`, and Go module proxy `v2.26.0`, all published). Install with `go get github.com/axisvela/praxo-core-go/v2` (omit a version pin to follow the current module release, or pin `@v2.26.0`); see the [2.26.0 source release notes](releases/2.26.0.md).
+- **Python and TypeScript:** PyPI `praxo-core==0.28.0` and npm `@axisvela/praxo-core@0.28.0` are published and passed downloaded-package consumer checks.
+- **Java:** source and GitHub Release JAR are `0.28.0` (`java/v0.28.0`), while Maven Central remains at `0.20.0`.
+- **Active contract:** `SPEC_VERSION` `0.4.0`, activated on 2026-12-24 with `2.24.0` (root common part and then-current `go/v2.24.0`); `0.3.0` and `0.2.0` remain supported on frozen snapshots.
+
+See the [release overview](releases/index.md) for older versions and [registry publication status](languages/registry-status.md) for per-language registry versions.
 
 PRAXO-CORE is a framework, not a hosted service or a turnkey chat UI.
 [AxisVela integrations](integrations/ecosystem.md) are optional.

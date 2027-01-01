@@ -1,5 +1,5 @@
 # PRAXO-CORE Nim API 0.12.0
-# SPEC_VERSION 0.4.0
+# SPEC_VERSION 0.5.0
 # Candidate only; target execution contract 0.3.0; not accepted
 
 Action
@@ -49,6 +49,10 @@ InterruptDecision
 InterruptHandler
 JsonStrictError04
 LegacyContract04
+LifecycleObserver
+LifecycleRecord
+LifecycleScope
+LifecycleSpan
 METRIC_FIELDS
 Manifest
 MaxPortableInt04
@@ -112,6 +116,7 @@ ToolSelection
 ToolSpec
 Usage
 ValidationError
+activateLifecycleSpan
 addUsage
 admit
 allRecords
@@ -151,6 +156,7 @@ effects04
 emit
 encodeJson
 enterDeadline
+enterLifecycle
 errorCode
 estimateTokens
 extractJson
@@ -159,6 +165,7 @@ failingModel
 fallbackModel
 fieldAt04
 filterSink
+finishLifecycleSpan
 fromInts
 fromStrings
 generate
@@ -176,6 +183,9 @@ isComplete04
 isNullNode
 jsonEquals
 launchAgent04
+leaveLifecycle
+lifecycleId
+lifecycleOutcome
 limitsJson04
 loadOutcome
 marshal
@@ -226,6 +236,7 @@ newUsage
 nodeCancelled04
 normalizePath
 numberValue
+observeLifecycle
 openOwned04
 outcome
 ownedMcp04
@@ -275,6 +286,7 @@ selectTools
 semanticDiagnostics04
 sha256Hex04
 start
+startLifecycleSpan
 staticModel
 stop
 strAt04
@@ -282,6 +294,7 @@ streamKinds
 stripToolCallMarkup
 structuredOutput
 subagentRun
+suspendLifecycleSpan
 taskNode04
 taskState04
 toolCall

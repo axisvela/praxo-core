@@ -101,6 +101,46 @@ The following require a major release:
 
 ## Behavioral and Validation Changes
 
+### Legacy `SubagentManager` Removal Exception (2026-12-30)
+
+On 2026-12-30 the project owner approved a narrow named exception to the
+ordinary v2 deprecation rule: remove the legacy ungoverned `SubagentManager`
+public symbols immediately from the Go `v2` module line instead of keeping them
+through an additional minor release. This exception is limited to:
+
+- `pkg/agent/delegation.SubagentManager`, `NewSubagentManager`, and its
+  `Launch`, `Check`, `Wait`, `Update`, `Cancel`, `Prune`, and `List` methods;
+- the corresponding `pkg/agent` aliases `SubagentManager` and
+  `NewSubagentManager`.
+
+No other Go `v2` declaration is removed by this exception. Shared delegation
+data contracts (`SubagentMode`, `SubagentStatus`, `SubagentRequest`,
+`SubagentResult`, `SubagentRunner`, `ControllableRunner`, `SubagentTask`, and
+`ErrSubagentUpdateUnsupported`) remain available, and `contract04` governed
+delegation aliases remain valid. The replacement is the public governed
+delegation engine in `pkg/agent/governeddelegation` (`New`, `NewManager`,
+`Node`, `Manager`, `Handle`, `Limits`, `ParseLimits`) with the existing
+`contract04` facade; `adapters/multiagent.Supervisor` keeps its runner-based
+convenience API without depending on the removed symbols. There is no shim:
+callers pinned to `v2.26.0` retain the old declarations, while source releases
+after this change require migration to the governed engine. This named removal
+does not relax additive-only rules for any other `pkg/...` API and makes no
+shared-wire change.
+
+### Non-Go Legacy Manager Removal Migration (2026-12-30)
+
+For the `0.x` Core implementations that exposed legacy ungoverned named
+`SubagentManager` symbols (Python, TypeScript, Java, Rust, C#, PowerShell, PHP,
+Swift, D, Dart, Delphi, Elixir, Ruby, and V), the 2026-12-30 migration removes
+those named manager symbols and migrates in-repo callers, tests, examples, and
+documentation to the versioned `contract04` governed delegation engine. Shared
+`Subagent*` DTO/runner types and update-unsupported error contracts remain.
+This is a breaking source change for those `0.x` lines and requires a minor
+source release and migration note before publication; previously published
+packages retain their earlier APIs. The 16 implementations without a named
+legacy manager expose only synchronous helper seams, which remain documented
+and are not governed delegation. No shared wire format changed.
+
 ### Governed-Default Migration Exception
 
 On 2026-12-04 the project owner explicitly selected the existing Go v2 module

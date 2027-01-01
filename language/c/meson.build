@@ -37,6 +37,20 @@ sources = files(
   'src/vectors_core.c',
   'src/vectors_agent.c',
   'src/conformance.c',
+  'src/correlation_json.c',
+  'src/correlation_validation.c',
+  'src/correlation_core.c',
+  'src/correlation_ops.c',
+  'src/correlation_propagation.c',
+  'src/correlation_observation.c',
+  'src/correlation_envelope.c',
+  'src/correlation_mapping.c',
+  'src/correlation_mapping_products.c',
+  'src/correlation_mapping_records.c',
+  'src/correlation_mapping_ontovela.c',
+  'src/otel_lifecycle.c',
+  'src/otel_lifecycle_payload.c',
+  'src/otel_propagation.c',
 )
 
 libpraxo_core = static_library(
@@ -51,6 +65,9 @@ install_headers(
   'include/praxo.h',
   'include/praxo_core.h',
   'include/praxo_plugin_process.h',
+  'include/praxo_correlation.h',
+  'include/praxo_lifecycle.h',
+  'include/praxo_otel_lifecycle.h',
 )
 
 praxo_core_dep = declare_dependency(

@@ -13,7 +13,10 @@ and later declarations are tracked by versioned API snapshots.
 declarations are identical to `2.5.0`. `2.5.2` is a security patch; its exported
 `pkg/...` declarations are identical to `2.5.1`. `2.6.0` is a minor release; its
 exported `pkg/...` declarations are identical to `2.5.2`. `2.7.0` is a minor
-release; its exported `pkg/...` declarations are identical to `2.6.0`. The `1.0.0` surface
+release; its exported `pkg/...` declarations are identical to `2.6.0`. `2.27.0`
+(source candidate) adds `pkg/correlation`, publishes `pkg/agent/governeddelegation`,
+and removes the named legacy `SubagentManager`/`NewSubagentManager` symbols under
+the compatibility-policy exception; see `api/2.27.0.txt`. The `1.0.0` surface
 remains frozen; new declarations are additive.
 
 ## Audit Result
@@ -54,7 +57,8 @@ Not covered:
 | --- | --- |
 | `pkg/agent` | `Agent`, `Options`, `Profile`, `New`, compatibility aliases for capability types |
 | `pkg/agent/context` | budgets, compaction, summarization, offload, `AGENTS.md` |
-| `pkg/agent/delegation` | async subagent manager, modes, waiting, and terminal-task pruning |
+| `pkg/agent/delegation` | shared delegation DTOs, modes, runner interfaces, statuses |
+| `pkg/agent/governeddelegation` | public governed delegation engine (`Node`, `Manager`, `Handle`, `Limits`) |
 | `pkg/agent/evaluation` | rubrics and evaluators |
 | `pkg/agent/hitl` | interrupt actions, decisions, handlers |
 | `pkg/agent/middleware` | call limits, fallback, PII, structured output, tool selection, context editing, todos |
@@ -62,6 +66,7 @@ Not covered:
 | `pkg/agent/types` | shared run-state contracts |
 | `pkg/checkpoint` | `Checkpoint`, `Store`, recovery types |
 | `pkg/conformance` | reusable VFS, memory, sandbox, event, policy, gateway, model, tool, and retriever contract checks |
+| `pkg/correlation` | proposed 0.5.0 execution correlation profile reference (`Snapshot`, `Ref`, transitions, propagation, mappings) |
 | `pkg/event` | `Event`, `Sink`, multi/filter/publisher sinks |
 | `pkg/flow` | `Runnable`, `Chain`, `Parallel` |
 | `pkg/formatter` | `Formatter`, detection/execution registry |

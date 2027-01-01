@@ -1,8 +1,8 @@
 program adapter_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_core, praxo_otel, praxo_retriever,
-  praxo_delegation;
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_core, praxo_otel, praxo_retriever,
+  praxo_delegation, praxo_contract04_types, praxo_contract04_delegation;
 
 type
   TFakeOtelTransport = class
@@ -472,99 +472,59 @@ begin
   WriteLn('test_retriever passed');
 end;
 
-function CompleteRunner(const Request: TPraxoSubagentRequest):
-  TPraxoSubagentResult;
-begin
-  Result.TaskId := 'task-1';
-  Result.AgentId := Request.AgentId;
-  Result.Output := 'done';
-end;
-
-function FailRunner(const Request: TPraxoSubagentRequest):
-  TPraxoSubagentResult;
-begin
-  Result.TaskId := '';
-  Result.AgentId := '';
-  Result.Output := '';
-  raise EPraxoDelegation.CreateCode('BOOM', 'boom');
-end;
-
-function CrashRunner(const Request: TPraxoSubagentRequest):
-  TPraxoSubagentResult;
-begin
-  Result.TaskId := '';
-  Result.AgentId := '';
-  Result.Output := '';
-  raise Exception.Create('boom');
-end;
-
-function FakeDelegationClock: UTF8String;
-begin
-  Result := '2026-11-13T00:00:00.000Z';
-end;
-
-procedure CheckSubagentInvalid(Manager: TPraxoSubagentManager;
-  const Request: TPraxoSubagentRequest; const Detail: UTF8String);
-var
-  Caught: Boolean;
-begin
-  Caught := False;
-  try
-    Manager.Run(Request);
-  except
-    on E: EPraxoDelegation do
-    begin
-      Caught := True;
-      Check(E.Code = 'SUBAGENT_INVALID', Detail);
-    end;
-  end;
-  Check(Caught, Detail);
-end;
-
 procedure TestDelegation;
 var
-  Manager: TPraxoSubagentManager;
+  Manager: TPraxoContract04Delegation;
+  Limits: TJSONObject;
+  MaxDepth: TJSONData;
+  Admission: TPraxoContract04Admission;
+  Reserved: TPraxoContract04ReservationResult;
+  RecordNames, WriteNames: TPraxoStringArray;
   Request: TPraxoSubagentRequest;
-  Task: TPraxoSubagentTask;
+  SubagentResult: TPraxoSubagentResult;
+  SubagentTask: TPraxoSubagentTask;
 begin
-  Manager := TPraxoSubagentManager.Create;
+  Request.ParentSessionId := 'parent';
+  Request.AgentId := 'child';
+  Request.Prompt := 'look up';
+  Request.Mode := 'fork';
+  SubagentResult.TaskId := 'task-1';
+  SubagentResult.AgentId := Request.AgentId;
+  SubagentResult.Output := 'done';
+  SubagentTask.Id := 'subagent';
+  SubagentTask.Status := 'completed';
+  Check((Request.ParentSessionId = 'parent') and
+    (SubagentResult.Output = 'done') and
+    (SubagentTask.Status = 'completed'), 'shared delegation DTOs');
+
+  SetLength(RecordNames, 1);
+  RecordNames[0] := 'record';
+  SetLength(WriteNames, 1);
+  WriteNames[0] := 'write';
+  MaxDepth := TJSONInt64Number.Create(1);
+  Limits := TJSONObject.Create;
   try
-    Manager.Runner := @CompleteRunner;
-    Manager.Clock := @FakeDelegationClock;
-    Request.ParentSessionId := 'parent';
-    Request.AgentId := 'child';
-    Request.Prompt := 'look up';
-    Request.Mode := 'fork';
-
-    Task := Manager.Run(Request);
-    Check(Task.Id = 'subagent', 'delegate id');
-    Check(Task.ParentSessionId = 'parent', 'delegate parent');
-    Check(Task.AgentId = 'child', 'delegate agent');
-    Check(Task.Mode = 'fork', 'delegate mode');
-    Check(Task.Status = 'completed', 'delegate completed');
-    Check(Task.Output = 'done', 'delegate output');
-    Check(Task.Error = '', 'delegate completed error empty');
-    Check(Task.CreatedAt = '2026-11-13T00:00:00.000Z', 'delegate created');
-    Check(Task.UpdatedAt = '2026-11-13T00:00:00.000Z', 'delegate updated');
-
-    Request.Mode := 'isolated';
-    Manager.Runner := @FailRunner;
-    Task := Manager.Run(Request);
-    Check(Task.Status = 'failed', 'delegate failed status');
-    Check(Task.Error = 'BOOM', 'delegate preserved error code');
-
-    Manager.Runner := @CrashRunner;
-    Task := Manager.Run(Request);
-    Check(Task.Status = 'failed', 'delegate generic failed status');
-    Check(Task.Error = 'SUBAGENT_ERROR', 'delegate generic error code');
-
-    Request.ParentSessionId := '';
-    Request.AgentId := 'child';
-    CheckSubagentInvalid(Manager, Request, 'delegate empty parent');
-
-    Request.ParentSessionId := 'parent';
-    Request.AgentId := '';
-    CheckSubagentInvalid(Manager, Request, 'delegate empty agent');
+    Limits.Add('childRuns', Int64(2));
+    Limits.Add('modelCalls', Int64(2));
+    Limits.Add('toolCalls', Int64(1));
+    Manager := TPraxoContract04Delegation.Create(MaxDepth, Limits,
+      RecordNames, RecordNames, RecordNames);
+  finally
+    MaxDepth.Free;
+    Limits.Free;
+  end;
+  try
+    Admission := Manager.Admit(Manager.Root, RecordNames, 'child');
+    Check((Admission.Outcome = 'admitted') and (Admission.Parent <> nil),
+      'governed delegation admitted');
+    Check(Manager.Admit(Manager.Root, WriteNames, 'escape').Outcome =
+      'scope-denied', 'governed delegation scope');
+    Reserved := Manager.Reserve(Admission.Parent, 'toolCalls', 'reserve-1',
+      'record');
+    Check(Reserved.Outcome = 'reserved', 'governed delegation reserved');
+    Check(Manager.Dispatch(Reserved.Reservation) = 'dispatched',
+      'governed delegation dispatched');
+    Check(Manager.Effects = 1, 'governed delegation effects');
   finally
     Manager.Free;
   end;

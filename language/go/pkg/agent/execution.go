@@ -24,6 +24,7 @@ type preparedTool struct {
 	skip           bool
 	result         any
 	err            error
+	actionID       string
 }
 
 type toolOutcome struct {
@@ -31,7 +32,7 @@ type toolOutcome struct {
 	err   error
 }
 
-func runTools(ctx context.Context, prepared []preparedTool, parallel int) []toolOutcome {
+func (a *Agent) runTools(ctx context.Context, prepared []preparedTool, parallel int) []toolOutcome {
 	out := make([]toolOutcome, len(prepared))
 	if parallel <= 1 || len(prepared) <= 1 {
 		for i := range prepared {
@@ -43,7 +44,8 @@ func runTools(ctx context.Context, prepared []preparedTool, parallel int) []tool
 				out[i].err = err
 				continue
 			}
-			out[i].value, out[i].err = invokeTool(ctx, prepared[i].tool, prepared[i].call)
+			itemCtx := withLifecycleIDs(ctx, lifecycleIDs{actionID: prepared[i].actionID})
+			out[i].value, out[i].err = invokeTool(itemCtx, prepared[i].tool, prepared[i].call)
 		}
 		return out
 	}
@@ -63,7 +65,8 @@ func runTools(ctx context.Context, prepared []preparedTool, parallel int) []tool
 					out[i].err = err
 					continue
 				}
-				out[i].value, out[i].err = invokeTool(ctx, prepared[i].tool, prepared[i].call)
+				itemCtx := withLifecycleIDs(ctx, lifecycleIDs{actionID: prepared[i].actionID})
+				out[i].value, out[i].err = invokeTool(itemCtx, prepared[i].tool, prepared[i].call)
 			}
 		}()
 	}
@@ -117,8 +120,11 @@ func (a *Agent) callModel(ctx context.Context, call *ModelCall) (model.Response,
 		}
 		resp = *call.Response
 	} else if err := a.Retry.Do(ctx, func() error {
+		attemptCtx := nextLifecycleAttempt(ctx, "model")
+		a.observeLifecycle(attemptCtx, LifecycleModelAttempt, LifecycleStart, nil)
 		var err error
-		resp, err = a.generate(ctx, req)
+		resp, err = a.generate(attemptCtx, req)
+		a.observeLifecycle(attemptCtx, LifecycleModelAttempt, LifecycleEnd, err)
 		return err
 	}); err != nil {
 		return model.Response{}, err
@@ -147,13 +153,20 @@ func (a *Agent) authorize(ctx context.Context, action policy.Action) error {
 	if a.Policy == nil {
 		return nil
 	}
-	decision, err := a.Policy.Authorize(ctx, action)
+	policyCtx := nextLifecycleAttempt(ctx, "policy")
+	a.observeLifecycle(policyCtx, LifecyclePolicy, LifecycleStart, nil)
+	decision, err := a.Policy.Authorize(policyCtx, action)
 	if err != nil {
-		return fmt.Errorf("%w: %w", errPolicyFailed, err)
+		wrapped := fmt.Errorf("%w: %w", errPolicyFailed, err)
+		a.observeLifecycle(policyCtx, LifecyclePolicy, LifecycleEnd, wrapped)
+		return wrapped
 	}
 	if !decision.Allowed {
-		return fmt.Errorf("%w: agent: %s denied: %s", ErrPolicyDenied, action.Kind, decision.Reason)
+		wrapped := fmt.Errorf("%w: agent: %s denied: %s", ErrPolicyDenied, action.Kind, decision.Reason)
+		a.observeLifecycle(policyCtx, LifecyclePolicy, LifecycleEnd, wrapped)
+		return wrapped
 	}
+	a.observeLifecycle(policyCtx, LifecyclePolicy, LifecycleEnd, nil)
 	return nil
 }
 

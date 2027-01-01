@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `PRAXO-CORE`
 - registry: [GitHub release / OPM](https://github.com/axisvela/praxo-core/releases)
-- version: `0.23.0`
+- version: `0.24.0`
 - install: `Download Delphi assets from https://github.com/axisvela/praxo-core/releases`
 - install_source: `Source checkout: language/delphi (see README)`
-- source_tag: `delphi/v0.23.0`
+- source_tag: `delphi/v0.24.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/delphi/
 
 # Start
@@ -51,7 +51,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`TPraxoMcpClient`; stdio and `TPraxoHttpMcpTransport` for Streamable HTTP 2025-03-26 with redirect refusal, bounded reads, timeout classification (`MCP_TIMEOUT`), and loopback success/redirect/timeout fixtures)
 - Harmovela sink: native (`TPraxoHarmovelaSink`; `fphttpclient` default transport rejects redirects, bounds reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and has loopback fixtures)
 - OpenTelemetry sink: native (`TPraxoOtelSink` and `TPraxoOtelMetrics`; `fphttpclient` default transport rejects redirects, bounds reads and 30-second connect/I/O timeouts, supports `TimeoutMs`, and allows caller-supplied `TPraxoOtelTransport`)
-- Subagent delegation: native (synchronous seam) (`TPraxoSubagentManager.Run`; no asynchronous manager)
+- Subagent delegation: native (governed) (`TPraxoContract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `TPraxoSubagentManager` removed)
 - Retriever: native (`TPraxoDocument`, `TPraxoRetriever`, `PraxoRetrieveDocuments`)
 
 # Boundaries

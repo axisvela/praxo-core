@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-31
+
+Source tag `matlab/v0.24.0`.
+
+- Add the shared `+praxo/+correlation` native SPEC `0.5.0` execution
+  correlation profile in `language/matlab-octave-core`: snapshot/ref/link
+  validation with untrusted handling, `start_run`, `start_action`,
+  `start_attempt`, `authorize_retry`, `resume_run`, `add_causal_link`,
+  `add_domain_ref`, `resolve_context`, `project`, strict W3C
+  traceparent/tracestate validation, observation/envelope/worker/MCP `_meta`
+  codecs, worker/MCP context adoption, product mappings, and
+  `AGENT_CORRELATION_INVALID`/`AGENT_CORRELATION_CONFLICT` errors.
+- Add native GNU Octave verification for all 56 `contract-0.5.0` hand vectors
+  and all 24 `cor.json` scenarios; native MATLAB remains unverified. Published
+  `0.23.0` API snapshots and `SPEC_VERSION` `0.4.0` bindings are unchanged.
+- Exported symbols recorded for the next API bump: `praxo.correlation.`
+  `spec_version`, `validate`, `validate_snapshot`, `validate_ref`,
+  `validate_link`, `project_ref`, `project`, `canonical_json`, `node_to_value`,
+  `error_code`, `invalid`, `conflict`, `internal`, `start_run`, `start_action`,
+  `start_attempt`, `authorize_retry`, `resume_run`, `add_causal_link`,
+  `add_domain_ref`, `resolve_context`, `validate_traceparent`,
+  `format_traceparent`, `validate_tracestate`, `encode_observation`,
+  `decode_observation`, `encode_envelope`, `decode_envelope`, `encode_worker`,
+  `decode_worker`, `encode_mcp_meta`, `decode_mcp_meta`, `adopt_context`,
+  `adopt_worker_context`, `adopt_mcp_context`, `map_ref`,
+  `map_nomivela_evidence`, `map_eidovela_context`, `map_symbivela_record`,
+  `map_rheovela_record`, `map_aegivela_record`, `map_harmovela_envelope`,
+  `map_ontovela_assertion`, `map_ontovela_effect`, `map_kelivela_record`.
+
 ## 0.23.0 - 2026-12-28
 
 Source tag `matlab/v0.23.0`.
@@ -37,7 +66,9 @@ Source tag `matlab/v0.22.0`.
 - Governed delegation adds strict explicit root limits, frozen delegable scope,
   inherited parent policy, shared root ledger reservations/dispatch/cancel,
   real Agent child runs, 17 trace replays, and native serial admission tests.
-  The generic subagent manager does not become governed automatically.
+  No legacy ungoverned `SubagentManager` public symbol is exposed; the
+  synchronous `praxo.subagent_run` helper seam remains as documented, and
+  governed delegation is available through `delegation04_manager`.
 - Intentional changes: present optional MCP binding mismatches reject rather
   than skip; nested non-finite JSON numbers reject; delegation limits are
   explicit integers and depth is immutable from trusted parent handles.

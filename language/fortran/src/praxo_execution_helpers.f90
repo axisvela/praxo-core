@@ -2,6 +2,7 @@ module praxo_execution_helpers
   use praxo_types
   use praxo_interfaces
   use praxo_agent, only: agent_options
+  use praxo_lifecycle
   implicit none
   private
   public :: execution_prepare_call, execution_authorize
@@ -121,8 +122,10 @@ contains
     character(*), intent(in) :: session_id, kind, name, arguments
     type(sdk_error), intent(inout) :: error
     type(decision) :: verdict
+    integer :: policy_token
     ok = .true.
     if (.not. associated(base%gate)) return
+    call lifecycle_begin('policy', policy_token)
     verdict = base%gate%check(action(kind, session_id, name, arguments))
     ok = verdict%allowed
     if (.not. ok) then
@@ -134,6 +137,7 @@ contains
         error%message = 'policy backend unavailable'
       end if
     end if
+    call lifecycle_end(policy_token, error)
   end function
 
   logical function execution_allowed(names, name) result(matches)

@@ -18,7 +18,6 @@ require_relative 'contract04/governance'
 module Praxo
   module Contract04
     SPEC_VERSION = '0.4.0'.freeze
-    raise 'Contract04 SPEC_VERSION mismatch' unless Praxo::SPEC_VERSION == SPEC_VERSION
 
     module_function
 

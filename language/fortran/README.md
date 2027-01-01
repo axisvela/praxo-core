@@ -9,7 +9,7 @@ Use it when an existing Fortran application needs a governed model/tool loop
 without adding a Python or Go sidecar. It is not an HTTP user agent, crawler,
 hosted agent service, or model provider.
 
-Current source version is `0.24.0` with pushed source tag `fortran/v0.24.0` (source
+Current source version is `0.25.0` with pushed source tag `fortran/v0.25.0` (source
 tag pushed to origin; this implementation is source-only and no registry package
 is published for it). The primary declared `SPEC_VERSION` constant (`PRAXO_SPEC_VERSION` in
 `praxo_types`) is `0.4.0`, and `PRAXO_SDK_VERSION` is `0.23.0`. Version `0.6.0`
@@ -52,7 +52,10 @@ path (`praxo_contract04_*` modules):
   parent/descendant budgets, descendant cancellation, and non-refunded failed
   calls. All 17 `delegation.json` traces replay on native boundaries, and real
   child/descendant `run_agent` runs execute through `contract04_delegation_launch_agent`
-  with shared budget and policy gates.
+  with shared budget and policy gates. No legacy ungoverned `SubagentManager`
+  public symbol is exposed; the synchronous `subagent_run` helper seam remains
+  as documented, and governed delegation is available through the
+  `praxo_contract04_delegation*` modules.
 
 Native entry points and limits for 0.4.0:
 

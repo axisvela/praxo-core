@@ -463,7 +463,7 @@ pub fn semanticDiagnostics(allocator: Allocator, document: json.Json, host_allow
     var list = std.array_list.Managed(Diagnostic).init(allocator);
     const version = json.get(document, "contractVersion");
     if (version != null and version.? == .string and isSemverText(version.?.string) and
-        !std.mem.eql(u8, version.?.string, spec.SPEC_VERSION))
+        !std.mem.eql(u8, version.?.string, spec.CONTRACT_VERSION))
     {
         appendDiag(&list, "semantics", "CONFIG_CONTRACT_UNSUPPORTED", "contractVersion", "execution contract must match the installed release");
     }

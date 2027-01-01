@@ -11,6 +11,20 @@ from ..errors import PraxoError
 from ..event import Event
 from ..execution import metric_labels
 from ._http import origin_bound_opener
+from ._otel_lifecycle import (
+    Lifecycle,
+    LifecycleOptions,
+    OtelLifecycle,
+    new_lifecycle,
+)
+from ._otel_propagation import (
+    InvalidTraceParentError,
+    Propagator,
+    W3CPropagator,
+    new_w3c_propagator,
+    parse_trace_parent,
+    parse_trace_state,
+)
 
 Transport = Callable[[str, dict[str, str], bytes], tuple[int, bytes]]
 
@@ -237,3 +251,19 @@ def _fnv1a(text: str, seed: int) -> int:
         value ^= byte
         value = (value * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
     return value
+
+
+__all__ = [
+    "InvalidTraceParentError",
+    "Lifecycle",
+    "LifecycleOptions",
+    "OtelLifecycle",
+    "OtelMetrics",
+    "OtelSink",
+    "Propagator",
+    "W3CPropagator",
+    "new_lifecycle",
+    "new_w3c_propagator",
+    "parse_trace_parent",
+    "parse_trace_state",
+]

@@ -1,7 +1,7 @@
 # PRAXO-CORE V Framework Implementation
 
-V is a native Core implementation with source tag `v/v0.22.0`, bound to
-`SPEC_VERSION` `0.4.0` with public governance, portable configuration/MCP and
+V is a native Core implementation with source tag `v/v0.23.0`, bound to
+`SPEC_VERSION` `0.5.0` with public governance, portable configuration/MCP and
 governed delegation entry points. It passes all eleven shared vector groups with `V 0.5.2`
 and includes the native agent loop, context compaction, memory store, path
 policy, checkpoint allowlist, and tool-call parsing. Tool selection, PII
@@ -15,7 +15,7 @@ readiness.
 The Core does not call Go or another language runtime. It includes streaming
 OpenAI-compatible and non-streaming
 OpenAI-compatible, Anthropic, and Gemini model adapters, an OpenTelemetry event
-sink, a retriever seam, and synchronous subagent delegation; plugin hosts remain
+sink, a retriever seam, and governed delegation entry points; plugin hosts remain
 outside the declared Core scope.
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for V, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -259,23 +259,32 @@ documents := praxo.retrieve_documents(retriever.retrieve, 'hello', 3) or {
 }
 ```
 
-## Synchronous Subagent Delegation
+## Governed Delegation
 
-`subagent_manager` wraps a `SubagentRunner` function. `SubagentManager.run`
-builds a `SubagentRequest`, invokes the runner synchronously, and returns a
-terminal `SubagentTask` in `completed` or `failed` state. Runner errors are
-preserved as the task error code; other errors become `SUBAGENT_ERROR`. An empty
-parent session id or agent id returns `SUBAGENT_INVALID`. No asynchronous
-manager, remote worker, or durable scheduling is provided.
+`contract04_new_delegation_config` creates a root-owned governed delegation
+manager with explicit depth, shared `childRuns`, `modelCalls`, and `toolCalls`
+budgets, frozen tool scope, inherited policy, cancellation, and bounded
+workers. `launch_agent` admits and runs a child Agent; `wait`/`wait_timeout`
+return its terminal task result; `cancel` propagates cancellation. Callers can
+also reserve, dispatch, or release `modelCalls`/`toolCalls` directly. The legacy
+ungoverned `SubagentManager`, `subagent_manager`, and `subagent_run` symbols
+were removed on 2026-12-30 under the named compatibility exception; shared
+`SubagentRequest`, `SubagentResult`, and `SubagentTask` types and helper
+constructors remain. No remote worker or durable scheduling is provided.
 
 ```v
-runner := fn (request praxo.SubagentRequest) !praxo.SubagentResult {
-	return praxo.subagent_result('task-1', request.agent_id, 'done')
-}
-manager := praxo.subagent_manager(runner)
-task := manager.run(praxo.subagent_request('parent', 'child', 'look up')) or {
+import x.json2
+
+root := praxo.parse_json('{"tools":["lookup"],"delegable":["lookup"],"ceiling":["lookup"],"limits":{"childRuns":1,"modelCalls":2,"toolCalls":1},"maxDepth":1}') or {
 	panic(err)
 }
+mut manager := praxo.contract04_new_delegation_config(root, [lookup_tool],
+	[]praxo.Contract04Policy{}, 1, 4) or { panic(err) }
+task := manager.launch_agent(manager.root(), ['lookup'], model,
+	praxo.session('child', []praxo.Message{}), 'look up', none, json2.null, none, []) or {
+	panic(err)
+}
+result := task.wait()
 ```
 
 ## Current Limits

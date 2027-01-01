@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 0.26.0 - 2026-12-31
+
+Source tag `cpp/v0.26.0`.
+
+- Add the SPEC `0.5.0` execution correlation profile in
+  `include/praxo/correlation.hpp` under `praxo::correlation`: validated
+  snapshot refs/links and transitions, W3C traceparent/tracestate observation
+  propagation, bounded envelope/worker/MCP adoption, and product record
+  mappings with `AGENT_CORRELATION_INVALID` /
+  `AGENT_CORRELATION_CONFLICT` errors via `CorrelationError`.
+- Add native `praxo-cpp-correlation05-tests` covering all 56 hand vectors and
+  all 24 COR model scenarios. New exported symbols for the next API snapshot
+  bump are recorded in `API-0.5.0-SYMBOLS.md`; `api/*.txt` snapshots remain
+  unchanged and `api-snapshot.py --check` is expected to stay stale until the
+  next version bump.
+- Add Task 4 O3 `lifecycle-v1` observation hooks in `include/praxo/lifecycle.hpp`
+  and `AgentOptions::lifecycle`: bounded run/policy/model/tool action and
+  attempt start/end events with correlation IDs, timestamps, outcomes and
+  bounded error classes, without prompts, arguments, results or raw messages.
+- Add transport-seam `praxo::OtelLifecycle` and strict `praxo::W3cPropagator`
+  in `include/praxo/otel_lifecycle.hpp`: OTLP/HTTP JSON spans on end with
+  parent-child topology, opt-in correlation attributes, links, status mapping,
+  non-blocking bounded errors, lifecycle metrics (`praxo.execution.runs`,
+  `praxo.execution.run.duration`, `praxo.execution.attempts`), no legacy
+  `praxo.execution.failures` metric, and legacy event projection dedup while
+  keeping `OtelSink`/`OtelMetrics` behavior unchanged.
+- Add native `praxo-cpp-lifecycle-otel-tests` covering core observer events,
+  policy denial/failure outcomes, all six spans, topology, durations, links,
+  W3C validation, privacy opt-in, metrics, non-blocking export, mode errors and
+  legacy dedup. New exported symbols are recorded in `API-0.5.0-SYMBOLS.md`;
+  `api/*.txt` snapshots remain unchanged.
+
 ## 0.25.0 - 2026-12-28
 
 Source tag `cpp/v0.25.0`.
@@ -23,7 +55,8 @@ Source tag `cpp/v0.24.1`.
 
 Source tag `cpp/v0.24.0`.
 
-- Staged source only; registry publication remains `0.23.0`. No tag was created.
+- Source-only release; source tag `cpp/v0.24.0` is pushed, and xmake registry
+  publication remains `0.12.0`.
 - Declare `SPEC_VERSION` `0.4.0` through `contract04::spec_version` and the
   conformance binding. Add public `contract04::governed_options`,
   `contract04::assemble`/`load`, `ConfigAssembly` and `DelegationManager`.
@@ -40,8 +73,11 @@ Source tag `cpp/v0.24.0`.
   replenish sibling budgets.
 - Migrate by opting into `praxo/contract04.hpp`, supplying explicit policy/scope,
   trusted bindings and delegation limits. Nested non-finite configuration values
-  reject; no contract downgrade occurs. The legacy experimental `0.3.0` loader,
-  historical candidate constant and generic `SubagentManager` remain unchanged.
+  reject; no contract downgrade occurs. The legacy experimental `0.3.0` loader
+  and historical candidate constant remain unchanged; no legacy ungoverned
+  `SubagentManager` public symbol is exposed. The synchronous `subagent_run`
+  helper seam remains as documented, and governed delegation is available
+  through `contract04::DelegationManager`.
 - Add native component and isolated CMake install consumer/omission suites.
   Final runtime and artifact acceptance is `blocked_by_user_no_exe`: after
   earlier native passes, the user prohibited generating new executables.

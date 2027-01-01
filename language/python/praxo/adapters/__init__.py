@@ -15,7 +15,18 @@ from .openaicompat import (
     OpenAIConfig,
     OpenAICompatibleModel,
 )
-from .otel import OtelMetrics, OtelSink
+from .otel import (
+    InvalidTraceParentError,
+    Lifecycle,
+    LifecycleOptions,
+    OtelLifecycle,
+    OtelMetrics,
+    OtelSink,
+    Propagator,
+    W3CPropagator,
+    new_lifecycle,
+    new_w3c_propagator,
+)
 
 __all__ = [
     "AnthropicConfig",
@@ -23,6 +34,9 @@ __all__ = [
     "GeminiConfig",
     "GeminiModel",
     "HarmovelaSink",
+    "InvalidTraceParentError",
+    "Lifecycle",
+    "LifecycleOptions",
     "MCPClient",
     "MCPServerConfig",
     "MCPTool",
@@ -30,8 +44,13 @@ __all__ = [
     "MCPTransport",
     "OpenAIConfig",
     "OpenAICompatibleModel",
+    "OtelLifecycle",
     "OtelMetrics",
     "OtelSink",
+    "Propagator",
+    "W3CPropagator",
+    "new_lifecycle",
+    "new_w3c_propagator",
     "PROVIDER_BASE_URLS",
     "StdioTransport",
     "StreamableHTTPConfig",

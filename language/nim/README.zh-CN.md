@@ -9,17 +9,19 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 项目 | 值 |
 | --- | --- |
 | 包名 | `praxo_core` |
-| 当前源码版本 | `0.22.0` |
-| 源码标签 | `nim/v0.22.0` |
-| 契约 | `SPEC_VERSION` `0.4.0` |
+| 当前源码版本 | `0.23.0` |
+| 源码标签 | `nim/v0.23.0` |
+| 契约 | `SPEC_VERSION` `0.5.0` |
 | 注册表 | Nimble/nim-lang packages (unverified) |
-| 发布状态 | 未发布；source tag nim/v0.21.0; split repository tagged v0.11.0; nimpkgs recrawl pending |
+| 发布状态 | 未记录包注册表发布；source tag `nim/v0.23.0`；split repository 已打 `v0.22.0`；nimpkgs recrawl pending |
 | 许可证 | MIT |
 | 文档 | [中文](https://axisvela.github.io/praxo-core/zh-CN/languages/nim/) / [English](https://axisvela.github.io/praxo-core/languages/nim/) |
 
 ## 安装与构建
 
 源码或分发构建：`Source checkout: language/nim (see README build instructions)`
+
+Nim 2 包内项目通过 `language/nim/config.nims` 默认启用 `--mm:atomicArc`。包外应用（包括导入已安装 `praxo` 包并运行受治理委派 worker 的项目）必须自行传入 `--mm:atomicArc`：Nim 默认 ORC/ARC 的非原子引用计数不适合跨 worker 线程共享引用。本源码验证的编译器为 Nim 2.2.12。`closeDelegation04` 会取消排队任务、拒绝新启动、等待运行中的 worker 退出，并且可幂等调用。
 
 完整安装、测试和示例命令见[中文语言文档](https://axisvela.github.io/praxo-core/zh-CN/languages/nim/)以及同目录 `README.md`。
 

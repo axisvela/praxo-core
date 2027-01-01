@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo_core`
 - registry: [pub.dev](https://pub.dev/packages/praxo_core)
-- version: `0.22.0`
+- version: `0.23.0`
 - install: `dart pub add praxo_core`
 - install_source: `dart pub add praxo_core --path language/dart`
-- source_tag: `dart/v0.22.0`
+- source_tag: `dart/v0.23.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/dart/
 
 ## Start
@@ -56,7 +56,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`McpClient`; stdio, plus `McpStreamableHttpTransport` for Streamable HTTP 2025-03-26; loopback coverage includes session/protocol headers, SSE, DELETE, redirect refusal, 8 MiB response bound and header/body timeouts)
 - Harmovela sink: native (`HarmovelaSink`; synchronous default transport fails closed with `HARMOVELA_HTTP`; inject a bounded transport)
 - OpenTelemetry sink: native (transport seam) (`OtelSink` and `OtelMetrics`; caller supplies `OtelTransport`; synchronous default transport fails closed with `OTEL_HTTP`)
-- Subagent delegation: native (synchronous seam) (`SubagentManager.run`; no asynchronous manager)
+- Subagent delegation: native (governed) (`Contract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `SubagentManager` removed)
 - Retriever: native (`Document`, `FuncRetriever`, `retrieveDocuments`)
 
 ## Boundaries

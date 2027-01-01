@@ -176,9 +176,9 @@ class DiscoveryTests(unittest.TestCase):
         python = tomllib.loads((ROOT / "language/python/pyproject.toml").read_text(encoding="utf-8"))["project"]
         npm = json.loads((ROOT / "language/typescript/package.json").read_text(encoding="utf-8"))
         rust = tomllib.loads((ROOT / "language/rust/Cargo.toml").read_text(encoding="utf-8"))["package"]
-        self.assertEqual((python["name"], python["version"]), ("praxo-core", "0.28.0"))
-        self.assertEqual((npm["name"], npm["version"]), ("@axisvela/praxo-core", "0.28.0"))
-        self.assertEqual((rust["name"], rust["version"]), ("praxo-core", "0.27.0"))
+        self.assertEqual((python["name"], python["version"]), ("praxo-core", "0.29.0"))
+        self.assertEqual((npm["name"], npm["version"]), ("@axisvela/praxo-core", "0.29.0"))
+        self.assertEqual((rust["name"], rust["version"]), ("praxo-core", "0.28.0"))
         ET.parse(ROOT / "language/java/pom.xml")
 
     def test_application_catalog_keeps_direct_implementation_roots(self):

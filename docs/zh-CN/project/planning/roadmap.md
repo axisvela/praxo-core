@@ -5,27 +5,26 @@
 保证。Ruby SE-07 FinOps 切片本地源码测试及 `dfdfd558` 教程 CI 通过，无云写入或真实
 模型验证。
 
-当前核心发布为 `2.24.0`（根标签 `v2.24.0` 与 GitHub Release Latest 已于 2026-12-25 核验；契约 `0.4.0` 已激活）。
+根公共部分发布：`2.24.0`（根标签 `v2.24.0` 与 GitHub Release Latest 已于 2026-12-25 核验）；Go 参考源码/模块发布：`2.27.0`（源标签 `go/v2.27.0` 暂存于源码元数据，尚未创建；最新已发布模块 `v2.26.0`）（`go/v2.26.0` 与 Go 模块代理 `v2.26.0`，2026-12-30 核验）。契约 `0.5.0` 已激活。
 
 ## 当前源码与分发
 
-**状态核对：2026-12-30。** 活动源码契约为 `SPEC_VERSION` `0.4.0`。
+**状态核对：2026-12-30。** 活动源码契约为 `SPEC_VERSION` `0.5.0`。
 Go `agent.New` 要求显式工具范围；缺少 Policy 时拒绝，除非显式设置 `AllowNoPolicy`；`NewLegacy`
 在迁移期间保留旧默认值。参见[治理迁移说明](../release/migration-governance.md)。
 
-`v2.24.0` 根标签、对应的 GitHub Release（Latest）、`go/v2.24.0` 源码标签与 Release，以及
-`axisvela/praxo-core-go` 上的 Go 模块发布 `v2.24.0` 已发布（2026-12-25 核验）；`v2.23.0`
-是前序发布且既有标签保持不变。Go 参考实现已移动到 `language/go/`，模块路径为
+`v2.24.0` 根标签与对应的 GitHub Release（Latest）已发布（2026-12-25 核验），仍为最新根公共部分
+发布，既有标签保持不变。`go/v2.24.0` 是 2026-12-24 激活 `0.4.0` 时的 Go 源码发布，此后 Go 源码/模块
+发布已独立推进到 `go/v2.26.0` 与 `axisvela/praxo-core-go` 上的模块 `v2.26.0`。Go 参考实现已移动到 `language/go/`，模块路径为
 `github.com/axisvela/praxo-core-go/v2`；旧模块路径冻结在 `v2.19.1`，新的 Go 模块
-发布由 `axisvela/praxo-core-go` 仓库发布。全部 31 个已发布 Core 框架实现均绑定 `0.4.0`
-（当前源码元数据）；此前 31 个源码标签存在于 origin（2026-12-27 核验），31 个新的 minor 源码
-标签（Go `2.26.0`、Python `0.28.0`、TypeScript `0.28.0`、Java `0.28.0`、C `0.30.0`、
-C++ `0.25.0`、R `0.27.0` 等）均已推送。C 另有补丁 `c/v0.30.1`，`c/v0.30.0` 保持不可变。
+发布由 `axisvela/praxo-core-go` 仓库发布。全部 30 个已发布 Core 框架实现均绑定 `0.5.0`
+（当前源码元数据）；其 30 个新的 minor 源码标签暂存于源码元数据，尚未创建；此前 Core 源码
+标签仍为历史绑定。COBOL 仍绑定 supported `0.4.0`。C 补丁 `c/v0.30.1` 保持不可变历史。C 另有补丁 `c/v0.30.1`，`c/v0.30.0` 保持不可变。
 Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已通过公开包消费者检查。
 MATLAB 共享代码在 GNU Octave 11.3.0 下验证，原生 MATLAB 仍未验证。12 个已发布 Bridge/Sample
 条目携带新 `0.4.0` 标签，旧 `0.2.0` 绑定保留为历史，六个 planned 条目尚无发布绑定。
-全部 31 个 Core 实现对当前 0.4.0 绑定声明公开配置/MCP 与受治理委派；历史标签保留各自记录的
-较早范围。
+全部 30 个活动 Core 实现对当前 0.5.0 绑定声明公开配置/MCP、受治理委派与执行关联；COBOL
+与历史标签保留各自记录的较早范围。
 参见[发布绑定覆盖](../status/contract-status.md#release-binding-coverage)。
 
 版本流相互独立：根 `VERSION` 与根 `vX.Y.Z` 标签表示 praxo-core 公共部分版本；Go
@@ -82,11 +81,23 @@ API 数量。独立消费者证据继续单独跟踪。
 批量提升版本、不新增 SLA，也不改变成熟度。外部采用与生产部署是独立里程碑，不是维护
 或 `1.0` 的统一前置条件。下方早期规划更新保留为历史背景；应用扩张顺序以当前优先项为准。
 
-**就绪更新：2026-12-27。** [STAB-01 至 STAB-09 就绪评审](../evaluation/maintenance-baseline.md)
+**就绪更新：2026-12-27（对 `0.27.0` 的历史评审）。** [STAB-01 至 STAB-09 就绪评审](../evaluation/maintenance-baseline.md)
 记录 Python `0.27.0` 与 TypeScript `0.27.0` 在其声明的 `0.4.0` 范围内已具备单独
 `1.0` 发布决策条件。本次评审不提升版本号、不发布包，也不创建 SLA。Go 保持
 `v2.x.y` 模块线。Java 源码门槛已完成，Maven Central `0.27.0` 分发仍延后。发布执行、
-注册表抓取与独立采用仍是独立里程碑。
+注册表抓取与独立采用仍是独立里程碑。本段保留为 2026-12-27 对 `0.27.0` 的有日期评审记录，
+当前 `1.0` 规划以下方 2026-12-30 基线决定为准。
+
+**基线决定：2026-12-30。** Python `0.27.0` 与 TypeScript `0.27.0` 的 2026-12-27 STAB
+全过保留为该版本的历史“ready for a separate 1.0 release decision”评审记录，未发布 `1.0.0`。
+当前 `0.28.0` **不是已批准的 `1.0` 候选版本**：它在 `0.27.0` 评审后加入了只读执行关联和
+策略/委派生命周期收紧，而项目紧接着将激活契约 `0.5.0`（Execution Correlation Profile）、
+引入跨进程传播并移除旧 `SubagentManager`，收敛到统一受治理委派引擎；若现在发 `1.0.0`，
+紧接着的公开 API 移除会立即迫使 `2.0.0` 破坏升级。因此正式决定：**下一次 `1.0` 就绪评审
+放在 `0.5.0` 与统一委派引擎落地后的稳定 API 基线上**，对各实现独立评审；当前 `0.28.0`
+只按维护基线做回归与已发布包消费者核验。Java 2027 年初 Maven Central 目标不再固定为
+`0.27.0`（已被 `java/v0.28.0` 取代），而是发布窗口选定的稳定 Java 版本（最低 `0.28.0`
+或其后已评审候选版本）；在该不可变 Central 载荷被抓取并复验前 STAB-07/08 保持 `pending`。
 
 **规划更新：2026-11-13。** 当前首要目标是缩短从发现框架到做出有用项目的路径。
 新用户不需要先理解完整规范、证据分类、跨语言矩阵或高级执行 Profile，才能开始开发。
@@ -193,9 +204,9 @@ Core 依赖。配方不需要修改公共 API 或 `spec/`；只有真实消费�
 | 0. 判断 | 知道 Core 是否适合，以及该选择哪种语言和路径 | 已有概览、对比、非目标说明，以及“阅读导览”中唯一一张任务到路径表；首页与概览均链接到该表。语言入口按今天能构建什么分组 | 在外部引导中使用该表并记录断点；保持语言入口与 Registry 状态一致 |
 | 1. 运行 | 安装发布包、连接模型、注册一个工具并得到有用结果 | 已有发布包确定性 Starter 和真实模型示例；五分钟完成尚未经过独立计时。注册表状态单独记录在语言支持页面。live-model 指南已覆盖端点、模型 ID、凭据、超时、Tool Schema 和平台排错。Go、Python、TypeScript、C# 与 Rust 已记录本地 Ollama 工具调用（C# 与 Rust 通过构建后的二进制），但此 starter 路径尚无托管验证记录；另有七个参考应用的托管真实模型运行，不是 starter 路径验收。本地 Java JVM 仍受阻 | 分别记录独立确定性嵌入和真实端点完成情况；starter 托管端点见 [#31](https://github.com/axisvela/praxo-core/issues/31)，独立计时见 [#30](https://github.com/axisvela/praxo-core/issues/30) |
 | 2. 原型 | 完成一个包含工具、Streaming、结构化输出、MCP、Workspace 或 Telemetry 的连贯本地应用 | 十三个主题在三十一种语言中有源码入口，目录已按任务分组；第一轮源码深度审计已区分 Core 引用、机制检查和传输中立 Handler，但不证明实际执行。端到端原型教程现包括 Go Workspace Agent 和 Python 结构化输出应用；其他示例多为集成检查 | 将源码深度审计转为消费者选定路径的运行记录；外部验证见 [#32](https://github.com/axisvela/praxo-core/issues/32) |
-| 3. 嵌入 | 将 Core 接入现有服务，由应用管理身份、策略、持久化、事件和退出 | 已有厂商中立的 Go/Python/TypeScript/C# 服务和认证身份/策略服务；Go、Python、TypeScript、C#、Ruby、PHP 与 Rust 支持带 provider discovery 的 OIDC/JWKS；Java 示例已在 Linux CI 通过，本地 Windows JVM 仍受阻；31 个已声明实现中有 30 个提供源码级 RFC 7662 introspection 与 RFC 7009 撤销，其中 29 个本地运行验证（28 个原生运行时 + Octave 覆盖 MATLAB/Octave 共享模块），原生 MATLAB 未验证，COBOL 仅记录边界；另有 Python 可选外部策略决策服务、已验证身份与持久 Checkpoint 变体、分档清单，以及连接消息历史、allowlist Store 和操作状态的 Checkpoint 续跑指南 | 将 OIDC/外部身份模式扩展到更多框架实现，为消费者选定的语言补齐 registry 发布，单独记录原生 MATLAB，并为真实消费者验证 Checkpoint Store |
+| 3. 嵌入 | 将 Core 接入现有服务，由应用管理身份、策略、持久化、事件和退出 | 已有厂商中立的 Go/Python/TypeScript/C# 服务和认证身份/策略服务；Go、Python、TypeScript、C#、Java、Ruby、PHP 与 Rust 支持带 provider discovery 的 OIDC/JWKS（Java 示例的 OIDC/JWKS 测试已在 Linux CI 通过，本地 Windows JVM 仍受阻）；31 个已声明实现中有 30 个提供源码级 RFC 7662 introspection 与 RFC 7009 撤销，其中 29 个本地运行验证（28 个原生运行时 + Octave 覆盖 MATLAB/Octave 共享模块），原生 MATLAB 未验证，COBOL 仅记录边界；另有 Python 可选外部策略决策服务、已验证身份与持久 Checkpoint 变体、分档清单，以及连接消息历史、allowlist Store 和操作状态的 Checkpoint 续跑指南 | 将 OIDC/外部身份模式扩展到更多框架实现，为消费者选定的语言补齐 registry 发布，单独记录原生 MATLAB，并为真实消费者验证 Checkpoint Store |
 | 4. 加固 | 让具体集成可升级、可失败、可取消、可恢复 | 已有负向、升级、隔离和恢复资产；Go 记忆角色修复已在 `2.9.0` 发布，重试风险测试有本地确定性覆盖。源码审计未发现其他框架实现 Agent 主路径或 Bridge `run`/`event stream` 路径的自动召回。消费者测试模板已加入两轮记忆信任、未知效果重试/对账检查和各语言起点；已对 10 个仓库自维护 fixture 中的 9 个完成运行，本地 Java 超时，这些都不是外部消费者 | 把模板应用到外部消费者；仓库 fixture 不能替代。见 [#32](https://github.com/axisvela/praxo-core/issues/32) |
-| 5. 扩展 | 在需要时采用 Plugin、委派、长时操作、Workspace Provider 或具身集成 | 已有应用级委派与 Go 长时操作/Workspace/Plugin 示例；契约 `0.4.0` 受治理委派有 31 个公开 release claim，覆盖全部 31 个当前源码标签（标签均已推送；Go/Python/TypeScript 包已发布；Java 源码标签已构建而 Maven Central 为 `0.20.0`；历史标签保留较早声明） | 验证所选实现声明的受治理路径与发布载荷；通用 `SubagentManager` 或应用级示例不证明继承式治理 |
+| 5. 扩展 | 在需要时采用 Plugin、委派、长时操作、Workspace Provider 或具身集成 | 已有应用级委派与 Go 长时操作/Workspace/Plugin 示例；契约 `0.4.0` 受治理委派有 30 个活动公开 release claim（新 0.5.0 源码标签暂存，尚未创建；Go/Python/TypeScript 包已发布；Java 源码标签已构建而 Maven Central 为 `0.20.0`；COBOL 与历史标签保留较早声明） | 验证所选实现声明的受治理路径与发布载荷；通用 `SubagentManager` 或应用级示例不证明继承式治理 |
 
 这些阶段表示推荐采用顺序，不是发布门禁，也不要求所有语言同步推进。
 

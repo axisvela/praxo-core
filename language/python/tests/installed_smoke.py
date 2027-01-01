@@ -22,10 +22,11 @@ from praxo import (
     ToolCall,
     ToolScope,
     ToolScopeMode,
+    contract04,
     current_correlation,
 )
 from praxo.errors import PolicyDeniedError, PolicyError
-from praxo.delegation import SubagentManager, SubagentRequest, SubagentResult, SubagentStatus
+from praxo.delegation import SubagentResult, SubagentStatus
 
 
 class StaticModel:
@@ -167,23 +168,30 @@ async def check_cancellation_waits_for_exit() -> None:
                 await release.wait()
             return SubagentResult(output="late")
 
-    manager = SubagentManager(Runner())
-    task = await manager.launch(SubagentRequest("parent", "child", "go"))
+    root = contract04.new_root(
+        StaticModel(), [], [], [], FuncHook(lambda action: Decision(True)),
+        contract04.Limits(4, 4, 0, 2),
+    )
+    manager = contract04.DelegationManager(
+        root, workers=1, capacity=4, runner=Runner(),
+    )
+    handle = manager.launch(manager.root, "go", [])
     await started.wait()
     try:
-        await manager.cancel(task.id)
+        manager.cancel(handle)
         timed_out = False
         try:
-            await manager.wait(task.id, 0.01)
+            await manager.wait(handle, 0.01)
         except TimeoutError:
             timed_out = True
         release.set()
-        final = await manager.wait(task.id, 1)
+        final = await manager.wait(handle, 1)
         assert timed_out, "cancel must not claim runner exit"
         assert final.status is SubagentStatus.CANCELED and final.output == ""
     finally:
         release.set()
-        await manager.wait(task.id, 1)
+        await manager.wait(handle, 1)
+        await manager.close(1)
 
 
 async def main() -> None:

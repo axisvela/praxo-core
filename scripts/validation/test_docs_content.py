@@ -4,7 +4,8 @@ from .docs_test_support import *
 class DocumentationContentTests(unittest.TestCase):
     def test_candidate_contract_docs_keep_activation_separate(self):
         proposal = (ROOT / "spec/execution/requirements.md").read_text(encoding="utf-8")
-        self.assertIn("active in `SPEC_VERSION 0.4.0`", proposal)
+        spec_version = (ROOT / "spec/SPEC_VERSION").read_text(encoding="utf-8").strip()
+        self.assertIn(f"active in `SPEC_VERSION {spec_version}`", proposal)
         for requirement in ("GOV-01", "GOV-05", "EXEC-01", "EXEC-06", "ERR-01", "OBS-01", "SPEC-01"):
             self.assertEqual(proposal.count(f"| {requirement} |"), 1)
         nav = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")

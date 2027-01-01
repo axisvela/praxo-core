@@ -1,7 +1,7 @@
 program http_integration;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_core, praxo_openai, praxo_anthropic,
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_core, praxo_openai, praxo_anthropic,
   praxo_gemini, praxo_mcp, praxo_harmovela, praxo_otel;
 
 type

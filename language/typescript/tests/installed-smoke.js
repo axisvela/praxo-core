@@ -190,24 +190,31 @@ async function checkCancellationWaitsForExit() {
   let entered, release;
   const started = new Promise(resolve => { entered = resolve; });
   const gate = new Promise(resolve => { release = resolve; });
-  const manager = new praxo.SubagentManager({
-    async run() { entered(); await gate; return { output: "late" }; },
-  });
-  const task = await manager.launch({ parentSessionId: "parent", agentId: "child", prompt: "go" });
+  const root = praxo.contract04.newRoot({
+    async generate() {
+      entered();
+      await gate;
+      return { message: { role: "assistant", content: "late" } };
+    },
+  }, [], [], [], { authorize: () => ({ allowed: true }) },
+  { childRuns: 2, modelCalls: 2, toolCalls: 0, maxDepth: 1 });
+  const manager = new praxo.contract04.DelegationManager(root, 1, 4);
+  const handle = manager.launch(manager.root, "go", []);
   await started;
   try {
-    await manager.cancel(task.id);
-    const outcome = await manager.wait(task.id, 1).then(
+    manager.cancel(handle);
+    const outcome = await manager.wait(handle, 1).then(
       value => ({ value }), error => ({ error })
     );
     release();
-    const final = await manager.wait(task.id, 1000);
+    const final = await manager.wait(handle, 1000);
     assert.ok(outcome.error, "cancel must not claim runner exit");
     assert.equal(final.status, "canceled");
     assert.equal(final.output, "");
+    assert.equal(await manager.close(1000), true);
   } finally {
     release();
-    await manager.wait(task.id, 1000);
+    await manager.close(1000);
   }
 }
 
@@ -215,7 +222,7 @@ async function main() {
   assert.equal(pkg.name, "@axisvela/praxo-core");
   assert.equal(pkg.license, "MIT");
   assert.equal(praxo.SDK_VERSION, pkg.version);
-  assert.equal(praxo.SPEC_VERSION, "0.4.0");
+  assert.equal(praxo.SPEC_VERSION, "0.5.0");
   assert.equal(typeof praxo.contract04, "object");
   assert.equal(praxo.contract04.SPEC_VERSION, "0.4.0");
   assert.equal(

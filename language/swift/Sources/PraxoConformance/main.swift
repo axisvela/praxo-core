@@ -8,7 +8,7 @@ import WinSDK
 import Foundation
 import PraxoCore
 
-let praxoSpecVersion = "0.4.0"
+let praxoSpecVersion = "0.5.0"
 
 let failures = runAll()
 if failures.isEmpty {

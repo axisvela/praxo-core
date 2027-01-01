@@ -1,5 +1,5 @@
-export const SDK_VERSION = "0.28.0";
-export const SPEC_VERSION = "0.4.0";
+export const SDK_VERSION = "0.29.0";
+export const SPEC_VERSION = "0.5.0";
 
 export * from "./adapters";
 export * from "./agent";
@@ -14,6 +14,7 @@ export * from "./event";
 export * from "./execution";
 export * from "./hitl";
 export * from "./jsonschema";
+export * from "./lifecycle";
 export * from "./memory";
 export * from "./middleware";
 export * from "./model";

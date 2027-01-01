@@ -15,8 +15,8 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
   middleware, checkpoints, JSON Schema, and plugin manifests.
 - OpenAI-compatible, Anthropic, and Gemini adapters over an injectable
   transport.
-- MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and synchronous
-  delegation seams.
+- MCP, OpenTelemetry, Harmovela, KELIVELA sandbox, retriever, and governed
+  delegation.
 - An API snapshot and a native test runner.
 - MIT-licensed and D standard library only.
 
@@ -37,8 +37,8 @@ reference implementation.
 
 ## Package
 
-- `SPEC_VERSION`: `0.4.0`
-- Core version: `0.22.0`
+- `SPEC_VERSION`: `0.5.0`
+- Core version: `0.23.0`
 - Tier: core
 - License: MIT
 - Dependencies: D standard library only
@@ -224,13 +224,14 @@ the response is used as the tool result). A missing handler throws
 `AGENT_INTERRUPT_UNHANDLED`; invalid or incomplete decisions throw
 `AGENT_INTERRUPT_DECISION_INVALID`; denials throw `AGENT_APPROVAL_DENIED`.
 
-## Subagent Delegation
+## Governed Delegation
 
-`praxo.delegation` defines `SubagentRequest`, `SubagentResult`, `SubagentTask`,
-and a synchronous `SubagentManager`. A completed task has status `completed`; a
-runner failure yields status `failed` and preserves the `PraxoError` code in
-`task.error`. Empty parent session or agent ids throw `SUBAGENT_INVALID`. No
-asynchronous manager or durable worker is required.
+`praxo.contract04.delegation` provides `Contract04Delegation` with inherited
+policy, frozen scope, immutable depth, shared budgets, cancellation and real
+Agent child execution. `praxo.delegation` retains the shared
+`SubagentRequest`, `SubagentResult`, `SubagentTask` and `SubagentRunner` DTOs.
+The legacy ungoverned `SubagentManager` and `runSubagent` were removed; callers
+must migrate to `Contract04Delegation`.
 
 ## Layout
 
@@ -241,7 +242,7 @@ asynchronous manager or durable worker is required.
 
 ## Release
 
-Tag shape: `d/v0.22.0`. Source tag `d/v0.22.0` is pushed; the last recorded DUB version is `praxo-core` `0.21.0`, targeting `SPEC_VERSION` `0.4.0`.
+Tag shape: `d/v0.23.0`. Source tag `d/v0.23.0` is pushed; the last recorded DUB version is `praxo-core` `0.21.0`, targeting `SPEC_VERSION` `0.5.0`.
 
 
 ## Registry and Coding-Agent Entry

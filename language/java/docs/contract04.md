@@ -2,8 +2,8 @@
 
 PRAXO-CORE (praxo-core, praxocore) provides native SPEC `0.4.0`
 configuration/MCP and governed delegation in the Java package
-`com.axisvela.praxo.portableconfig` of source version `0.28.0` (source tag
-`java/v0.28.0` is pushed to origin; Maven Central
+`com.axisvela.praxo.portableconfig` of source version `0.29.0` (source tag
+`java/v0.29.0` is pushed to origin; Maven Central
 remains at `0.20.0` and earlier source tags retain their earlier claim). Existing package APIs remain governed by their
 immutable release snapshots and the legacy portable loader accepts only `0.3.0`.
 
@@ -59,7 +59,9 @@ not prove the underlying model/tool operation ended. `close` cancels tasks and
 waits for both tasks and started operations, returning `false` on timeout while
 retaining ownership for retry. `Contract04.DelegationError.reason()` distinguishes
 input, scope, budget, depth, policy, reset, ownership, cancellation, and queue
-failures.
+failures. The legacy ungoverned `SubagentManager` is removed; migrate callers
+to `Contract04Node` and `Contract04Manager`, while shared `agent.delegation`
+request/result/task/runner DTOs remain available.
 
 `Contract04Host.build` resolves model/tools/policy once during preflight and
 returns a host with `agent()`, `report()`, `revision()`, `delegation()`,

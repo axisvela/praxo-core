@@ -1,7 +1,7 @@
 program provider_tests;
 {$mode objfpc}{$H+}
 
-uses SysUtils, fpjson, praxo, praxo_openai, praxo_anthropic, praxo_gemini;
+uses {$IFDEF UNIX}cthreads,{$ENDIF} SysUtils, fpjson, praxo, praxo_openai, praxo_anthropic, praxo_gemini;
 
 procedure Check(Condition: Boolean; const MessageText: string);
 begin

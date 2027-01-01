@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Ruby, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on RubyGems. Current version `0.26.0`, source
-tag `ruby/v0.26.0`. Registry pages are release snapshots; verify
+**Status:** published on RubyGems. Current version `0.27.0`, source
+tag `ruby/v0.27.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core` |
 | Registry | [RubyGems](https://rubygems.org/gems/praxo-core) |
-| Version | `0.26.0` |
+| Version | `0.27.0` |
 | Install | `gem install praxo-core` |
-| Install (source/release prepared) | `From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.26.0.gem` |
-| Source tag | `ruby/v0.26.0` |
+| Install (source/release prepared) | `From language/ruby: gem build praxo-core.gemspec, then gem install ./praxo-core-0.27.0.gem` |
+| Source tag | `ruby/v0.27.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.4.0` |
+| Contract | `SPEC_VERSION` `0.5.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/ruby/ |
 
 ## Get Started
@@ -69,7 +69,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | MCP client | native | `Praxo::Adapters::MCPClient`; stdio, plus `HttpMCPTransport` for Streamable HTTP 2025-03-26; loopback coverage includes session/protocol headers, SSE, DELETE, redirect refusal, empty non-2xx rejection and timeout mapping |
 | Harmovela sink | native | `Praxo::Adapters::HarmovelaSink` |
 | OpenTelemetry sink | native (transport seam) | `OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport |
-| Subagent delegation | native | `Delegation::SubagentManager` |
+| Subagent delegation | native (governed) | `Praxo::Contract04::DelegationManager`; shared delegation DTOs; legacy `Delegation::SubagentManager` removed |
 | Retriever | native | `Document`, `FuncRetriever` |
 
 ## Boundaries

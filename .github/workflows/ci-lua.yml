@@ -21,6 +21,7 @@ on:
       - "!language/registry-metadata.json"
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
+      - "!spec/published-package-bindings.json"
       - "!spec/release-records/**"
       - "!spec/contract-0.4.0/**"
       - "spec/contract-0.4.0/governance.json"
@@ -73,6 +74,7 @@ on:
       - "!language/registry-metadata.json"
       - "!spec/implementation-bindings.json"
       - "!spec/languages.md"
+      - "!spec/published-package-bindings.json"
       - "!spec/release-records/**"
       - "!spec/contract-0.4.0/**"
       - "spec/contract-0.4.0/governance.json"
@@ -164,6 +166,7 @@ jobs:
       - run: lua5.4 language/lua/conformance/run.lua
       - run: python3 language/lua/api-snapshot.py --check
       - run: lua5.4 language/lua/tests/run.lua
+      - run: python3 language/lua/tests/test_lifecycle_package.py --lua "$(command -v lua5.4)" --luarocks "$(command -v luarocks)"
       - run: python3 language/lua/tests/http_integration.py
       - run: lua5.4 language/lua/application/irrigation-plan-review/app.lua --test
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

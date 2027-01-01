@@ -33,6 +33,7 @@ module praxo_middleware
     class(model), pointer :: primary => null(), fallback => null()
   contains
     procedure :: generate => generate_fallback
+    procedure :: dispatch_attempt => fallback_dispatch_attempt
   end type
 
   type, extends(model) :: structured_model
@@ -42,6 +43,7 @@ module praxo_middleware
     procedure(repair_interface), pointer, nopass :: repair => null()
   contains
     procedure :: generate => generate_structured
+    procedure :: dispatch_attempt => structured_dispatch_attempt
   end type
 
   abstract interface
@@ -55,6 +57,16 @@ module praxo_middleware
     end subroutine
   end interface
 contains
+  logical function fallback_dispatch_attempt(self)
+    class(fallback_model), intent(in) :: self
+    fallback_dispatch_attempt = .not. same_type_as(self,self)
+  end function
+
+  logical function structured_dispatch_attempt(self)
+    class(structured_model), intent(in) :: self
+    structured_dispatch_attempt = .not. same_type_as(self,self)
+  end function
+
   subroutine check_limit(self, run_id, kind, error)
     class(call_limit), intent(inout) :: self
     character(*), intent(in) :: run_id, kind
@@ -138,13 +150,14 @@ contains
     type(request), intent(in) :: req
     type(response), intent(out) :: res
     type(sdk_error), intent(out) :: error
+    type(delta_handler) :: delta
     if (.not. associated(self%primary)) then
       error%code = 'INVALID_REQUEST'
       return
     end if
-    call self%primary%generate(req, res, error)
+    call run_model(self%primary, delta, req, res, error)
     if (.not. error%failed()) return
-    if (associated(self%fallback)) call self%fallback%generate(req, res, error)
+    if (associated(self%fallback)) call run_model(self%fallback, delta, req, res, error)
   end subroutine
 
   function structured_output(schema, content, max_repairs, error, repair) result(output)
@@ -181,11 +194,12 @@ contains
     type(response), intent(out) :: res
     type(sdk_error), intent(out) :: error
     character(:), allocatable :: output
+    type(delta_handler) :: delta
     if (.not. associated(self%provider) .or. .not. allocated(self%schema)) then
       error%code = 'INVALID_REQUEST'
       return
     end if
-    call self%provider%generate(req, res, error)
+    call run_model(self%provider, delta, req, res, error)
     if (error%failed()) return
     if (allocated(res%message%tool_calls)) then
       if (size(res%message%tool_calls) > 0) return

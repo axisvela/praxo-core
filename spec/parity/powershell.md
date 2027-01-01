@@ -1,13 +1,13 @@
 # PowerShell Core Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
-- Source version: 0.21.0 (`powershell/v0.21.0`, source tag pushed to origin)
+- SPEC_VERSION: 0.5.0
+- Source version: 0.22.0 (`powershell/v0.22.0`, source tag not created yet; staged in source metadata)
 
 The PowerShell Core is a shared-runtime wrapper over the C# Core. The agent
 loop, policy, middleware, checkpoints, and event contracts execute in the C#
 Core assembly; PowerShell exposes typed constructors and command wrappers. The
-wrapper binds to `SPEC_VERSION` 0.4.0 through C# Core source (`0.25.0`); packaged
+wrapper binds to `SPEC_VERSION` 0.4.0 through C# Core source (`0.26.0`); packaged
 releases bundle that build's `Praxo.Core.dll`.
 
 | Go symbol | PowerShell symbol | Status | Phase |
@@ -37,6 +37,28 @@ releases bundle that build's `Praxo.Core.dll`.
 
 Released execution acceptance (not additional Go symbols):
 
+- Lifecycle-v1 uses real shared C# run, policy, model/tool action and attempt
+  hooks, including denial without an execution attempt, cancellation, timeout,
+  batch-error cleanup, streaming, and observer exception isolation. It adds no
+  independent PowerShell agent runtime. Shared Core currently wraps
+  ModelMiddleware-internal provider retries in one model attempt; the PowerShell
+  regression explicitly reports this gap rather than inventing physical attempts.
+- The optional PowerShell-owned OTLP bridge adapter maintains parent/child spans
+  and monotonic durations; run/attempt counts and duration histograms use bounded
+  outcome/error labels without legacy failure-metric duplication. Correlation
+  IDs are opt-in; prompts, arguments, results and exception messages are excluded.
+  W3C parent/tracestate and at most 16 explicit links are validated strictly.
+  Active spans and drop-new export queues share an explicit capacity (default
+  256). Observation never performs network I/O. `Sync-PraxoOtelLifecycle` drains
+  explicitly under a total cancellation deadline; the HTTP transport also has a
+  per-request timeout. It returns whether the queue drained, not collector
+  acceptance; `FailureCount` records transport/status failures. Close discards
+  remaining queued observations without exporting. Test transport is the
+  thread-safe C# in-memory transport, not an unbounded user callback.
+  `tests/lifecycle_otel.ps1` runs in the normal suite and covers real loop scopes,
+  privacy, topology, strict propagation, queue overflow, local HTTP failure and
+  bounded flush cancellation.
+
 - Error classification and bounded labels: `Get-PraxoErrorClass`, C#
   `Praxo.Core.ErrorClassifier`, and the `Praxo.Core.ErrorClass` projection
   `{Code, Category, Operation}`.
@@ -44,9 +66,26 @@ Released execution acceptance (not additional Go symbols):
   `New-PraxoToolScope`, C# `AgentOptions.AllowNoPolicy`, and
   `AgentOptions.Scope`.
 
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Language symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `Kind` on `Praxo.Core.LifecycleEvent` | partial | P2 |
+| `agent.LifecyclePhase` | `Phase` on `Praxo.Core.LifecycleEvent` | partial | P2 |
+| `agent.LifecycleOutcome` | `Outcome` on `Praxo.Core.LifecycleEvent` | partial | P2 |
+| `agent.LifecycleError` | bounded shared C# classification | partial | P2 |
+| `agent.LifecycleEvent` | `Praxo.Core.LifecycleEvent` | partial | P2 |
+| `agent.LifecycleObserver` | `New-PraxoLifecycleObserver`, `New-PraxoAgentOptions -Lifecycle` | partial | P2 |
+| `agent.Options.Lifecycle` | `New-PraxoOtelLifecycle`, `Sync-PraxoOtelLifecycle` | partial | P2 |
+| `correlation.ParseTraceParent` | `New-PraxoOtelLifecycle -TraceParent` | partial | P2 |
+| `correlation.FormatTraceParent` | `Praxo.Core.OtelLifecycleAdapter` injection | partial | P2 |
+| `correlation.ParseTraceState` | `New-PraxoOtelLifecycle -TraceState` | partial | P2 |
+
+`tests/lifecycle_otel.ps1` runs in the normal PowerShell suite over the shared C# Core assembly. Local verification passed real run/policy/model/tool spans, denial without attempts, cancellation, timeout, streaming, observer isolation, strict W3C, privacy, bounded queue/flush and local HTTP failure. ModelMiddleware-internal provider retries remain one shared Core attempt; PowerShell does not fabricate physical attempts. PowerShell 7.4+ is required for the module.
+
 ## Execution Contract 0.4.0
 
-Source version `0.20.0` (`powershell/v0.21.0`) targets `SPEC_VERSION` `0.4.0`
+Source version `0.20.0` (`powershell/v0.22.0`) targets `SPEC_VERSION` `0.4.0`
 through the in-process C# Core `0.24.0` runtime (`Praxo.Core.Config04` and
 `Praxo.Core.Delegation`). It passes all 11 common `governance` vectors on the
 public PowerShell Agent path, skipping only the Go-only `on-tool-call` seam, and
@@ -79,8 +118,7 @@ governed delegation:
   `GovernedDelegation04` with host-owned root limits, shared atomic ledger,
   immutable depth, inherited policy chain, frozen delegable scope, queued and
   in-flight cancellation, real Agent child runs, and concurrent admission over a
-  bounded worker queue. The generic `SubagentManager`/`Invoke-PraxoSubagent`
-  path remains unchanged and is not governed delegation.
+  bounded worker queue. The legacy `New-PraxoSubagentManager` export was removed on 2026-12-30; the shared request/result/task seam remains and is not governed delegation.
 
 Native tests live in `language/powershell/tests/spec04_governance.ps1`,
 `spec04_config.ps1`, `spec04_config_lifecycle.ps1`, `spec04_mcp_transport.ps1`,
@@ -103,7 +141,7 @@ reject, nested non-finite configuration numbers reject, delegation limits and
 depth are explicit trusted-parent inputs, and MCP IDs follow the schema pattern
 (`catalog.v1` is valid) rather than the extension ID grammar. The PowerShell
 Gallery registry version remains the published `0.19.0` until the staged
-`powershell/v0.21.0` source release is published.
+`powershell/v0.22.0` source release is published.
 
 ## Execution Contract 0.3.0
 

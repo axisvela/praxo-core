@@ -1587,6 +1587,44 @@ end) do |target_port|
 end
 check(redirect_target_requests.zero?, 'event redirect target not followed')
 
+provider_redirect_target_requests = 0
+with_http_stub(lambda do |client, _request_line, _headers, _body|
+  provider_redirect_target_requests += 1
+  client.write "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"
+end) do |target_port|
+  source_handler = lambda do |client, _request_line, _headers, _body|
+    client.write "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:#{target_port}/capture\r\n" \
+                 "Content-Length: 0\r\n\r\n"
+  end
+  with_http_stub(source_handler) do |source_port|
+    base = "http://127.0.0.1:#{source_port}"
+    provider_request = M.request(messages: [M.message_text(M::USER, 'hi')])
+    providers = [
+      ['openai', Praxo::Adapters::OpenAICompatible.new(
+        base_url: "#{base}/v1", model: 'm', api_key: 'k', timeout: 0.2
+      )],
+      ['anthropic', Praxo::Adapters::Anthropic.new(
+        base_url: base, model: 'm', api_key: 'k', timeout: 0.2
+      )],
+      ['gemini', Praxo::Adapters::Gemini.new(
+        base_url: base, model: 'm', api_key: 'k', timeout: 0.2
+      )]
+    ]
+    providers.each do |name, adapter|
+      error = nil
+      begin
+        adapter.generate(provider_request)
+      rescue Praxo::Error => caught
+        error = caught
+      end
+      check(error&.code == 'PROVIDER_HTTP' &&
+            error.message.include?('redirect refused'),
+            "#{name} provider redirect refused")
+    end
+  end
+end
+check(provider_redirect_target_requests.zero?, 'provider redirect target not followed')
+
 with_http_stub(lambda do |client, _request_line, _headers, _body|
   sleep 0.4
   client.write "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nx"
@@ -1669,155 +1707,6 @@ retriever = Praxo::FuncRetriever.new do |query, limit|
 end
 documents = retriever.retrieve('hello', 3)
 check(documents.length == 1 && documents[0].content == 'hello:3', 'retriever')
-
-immediate = Class.new do
-  def run(_request)
-    Praxo::Delegation::SubagentResult.new(output: 'done')
-  end
-end.new
-manager = Praxo::Delegation::SubagentManager.new(immediate)
-request = Praxo::Delegation::SubagentRequest.new(
-  parent_session_id: 'parent', agent_id: 'child',
-  prompt: 'do', mode: 'fork'
-)
-task = manager.launch(request)
-final_task = manager.wait(task.id, 2)
-check(final_task.status == 'completed' && final_task.output == 'done',
-      'delegation completed')
-
-failing = Class.new do
-  def run(_request)
-    raise 'boom'
-  end
-end.new
-failure_manager = Praxo::Delegation::SubagentManager.new(failing)
-failed_task = failure_manager.wait(
-  failure_manager.launch(request).id, 2
-)
-check(failed_task.status == 'failed' && failed_task.error.include?('boom'),
-      'delegation failed')
-
-blocking_queue = Queue.new
-blocking = Class.new do
-  def initialize(queue)
-    @queue = queue
-  end
-
-  def run(_request)
-    @queue.pop
-    Praxo::Delegation::SubagentResult.new(output: 'released')
-  end
-end.new(blocking_queue)
-cancel_manager = Praxo::Delegation::SubagentManager.new(blocking)
-cancel_task = cancel_manager.launch(request)
-sleep 0.01 until cancel_manager.check(cancel_task.id)&.status == 'running'
-cancel_manager.cancel(cancel_task.id)
-check(cancel_manager.check(cancel_task.id).status == 'running',
-      'delegation cancel completed before runner exit')
-begin
-  cancel_manager.wait(cancel_task.id, 0.05)
-  check(false, 'delegation wait completed before runner exit')
-rescue Praxo::Error => error
-  check(error.code == 'SUBAGENT_TIMEOUT', 'delegation wait timeout code')
-end
-blocking_queue << true
-canceled = cancel_manager.wait(cancel_task.id, 2)
-check(canceled.status == 'canceled' && canceled.output.empty? &&
-      canceled.error.empty?, 'delegation canceled suppresses late output')
-
-failure_queue = Queue.new
-late_failing = Class.new do
-  def initialize(queue)
-    @queue = queue
-  end
-
-  def run(_request)
-    @queue.pop
-    raise 'late failure'
-  end
-end.new(failure_queue)
-late_failure_manager = Praxo::Delegation::SubagentManager.new(late_failing)
-late_failure_task = late_failure_manager.launch(request)
-sleep 0.01 until late_failure_manager.check(late_failure_task.id)&.status == 'running'
-late_failure_manager.cancel(late_failure_task.id)
-failure_queue << true
-late_failure = late_failure_manager.wait(late_failure_task.id, 2)
-check(late_failure.status == 'canceled' && late_failure.error.empty?,
-      'delegation late failure suppressed after cancel')
-
-terminal_manager =
-  Praxo::Delegation::SubagentManager.new(immediate)
-terminal_task = terminal_manager.launch(request)
-completed_terminal = terminal_manager.wait(terminal_task.id, 2)
-terminal_manager.cancel(terminal_task.id)
-check(
-  completed_terminal.status == 'completed' &&
-  terminal_manager.check(terminal_task.id).status == 'completed' &&
-  terminal_manager.check(terminal_task.id).output == 'done',
-  'delegation cancel changed terminal snapshot'
-)
-
-updates = []
-update_queue = Queue.new
-controllable = Class.new do
-  def initialize(queue, updates)
-    @queue = queue
-    @updates = updates
-  end
-
-  def run(_request)
-    @queue.pop
-    Praxo::Delegation::SubagentResult.new(output: 'released')
-  end
-
-  def update(task_id, prompt)
-    @updates << [task_id, prompt]
-  end
-end.new(update_queue, updates)
-update_manager = Praxo::Delegation::SubagentManager.new(controllable)
-update_task = update_manager.launch(request)
-sleep 0.01 until update_manager.check(update_task.id)&.status == 'running'
-update_manager.update(update_task.id, 'steer')
-check(updates == [[update_task.id, 'steer']], 'delegation update')
-update_queue << true
-check(update_manager.wait(update_task.id, 2).status == 'completed',
-      'delegation update completed')
-
-reject_updates = []
-reject_queue = Queue.new
-reject_controllable = Class.new do
-  def initialize(queue, updates)
-    @queue = queue
-    @updates = updates
-  end
-
-  def run(_request)
-    @queue.pop
-    Praxo::Delegation::SubagentResult.new(output: 'late')
-  end
-
-  def update(task_id, prompt)
-    @updates << [task_id, prompt]
-  end
-end.new(reject_queue, reject_updates)
-reject_manager =
-  Praxo::Delegation::SubagentManager.new(reject_controllable)
-reject_task = reject_manager.launch(request)
-sleep 0.01 until reject_manager.check(reject_task.id)&.status == 'running'
-reject_manager.cancel(reject_task.id)
-begin
-  reject_manager.update(reject_task.id, 'steer')
-  check(false, 'delegation update accepted after cancel request')
-rescue Praxo::Error => error
-  check(error.code == 'SUBAGENT_NOT_RUNNING',
-        'delegation update after cancel code')
-end
-check(reject_updates.empty?, 'delegation update forwarded after cancel')
-reject_queue << true
-check(
-  reject_manager.wait(reject_task.id, 2).status == 'canceled',
-  'delegation canceled after rejected update'
-)
 
 schema_registry = Praxo::Agent::ToolRegistry.new
 schema_registry.register(Class.new do
@@ -2018,6 +1907,9 @@ ExecutionRuntimeTests.run
 require_relative 'correlation_test'
 CorrelationTests.run
 
+require_relative 'spec05_correlation'
+Spec05CorrelationTests.run
+
 require_relative 'contract04_suite'
 Contract04Suite.run
 
@@ -2076,5 +1968,8 @@ rescue Praxo::Error => caught
 end
 check(denied_error&.code == 'AGENT_POLICY_DENIED', 'ruby valid denial keeps AGENT_POLICY_DENIED')
 check(denied_model.calls.zero?, 'ruby valid denial has zero effects')
+
+require_relative 'lifecycle_otel_test'
+LifecycleOtelTests.run
 
 puts 'ruby core tests passed'

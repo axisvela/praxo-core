@@ -1,9 +1,9 @@
 # Elixir Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source tag `elixir/v0.26.0` (version `0.26.0`, source tag pushed to origin) ships the core loop with middleware/lifecycle
+Source tag `elixir/v0.27.0` (version `0.27.0`, source tag not created yet; staged in source metadata) ships the core loop with middleware/lifecycle
 authorization, cancellation, stream callbacks, a native SSE parser, bounded
 parallel tools, run-scoped call limits, and the released execution contract
 0.4.0 governed path. The Core passes all eleven vector groups at `SPEC_VERSION`
@@ -62,7 +62,7 @@ versions are unverified. No new `.exe` is generated.
 
 The legacy `0.3.0` experimental loader explicitly rejects `0.4.0` documents.
 Its version-specific candidate constant stays `0.3.0`. Generic
-`Praxo.SubagentManager` remains ungoverned. The following original parity table
+The legacy `Praxo.SubagentManager` was removed on 2026-12-30; governed `Praxo.Contract04.Delegation` remains. The following original parity table
 and historical `0.3.0` section continue to describe that compatibility surface.
 
 | Go symbol | Elixir symbol | Status | Phase |

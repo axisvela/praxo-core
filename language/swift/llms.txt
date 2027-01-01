@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-swift`
 - registry: [Swift Package Index](https://swiftpackageindex.com/axisvela/praxo-core-swift)
-- version: `0.24.0`
+- version: `0.25.0`
 - install: `.package(url: "https://github.com/axisvela/praxo-core-swift.git", from: "0.23.0")`
 - install_source: `.package(path: "language/swift")`
-- source_tag: `swift/v0.24.0`
+- source_tag: `swift/v0.25.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/swift/
 
 # Start
@@ -56,7 +56,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`McpClient`, `StdioMcpTransport`, `HttpMcpTransport`; typechecked locally, full build blocked)
 - Harmovela sink: native (`HarmovelaSink` with URLSession transport)
 - OpenTelemetry sink: native (transport seam) (`OtelSink` and `OtelMetrics`; caller supplies `OtelTransport`)
-- Subagent delegation: native (synchronous seam) (`SubagentManager.run`; no asynchronous manager)
+- Subagent delegation: native (governed) (`Contract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `SubagentManager` removed)
 - Retriever: native (`Document`, `FuncRetriever`, `retrieveDocuments`)
 
 # Boundaries

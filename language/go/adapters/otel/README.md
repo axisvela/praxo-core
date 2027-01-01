@@ -53,6 +53,47 @@ This default differs from the published `v0.1.0`, which exports all event data.
 The safer behavior is introduced in v0.2.0. Users upgrading from v0.1.0 must
 explicitly select any event data fields they still want exported.
 
+
+
+## Lifecycle Mode (`lifecycle-v1`)
+
+The legacy event projection above remains the default event-sink behavior. An
+explicit lifecycle observer records real run, policy, model/tool action and
+attempt spans with actual start/end times, parent-child topology, span links,
+bounded outcome/error attributes and lifecycle metrics:
+
+```go
+observer, err := otelsink.NewLifecycle(provider, otelsink.LifecycleOptions{
+    Mode:          correlation.LifecycleV1,
+    MeterProvider: meterProvider,
+})
+ag, err := agent.New(agent.Options{
+    Model:     modelAdapter,
+    Policy:    policyHook,
+    Scope:     scope,
+    Lifecycle: observer,
+})
+```
+
+- Span names follow the 0.5.0 profile: `agent.run`, `policy.evaluate`,
+  `model.generate`, `model.attempt`, `tool.invoke`, `tool.attempt`.
+- `run` nests policy/action spans; attempts nest their logical action. Async,
+  fan-in or resume links can be supplied through `LifecycleOptions.Links`.
+- Outcome mapping is bounded: completed is `Ok`, policy-denied and unknown are
+  `Unset` with `praxo.outcome`, failed/timeout/cancelled are `Error` with bounded
+  error codes. Raw messages are never exported.
+- Correlation IDs are omitted unless `IncludeCorrelationIDs` is explicitly
+  enabled; prompts, arguments, outputs, grants and tokens are not collected.
+- Lifecycle metrics are `praxo.execution.runs`, `praxo.execution.run.duration`
+  and `praxo.execution.attempts`; lifecycle mode does not also record the legacy
+  `praxo.execution.failures` metric.
+- `NewW3CPropagator` injects/extracts strict W3C `traceparent`/`tracestate` and
+  ignores baggage by default. Invalid or uppercase headers fail closed.
+- `adapters/otel` tests include a loopback OTLP/HTTP collector that decodes the
+  exported protobuf and verifies trace/span/parent IDs, durations, links,
+  status and privacy defaults (COR-13 local scope). A real external collector
+  remains unverified.
+
 ## Runnable Example
 
 The example runs a deterministic agent loop with an in-memory exporter, so it

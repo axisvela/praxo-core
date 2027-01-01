@@ -1,6 +1,7 @@
 @[has_globals]
 module praxo
 
+import sync
 import time
 
 pub struct ExecutionCorrelation {
@@ -11,14 +12,49 @@ pub:
 	session_id    string
 }
 
-__global (
+@[heap]
+struct ThreadScopeState {
+mut:
 	deadline_active      bool
 	deadline_at_ns       i64
 	deadline_owned_flag  bool
 	secondary_links      []SecondaryLink
 	correlation_current  ExecutionCorrelation
 	correlation_active   bool
-)
+	lifecycle_scope_active      bool
+	lifecycle_scope_run_id      string
+	lifecycle_scope_root_run_id string
+	lifecycle_scope_parent_run_id string
+	lifecycle_scope_session_id  string
+	lifecycle_scope_sequence    u64
+}
+
+type ScopeTls = sync.ThreadLocalStorage[voidptr]
+
+__global scope_state_tls &ScopeTls
+
+fn ensure_scope_state_tls() &ScopeTls {
+	if scope_state_tls == unsafe { nil } {
+		mut created := sync.new_tls[voidptr](voidptr(0)) or { panic(err) }
+		scope_state_tls = &created
+	}
+	return scope_state_tls
+}
+
+fn scope_state() &ThreadScopeState {
+	mut tls := ensure_scope_state_tls()
+	mut raw := tls.get() or { panic(err) }
+	if raw == voidptr(0) {
+		mut fresh := &ThreadScopeState{}
+		tls.set(voidptr(fresh)) or { panic(err) }
+		return fresh
+	}
+	return &ThreadScopeState(raw)
+}
+
+fn init() {
+	ensure_scope_state_tls()
+}
 
 struct CorrelationScope {
 mut:
@@ -28,20 +64,21 @@ mut:
 }
 
 fn enter_correlation(run_id string, session_id string) CorrelationScope {
-	previous := correlation_current
-	previous_active := correlation_active
+	mut state := scope_state()
+	previous := state.correlation_current
+	previous_active := state.correlation_active
 	parent_run_id := if previous_active { previous.run_id } else { '' }
 	mut root_run_id := run_id
 	if parent_run_id != '' {
 		root_run_id = if previous.root_run_id != '' { previous.root_run_id } else { parent_run_id }
 	}
-	correlation_current = ExecutionCorrelation{
+	state.correlation_current = ExecutionCorrelation{
 		run_id: run_id
 		root_run_id: root_run_id
 		parent_run_id: parent_run_id
 		session_id: session_id
 	}
-	correlation_active = true
+	state.correlation_active = true
 	return CorrelationScope{
 		previous: previous
 		previous_active: previous_active
@@ -53,16 +90,18 @@ fn (mut scope CorrelationScope) close() {
 	if !scope.entered {
 		return
 	}
-	correlation_current = scope.previous
-	correlation_active = scope.previous_active
+	mut state := scope_state()
+	state.correlation_current = scope.previous
+	state.correlation_active = scope.previous_active
 	scope.entered = false
 }
 
 pub fn current_correlation() ?ExecutionCorrelation {
-	if !correlation_active {
+	state := scope_state()
+	if !state.correlation_active {
 		return none
 	}
-	return correlation_current
+	return state.correlation_current
 }
 
 struct SecondaryLink {
@@ -79,12 +118,13 @@ mut:
 }
 
 pub fn deadline_scope(timeout_ms i64) DeadlineScope {
-	previous_active := deadline_active
-	previous_at := deadline_at_ns
-	previous_owned := deadline_owned_flag
-	deadline_active = true
-	deadline_at_ns = time.now().unix_nano() + timeout_ms * 1_000_000
-	deadline_owned_flag = true
+	mut state := scope_state()
+	previous_active := state.deadline_active
+	previous_at := state.deadline_at_ns
+	previous_owned := state.deadline_owned_flag
+	state.deadline_active = true
+	state.deadline_at_ns = time.now().unix_nano() + timeout_ms * 1_000_000
+	state.deadline_owned_flag = true
 	return DeadlineScope{
 		previous_active: previous_active
 		previous_at_ns: previous_at
@@ -97,24 +137,27 @@ pub fn (mut scope DeadlineScope) close() {
 	if !scope.previous_active_set {
 		return
 	}
-	deadline_active = scope.previous_active
-	deadline_at_ns = scope.previous_at_ns
-	deadline_owned_flag = scope.previous_owned
+	mut state := scope_state()
+	state.deadline_active = scope.previous_active
+	state.deadline_at_ns = scope.previous_at_ns
+	state.deadline_owned_flag = scope.previous_owned
 	scope.previous_active_set = false
 }
 
 pub fn current_deadline_ns() ?i64 {
-	if !deadline_active {
+	state := scope_state()
+	if !state.deadline_active {
 		return none
 	}
-	return deadline_at_ns
+	return state.deadline_at_ns
 }
 
 pub fn remaining_time_ms() ?i64 {
-	if !deadline_active {
+	state := scope_state()
+	if !state.deadline_active {
 		return none
 	}
-	remaining := deadline_at_ns - time.now().unix_nano()
+	remaining := state.deadline_at_ns - time.now().unix_nano()
 	if remaining <= 0 {
 		return i64(0)
 	}
@@ -122,14 +165,16 @@ pub fn remaining_time_ms() ?i64 {
 }
 
 pub fn deadline_expired() bool {
-	if !deadline_active {
+	state := scope_state()
+	if !state.deadline_active {
 		return false
 	}
-	return time.now().unix_nano() >= deadline_at_ns
+	return time.now().unix_nano() >= state.deadline_at_ns
 }
 
 pub fn deadline_owned() bool {
-	return deadline_active && deadline_owned_flag
+	state := scope_state()
+	return state.deadline_active && state.deadline_owned_flag
 }
 
 pub const effect_committed = 'committed'
@@ -201,14 +246,15 @@ pub fn (ledger &MemoryOutcomeLedger) all_records() []OutcomeRecord {
 }
 
 pub fn attach_secondary(primary IError, secondary IError) IError {
+	mut state := scope_state()
 	primary_text := primary.msg()
 	secondary_text := secondary.msg()
-	for link in secondary_links {
+	for link in state.secondary_links {
 		if link.primary == primary_text && link.secondary == secondary_text {
 			return primary
 		}
 	}
-	secondary_links << SecondaryLink{
+	state.secondary_links << SecondaryLink{
 		primary: primary_text
 		secondary: secondary_text
 	}
@@ -216,9 +262,9 @@ pub fn attach_secondary(primary IError, secondary IError) IError {
 }
 
 pub fn transfer_secondary(source IError, target IError) IError {
+	state := scope_state()
 	source_text := source.msg()
-	target_text := target.msg()
-	for link in secondary_links.clone() {
+	for link in state.secondary_links.clone() {
 		if link.primary == source_text {
 			attach_secondary(target, error(link.secondary))
 		}
@@ -227,9 +273,10 @@ pub fn transfer_secondary(source IError, target IError) IError {
 }
 
 pub fn secondary_errors(primary IError) []string {
+	state := scope_state()
 	primary_text := primary.msg()
 	mut result := []string{}
-	for link in secondary_links {
+	for link in state.secondary_links {
 		if link.primary == primary_text {
 			result << link.secondary
 		}

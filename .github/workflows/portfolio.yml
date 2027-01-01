@@ -333,7 +333,7 @@ jobs:
           python-version: "3.12"
       - run: python language/elixir/api-snapshot.py --check
       - run: mkdir -p language/elixir/build/ebin
-      - run: elixirc -o language/elixir/build/ebin language/elixir/lib/praxo/*.ex language/elixir/lib/praxo/adapters/*.ex
+      - run: elixirc -o language/elixir/build/ebin language/elixir/lib/praxo/*.ex language/elixir/lib/praxo/adapters/*.ex language/elixir/lib/praxo/correlation/*.ex
       - run: elixir -pa language/elixir/build/ebin language/elixir/tests/run_tests.exs
       - run: elixir -pa language/elixir/build/ebin language/elixir/tests/governance_candidate.exs
       - run: elixir -pa language/elixir/build/ebin language/elixir/conformance/run.exs
@@ -367,8 +367,9 @@ jobs:
       - run: mkdir -p build
       - run: nim c --path:language/nim/src --hints:off --out:build/praxo-nim-conformance language/nim/conformance/run.nim
       - run: ./build/praxo-nim-conformance
-      - run: nim c --path:language/nim/src --hints:off --out:build/praxo-nim-tests language/nim/tests/run_tests.nim
+      - run: nim c --mm:atomicArc --path:language/nim/src --hints:off --out:build/praxo-nim-tests language/nim/tests/run_tests.nim
       - run: ./build/praxo-nim-tests
+      - run: python language/nim/tests/run_spec04_artifact_consumer.py
       - run: cmake -S language/c -B language/c/build
       - run: cmake --build language/c/build
       - run: nim c --path:language/nim/src --hints:off --passL:language/c/build/libpraxo_core.a --passL:-lm --out:build/praxo-nim-plugin-process language/nim/tests/plugin_process.nim

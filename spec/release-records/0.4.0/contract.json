@@ -826,11 +826,11 @@
         "go": {
           "status": "native-acceptance-complete",
           "nativeTests": [
-            "language/go/internal/governeddelegation/node_test.go",
-            "language/go/internal/governeddelegation/call_test.go",
-            "language/go/internal/governeddelegation/input_test.go",
-            "language/go/internal/governeddelegation/manager_test.go",
-            "language/go/internal/governeddelegation/native_vectors_test.go",
+            "language/go/pkg/agent/governeddelegation/node_test.go",
+            "language/go/pkg/agent/governeddelegation/call_test.go",
+            "language/go/pkg/agent/governeddelegation/input_test.go",
+            "language/go/pkg/agent/governeddelegation/manager_test.go",
+            "language/go/pkg/agent/governeddelegation/native_vectors_test.go",
             "language/go/contract04/host_test.go"
           ],
           "artifactTests": [
@@ -1660,5 +1660,6 @@
     ],
     "sourceTagsCreated": true,
     "registryPublicationPerformed": false
-  }
+  },
+  "stagedSourceTags": {}
 }

@@ -57,8 +57,8 @@ def main():
         origin = "@loader_path" if sys.platform == "darwin" else "$ORIGIN"
         link.append(f"-Wl,-rpath,{origin}/re2-install/lib")
     sources = [root / "src" / f"praxo_{name}.f90"
-               for name in ("types", "unicode", "interfaces", "json", "openai", "anthropic", "gemini", "pattern", "schema", "context", "stream",
-                            "middleware", "agent_types", "agent", "candidate_errors", "candidate", "execution", "execution_helpers", "execution_run", "runtime", "checkpoint", "toolcall", "policy", "sse", "plugin",
+               for name in ("types", "lifecycle", "unicode", "interfaces", "json", "openai", "anthropic", "gemini", "pattern", "schema", "context", "stream",
+                            "middleware", "agent_types", "agent_hooks", "agent", "candidate_errors", "candidate", "execution", "execution_helpers", "execution_batch", "execution_run", "runtime", "checkpoint", "toolcall", "policy", "sse", "plugin",
                             "harmovela", "kelivela_types", "kelivela_ops", "kelivela",
                             "mcp", "otel", "retriever",
                             "delegation")]
@@ -71,8 +71,26 @@ def main():
         "praxo_contract04_delegation_types", "praxo_contract04_delegation_util",
         "praxo_contract04_delegation_state", "praxo_contract04_delegation",
         "praxo_contract04_delegation_agent")]
+    for name in (
+        "praxo_correlation_types", "praxo_correlation_json",
+        "praxo_correlation_snapshot_util", "praxo_correlation_profile",
+        "praxo_correlation_refs", "praxo_correlation_context",
+        "praxo_correlation_transitions", "praxo_correlation_observation",
+        "praxo_correlation_envelope",
+        "praxo_correlation_mapping_util", "praxo_correlation_mapping_products",
+        "praxo_correlation_mapping_records", "praxo_correlation_mapping_world",
+    ):
+        sources.append(root / "src" / "correlation" / f"{name}.f90")
+    sources += [root / "src" / "adapters" / f"{name}.f90" for name in (
+        "praxo_otel_w3c", "praxo_otel_lifecycle_payload", "praxo_otel_lifecycle")]
     sources.append(root / "tests" / "doubles.f90")
     sources.append(root / "tests" / "portable_config.f90")
+    for name in (
+        "correlation_vectors", "correlation_cor_util",
+        "correlation_cor_scenarios_a", "correlation_cor_scenarios_b",
+        "correlation_cor_scenarios_c", "correlation_cor_runner",
+    ):
+        sources.append(root / "tests" / f"{name}.f90")
     fixtures = build / "fixtures.f90"
     generate(root, fixtures)
     suites = {"core-tests": root / "tests" / "run.f90", "json-tests": root / "tests" / "json.f90",
@@ -91,7 +109,9 @@ def main():
               "execution-tests": root / "tests" / "execution.f90",
               "portable-config-tests": root / "tests" / "portable_config_tests.f90",
               "representative-chain-tests": root / "tests" / "representative_chain.f90",
-              "spec04-tests": root / "tests" / "spec04.f90"}
+              "spec04-tests": root / "tests" / "spec04.f90",
+              "correlation-tests": root / "tests" / "correlation.f90",
+              "lifecycle-tests": root / "tests" / "lifecycle.f90"}
     compile_flags = ["-std=f2008", "-Wall", "-Wextra", "-Werror", "-fcheck=all",
                      "-ffree-line-length-none", "-fbacktrace", "-g",
                      "-J", str(build), "-I", str(build)]

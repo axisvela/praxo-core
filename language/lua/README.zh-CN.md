@@ -9,9 +9,9 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 项目 | 值 |
 | --- | --- |
 | 包名 | `praxo-core` |
-| 当前源码版本 | `0.23.0-1` |
-| 源码标签 | `lua/v0.23.0` |
-| 契约 | `SPEC_VERSION` `0.4.0` |
+| 当前源码版本 | `0.24.0-1` |
+| 源码标签 | `lua/v0.24.0` |
+| 契约 | `SPEC_VERSION` `0.5.0` |
 | 注册表 | LuaRocks |
 | 发布状态 | 已发布 `0.22.0-1`；published 0.22.0-1; source tag lua/v0.23.0 |
 | 许可证 | MIT |

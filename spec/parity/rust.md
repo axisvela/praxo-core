@@ -1,9 +1,9 @@
 # Rust Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source version `0.27.0` (source tag `rust/v0.27.0`, source tag pushed to origin) targets `SPEC_VERSION` `0.4.0` with
+Source version `0.28.0` (source tag `rust/v0.28.0`, source tag not created yet; staged in source metadata) targets `SPEC_VERSION` `0.4.0` with
 all 11 common `governance` vectors on real Agent runs, public native `0.4.0`
 portable configuration/MCP preflight and lifecycle (`contract04::config`), and
 public native `0.4.0` governed delegation over real Agent runs

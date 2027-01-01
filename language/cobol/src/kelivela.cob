@@ -10,6 +10,10 @@ copy "kelivela-call.cpy".
 copy "json.cpy".
 01 ws-base pic x(512).
 01 ws-base-length binary-long.
+01 ws-origin-host pic x(512).
+01 ws-origin-length binary-long.
+01 ws-origin-position binary-long.
+01 ws-origin-allowed pic 9.
 01 ws-url pic x(2048).
 01 ws-url-length binary-long.
 01 ws-body pic x(32768).
@@ -75,13 +79,8 @@ procedure division using px-kelivela-options px-kelivela-result px-status.
         move "KELIVELA_INVALID_CONFIG" to px-status
         goback
     end-if
-    if ws-base(1:8) not = "https://"
-        if ws-base(1:11) not = "http://127."
-            and ws-base(1:16) not = "http://localhost"
-            move "KELIVELA_INVALID_CONFIG" to px-status
-            goback
-        end-if
-    end-if
+    perform check-origin-allowlist
+    if px-status not = spaces goback end-if
     if function trim(px-kelivela-transport-program) = spaces
         move "KELIVELA_INVALID_CONFIG" to px-status
         goback
@@ -99,4 +98,59 @@ procedure division using px-kelivela-options px-kelivela-result px-status.
     end-evaluate
     goback.
 copy "kelivela-body.cpy".
+check-origin-allowlist.
+    move 0 to ws-origin-allowed
+    if ws-base-length > 8 and ws-base(1:8) = "https://"
+        if ws-base(9:1) not = "/" and ws-base(9:1) not = ":"
+            move 1 to ws-origin-allowed
+        end-if
+    end-if
+    if ws-origin-allowed = 0
+        and ws-base-length > 7
+        and ws-base(1:7) = "http://"
+        perform extract-origin-host
+        if ws-origin-length > 0
+            inspect ws-origin-host(1:ws-origin-length) converting
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZ" to
+                "abcdefghijklmnopqrstuvwxyz"
+            if ws-origin-host(1:ws-origin-length) = "localhost"
+                move 1 to ws-origin-allowed
+            else
+                if ws-origin-length > 4
+                    and ws-origin-host(1:4) = "127."
+                    move 1 to ws-origin-allowed
+                    perform validate-loopback-address
+                end-if
+            end-if
+        end-if
+    end-if
+    if ws-origin-allowed = 0
+        move "KELIVELA_INVALID_CONFIG" to px-status
+    end-if.
+extract-origin-host.
+    move spaces to ws-origin-host
+    move 0 to ws-origin-length
+    move 8 to ws-origin-position
+    perform until ws-origin-position > ws-base-length
+        if ws-base(ws-origin-position:1) = "/"
+            or ws-base(ws-origin-position:1) = ":"
+            or ws-base(ws-origin-position:1) = "?"
+            or ws-base(ws-origin-position:1) = "#"
+            exit perform
+        end-if
+        add 1 to ws-origin-length
+        move ws-base(ws-origin-position:1)
+            to ws-origin-host(ws-origin-length:1)
+        add 1 to ws-origin-position
+    end-perform.
+validate-loopback-address.
+    perform varying ws-origin-position from 5 by 1
+        until ws-origin-position > ws-origin-length
+        if ws-origin-host(ws-origin-position:1) < "0"
+            or > "9"
+            if ws-origin-host(ws-origin-position:1) not = "."
+                move 0 to ws-origin-allowed
+            end-if
+        end-if
+    end-perform.
 end program praxo-kelivela.

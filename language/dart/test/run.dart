@@ -8,8 +8,10 @@ import '../lib/src/adapters/provider_http.dart';
 import 'authorization.dart' as authorization;
 import 'candidate.dart' as candidate;
 import 'correlation.dart' as correlation;
+import 'correlation_profile.dart' as correlation_profile;
 import 'execution_runtime.dart' as execution_runtime;
 import 'kelivela_adapter.dart' as kelivela_adapter;
+import 'lifecycle.dart' as lifecycle;
 import 'portable_config.dart' as portable_config;
 import 'portable_pattern.dart' as portable_pattern;
 import 'plugin_queue.dart' as plugin_queue;
@@ -60,6 +62,7 @@ String _pythonExecutable() {
 }
 
 Future<void> main() async {
+  lifecycle.main();
   await spec04.main();
   await plugin_queue.main();
   check(await readBoundedUtf8(Stream.value(utf8.encode('abcd')), 4, 'test') ==
@@ -1533,39 +1536,34 @@ Future<void> main() async {
   check((retrieverError as PraxoError?)?.code == 'RETRIEVER_INVALID',
       'retriever invalid limit');
 
-  final manager = SubagentManager((SubagentRequest request) async =>
-      SubagentResult(taskId: 'task-1', agentId: request.agentId, output: 'done'));
-  final task = await manager.run(const SubagentRequest(
-    parentSessionId: 'parent',
-    agentId: 'child',
-    prompt: 'look up',
-    mode: 'fork',
-  ));
-  check(task.status == 'completed', 'delegate completed');
-  check(task.mode == 'fork', 'delegate mode');
-  check(task.output == 'done', 'delegate output');
-  final failingManager =
-      SubagentManager((SubagentRequest request) async =>
-          throw const PraxoError('BOOM', 'boom'));
-  final failed = await failingManager.run(const SubagentRequest(
-    parentSessionId: 'parent',
-    agentId: 'child',
-    prompt: 'look up',
-  ));
-  check(failed.status == 'failed', 'delegate failed status');
-  check(failed.error == 'BOOM', 'delegate failed code');
-  Object? delegateError;
-  try {
-    await manager.run(const SubagentRequest(
-      parentSessionId: '',
-      agentId: 'child',
-      prompt: 'look up',
-    ));
-  } on PraxoError catch (error) {
-    delegateError = error;
-  }
-  check((delegateError as PraxoError?)?.code == 'SUBAGENT_INVALID',
-      'delegate invalid');
+  final manager = Contract04Delegation(
+    maxDepth: 1,
+    limits: const {'childRuns': 2, 'modelCalls': 2, 'toolCalls': 1},
+    tools: const ['record'],
+    delegable: const ['record'],
+    ceiling: const ['record'],
+  );
+  final admission = manager.admit(
+    parent: manager.root,
+    tools: const ['record'],
+    identity: 'child',
+  );
+  check(admission.outcome == 'admitted' && admission.parent != null,
+      'governed delegation admitted');
+  check(
+      manager.admit(parent: manager.root, tools: const ['write']).outcome ==
+          'scope-denied',
+      'governed delegation scope');
+  final reserved = manager.reserve(
+    parent: admission.parent,
+    unit: 'toolCalls',
+    identity: 'reserve-1',
+    tool: 'record',
+  );
+  check(reserved.outcome == 'reserved', 'governed delegation reserved');
+  check(manager.dispatch(reserved.reservation) == 'dispatched',
+      'governed delegation dispatched');
+  check(manager.effects == 1, 'governed delegation effects');
 
   final fixture = File('test/fixtures/process_plugin.py').absolute.path;
   final python = _pythonExecutable();
@@ -1729,6 +1727,7 @@ Future<void> main() async {
   _executionTests();
   execution_runtime.executionRuntimeTests();
   correlation.correlationTests();
+  correlation_profile.correlationProfileTests();
   stdout.writeln('dart core tests passed');
 }
 

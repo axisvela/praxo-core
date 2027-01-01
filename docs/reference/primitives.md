@@ -5,7 +5,9 @@
 | `pkg/model` | `Model.Generate`, `Provider.Chat/ChatStream`, `ModelRouter`, `ChatModel`, `CacheHint`, `ProviderProfile` | PRAXOVELA provider router |
 | `pkg/agent` | `Agent.Run`, `Options`, `New`, compatibility aliases | PRAXOVELA agent loop |
 | `pkg/agent/context` | budgets, compaction, summarization, offload, `AGENTS.md` | PRAXOVELA context management |
-| `pkg/agent/delegation` | `SubagentManager` and modes | PRAXOVELA subagents |
+| `pkg/agent/delegation` | shared `Subagent*` DTOs and modes | framework delegation seams |
+| `pkg/agent/governeddelegation` | public governed delegation engine (`Node`, `Manager`, `Handle`, `Limits`) | PRAXOVELA subagents |
+| `pkg/correlation` | proposed 0.5.0 execution correlation profile reference | host correlation wiring |
 | `pkg/agent/evaluation` | `Rubric`, `Evaluator`, `RubricMiddleware` | PRAXOVELA evaluation |
 | `pkg/agent/hitl` | `InterruptDecision` and handlers | PRAXOVELA approvals |
 | `pkg/agent/middleware` | call limits, fallback, PII, structured output, tool selection | PRAXOVELA middleware |

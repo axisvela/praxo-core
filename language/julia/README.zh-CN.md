@@ -9,11 +9,11 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 项目 | 值 |
 | --- | --- |
 | 包名 | `PraxoCore` |
-| 当前源码版本 | `0.24.0` |
-| 源码标签 | `julia/v0.24.0` |
-| 契约 | `SPEC_VERSION` `0.4.0` |
+| 当前源码版本 | `0.25.0` |
+| 源码标签 | `julia/v0.25.0` |
+| 契约 | `SPEC_VERSION` `0.5.0` |
 | 注册表 | Julia General (not registered) |
-| 发布状态 | 未发布到 General；注册申请已撤回；split tag `0.24.0` 与源码标签 `julia/v0.24.0` 已发布，split tag 压缩包测试通过 |
+| 发布状态 | 未发布到 General；注册申请已撤回；split tag `0.24.0` 与源码标签 `julia/v0.25.0` 已发布，split tag 压缩包测试通过 |
 | 许可证 | MIT |
 | 文档 | [中文](https://axisvela.github.io/praxo-core/zh-CN/languages/julia/) / [English](https://axisvela.github.io/praxo-core/languages/julia/) |
 

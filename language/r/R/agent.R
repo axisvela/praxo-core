@@ -8,7 +8,8 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
                       require_policy = FALSE, require_tool_scope = FALSE,
                       model_middleware = list(), on_tool_result = NULL,
                       tool_serializer = NULL, error_projector = NULL,
-                      on_stream = NULL, deadline = NULL, outcome_ledger = NULL) {
+                      on_stream = NULL, deadline = NULL, outcome_ledger = NULL,
+                      lifecycle = NULL) {
   if (isTRUE(require_policy) && is.null(policy)) {
     praxo_error("AGENT_INVALID_OPTIONS",
                 "agent: require policy: policy is required")
@@ -40,6 +41,43 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
   messages[[length(messages) + 1L]] <- message(roles$user, prompt)
   previous_correlation <- .praxo_correlation_enter(run_id, session_id)
   on.exit(.praxo_correlation_leave(previous_correlation), add = TRUE)
+  lifecycle_correlation <- current_correlation()
+  lifecycle_run_finished <- FALSE
+  lifecycle_sequence <- 0L
+  lifecycle_action_id <- ""
+  lifecycle_emit <- function(kind, phase, action_id = "", attempt_id = "",
+                             error = NULL, operation = "") {
+    if (is.null(lifecycle)) return(invisible(NULL))
+    correlation <- lifecycle_correlation %||% list(
+      runId = run_id, rootRunId = run_id, parentRunId = "",
+      sessionId = session_id)
+    lifecycle_observe(lifecycle, lifecycle_event(
+      kind, phase,
+      run_id = correlation$runId %||% run_id,
+      root_run_id = correlation$rootRunId %||% run_id,
+      parent_run_id = correlation$parentRunId %||% "",
+      action_id = action_id, attempt_id = attempt_id,
+      session_id = correlation$sessionId %||% session_id,
+      error = error, operation = operation
+    ))
+    invisible(NULL)
+  }
+  lifecycle_span_local <- function(kind, action_id = "", attempt_id = "",
+                                   operation = "", fn) {
+    if (is.null(lifecycle)) return(fn())
+    lifecycle_span(lifecycle, kind, action_id, attempt_id,
+                   lifecycle_correlation, operation, fn)
+  }
+  lifecycle_next_attempt <- function(action_id, kind) {
+    lifecycle_sequence <<- lifecycle_sequence + 1L
+    paste0(action_id, ":", kind, ":", lifecycle_sequence)
+  }
+  lifecycle_end_run <- function(error = NULL) {
+    if (isTRUE(lifecycle_run_finished)) return(invisible(NULL))
+    lifecycle_run_finished <<- TRUE
+    lifecycle_emit("run", "end", error = error)
+    invisible(NULL)
+  }
   if (!is.null(deadline)) {
     previous_deadline <- deadline_enter(deadline)
     on.exit(deadline_leave(previous_deadline), add = TRUE)
@@ -112,15 +150,21 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
   }
   authorize <- function(action) {
     if (is.null(policy)) return(invisible(NULL))
-    decision <- tryCatch(policy(action), error = function(error) {
-      if (nzchar(error_code(error))) stop(error)
-      praxo_error("AGENT_POLICY_FAILED", "agent: policy backend failed")
-    })
-    decision <- validate_decision(decision)
-    if (!isTRUE(decision$allowed)) {
-      praxo_error("AGENT_POLICY_DENIED",
-                  paste0("agent: ", action$kind, " denied: ", decision$reason))
-    }
+    action_id <- lifecycle_action_id
+    attempt_id <- lifecycle_next_attempt(action_id, "policy")
+    lifecycle_span_local("policy", action_id, attempt_id, "policy.authorize",
+      function() {
+        decision <- tryCatch(policy(action), error = function(error) {
+          if (nzchar(error_code(error))) stop(error)
+          praxo_error("AGENT_POLICY_FAILED", "agent: policy backend failed")
+        })
+        decision <- validate_decision(decision)
+        if (!isTRUE(decision$allowed)) {
+          praxo_error("AGENT_POLICY_DENIED",
+                      paste0("agent: ", action$kind, " denied: ", decision$reason))
+        }
+        invisible(NULL)
+      })
     invisible(NULL)
   }
   tool_allowed <- function(name) {
@@ -242,15 +286,23 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
   }
   after_run_invoked <- FALSE
   completion_started <- FALSE
+  lifecycle_emit("run", "start")
   tryCatch({
     emit_stream("values", 0L, list(prompt = prompt, messages = length(messages)))
     emit("run.started")
     for (step in seq_len(max_steps)) {
-      check_cancel()
-      authorize(list(kind = "model.generate", sessionId = session_id))
-      specs <- lapply(tools, tool_spec_for)
-      request_value <- request(messages, specs)
-      result <- model_call(request_value)
+      model_action_id <- paste0(run_id, ":model:", step)
+      lifecycle_action_id <- model_action_id
+      result <- lifecycle_span_local("modelAction", model_action_id, "",
+        "model.generate", function() {
+          check_cancel()
+          authorize(list(kind = "model.generate", sessionId = session_id))
+          specs <- lapply(tools, tool_spec_for)
+          request_value <- request(messages, specs)
+          lifecycle_span_local("modelAttempt", model_action_id,
+            lifecycle_next_attempt(model_action_id, "model"), "model.generate",
+            function() model_call(request_value))
+        })
       check_cancel()
       emit_stream("messages", step, result$message)
       total <- usage_plus(total, result$usage)
@@ -270,10 +322,14 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
         emit("run.completed")
         tryCatch(record_run_outcome("succeeded", "OK"),
                  error = function(ignored) NULL)
+        lifecycle_end_run()
         return(outcome)
       }
       prepared <- list()
-      for (call in result$message$toolCalls) {
+      for (call_index in seq_along(result$message$toolCalls)) {
+        call <- result$message$toolCalls[[call_index]]
+        tool_action_id <- paste0(run_id, ":tool:", step, ":", call_index)
+        lifecycle_action_id <- tool_action_id
         check_cancel()
         original_name <- call$name
         original_arguments <- unserialize(serialize(call$arguments, NULL))
@@ -310,7 +366,8 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
         emit_stream("tasks", step,
                     list(status = "start", name = call$name,
                          arguments = call$arguments))
-        prepared[[length(prepared) + 1L]] <- list(tool = tool, call = call)
+        prepared[[length(prepared) + 1L]] <- list(tool = tool, call = call,
+                                                   action_id = tool_action_id)
       }
       recorded <- result$message
       recorded$toolCalls <- lapply(prepared, function(item) item$call)
@@ -337,7 +394,12 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
           )))
         }
         outcome <- tryCatch(
-          list(value = item$tool$invoke(item$call$arguments)),
+          list(value = lifecycle_span_local("toolAction",
+            item$action_id %||% "", "", "tool.invoke", function() {
+              lifecycle_span_local("toolAttempt", item$action_id %||% "",
+                lifecycle_next_attempt(item$action_id %||% "", "tool"),
+                "tool.invoke", function() item$tool$invoke(item$call$arguments))
+            })),
           error = function(error) list(error = error)
         )
         if (!is.na(run_deadline_at) &&
@@ -450,6 +512,7 @@ agent_run <- function(model, prompt, tools = list(), events = NULL, max_steps = 
     if (!is.null(ledger_failure)) {
       error <- attach_secondary(error, ledger_failure)
     }
+    lifecycle_end_run(error)
     stop(error)
   })
 }

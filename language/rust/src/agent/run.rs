@@ -4,12 +4,13 @@ use serde_json::{json, Map, Value};
 
 use crate::errors::{PraxoError, Result};
 use crate::middleware::ModelCall;
-use crate::model::{Message, Request, ROLE_SYSTEM, ROLE_USER, Usage};
+use crate::model::{Message, Request, Response, ROLE_SYSTEM, ROLE_USER, Usage};
 use crate::policy::Action;
 use crate::stream::{
     STREAM_CHECKPOINT, STREAM_MESSAGES, STREAM_VALUES,
 };
 
+use super::lifecycle::{self, LifecycleKind, LifecyclePhase};
 use super::types::{RunResult, Session};
 use super::Agent;
 
@@ -54,6 +55,8 @@ impl Agent {
         );
         let _correlation_scope =
             crate::execution::enter_correlation(&run_id, &session.id);
+        let _lifecycle_scope = lifecycle::enter_run();
+        let run_context = lifecycle::current_context();
         let mut messages = session.messages.clone();
         if !self.system_prompt.is_empty() {
             messages.insert(0, Message::text(ROLE_SYSTEM, self.system_prompt.clone()));
@@ -70,6 +73,13 @@ impl Agent {
         }
             let mut after_run_invoked = false;
             let mut completion_started = false;
+        lifecycle::observe(
+            self.options.lifecycle.as_ref(),
+            run_context.as_ref(),
+            LifecycleKind::Run,
+            LifecyclePhase::Start,
+            None,
+        );
         let outcome = (|| -> Result<RunResult> {
             self.emit_stream(
                 &run_id,
@@ -84,45 +94,92 @@ impl Agent {
             self.emit("run.started", &session.id, &run_id, None)?;
             for step in 1..=max_steps {
                 self.throw_if_cancelled()?;
-                self.authorize(&Action {
-                    kind: "model.generate".to_string(),
-                    session_id: session.id.clone(),
-                    tool_name: None,
-                    arguments: None,
-                })?;
-                messages = self.compact(&messages)?;
-                let request = Request {
-                    messages: messages.clone(),
-                    tools: self.tool_specs(),
-                    tool_choice: self.options.tool_choice.clone(),
-                    response_format: self.options.response_format.clone(),
-                    ..Request::default()
+                let model_action = run_context.as_ref().map(|context| {
+                    context.with_action(format!("{run_id}:model:{step}"))
+                });
+                lifecycle::observe(
+                    self.options.lifecycle.as_ref(),
+                    model_action.as_ref(),
+                    LifecycleKind::ModelAction,
+                    LifecyclePhase::Start,
+                    None,
+                );
+                let model_result = {
+                    let _action_scope = model_action
+                        .clone()
+                        .map(lifecycle::enter_context);
+                    (|| -> Result<Response> {
+                        self.authorize(&Action {
+                            kind: "model.generate".to_string(),
+                            session_id: session.id.clone(),
+                            tool_name: None,
+                            arguments: None,
+                        })?;
+                        messages = self.compact(&messages)?;
+                        let request = Request {
+                            messages: messages.clone(),
+                            tools: self.tool_specs(),
+                            tool_choice: self.options.tool_choice.clone(),
+                            response_format: self.options.response_format.clone(),
+                            ..Request::default()
+                        };
+                        let mut call = ModelCall {
+                            run_id: run_id.clone(),
+                            session_id: session.id.clone(),
+                            request,
+                            skip: false,
+                            response: None,
+                        };
+                        self.before_model(&mut call)?;
+                        let response = if call.skip {
+                            call.response.take().ok_or_else(|| {
+                                PraxoError::new(
+                                    "AGENT_MIDDLEWARE",
+                                    "agent: model middleware skipped without a response",
+                                )
+                            })?
+                        } else {
+                            let attempt_context = model_action
+                                .as_ref()
+                                .map(|context| context.next_attempt("model"));
+                            lifecycle::observe(
+                                self.options.lifecycle.as_ref(),
+                                attempt_context.as_ref(),
+                                LifecycleKind::ModelAttempt,
+                                LifecyclePhase::Start,
+                                None,
+                            );
+                            let result = if let Some(callback) = on_delta.as_deref_mut() {
+                                let mut delta = |value: &str| -> Result<()> {
+                                    callback(value)
+                                        .map_err(|error| self.classify_stream_error(error))
+                                };
+                                self.generate_stream(&call.request, &mut delta)
+                            } else {
+                                self.generate(&call.request)
+                            };
+                            lifecycle::observe(
+                                self.options.lifecycle.as_ref(),
+                                attempt_context.as_ref(),
+                                LifecycleKind::ModelAttempt,
+                                LifecyclePhase::End,
+                                result.as_ref().err(),
+                            );
+                            result?
+                        };
+                        self.throw_if_cancelled()?;
+                        self.after_model(&call, &response)?;
+                        Ok(response)
+                    })()
                 };
-                let mut call = ModelCall {
-                    run_id: run_id.clone(),
-                    session_id: session.id.clone(),
-                    request,
-                    skip: false,
-                    response: None,
-                };
-                self.before_model(&mut call)?;
-                let mut response = if call.skip {
-                    call.response.take().ok_or_else(|| {
-                        PraxoError::new(
-                            "AGENT_MIDDLEWARE",
-                            "agent: model middleware skipped without a response",
-                        )
-                    })?
-                } else if let Some(callback) = on_delta.as_deref_mut() {
-                    let mut delta = |value: &str| -> Result<()> {
-                        callback(value).map_err(|error| self.classify_stream_error(error))
-                    };
-                    self.generate_stream(&call.request, &mut delta)?
-                } else {
-                    self.generate(&call.request)?
-                };
-                self.throw_if_cancelled()?;
-                self.after_model(&call, &response)?;
+                lifecycle::observe(
+                    self.options.lifecycle.as_ref(),
+                    model_action.as_ref(),
+                    LifecycleKind::ModelAction,
+                    LifecyclePhase::End,
+                    model_result.as_ref().err(),
+                );
+                let mut response = model_result?;
                 let message_data = serde_json::to_value(&response.message)
                     .map_err(|error| PraxoError::new("PRAXO_ERROR", error.to_string()))?;
                 self.emit_stream(
@@ -188,11 +245,11 @@ impl Agent {
             Err(PraxoError::max_steps())
         })();
 
-        match outcome {
-            Ok(result) => {
-                self.record_outcome(&run_id, &session.id, "succeeded", "OK")?;
-                Ok(result)
-            }
+        let final_result = match outcome {
+            Ok(result) => match self.record_outcome(&run_id, &session.id, "succeeded", "OK") {
+                Ok(()) => Ok(result),
+                Err(error) => Err(error),
+            },
             Err(mut error) => {
                 if crate::execution::deadline_expired()
                     && matches!(error.code, "AGENT_CANCELLED" | "AGENT_ABORTED")
@@ -237,7 +294,15 @@ impl Agent {
                 }
                 Err(error)
             }
-        }
+        };
+        lifecycle::observe(
+            self.options.lifecycle.as_ref(),
+            run_context.as_ref(),
+            LifecycleKind::Run,
+            LifecyclePhase::End,
+            final_result.as_ref().err(),
+        );
+        final_result
     }
 
     fn record_outcome(

@@ -8,7 +8,7 @@ credential storage, and plugin materialization belong to the embedding product
 
 | Version | Support |
 | --- | --- |
-| `2.26.x` | current release line (staged source); latest published root release is `2.24.x`; use the latest patch |
+| `2.27.x` | current release line for the Go reference source stream (source `2.27.0`, source tag `go/v2.27.0` staged in source metadata and not created; latest published module `v2.26.0` with tag `go/v2.26.0` and module tag `v2.26.0`); the latest published root common-part release line is `2.24.x` (`2.24.0`); use the latest patch |
 | older `2.x` | upgrade to the current patch line |
 | `1.x` and `0.x` | legacy; migrate to v2 for current fixes |
 
@@ -40,11 +40,13 @@ Reports are handled on a best-effort basis; no response or backport SLA is promi
 
 In scope:
 
-- `pkg/plugin` and `pkg/plugin/host/{process,wasm}`
-- `pkg/policy` path containment
-- `pkg/toolcall`, `pkg/plugin/manifest`, and `pkg/tool/jsonschema` parsers
-- `pkg/agent` policy/tool enforcement
-- `pkg/httpclient` transport behavior
+The Go Core paths below are relative to the repository root (the Go module lives under `language/go/`):
+
+- `language/go/pkg/plugin` and `language/go/pkg/plugin/host/{process,wasm}`
+- `language/go/pkg/policy` path containment
+- `language/go/pkg/toolcall`, `language/go/pkg/plugin/manifest`, and `language/go/pkg/tool/jsonschema` parsers
+- `language/go/pkg/agent` policy/tool enforcement
+- `language/go/pkg/httpclient` transport behavior
 
 Out of scope for this repository:
 

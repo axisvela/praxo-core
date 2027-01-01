@@ -5,6 +5,7 @@
 
 #include "praxo/errors.hpp"
 #include "execution_internal.hpp"
+#include "lifecycle_internal.hpp"
 
 namespace praxo {
 
@@ -75,6 +76,18 @@ RunResult Agent::run(const Session& session, const std::string& prompt) {
         std::to_string(run_sequence.fetch_add(1) + 1);
     auto correlation_scope = detail::enter_correlation(run_id, session.id);
     (void)correlation_scope;
+    std::optional<detail::LifecycleContext> lifecycle_base;
+    if (const auto correlation = current_correlation()) {
+        lifecycle_base = detail::lifecycle_from_correlation(*correlation);
+    } else {
+        detail::LifecycleContext fallback;
+        fallback.run_id = run_id;
+        fallback.root_run_id = run_id;
+        fallback.session_id = session.id;
+        lifecycle_base = fallback;
+    }
+    auto lifecycle_scope = detail::install_lifecycle(lifecycle_base);
+    (void)lifecycle_scope;
     std::vector<Message> messages = session.messages;
     if (!options_.system_prompt.empty()) {
         messages.insert(messages.begin(), text_message(SYSTEM, options_.system_prompt));
@@ -93,29 +106,72 @@ RunResult Agent::run(const Session& session, const std::string& prompt) {
         std::rethrow_exception(primary);
     }
     bool after_run_invoked = false;
+    bool lifecycle_started = false;
     try {
+        detail::observe_lifecycle(
+            options_.lifecycle,
+            detail::make_lifecycle_event(detail::current_lifecycle(),
+                                         LifecycleKind::Run,
+                                         LifecyclePhase::Start, {}));
+        lifecycle_started = true;
         emit("run.started", session.id, run_id);
         emit_stream(run_id, session.id, "values", 0, Json(prompt));
         for (int step = 1; step <= max_steps; ++step) {
             check_cancelled();
-            Action action;
-            action.kind = "model.generate";
-            action.session_id = session.id;
-            authorize(action);
-            if (options_.context) {
-                auto [compacted, ok] = options_.context->compact(messages);
-                if (!ok) throw PraxoError("AGENT_CONTEXT_BUDGET", "context budget");
-                messages = std::move(compacted);
-            }
-            Request request;
-            request.messages = messages;
-            if (options_.tools) request.tools = options_.tools->specs();
-            Response response = generate(request);
-            check_cancelled();
-            usage = usage.plus(response.usage);
-            if (options_.max_tokens > 0 &&
-                usage.input_tokens + usage.output_tokens > options_.max_tokens) {
-                throw PraxoError("AGENT_MAX_TOKENS", "token budget");
+            const std::string action_id =
+                run_id + ":model:" + std::to_string(step);
+            const auto action_context = detail::lifecycle_with_action(
+                *detail::current_lifecycle(), action_id);
+            Response response;
+            {
+                auto action_scope =
+                    detail::install_lifecycle(action_context);
+                detail::observe_lifecycle(
+                    options_.lifecycle,
+                    detail::make_lifecycle_event(
+                        action_context, LifecycleKind::ModelAction,
+                        LifecyclePhase::Start, {}));
+                try {
+                    Action action;
+                    action.kind = "model.generate";
+                    action.session_id = session.id;
+                    authorize(action);
+                    if (options_.context) {
+                        auto [compacted, ok] =
+                            options_.context->compact(messages);
+                        if (!ok) {
+                            throw PraxoError("AGENT_CONTEXT_BUDGET",
+                                             "context budget");
+                        }
+                        messages = std::move(compacted);
+                    }
+                    Request request;
+                    request.messages = messages;
+                    if (options_.tools) {
+                        request.tools = options_.tools->specs();
+                    }
+                    response = generate(request);
+                    check_cancelled();
+                    usage = usage.plus(response.usage);
+                    if (options_.max_tokens > 0 &&
+                        usage.input_tokens + usage.output_tokens >
+                            options_.max_tokens) {
+                        throw PraxoError("AGENT_MAX_TOKENS", "token budget");
+                    }
+                    detail::observe_lifecycle(
+                        options_.lifecycle,
+                        detail::make_lifecycle_event(
+                            action_context, LifecycleKind::ModelAction,
+                            LifecyclePhase::End, {}));
+                } catch (...) {
+                    const auto error = std::current_exception();
+                    detail::observe_lifecycle(
+                        options_.lifecycle,
+                        detail::make_lifecycle_event(
+                            action_context, LifecycleKind::ModelAction,
+                            LifecyclePhase::End, error));
+                    throw;
+                }
             }
             messages.push_back(response.message);
             if (response.message.tool_calls.empty()) {
@@ -138,6 +194,11 @@ RunResult Agent::run(const Session& session, const std::string& prompt) {
                 } catch (...) {
                     result.secondary_errors.push_back(std::current_exception());
                 }
+                detail::observe_lifecycle(
+                    options_.lifecycle,
+                    detail::make_lifecycle_event(
+                        detail::current_lifecycle(), LifecycleKind::Run,
+                        LifecyclePhase::End, {}));
                 return result;
             }
             std::size_t assistant_index = messages.size() - 1;
@@ -184,6 +245,13 @@ RunResult Agent::run(const Session& session, const std::string& prompt) {
             record_outcome(run_id, session.id, state, reason);
         } catch (...) {
             primary = attach_secondary(primary, std::current_exception());
+        }
+        if (lifecycle_started) {
+            detail::observe_lifecycle(
+                options_.lifecycle,
+                detail::make_lifecycle_event(
+                    detail::current_lifecycle(), LifecycleKind::Run,
+                    LifecyclePhase::End, primary));
         }
         std::rethrow_exception(primary);
     }

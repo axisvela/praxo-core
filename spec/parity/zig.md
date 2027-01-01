@@ -1,13 +1,30 @@
 # Zig Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source tag `zig/v0.23.0` (version `0.23.0`, source tag pushed to origin; no
+Source tag `zig/v0.24.0` (version `0.24.0`, source tag not created yet (staged in source metadata); no
 central-registry publication inferred) binds
 the Zig implementation to execution contract `SPEC_VERSION` 0.4.0. Public native
 0.4.0 modules are exposed through `src/contract04.zig`: `contract04/spec.zig`,
 `strict_json.zig`, `schema.zig`, `portable.zig`, and `delegation.zig`.
+
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Language symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `lifecycle.Kind` | partial | P2 |
+| `agent.LifecyclePhase` | `lifecycle.Phase` | partial | P2 |
+| `agent.LifecycleOutcome` | `lifecycle.Outcome` | partial | P2 |
+| `agent.LifecycleError` | `lifecycle.outcomeFor` bounded mapping | partial | P2 |
+| `agent.LifecycleEvent` | `lifecycle.Event` | partial | P2 |
+| `agent.LifecycleObserver` | `lifecycle.Observer` | partial | P2 |
+| `agent.Options.Lifecycle` | `options.lifecycle_observer`, `otel_lifecycle.LifecycleAdapter` | partial | P2 |
+| `correlation.ParseTraceParent` | `correlation.propagation.validateTraceParent` | partial | P2 |
+| `correlation.FormatTraceParent` | `correlation.propagation.formatTraceParent` | partial | P2 |
+| `correlation.ParseTraceState` | `correlation.propagation.parseTraceState` | partial | P2 |
+
+`src/lifecycle_test.zig` passes with allocator ownership and lifecycle/OTLP assertions; `src/otel_test.zig` and conformance also pass locally with Zig 0.17.0 and the API snapshot is current. No live collector is claimed.
 
 ## Execution Contract 0.4.0
 

@@ -24,16 +24,21 @@ Python（`praxo.portable_config`）和 TypeScript（`src/portableconfig.ts`）�
 ## 入口核对（2026-12-25）
 
 - 旧公开 `praxo.config/v1` `0.3.0` loader（含 Python `praxo.portable_config` 与 Go
-  `language/go/internal/portableconfig`）仍只接受 `0.3.0` 文档并拒绝 `0.4.0` 文档，
-  属于实验/遗留入口，不是 active `0.4.0` portable-configuration 入口。
-- active `0.4.0` `portable-configuration` 组件由 17 个已绑定实现声明：Go 与 Python 声明
-  第一方内部 host 路径且没有公开 release claim；TypeScript 与 Java 不是声明方；15 个公开
-  release claim 方包含 Rust、C#、C、PHP、Ruby、Lua 以及 9 个新验收实现（Dart、Elixir、
-  Perl、R、Erlang、Julia、PowerShell、MATLAB 与 Octave；MATLAB 在 GNU Octave 下验证）。
-  这些声明方在各自声明范围内具备原生配置、MCP 生命周期与隔离打包制品/缺文件负控证据。
-- Haskell 在 Cabal `exposed-modules` 公开 `Praxo.PortableConfig` 与
-  `Praxo.PortableConfig.Assembly`，但隔离 Cabal 消费者受本机工具链阻塞。其余实现仍在
-  `0.3.0`，等待具备可执行验收条件；starter 的 allow/deny 检查不能替代 loader 消费验收。
+  `language/go/internal/portableconfig`）是不同的遗留入口：只接受 `0.3.0` 文档并拒绝
+  `0.4.0` 文档，属于实验/遗留入口，不是 active `0.4.0` portable-configuration 入口。
+- 2026-12-30 核对（取代 2026-12-25 的旧计数）：active `0.4.0` `portable-configuration`
+  （CONFIG4）与 MCP4 组件由全部 31 个当前 Core 源码绑定公开声明（已推送 `0.4.0` 源码标签上的
+  31 个公开 release claim），并与治理及受治理委派（DELEG4）一同声明。Go、Python、TypeScript
+  与 Java 提供公开原生入口（`contract04`、`praxo.contract04`、`dist/contract04`、
+  `portableconfig.Contract04`），其余 27 个当前 Core 实现也对其当前 `0.4.0` 绑定声明
+  CONFIG4/MCP4 与 DELEG4。12 个 Bridge/Sample 快照携带 `0.4.0` 标签但不声明 Core 组件，
+  6 个 planned 条目既无发布标签也无契约绑定。
+- 这 31 个 `0.4.0` 声明方在各自声明范围内具备原生配置、MCP 生命周期与隔离打包制品/缺文件
+  负控证据。Haskell 的遗留 `Praxo.PortableConfig` 原型模块与其声明的 `0.4.0` 组件属于不同
+  表面。MATLAB 共享代码在 GNU Octave 11.3.0 下验证（原生 MATLAB 未验证），声明本身不等于
+  生产验收。
+- `cmd/praxo` 原型只提供 `config validate` 与 `config check`；受支持的 `cmd/praxo run`
+  仍未实现，不能当作可用 CLI 命令。
 - 扩展（extension）声明仍是提案；尚无实现将其作为已接受组件发布。
 
 ## 目标与边界

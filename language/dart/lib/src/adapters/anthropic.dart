@@ -1,35 +1,45 @@
 import '../agent.dart';
 import '../errors.dart';
 import '../json.dart';
+import '../lifecycle.dart';
 import '../models.dart';
 import 'provider_http.dart';
 
 /// Signature for AnthropicSyncTransport.
 typedef AnthropicSyncTransport = dynamic Function(
     String path, Map<String, dynamic> payload);
+
 /// Signature for AnthropicAsyncTransport.
 typedef AnthropicAsyncTransport = Future<dynamic> Function(
     String path, Map<String, dynamic> payload);
 
 /// The AnthropicModel API.
-class AnthropicModel implements StreamingModel {
+class AnthropicModel implements StreamingModel, LifecycleAttemptModel {
   /// The baseUrl value.
   final String baseUrl;
+
   /// The model value.
   final String model;
+
   /// The apiKey value.
   final String? apiKey;
+
   /// The version value.
   final String version;
+
   /// The maxTokens value.
   final int maxTokens;
+
   /// The transport value.
   final AnthropicSyncTransport? transport;
+
   /// The asyncTransport value.
   final AnthropicAsyncTransport? asyncTransport;
+
   /// The streamTransport value.
   final dynamic Function(String path, Map<String, dynamic> payload)?
       streamTransport;
+
   /// The timeout value.
   final Duration timeout;
 
@@ -49,15 +59,17 @@ class AnthropicModel implements StreamingModel {
   Response generate(Request request) {
     _validate();
     final payload = buildPayload(request);
-    final data = transport != null
-        ? transport!('/v1/messages', payload)
-        : postSync(
-            uri: Uri.parse('${_root()}/v1/messages'),
-            payload: payload,
-            headers: _headers(),
-            timeout: timeout,
-          );
-    return parseResponse(data);
+    return modelAttempt(() {
+      final data = transport != null
+          ? transport!('/v1/messages', payload)
+          : postSync(
+              uri: Uri.parse('${_root()}/v1/messages'),
+              payload: payload,
+              headers: _headers(),
+              timeout: timeout,
+            );
+      return parseResponse(data);
+    });
   }
 
   /// Handles generateAsync().
@@ -80,23 +92,25 @@ class AnthropicModel implements StreamingModel {
   Response generateStream(Request request, void Function(String) onDelta) {
     _validate();
     final payload = buildPayload(request)..['stream'] = true;
-    final String text;
-    if (streamTransport != null) {
-      final value = streamTransport!('/v1/messages', payload);
-      if (value is! String) {
-        throw const PraxoError(
-            'PROVIDER_HTTP', 'anthropic: stream transport must return SSE text');
+    return modelAttempt(() {
+      final String text;
+      if (streamTransport != null) {
+        final value = streamTransport!('/v1/messages', payload);
+        if (value is! String) {
+          throw const PraxoError('PROVIDER_HTTP',
+              'anthropic: stream transport must return SSE text');
+        }
+        text = value;
+      } else {
+        text = postTextSync(
+          uri: Uri.parse('${_root()}/v1/messages'),
+          payload: payload,
+          headers: {..._headers(), 'Accept': 'text/event-stream'},
+          timeout: timeout,
+        );
       }
-      text = value;
-    } else {
-      text = postTextSync(
-        uri: Uri.parse('${_root()}/v1/messages'),
-        payload: payload,
-        headers: {..._headers(), 'Accept': 'text/event-stream'},
-        timeout: timeout,
-      );
-    }
-    return parseStream(text, onDelta);
+      return parseStream(text, onDelta);
+    }, streaming: true);
   }
 
   /// Handles parseStream().
@@ -117,7 +131,8 @@ class AnthropicModel implements StreamingModel {
       try {
         event = Json.parse(chunk);
       } on FormatException {
-        throw const PraxoError('MODEL_STREAM', 'anthropic: invalid stream chunk');
+        throw const PraxoError(
+            'MODEL_STREAM', 'anthropic: invalid stream chunk');
       }
       if (event is! Map) continue;
       switch (event['type']) {
@@ -286,8 +301,7 @@ class AnthropicModel implements StreamingModel {
 
   void _validate() {
     if (apiKey == null || apiKey!.isEmpty) {
-      throw const PraxoError(
-          'MODEL_CONFIG', 'anthropic: API key is required');
+      throw const PraxoError('MODEL_CONFIG', 'anthropic: API key is required');
     }
     if (model.isEmpty) {
       throw const PraxoError('MODEL_CONFIG', 'anthropic: model is required');

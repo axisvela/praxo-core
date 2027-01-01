@@ -4,8 +4,8 @@
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for C, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
 
-**Status:** published on xmake. Current version `0.30.1`, source
-tag `c/v0.30.1`. Registry pages are release snapshots; verify
+**Status:** published on xmake. Current version `0.31.0`, source
+tag `c/v0.31.0`. Registry pages are release snapshots; verify
 the installed package version before relying on a feature.
 
 ## Package
@@ -14,12 +14,12 @@ the installed package version before relying on a feature.
 | --- | --- |
 | Package | `praxo-core-c` |
 | Registry | [xmake](https://packages.xmake.io/packages/praxo-core) |
-| Version | `0.30.1` |
+| Version | `0.31.0` |
 | Install | `xrepo install praxo-core` |
 | Install (source/release prepared) | `CMake source build (see README)` |
-| Source tag | `c/v0.30.1` |
+| Source tag | `c/v0.31.0` |
 | Tier | Core |
-| Contract | `SPEC_VERSION` `0.4.0` |
+| Contract | `SPEC_VERSION` `0.5.0` |
 | Documentation | https://axisvela.github.io/praxo-core/languages/c/ |
 
 ## Get Started

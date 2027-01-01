@@ -1,9 +1,9 @@
 # OCaml Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source tag `ocaml/v0.24.0` (version `0.24.0`, source tag pushed to origin) binds execution contract `0.4.0` for governance,
+Source tag `ocaml/v0.25.0` (version `0.25.0`, source tag not created yet (staged in source metadata)) binds execution contract `0.4.0` for governance,
 portable configuration/MCP and governed delegation; opam publication remains
 pending. `ocaml/v0.22.0` shipped the `0.3.0` surface; the legacy
 0.3.0 shared loader remains bound to 0.3.0 and rejects 0.4.0 documents. The Core
@@ -169,7 +169,7 @@ Public native entry points: `Praxo_contract04_config_types` (`bindings`, `assemb
 - **`CONFIG4-01`..`CONFIG4-04`, `MCP4-01`..`MCP4-03`**: OCaml status: `Praxo_core.spec_version`; Evidence: 40 `config-manifest.json` cases + real Agent allow/deny, 8 `configuration.json` scenarios, strict JSON/nested non-finite rejection, preflight-before-open, owned/borrowed cleanup, revision pinning, frozen tool identities, lifecycle/strictness=8; legacy 0.3.0 loader rejects 0.4.0 before model resolution (`language/ocaml/tests/praxo_spec04_configuration.ml`, `praxo_spec04_lifecycle.ml`)
 - **`DELEG4-01`..`DELEG4-06`**: OCaml status: `Praxo_core.spec_version`; Evidence: 17 `delegation.json` traces (46 steps) + root/reservation edges=17 and 12 real-Agent tests with shared budgets, inherited policies, frozen scope, immutable depth, cancellation and concurrent native-thread admission admitted=4 denied=20 (`language/ocaml/tests/praxo_spec04_delegation.ml`, `praxo_spec04_delegation_agent.ml`)
 
-Local no-exe workflow: `language/ocaml/tests/run_spec04_local_noexe.py` compiles bytecode and runs with `ocamlrun` (zero executable creation). Source tag `ocaml/v0.24.0` is pushed to origin.
+Local no-exe workflow: `language/ocaml/tests/run_spec04_local_noexe.py` compiles bytecode and runs with `ocamlrun` (zero executable creation). Source tag `ocaml/v0.25.0` is not created yet (staged in source metadata).
 
 Honest gaps remain `partial` or `n/a` rather than accepted: full exporter-native
 metrics emission, durable effects or an effect ledger, execution-deadline
@@ -177,3 +177,20 @@ integration, remote framework code handling, secondary-error storage, every
 optional Go hook, live provider verification, and external registry publication.
 The Go reference tests remain reference evidence; the native OCaml tests above
 establish the OCaml behavior.
+
+## Lifecycle Observation 0.5.0
+
+| Go symbol | Language symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `Praxo_observation.start` | partial | P2 |
+| `agent.LifecyclePhase` | `Praxo_observation.event` | partial | P2 |
+| `agent.LifecycleOutcome` | `Praxo_observation.finish` | partial | P2 |
+| `agent.LifecycleError` | `Praxo_observation.protect` | partial | P2 |
+| `agent.LifecycleEvent` | `Praxo_observation.event` | partial | P2 |
+| `agent.LifecycleObserver` | `Praxo_observation.observer`, `Praxo_observation.with_observer` | partial | P2 |
+| `agent.Options.Lifecycle` | `Praxo_observation.within`, `Praxo_otlp.create` | partial | P2 |
+| `correlation.ParseTraceParent` | `Praxo_correlation_propagation.validate_traceparent` | partial | P2 |
+| `correlation.FormatTraceParent` | `Praxo_correlation_propagation.format_traceparent` | partial | P2 |
+| `correlation.ParseTraceState` | `Praxo_correlation_propagation.validate_tracestate` | partial | P2 |
+
+`tests/praxo_lifecycle.ml` is wired into `run-tests.py` and passes locally with the existing VS 2022 BuildTools environment plus DkML `ocamlc-real.exe`, including real Agent runs, provider retry, privacy, W3C/links and bounded OTLP queue. The same gate also passes Spec 0.5.0 correlation vectors/scenarios after setting `PRAXO_SPEC_ROOT`; API snapshot includes observation and OTLP interfaces.

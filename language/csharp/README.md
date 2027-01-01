@@ -6,8 +6,8 @@ hooks, typed events, memory, checkpoints, context budgets, middleware, JSON
 Schema validation, and plugin manifest parsing. It runs in-process and does not
 require a hosted service.
 
-- `SPEC_VERSION`: `0.4.0` for current version `0.25.0`
-- Source version: `0.25.0` (latest source tag `csharp/v0.25.0`)
+- `SPEC_VERSION`: `0.5.0` for current version `0.25.0`
+- Source version: `0.26.0` (latest source tag `csharp/v0.26.0`)
 - License: MIT
 - Dependencies: none beyond the .NET base class library
 - The NuGet package is `Praxo.Core`; the KELIVELA adapter is `Praxo.Core.Kelivela@0.1.0`.
@@ -19,7 +19,7 @@ PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent f
 0.15.x requires a Policy unless `AllowNoPolicy` is set and an explicit
 `ToolScope`. A caller that previously used only `AllowedTools` must add
 `Scope = ToolScope.Named(...)` or use `AgentOptions.Legacy` during migration.
-Current `0.25.0` carries the `0.4.0` contract.
+Current `0.26.0` carries the `0.4.0` contract.
 
 ## Get started
 
@@ -105,6 +105,10 @@ The agent loop supports `RunStream`, cooperative cancellation through
 through `AgentOptions.InterruptOn` and `OnInterruptDecision`. The public API is
 idiomatic C#; wire shapes
 keep the Go casing (`image_url`, `runId`, `plugin_id`).
+
+Governed delegation is provided by `Praxo.Core.Delegation.GovernedDelegation04`
+with the shared `SubagentRequest`, `SubagentResult`, `SubagentTask`, and runner
+contracts. The legacy ungoverned `SubagentManager` was removed.
 
 ## Build and test
 
@@ -266,10 +270,10 @@ invocation timeout, cooperative cancel, and typed call errors.
 - `Praxo.Conformance/` vector runner and API snapshot tool.
 - `Praxo.Tests/` dependency-free core tests.
 - `samples/VbSample/` VB.NET consumer sample.
-- `api-snapshot.txt` checked-in public API snapshot.
+- `api/<version>.txt` immutable per-version public API snapshots.
 
 ## Release
 
-Latest source tag: `csharp/v0.25.0`. It targets `SPEC_VERSION` `0.4.0`. See
+Latest source tag: `csharp/v0.26.0`. It targets `SPEC_VERSION` `0.5.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 

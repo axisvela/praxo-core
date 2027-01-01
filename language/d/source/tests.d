@@ -10,7 +10,7 @@ import std.string : indexOf;
 import praxo.agent;
 import praxo.anthropic;
 import praxo.candidate;
-import praxo.delegation;
+import praxo.contract04.delegation : Contract04Delegation;
 import praxo.hitl : INTERRUPT_APPROVE, INTERRUPT_EDIT, INTERRUPT_RESPOND,
     Interrupt, InterruptDecision;
 import praxo.errors : PraxoError;
@@ -37,6 +37,8 @@ import praxo.experimental.portable_config;
 import portable_shared_config_tests : runPortableSharedConfigTests;
 import policy_link_tests : runPolicyLinkTests;
 import spec04.run : runSpec04All;
+import spec05.run : runSpec05All;
+import lifecycle_tests : runLifecycleTests;
 
 void check(bool condition, string message) {
     if (!condition) throw new Error(message);
@@ -1350,6 +1352,7 @@ void main() {
     testPortableConfig();
     runPortableSharedConfigTests();
     runSpec04All();
+    runSpec05All("", true, false);
 
     testExec01EffectiveCallHistory();
     testExec02SharedModelMiddlewareOrdering();
@@ -1362,6 +1365,7 @@ void main() {
     testObs01BoundedMetricLabels();
     testExecutionDeadlineOutcome();
     testExecutionCorrelation();
+    runLifecycleTests();
 
     string providerPath = "";
     JSONValue providerPayload = JSONValue.init;
@@ -1871,70 +1875,25 @@ void main() {
     }
     check(retrieverCode == "RETRIEVER_INVALID", "retriever function required");
 
-    SubagentClock subagentClock = delegate string() {
-        return "2026-11-13T00:00:00Z";
-    };
-    auto subagentManager = new SubagentManager(
-        delegate SubagentResult(SubagentRequest request) {
-            check(request.prompt == "hello", "subagent prompt");
-            return SubagentResult("child-output");
-        }, subagentClock);
-    auto subagentTask = subagentManager.run(
-        SubagentRequest("parent", "child", "hello"));
-    check(subagentTask.status == "completed", "subagent completed");
-    check(subagentTask.output == "child-output", "subagent output");
-    check(subagentTask.mode == "isolated", "subagent mode");
-    check(subagentTask.createdAt == "2026-11-13T00:00:00Z", "subagent created");
-    check(subagentTask.updatedAt == "2026-11-13T00:00:00Z", "subagent updated");
-    auto forkTask = subagentManager.run(
-        SubagentRequest("parent", "child", "hello", JSONValue.init, "fork"));
-    check(forkTask.status == "completed" && forkTask.mode == "fork", "subagent fork");
-    auto freeTask = runSubagent(
-        delegate SubagentResult(SubagentRequest request) {
-            return SubagentResult("free-output");
-        }, SubagentRequest("parent", "child", "free"));
-    check(freeTask.status == "completed" && freeTask.output == "free-output",
-        "subagent free function");
-
-    string subagentCode = "";
-    try {
-        subagentManager.run(SubagentRequest("", "child", "hello"));
-    } catch (PraxoError error) {
-        subagentCode = error.code;
-    }
-    check(subagentCode == "SUBAGENT_INVALID", "subagent parent session required");
-    subagentCode = "";
-    try {
-        subagentManager.run(SubagentRequest("parent", "", "hello"));
-    } catch (PraxoError error) {
-        subagentCode = error.code;
-    }
-    check(subagentCode == "SUBAGENT_INVALID", "subagent agent id required");
-    subagentCode = "";
-    try {
-        (new SubagentManager(cast(SubagentRunner) null)).run(
-            SubagentRequest("parent", "child", "hello"));
-    } catch (PraxoError error) {
-        subagentCode = error.code;
-    }
-    check(subagentCode == "SUBAGENT_INVALID", "subagent runner required");
-
-    auto failedManager = new SubagentManager(
-        delegate SubagentResult(SubagentRequest request) {
-            throw new PraxoError("SUBAGENT_BOOM", "boom");
-        }, subagentClock);
-    auto failedTask = failedManager.run(
-        SubagentRequest("parent", "child", "hello"));
-    check(failedTask.status == "failed", "subagent failed");
-    check(failedTask.error == "SUBAGENT_BOOM", "subagent error code preserved");
-    auto genericManager = new SubagentManager(
-        delegate SubagentResult(SubagentRequest request) {
-            throw new Exception("boom");
-        }, subagentClock);
-    auto genericTask = genericManager.run(
-        SubagentRequest("parent", "child", "hello"));
-    check(genericTask.status == "failed", "subagent generic failed");
-    check(genericTask.error == "SUBAGENT_ERROR", "subagent generic error");
+    JSONValue[string] delegationLimits;
+    delegationLimits["childRuns"] = JSONValue(2L);
+    delegationLimits["modelCalls"] = JSONValue(2L);
+    delegationLimits["toolCalls"] = JSONValue(1L);
+    auto delegation = new Contract04Delegation(JSONValue(1L),
+        JSONValue(delegationLimits), ["record"], ["record"], ["record"]);
+    auto delegationAdmission = delegation.admit(
+        delegation.root, ["record"], "child");
+    check(delegationAdmission.outcome == "admitted" &&
+        delegationAdmission.parent !is null, "governed delegation admitted");
+    check(delegation.admit(delegation.root, ["write"]).outcome == "scope-denied",
+        "governed delegation scope");
+    auto delegationReserved = delegation.reserve(
+        delegationAdmission.parent, "toolCalls", "reserve-1", "record");
+    check(delegationReserved.outcome == "reserved",
+        "governed delegation reserved");
+    check(delegation.dispatch(delegationReserved.reservation) == "dispatched",
+        "governed delegation dispatched");
+    check(delegation.effects == 1, "governed delegation effects");
 
     writeln("D core tests passed");
 }

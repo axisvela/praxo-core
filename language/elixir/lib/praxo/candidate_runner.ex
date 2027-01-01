@@ -52,7 +52,8 @@ defmodule Praxo.Candidate.Runner do
       on_tool_result: wrap_callback3(source.on_tool_result, "hook.invoke"),
       deadline_ms: source.deadline_ms,
       deadline: source.deadline,
-      outcome_ledger: source.outcome_ledger
+      outcome_ledger: source.outcome_ledger,
+      lifecycle: source.lifecycle
     }
   end
 

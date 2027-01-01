@@ -1,9 +1,14 @@
 #import "PraxoCandidate.h"
 
 NS_ASSUME_NONNULL_BEGIN
+NSDictionary *PXRTaskEndData(NSDictionary *prepared, NSDictionary * _Nullable outcome,
+    NSError * _Nullable executionError);
 
 @interface PXRCandidateConfig : NSObject
 @property (nonatomic, copy) PXRModelGenerate model;
+@property (nonatomic, strong, nullable) PXRLifecycle *lifecycle;
+@property (nonatomic, copy, nullable) NSString *modelAction;
+@property (nonatomic, copy, nullable) NSString *toolAction;
 @property (nonatomic, strong, nullable) id policy;
 @property (nonatomic, copy, nullable) PXREventSink events;
 @property (nonatomic, copy) NSDictionary<NSString *, NSDictionary<NSString *, id> *> *toolsByName;
@@ -76,7 +81,7 @@ NS_ASSUME_NONNULL_BEGIN
                     error:(NSError **)error;
 @end
 
-@interface PXRCandidateRunner (Tools)
+@interface PXRCandidateRunner (Lifecycle)
 - (NSDictionary * _Nullable)prepareTool:(PXRCandidateConfig *)config
                                    call:(NSDictionary<NSString *, id> *)call
                                   runId:(NSString *)runId
@@ -84,8 +89,11 @@ NS_ASSUME_NONNULL_BEGIN
                                    step:(NSInteger)step
                                   error:(NSError **)error;
 - (NSDictionary * _Nullable)runPreparedTool:(PXRCandidateConfig *)config
-                                   prepared:(NSDictionary<NSString *, id> *)prepared
-                                      error:(NSError **)error;
+                                    prepared:(NSDictionary<NSString *, id> *)prepared
+                                       error:(NSError **)error;
+@end
+
+@interface PXRCandidateRunner (Tools)
 - (NSDictionary * _Nullable)invokeTools:(PXRCandidateConfig *)config
                                   calls:(NSArray<NSDictionary<NSString *, id> *> *)calls
                                   runId:(NSString *)runId

@@ -72,6 +72,9 @@ internal static class Program
         _passed += Spec04DelegationInputChecks.Run();
         _passed += Spec04DelegationVectorChecks.Run(spec04Root);
         _passed += Spec04LifecycleChecks.Run(spec04Root);
+        _passed += Spec05CorrelationChecks.Run(spec04Root);
+        _passed += Spec05CorrelationCorChecks.Run(spec04Root);
+        _passed += LifecycleOtelTests.Run();
         Console.WriteLine($"C# core tests passed ({_passed})");
         return 0;
     }

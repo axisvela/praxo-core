@@ -43,7 +43,7 @@ def go_results():
         env = dict(os.environ, GOWORK="off", PRAXO_SPEC04_TRANSCRIPT=str(trace_target),
                    PRAXO_SPEC04_CONFIG_TRANSCRIPT=str(config_target))
         proc = subprocess.run(
-            [go, "test", "./internal/governeddelegation", "-run", "^TestExportNativeDelegationTranscript$", "-count=1", "-timeout", "60s"],
+            [go, "test", "./pkg/agent/governeddelegation", "-run", "^TestExportNativeDelegationTranscript$", "-count=1", "-timeout", "60s"],
             cwd=ROOT / "language/go", env=env, capture_output=True, text=True, timeout=90,
         )
         if proc.returncode != 0 or not trace_target.is_file():

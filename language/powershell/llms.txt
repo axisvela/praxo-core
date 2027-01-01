@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core-ps`
 - registry: [PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps)
-- version: `0.21.0`
+- version: `0.22.0`
 - install: `Install-Module praxo-core-ps`
 - install_source: `Install-Module praxo-core-ps`
-- source_tag: `powershell/v0.21.0`
+- source_tag: `powershell/v0.22.0`
 - tier: Core (.NET)
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/powershell/
 
 # Start
@@ -49,7 +49,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (C# shared runtime) (`Connect-PraxoMcp`, `Get-PraxoMcpTools`, `Invoke-PraxoMcpTool`; wraps the C# MCP client and stdio/Streamable HTTP transports)
 - Harmovela sink: inherited (Uses the C# Core)
 - OpenTelemetry sink: inherited (Uses the C# Core plus `New-PraxoOtelMetricsOptions`, `New-PraxoOtelMetrics`, and `Send-PraxoOtelFailureMetric`)
-- Subagent delegation: native (synchronous wrapper) (Reuses C# request/result/task types; no asynchronous manager)
+- Subagent delegation: native (C# shared runtime) (Governed 0.4.0 `New-PraxoGovernedDelegation` and helpers; shared C# request/result/task seam; legacy `SubagentManager` removed)
 - Retriever: inherited (wrapper) (Wraps C# `Retriever`)
 
 # Boundaries

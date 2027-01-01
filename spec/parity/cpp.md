@@ -1,9 +1,9 @@
 # C++ Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
-Source `cpp/v0.25.0` (version `0.25.0`, source tag pushed to origin) extends the core loop with middleware/lifecycle authorization,
+Source `cpp/v0.26.0` (version `0.26.0`, source tag not created yet (staged in source metadata)) extends the core loop with middleware/lifecycle authorization,
 cancellation, stream callbacks, a native SSE parser, bounded parallel tools,
 run-scoped call limits, and the `0.4.0` component surface described below.
 The Core passes all eleven vector groups, its core tests, its named execution
@@ -53,7 +53,7 @@ or provider adapter.
 | `agent/hitl.InterruptDecision` | `InterruptDecision` | parity | P2 |
 | `agent/hitl.InterruptHandler` | `AgentOptions::on_interrupt_decision` | parity | P2 |
 | `agent.Options.OnInterrupt` | `AgentOptions::on_interrupt` | parity | P2 |
-| `agent/delegation.SubagentManager` | `contract04::DelegationManager`, `DelegationHandle`, `DelegationCall` | partial | P2 |
+| `agent/governeddelegation.Manager` | `contract04::DelegationManager`, `DelegationHandle`, `DelegationCall` | partial | P2 |
 
 Core-local utility with no direct Go contract symbol: `parse_sse_stream` parses
 OpenAI-compatible server-sent-event text and throws `MODEL_STREAM` for truncated
@@ -89,7 +89,7 @@ under `language/cpp/tests/execution_contract.cpp` and
 
 Public names are under `praxo::contract04`, included by `praxo/contract04.hpp`.
 The legacy experimental loader and `candidate::kTargetSpecVersion` remain bound
-to `0.3.0`; generic `SubagentManager` semantics are unchanged.
+to `0.3.0`; the Go governed delegation engine is public as `agent/governeddelegation` and the legacy ungoverned manager is removed under the named compatibility exception.
 
 - GOV4-01 / GOV4-02 / GOV4-03: `governed_options`, `Agent::run` and private
   approval copies; explicit edits are reauthorized and history uses the effective

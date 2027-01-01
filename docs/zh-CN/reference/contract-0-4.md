@@ -11,8 +11,8 @@
 | 领域 | 激活范围 | 已验证证据边界 |
 | --- | --- | --- |
 | 审批与最终授权 | GOV4-01 至 GOV4-03：最终目标/参数、审批快照完整性、显式编辑重新授权及历史一致性 | 全部 31 个 Core 实现在 `0.4.0` 发行组中绑定，并通过各自受支持的公开 Agent 入口验收。各实现均覆盖真实 Agent 路径上的 11 条共同向量及边界（Go 专属 `on-tool-call` seam 不由其他实现声明）；新绑定波次以原生 CI 套件与含缺文件负控的隔离打包制品检查为准入门槛。MATLAB 共享核心代码在 GNU Octave 11.3.0 下验证，原生 MATLAB 未验证。全部 31 个新 minor 源码标签均已推送；注册表验收另行记录 |
-| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权及宿主绑定声明 | 当前源码绑定共 31 个公开 release claim：Go、Python、TypeScript、Java 为当前 0.4.0 源码标签通过公开原生入口声明该组件；其余 27 个当前标签保留既有记录。Go 模块、PyPI 与 npm 已发布 2.25.0/0.27.0 源码线，Java Maven Central 仍为 `0.20.0`。12 个 Bridge/Sample 快照不在声明集合内（`notClaimedBy`）。声明方具备 40 条清单、8 个场景、MCP/生命周期、原生与隔离制品检查及缺项负控；legacy loader 拒绝不兼容的版本声明 |
-| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 全部 31 个 Core 对当前 0.4.0 绑定声明受治理委派（源码标签均已推送）；12 个 Bridge/Sample 快照不声明 Core 能力。声明方具备 17 条原生轨迹、真实 Agent 策略/预算继承、线程并发或如实记录的串行准入与串行任务执行（如 MATLAB/Octave、Fortran、COBOL）、原生/制品与缺文件负控证据。声明的受控委派与通用 `SubagentManager` 分开 |
+| 可移植配置与 MCP | CONFIG4-01 至 CONFIG4-04、MCP4-01 至 MCP4-03：严格 JSON、精确制品契约绑定、固定工具身份、预检、revision 所有权及宿主绑定声明 | 在全部 31 个当前 Core 源码绑定上激活（已推送 `0.4.0` 标签上的 31 个公开 release claim）：Go、Python、TypeScript、Java 通过公开原生入口（`contract04`、`praxo.contract04`、`dist/contract04`、`portableconfig.Contract04`）声明，其余 27 个当前 Core 实现同样声明 CONFIG4/MCP4；全部 31 个当前 Core 公开 claim 在治理、配置/MCP 与受治理委派三项上均为 true。当前已发布包为 Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0`；Java `java/v0.28.0` 有 GitHub Release JAR 资产而 Maven Central 仍为 `0.20.0`。12 个 Bridge/Sample 快照携带 `0.4.0` 标签，但对 Core 组件不在声明集合内（`notClaimedBy`）。声明方具备 40 条清单、8 个场景、MCP/生命周期、原生与隔离制品检查及缺项负控；legacy `0.3.0` loader 拒绝不兼容的版本声明 |
+| 受治理委派 | DELEG4-01 至 DELEG4-06：继承 Policy、工具范围收窄、共享计数预算、不可重置深度与取消 | 全部 31 个 Core 对当前 0.4.0 绑定声明受治理委派（源码标签均已推送）；12 个 Bridge/Sample 快照不声明 Core 能力。声明方具备 17 条原生轨迹、真实 Agent 策略/预算继承、线程并发或如实记录的串行准入与串行任务执行（如 MATLAB/Octave、Fortran、COBOL）、原生/制品与缺文件负控证据。旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go 及 14 个实现移除；共享 DTO 与其余 16 个实现的同步 helper seam 保留，不属于受治理委派 |
 
 ## 已选择的语义
 
@@ -36,7 +36,7 @@ exactly-once 保证或托管平台。
 
 ### Go
 
-内部包 `language/go/internal/governeddelegation` 封装真实受治理 Agent 运行。
+内部包 `language/go/pkg/agent/governeddelegation` 封装真实受治理 Agent 运行。
 原生测试覆盖父子 Policy 继承、保留数值类型的私有参数、固定和空子范围、根拥有的深度、
 准入与调用预算、预留释放、取消及已开始失败不退款。并发测试使用 64 次准入或子运行，
 验证仅有一个可用模型/工具调用到达实际实现。该包与 `internal/portableconfig`
@@ -69,7 +69,7 @@ HTTP DELETE 与后续扩展失败后的清理）。专用 `ci-mcp-candidate.yml`
 Python 私有候选位于 `praxo._portable_candidate` 与 `praxo._delegation_candidate`
 （以及 `praxo._candidate_resources`、`praxo._delegation_candidate_input`）。
 它们不进入 Python API 快照，不修改公共 `portable_config.load_with_report`、
-`SubagentManager` 或 `0.3.0` 绑定；旧 loader 仍只接受 `0.3.0` 并拒绝 `0.4.0`。
+`portable_config.load_with_report` 或 `0.3.0` 绑定；旧 loader 仍只接受 `0.3.0` 并拒绝 `0.4.0`。旧版 `SubagentManager` 已随后续 2026-12-30 迁移移除。
 
 两个候选原生回放全部八项配置场景、严格数值夹具、`config-manifest.json` 全部 40 条以及全部
 17 条委派轨迹。Python 委派测试还运行真实 `Agent.run` 实例，覆盖共享预算、父子 Policy 继承、
@@ -81,7 +81,7 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 运行 Go/Python 原生测试与制品验收，并在 `docs.yml` 运行 `scripts.validation.test_spec04`，
 遵守 CI 资源纪律。
 
-通用 `SubagentManager` 不会因本候选自动获得治理；宿主须显式组合接入受治理委派。
+旧版通用 `SubagentManager` 已于 2026-12-30 移除；受治理委派通过 `contract04` 显式提供，共享 DTO 保留。
 
 ### 第二批公开原生实现（Rust、C#、C、PHP、Ruby、Lua）
 
@@ -142,12 +142,12 @@ MCP client/transport 连接真实 stdio 与 loopback HTTP fake MCP server。
 （`consumer.owner: "praxo-core"`、`consumer.kind: "first-party-framework-runtime"`）。
 第一方宿主入口 `language/go/internal/praxohost` 与 `language/python/praxo/_candidate_host.py`
 组合 `0.4.0` 配置与受治理委派，并通过原生与打包制品测试。公共 Go `pkg/...` API 与公共
-`SubagentManager` 均未扩张。这不等于独立外部采用：外部采用仍为 `pending`，不阻塞激活。
+均未扩张；后续 2026-12-30 迁移只移除命名旧 `SubagentManager` 声明并保留共享 DTO。这不等于独立外部采用：外部采用仍为 `pending`，不阻塞激活。
 
 为如实满足 `migration.json` 的 `publicSurfaceGate`，`runners.json` 与 `migration.json` 明确区分
 两组声明：
 
-- **外部公共发行声明（`spec04Claims` / `publicReleaseClaims`）**：2026-12-27 扩展为 Go、Python、TypeScript、Java 增加公开原生配置/MCP 与受治理委派入口，因此全部 31 个当前 Core 源码绑定均声明三组能力。四个新源码标签均存在于 origin；历史标签保留各自记录的较窄声明。12 个当前 Bridge/Sample 快照携带 0.4.0 标签且 Core 能力声明均为 false。Go 模块、PyPI 与 npm 已发布新源码线；Java 源码标签 `java/v0.27.0` 已构建而 Maven Central 仍为 `0.20.0`。源码标签发布与注册表验收不由这些能力声明推断。
+- **外部公共发行声明（`spec04Claims` / `publicReleaseClaims`）**：作为有日期的历史事件，2026-12-27 扩展在当时四个当前标签（`go/v2.25.0`、`python/v0.27.0`、`typescript/v0.27.0`、`java/v0.27.0`，当时均存在于 origin）上为 Go、Python、TypeScript、Java 增加公开原生配置/MCP 与受治理委派入口，从而把公开声明扩展到全部 31 个 Core 绑定。该 2026-12-27 事件属于历史记录；当前绑定以下方绑定表为准（`go/v2.27.0`、`python/v0.28.0`、`typescript/v0.28.0`、`java/v0.28.0` 等），全部已推送到 origin 并绑定 `0.4.0`，且全部 31 个当前 Core 公开 claim 在治理、配置/MCP 与受治理委派三项上均为 true。历史标签保留各自记录的较窄声明。12 个当前 Bridge/Sample 快照携带 `0.4.0` 标签且 Core 能力声明均为 false。当前分发为 Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已发布；Java `java/v0.28.0` 有 GitHub Release JAR 资产而 Maven Central 仍为 `0.20.0`。源码标签发布与注册表验收不由这些能力声明推断。
 - **第一方 `praxo-core` 声明（`firstPartyPraxoCoreClaims`）**：全部 31 个 Core 实现对当前源码绑定声明治理、可移植配置与受治理委派；Go 与 Python 另保留 `praxohost` / `_candidate_host.py` 第一方宿主组合路径。Bridge/Sample 快照不声明这些 Core 组件。
 
 打包制品验收在各宿主 CI 运行：
@@ -183,22 +183,22 @@ Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Ja
 
 | 语言 | 源码版本 | 源码 tag（绑定 `0.4.0`） | `SPEC_VERSION` |
 | --- | --- | --- | --- |
-| Go | `v2.26.0` | `go/v2.26.0` | `0.4.0` |
-| Python | `0.28.0` | `python/v0.28.0` | `0.4.0` |
-| TypeScript | `0.28.0` | `typescript/v0.28.0` | `0.4.0` |
-| Java | `0.28.0` | `java/v0.28.0` | `0.4.0` |
-| Rust | `0.27.0` | `rust/v0.27.0` | `0.4.0` |
-| C# | `0.25.0` | `csharp/v0.25.0` | `0.4.0` |
+| Go | `v2.27.0` | `go/v2.27.0` | `0.4.0` |
+| Python | `0.29.0` | `python/v0.29.0` | `0.4.0` |
+| TypeScript | `0.29.0` | `typescript/v0.29.0` | `0.4.0` |
+| Java | `0.29.0` | `java/v0.29.0` | `0.4.0` |
+| Rust | `0.28.0` | `rust/v0.28.0` | `0.4.0` |
+| C# | `0.26.0` | `csharp/v0.26.0` | `0.4.0` |
 | C | `0.30.1` | `c/v0.30.1` | `0.4.0` |
-| PHP | `0.27.0` | `php/v0.27.0` | `0.4.0` |
-| Ruby | `0.26.0` | `ruby/v0.26.0` | `0.4.0` |
+| PHP | `0.28.0` | `php/v0.28.0` | `0.4.0` |
+| Ruby | `0.27.0` | `ruby/v0.27.0` | `0.4.0` |
 | Lua | `0.23.0-1` | `lua/v0.23.0` | `0.4.0` |
 | C++ | `0.25.0` | `cpp/v0.25.0` | `0.4.0` |
 | COBOL | `0.21.0` | `cobol/v0.21.0` | `0.4.0` |
-| D | `0.22.0` | `d/v0.22.0` | `0.4.0` |
-| Dart | `0.22.0` | `dart/v0.22.0` | `0.4.0` |
-| Delphi | `0.23.0` | `delphi/v0.23.0` | `0.4.0` |
-| Elixir | `0.26.0` | `elixir/v0.26.0` | `0.4.0` |
+| D | `0.23.0` | `d/v0.23.0` | `0.4.0` |
+| Dart | `0.23.0` | `dart/v0.23.0` | `0.4.0` |
+| Delphi | `0.24.0` | `delphi/v0.24.0` | `0.4.0` |
+| Elixir | `0.27.0` | `elixir/v0.27.0` | `0.4.0` |
 | Erlang | `0.25.0` | `erlang/v0.25.0` | `0.4.0` |
 | Fortran | `0.24.0` | `fortran/v0.24.0` | `0.4.0` |
 | Haskell | `0.23.0` | `haskell/v0.23.0` | `0.4.0` |
@@ -209,10 +209,10 @@ Go `go/v2.23.0`、Python `python/v0.25.0`、TypeScript `typescript/v0.25.0`、Ja
 | Objective-C | `0.22.1` | `objc/v0.22.1` | `0.4.0` |
 | Octave | `0.23.0` | `octave/v0.23.0` | `0.4.0` |
 | Perl | `0.22.0` | `perl/v0.22.0` | `0.4.0` |
-| PowerShell | `0.21.0` | `powershell/v0.21.0` | `0.4.0` |
+| PowerShell | `0.22.0` | `powershell/v0.22.0` | `0.4.0` |
 | R | `0.27.0` | `r/v0.27.0` | `0.4.0` |
-| Swift | `0.24.0` | `swift/v0.24.0` | `0.4.0` |
-| V | `0.22.0` | `v/v0.22.0` | `0.4.0` |
+| Swift | `0.25.0` | `swift/v0.25.0` | `0.4.0` |
+| V | `0.23.0` | `v/v0.23.0` | `0.4.0` |
 | Zig | `0.23.0` | `zig/v0.23.0` | `0.4.0` |
 
 SDK manifest、`SPEC_VERSION` 常量、API 快照、`spec/languages.md`、`registry-metadata.json` 与 `runners.json` 均引用这些源码 tag。31 个原始 minor Core 标签及十二个快照标签均已推送；C `c/v0.30.1` 与 Objective-C `objc/v0.22.1` 均已推送到 origin。Go 模块 `v2.26.0`、PyPI `0.28.0` 与 npm `0.28.0` 已通过公开包检查；Java `java/v0.28.0` 已有 JAR/Release 资产而 Maven Central 仍为 `0.20.0`。注册表发布、复取载荷验收与可选能力范围仍是独立声明。`0.3.0` 组（31 个 tag，含各 Core 实现原 `0.3.0` tag）与 `0.2.0` 组（12 个历史 Bridge/Sample tag）保持不变。

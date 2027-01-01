@@ -73,8 +73,8 @@ class GoCandidateArtifactTests(unittest.TestCase):
         files = {}
         for name in ("go.mod", "go.sum", "VERSION"):
             files[name] = (GO_SRC / name).read_bytes()
-        for sub, include_tests in (("pkg", False), ("internal", False),
-                                   ("internal/governeddelegation", True), ("internal/portableconfig", True),
+        for sub, include_tests in (("pkg", False), ("pkg/agent/governeddelegation", True), ("internal", False),
+                                   ("internal/portableconfig", True),
                                    ("internal/praxohost", True)):
             base = GO_SRC / sub
             for path in sorted(base.rglob("*.go")):
@@ -139,7 +139,7 @@ class GoCandidateArtifactTests(unittest.TestCase):
             proxy_uri = self._write_proxy(self.work / "proxy-full")
             module_dir = self._download_and_unpack("full", proxy_uri)
             self.assertNotEqual(module_dir.resolve(), GO_SRC.resolve())
-            self.assertTrue((module_dir / "internal/governeddelegation/ledger.go").is_file())
+            self.assertTrue((module_dir / "pkg/agent/governeddelegation/ledger.go").is_file())
             self.assertTrue((module_dir / "internal/portableconfig/candidate.go").is_file())
             self._stage_fixtures("full")
 
@@ -148,15 +148,15 @@ class GoCandidateArtifactTests(unittest.TestCase):
             self.assertEqual(Path(gomod.stdout.strip()).resolve(), module_dir.resolve())
 
             positive = self._run(
-                [self.go, "test", "-count=1", "./internal/praxohost", "./internal/governeddelegation", "./internal/portableconfig"],
+                [self.go, "test", "-count=1", "./internal/praxohost", "./pkg/agent/governeddelegation", "./internal/portableconfig"],
                 module_dir, {"GOPROXY": "off"}, timeout=240,
             )
             self.assertEqual(positive.returncode, 0, positive.stdout + positive.stderr)
 
-            proxy_missing_ledger = self._write_proxy(self.work / "proxy-no-ledger", omit=("internal/governeddelegation/ledger.go",))
+            proxy_missing_ledger = self._write_proxy(self.work / "proxy-no-ledger", omit=("pkg/agent/governeddelegation/ledger.go",))
             missing_ledger_dir = self._download_and_unpack("missing-ledger", proxy_missing_ledger)
             missing_ledger = self._run(
-                [self.go, "test", "-count=1", "./internal/governeddelegation"],
+                [self.go, "test", "-count=1", "./pkg/agent/governeddelegation"],
                 missing_ledger_dir, {"GOPROXY": "off"}, timeout=120,
             )
             combined = missing_ledger.stdout + missing_ledger.stderr

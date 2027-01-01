@@ -5,89 +5,43 @@ vector database, or new Core wire contracts.
 
 ## Delegation
 
-A subagent manager owns local child runs:
+Governed delegation is available through each Core implementation's versioned
+`contract04` engine: inherited policy, narrowed frozen tool scope, shared
+`childRuns`/`modelCalls`/`toolCalls` budgets, immutable depth, cancellation as a
+request until the runner exits, late-result suppression, and bounded `close`.
 
-- Modes: `isolated` starts with only the request; `fork` carries the parent
-  message history.
-- States: `queued`, `running`, `completed`, `failed`, `canceled`.
-- Operations: launch, check, wait, optional mid-flight update, and cancel.
-- Cancellation is local. It is not proof that remote work stopped.
-- A terminal state is final for the local task; it is not an exactly-once or
-  durable execution guarantee.
-- The manager does not enforce parent-to-child policy, tool-scope, budget, or
-  recursion-depth narrowing. The runner must derive the child scope from trusted
-  parent context and must not let the child widen it. Policy, tool scope, and
-  final-argument reauthorization stay in the child agent configuration.
+Shared `SubagentMode`, `SubagentStatus`, `SubagentRequest`, `SubagentResult`,
+`SubagentTask`, `SubagentRunner`, `ControllableRunner`, and update-unsupported
+contracts remain for compatibility and adapters. These DTO/runner seams do not
+enforce parent-to-child policy, tool-scope, budget, or recursion-depth narrowing
+by themselves.
 
-The Go reference is `pkg/agent/delegation`. Python provides
-`praxo.delegation.SubagentManager` with an async runner seam; TypeScript
-provides `src/delegation.ts` `SubagentManager`; Java provides
-`agent.delegation.SubagentManager`; Rust provides
-`delegation::SubagentManager`; C# provides
-`Praxo.Core.Delegation.SubagentManager`; R provides a synchronous
-`subagent_run` seam without an asynchronous manager; Ruby provides
-`Delegation::SubagentManager`; PHP provides a synchronous
-`SubagentManager::run` seam; Elixir provides `Praxo.SubagentManager`; Lua, C,
-C++, Fortran, Haskell, OCaml, Swift, Dart, Perl, D, Delphi/Free Pascal, Objective-C, Nim, V, Zig, Julia, MATLAB/Octave, Erlang, and COBOL provide synchronous seams; PowerShell wraps the C# manager. Other
-implementations do not have an in-tree delegation manager yet.
+The legacy ungoverned named `SubagentManager` managers were removed on
+2026-12-30 from Go (`pkg/agent/delegation.SubagentManager`,
+`NewSubagentManager`, and `pkg/agent` aliases) under the narrow named exception
+in [compatibility policy](../project/status/compatibility-policy.md#legacy-subagentmanager-removal-exception-2026-12-30),
+and from Python, TypeScript, Java, Rust, C#, PowerShell, PHP, Swift, D, Dart,
+Delphi, Elixir, Ruby, and V as documented in their migration changelogs. The Go
+reference keeps shared DTOs in `pkg/agent/delegation` and exposes the public
+governed engine in `pkg/agent/governeddelegation` (`New`, `NewManager`, `Node`,
+`Manager`, `Handle`, `Limits`, `ParseLimits`), also re-exported by `contract04`;
+`adapters/multiagent.Supervisor` manages its runner workers directly. The other
+16 implementations expose only synchronous helper seams (for example
+`subagent_run`), not named managers; those helper seams remain as documented and
+are not governed delegation.
 
-### TypeScript/Python/Java/Rust/C#/Ruby/Elixir cancellation migration
+### Legacy cancellation and removal migration
 
-The TypeScript and Python source implementations now share a private local
-lifecycle kernel between the legacy manager and the `contract04` manager.
-`cancel` requests cancellation; it is not an exit acknowledgement. A queued
-task can finish `canceled` without entering the runner. A running task remains
-`running` until its runner settles, then finishes `canceled` without publishing
-late output. An already completed or failed task keeps its terminal snapshot.
-
-Use an explicit timeout when waiting. A timeout means the wait is incomplete,
-not that the runner was stopped; callers that previously relied on immediate
-legacy `wait` completion must migrate. Python requests cooperative task
-cancellation; a coroutine can suppress it. The TypeScript legacy runner has no
-cancel-signal seam and cannot be force-stopped by this manager.
-
-Java `SubagentManager` follows the same request semantics for its legacy
-manager: queued cancellation skips the runner, running cancellation signals the
-cooperative `BooleanSupplier` seam and keeps `running` until the runner settles,
-late output or errors do not replace `canceled`, terminal snapshots are
-preserved, and `update` rejects after a cancel request. `CompletableFuture`
-cancellation does not interrupt the runner thread, so callers must bound
-`wait` and runners must observe the cancellation supplier. No governed Java
-manager behavior or cross-language governance claim changes with this local
-lifecycle correction.
-
-Rust `SubagentManager` and C# `SubagentManager` apply the same request semantics:
-queued cancellation skips the runner when it occurs before start; a running
-task remains `running` after cancel until the runner returns, then becomes
-`canceled` with late output or errors discarded; terminal snapshots are
-preserved; updates reject after a cancel request. Their legacy runner seams do
-not receive a cancellation signal, so the manager cannot force-stop a runner;
-callers must bound wait timeouts. These are local lifecycle corrections and do
-not change governed delegation or cross-language governance claims.
-
-Ruby `Delegation::SubagentManager` applies the same request semantics: queued
-cancellation skips the runner, running cancellation keeps `running` until the
-runner returns, late output or errors become `canceled` without publication,
-terminal snapshots are preserved, and updates reject after a cancel request.
-Its legacy runner also has no cancel-signal seam and cannot be force-stopped.
-
-Elixir `Praxo.SubagentManager` stops the runner process with `:kill` and only
-records `canceled` after observing the process exit, or on completion raced
-with a cancel request while suppressing late output or errors. If the exit
-cannot be observed within the local 30-second observation window, the task
-remains non-terminal rather than claiming cancellation confirmation. Terminal
-snapshots are preserved. These are local lifecycle corrections and do not
-change governed delegation or cross-language governance claims.
-
-The governed manager releases canceled queued slots without refunding cumulative
-`childRuns`. Its bounded `close` reports incomplete while entered work is still
-active. This is local lifecycle evidence, not remote stop, rollback, effect
-certainty or a durable audit record. These safety corrections add no wire
-fields, states or public API symbols and do not change the frozen `0.4.0`
-artifacts. They require release/migration review before publication; they are
-not claims about previously published packages or other languages. The legacy
-entry still does not inherit governance: sharing lifecycle code does not make it
-equivalent to the governed entry.
+The removed legacy managers had local lifecycle fixes documented in earlier
+releases (queued cancellation before runner start, running cancellation kept
+`running` until runner exit, terminal snapshots preserved, late output
+discarded). Those legacy classes no longer exist in current source; callers must
+migrate to `contract04` governed delegation or, for synchronous-helper-only
+implementations, retain the documented non-governed seam and supply governance
+at the application boundary. Governed delegation releases canceled queued slots
+without refunding cumulative `childRuns`, and bounded `close` reports incomplete
+while entered work is still active. These are local lifecycle boundaries, not
+remote stop, rollback, effect certainty, or a durable audit record.
 
 ## Retrieval
 

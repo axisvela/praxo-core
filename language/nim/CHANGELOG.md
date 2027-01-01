@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Add lifecycle-v1 observer hooks and OTLP lifecycle adapter with bounded queue, strict propagation and privacy; add lifecycle tests to the normal suite and refresh API snapshots.
+
+## 0.23.0 - 2026-12-31
+
+Source tag `nim/v0.23.0`.
+
+- Add the native SPEC `0.5.0` ExecutionCorrelation profile surface under
+  `praxo/correlation/` (`api.nim`): snapshot/ref/causal validation and untrusted
+  handling, run/action/attempt/retry/resume/link/domain-ref transitions,
+  context resolution and projection, strict W3C observation codecs,
+  envelope/worker/MCP propagation and adoption, product mappings, and
+  `AGENT_CORRELATION_INVALID` / `AGENT_CORRELATION_CONFLICT` errors.
+- Add the native vector and COR runner (`tests/spec05_run.nim`,
+  `tests/spec05_cor.nim`) covering all 56 hand vectors and 24 COR scenarios,
+  wired into `tests/run_tests.nim`.
+- Keep published `api/0.22.0.txt` unchanged; record the new exported symbols in
+  `api/0.5.0-correlation.symbols.txt` for a later version bump.
+- Fix governed delegation worker lifecycle in `praxo.contract04.delegation_agent`: workers wait on `workCond` instead of 1-2 ms busy polling, task completion clears the retained `TaskParams04` model/session/closure references to break `DelegationManager04` reference cycles, and `closeDelegation04` cancels queued tasks with zero runner entry, rejects new launches after close, broadcasts waiters, joins every spawned worker, and is idempotent.
+- Add `language/nim/config.nims` to select `--mm:atomicArc` for Nim 2 package builds because default ORC/ARC non-atomic reference counting is unsafe for references shared with delegation worker threads; external projects compiling with `--mm:orc` or `--mm:arc` remain unsupported for concurrent delegation and should pass `--mm:atomicArc`.
+- Add `language/nim/tests/spec04_worker_lifecycle.nim` covering 50 launch/close cycles, 20 paused-queue close cycles with zero runner entry and post-close launch rejection, and close joining an in-flight worker while preserving its terminal result.
+
 ## 0.22.0 - 2026-12-28
 
 Source tag `nim/v0.22.0`.
@@ -14,7 +35,7 @@ Source tag `nim/v0.22.0`.
 
 ## 0.21.0 - 2026-12-25
 
-Staged source tag `nim/v0.21.0` (tag not created; registry publication unchanged).
+Source tag `nim/v0.21.0` (pushed); registry publication remains separate and unrecorded.
 
 - Bind `SPEC_VERSION` `0.4.0` with public native entry points for approval integrity/governance, portable configuration/MCP and governed delegation.
 - Add `praxo.contract04` modules: `meta` (version constants), `sha256`, `json_strict`, `config_schema`, `config_validate`, `config_types`, `lifecycle`, `config_assembly`, `delegation_types`, `delegation` and `delegation_agent`.

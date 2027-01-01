@@ -1,7 +1,7 @@
 # PHP Parity
 
 - Tier: core
-- SPEC_VERSION: 0.4.0
+- SPEC_VERSION: 0.5.0
 
 The PHP core passes all eleven active 0.4.0 vectors, its dependency-free tests,
 and its released API snapshot. `partial` marks a surface that covers the vector
@@ -49,9 +49,33 @@ Released execution acceptance (not additional Go symbols):
 - Outcome/effects (ERR-03): `ExecutionOutcome`, `EffectEvidence`, `EffectCertainty`.
 - Bounded metric labels (OBS-01): `ExecutionMetricLabels::project`, `ExecutionMetricLabels::fromFailure`.
 
+## Lifecycle Observation 0.5.0
+
+| Go symbol | PHP symbol | Status | Phase |
+| --- | --- | --- | --- |
+| `agent.LifecycleKind` | `LifecycleKinds` | partial | P2 |
+| `agent.LifecyclePhase` | `LifecyclePhases` | parity | P2 |
+| `agent.LifecycleOutcome` | `LifecycleOutcomes` | parity | P2 |
+| `agent.LifecycleError` | `LifecycleError`, `LifecycleClassifier` | partial | P2 |
+| `agent.LifecycleEvent` | `LifecycleEvent` | partial | P2 |
+| `agent.LifecycleObserver` | `LifecycleObserver`, `AgentOptions::$lifecycle` | partial | P2 |
+| `agent.Options.Lifecycle` | `Adapters\OtelLifecycle`, `LifecycleModes` | partial | P2 |
+| `correlation.ParseTraceParent` | `Adapters\OtelW3CPropagator`, `OtelTraceContext`, `OtelSpanLink` | partial | P2 |
+
+Optional adapter-only `Adapters\OtelLegacyProjectionDedup` filters duplicate
+legacy events; adapters are outside the Go Core API snapshot inventory.
+
+`language/php/tests/lifecycle_otel.php` runs standalone and from `tests/run.php`.
+Injected-transport checks cover Agent lifecycle pairs, span topology, duration,
+bounded metrics, privacy defaults and opt-in, outcome mapping, strict propagation,
+links, export/observer failure isolation, and legacy deduplication. Tool tests
+include denied preparation, closing earlier prepared actions after a later
+denial, and middleware-skipped calls without invented attempts. This is local
+fixture evidence, not live collector or complete cross-language lifecycle parity.
+
 ## Execution Contract 0.4.0
 
-`php/v0.27.0` binds to `SPEC_VERSION` 0.4.0. `Praxo\Core\Contract04\Governance`
+`php/v0.28.0` binds to `SPEC_VERSION` 0.4.0. `Praxo\Core\Contract04\Governance`
 provides the public native 0.4.0 governance path with all 11 common `v1.json`
 vectors on the real Agent path. Public native 0.4.0 portable configuration and
 host-bound MCP validation, preflight and lifecycle live in `ConfigLoader`,

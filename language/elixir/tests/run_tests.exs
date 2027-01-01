@@ -82,7 +82,6 @@ defmodule Praxo.Tests do
     test_otel()
     test_otel_metrics()
     test_retriever()
-    test_delegation()
     Code.require_file("candidate_test.exs", __DIR__)
     Praxo.CandidateTests.run()
     Code.require_file("candidate_binding_test.exs", __DIR__)
@@ -95,6 +94,10 @@ defmodule Praxo.Tests do
     Praxo.ExecutionRuntimeTests.run()
     Code.require_file("portable_config_test.exs", __DIR__)
     Praxo.PortableConfigTests.run()
+    Code.require_file("correlation_profile_test.exs", __DIR__)
+    Praxo.CorrelationProfileTests.run()
+    Code.require_file("lifecycle_otel_test.exs", __DIR__)
+    Praxo.LifecycleOtelTests.run()
     IO.puts("elixir tests passed")
   end
 
@@ -2485,82 +2488,6 @@ defmodule Praxo.Tests do
 
     documents = Praxo.FuncRetriever.retrieve(retriever, "hello", 3)
     check(length(documents) == 1 and hd(documents).content == "hello:3", "retriever")
-  end
-
-  defp test_delegation do
-    manager = Praxo.SubagentManager.new(fn _request ->
-      %Praxo.SubagentResult{output: "done"}
-    end)
-
-    request = %Praxo.SubagentRequest{
-      parent_session_id: "parent",
-      agent_id: "child",
-      prompt: "do",
-      mode: "fork"
-    }
-
-    task = Praxo.SubagentManager.launch(manager, request)
-    final = Praxo.SubagentManager.wait(manager, task.id, 2_000)
-    check(final.status == "completed" and final.output == "done", "delegation completed")
-
-    failing = Praxo.SubagentManager.new(fn _request -> raise "boom" end)
-    failed =
-      failing
-      |> then(&Praxo.SubagentManager.launch(&1, request))
-      |> then(&Praxo.SubagentManager.wait(failing, &1.id, 2_000))
-
-    check(failed.status == "failed" and String.contains?(failed.error, "boom"),
-          "delegation failed")
-
-    parent = self()
-
-    update_manager =
-      Praxo.SubagentManager.new(
-        fn _request ->
-          Process.sleep(100)
-          %Praxo.SubagentResult{output: "released"}
-        end,
-        fn task_id, prompt -> send(parent, {:update, task_id, prompt}) end
-      )
-
-    update_task = Praxo.SubagentManager.launch(update_manager, request)
-    wait_status(update_manager, update_task.id, "running")
-    Praxo.SubagentManager.update(update_manager, update_task.id, "steer")
-
-    receive do
-      {:update, task_id, "steer"} ->
-        check(task_id == update_task.id, "delegation update")
-    after
-      1_000 -> raise "delegation update"
-    end
-
-    blocking =
-      Praxo.SubagentManager.new(fn _request ->
-        Process.sleep(10_000)
-        %Praxo.SubagentResult{output: "late"}
-      end)
-
-    cancel_task = Praxo.SubagentManager.launch(blocking, request)
-    wait_status(blocking, cancel_task.id, "running")
-    Praxo.SubagentManager.cancel(blocking, cancel_task.id)
-    canceled = Praxo.SubagentManager.wait(blocking, cancel_task.id, 2_000)
-    check(canceled.status == "canceled", "delegation canceled")
-  end
-
-  defp wait_status(manager, task_id, status, attempts \\ 200) do
-    task = Praxo.SubagentManager.check(manager, task_id)
-
-    cond do
-      attempts <= 0 ->
-        raise "status did not become #{status}"
-
-      task != nil and task.status == status ->
-        true
-
-      true ->
-        Process.sleep(10)
-        wait_status(manager, task_id, status, attempts - 1)
-    end
   end
 
   defp test_agent_model_authorization do

@@ -39,7 +39,7 @@ check <- function(condition, label) if (!isTRUE(condition)) stop(label, call. = 
 equal <- function(left, right, label) check(json_equals(left, right), label)
 allow <- function(action) list(allowed = TRUE)
 deny_tool <- function(action) list(allowed = action$kind != "tool.invoke", reason = "denied")
-stopifnot(identical(spec_version(), "0.4.0"), identical(sdk_version(), "0.27.0"))
+stopifnot(identical(spec_version(), "0.5.0"), identical(sdk_version(), "0.28.0"))
 for (file in c("spec04_governance.R", "spec04_config.R", "spec04_delegation.R",
                "spec04_lifecycle.R")) source(file.path(suite_dir, "spec04", file))
 cat("SPEC04: governance 11 common; seam skipped 1 unsupported Go hook;",

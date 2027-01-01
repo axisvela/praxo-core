@@ -25,8 +25,10 @@ class PackageTests(unittest.TestCase):
         self.root.mkdir()
         self.src = self.root / "src"
         self.src.mkdir()
-        for source in (ROOT / "src").glob("praxo*.pas"):
-            shutil.copy2(source, self.src / source.name)
+        for source in (ROOT / "src").rglob("praxo*.pas"):
+            destination = self.src / source.relative_to(ROOT / "src")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
         for source in (ROOT / "VERSION", ROOT / DESCRIPTOR):
             shutil.copy2(source, self.root / source.name)
         self.tree = ET.parse(self.root / DESCRIPTOR)
@@ -38,7 +40,7 @@ class PackageTests(unittest.TestCase):
     def test_current_inventory(self):
         names = validate_package(self.root)
         self.assertEqual(set(names), {
-            f"src/{source.name}" for source in self.src.glob("praxo*.pas")
+            f"src/{source.relative_to(self.src).as_posix()}" for source in self.src.rglob("praxo*.pas")
         })
         self.assertIn("src/praxo_process_io.pas", names)
 

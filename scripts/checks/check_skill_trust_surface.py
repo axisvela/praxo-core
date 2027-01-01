@@ -25,7 +25,7 @@ GO_REQUIRED = {
     "language/go/pkg/agent/skill_trust.go": (
         "SkillApproval", "SkillTrust", "SkillDigest", "praxo.skill-data/v1",
     ),
-    "language/go/pkg/agent/agent.go": (
+    "language/go/pkg/agent/run.go": (
         "approvedSkill", "untrustedSkillMessage", "LegacyPromoteUnapproved",
     ),
     "language/go/pkg/agent/options.go": ("SkillTrust",),

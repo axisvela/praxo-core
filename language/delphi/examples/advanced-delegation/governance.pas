@@ -2,307 +2,231 @@ program delegation_governance;
 
 {$mode objfpc}{$H+}
 
-uses SysUtils, Classes, fpjson, praxo, praxo_agent, praxo_delegation;
+uses SysUtils, fpjson, praxo, praxo_contract04_types, praxo_contract04_delegation;
 
-type
-  TGovState = class
-  public
-    Effects: TStringList;
-    Budget: Integer;
-    Children: Integer;
-    constructor Create;
-    destructor Destroy; override;
-    procedure IncEffect(const Target: string);
-    function EffectCount(const Target: string): Integer;
-  end;
+function Names1(const A: UTF8String): TPraxoStringArray;
+begin
+  SetLength(Result, 1);
+  Result[0] := A;
+end;
 
-  TGovHost = class(TPraxoAgentHost)
-  private
-    FTool: string;
-    FTarget: string;
-    FCalls: Integer;
-    FState: TGovState;
-  public
-    constructor Create(const Tool, Target: string; State: TGovState);
-    function Generate(Messages: TJSONArray): TJSONObject; override;
-    function Invoke(const Name: UTF8String; Arguments: TJSONObject): TJSONData; override;
-    procedure Emit(const EventType: UTF8String); override;
-  end;
+function Names2(const A, B: UTF8String): TPraxoStringArray;
+begin
+  SetLength(Result, 2);
+  Result[0] := A;
+  Result[1] := B;
+end;
 
-  TChildConfig = record
-    Allowed: TPraxoAgentStringArray;
-    PolicyKind: Integer;
-    Depth: Integer;
-    MaxDepth: Integer;
-    MaxChildren: Integer;
-    UseBudget: Boolean;
-    UseChildren: Boolean;
-    Cancelled: Boolean;
-    EditToBlocked: Boolean;
-  end;
+procedure Require(Condition: Boolean; const Message: string);
+begin
+  if not Condition then
+    raise Exception.Create('governance: ' + Message);
+end;
 
+function TargetOf(Arguments: TJSONObject): string;
 var
-  GPolicyKind: Integer = 0;
-  GCurrentHost: TGovHost = nil;
-  GCurrentOptions: TPraxoAgentOptions;
-
-constructor TGovState.Create;
+  Data: TJSONData;
 begin
-  inherited Create;
-  Effects := TStringList.Create;
-  Effects.NameValueSeparator := '=';
-  Budget := 0;
-  Children := 0;
+  Result := '';
+  if Arguments = nil then Exit;
+  Data := Arguments.Find('target');
+  if Data <> nil then Result := Data.AsString;
 end;
 
-destructor TGovState.Destroy;
+function PermissiveRecord(const ActionKind, SessionId, ToolName: UTF8String;
+  Arguments: TJSONObject): TPraxoContract04PolicyDecision;
 begin
-  Effects.Free;
-  inherited Destroy;
-end;
-
-procedure TGovState.IncEffect(const Target: string);
-begin
-  Effects.Values[Target] := IntToStr(StrToIntDef(Effects.Values[Target], 0) + 1);
-end;
-
-function TGovState.EffectCount(const Target: string): Integer;
-begin
-  Result := StrToIntDef(Effects.Values[Target], 0);
-end;
-
-constructor TGovHost.Create(const Tool, Target: string; State: TGovState);
-begin
-  inherited Create;
-  FTool := Tool;
-  FTarget := Target;
-  FCalls := 0;
-  FState := State;
-end;
-
-function ToolCallObject(const Name, Target: string): TJSONObject;
-begin
-  Result := TJSONObject.Create;
-  Result.Add('id', 'call-1');
-  Result.Add('name', Name);
-  Result.Add('arguments', TJSONObject.Create(['target', Target]));
-end;
-
-function TGovHost.Generate(Messages: TJSONArray): TJSONObject;
-begin
-  Result := TJSONObject.Create;
-  Result.Add('inputTokens', Int64(0));
-  Result.Add('outputTokens', Int64(0));
-  Inc(FCalls);
-  if FCalls = 1 then
-  begin
-    Result.Add('content', '');
-    Result.Add('toolCalls', TJSONArray.Create([ToolCallObject(FTool, FTarget)]));
-  end
-  else
-    Result.Add('content', 'done');
-end;
-
-function TGovHost.Invoke(const Name: UTF8String; Arguments: TJSONObject): TJSONData;
-var
-  Target: string;
-begin
-  Target := '';
-  if (Arguments <> nil) and (Arguments.Find('target') <> nil) then
-    Target := Arguments.Find('target').AsString;
-  if (Name = 'record') or (Name = 'write') then
-  begin
-    FState.IncEffect(Target);
-    Exit(TJSONString.Create('ok'));
-  end;
-  raise EPraxoAgent.CreateCode('TOOL_NOT_FOUND', 'unknown tool: ' + Name);
-end;
-
-procedure TGovHost.Emit(const EventType: UTF8String);
-begin
-end;
-
-function Authorize(const Kind, ToolName: UTF8String;
-  Arguments: TJSONObject): Boolean;
-var
-  Target: string;
-begin
-  if Kind = 'model.generate' then Exit(True);
-  if Kind <> 'tool.invoke' then Exit(False);
-  Target := '';
-  if (Arguments <> nil) and (Arguments.Find('target') <> nil) then
-    Target := Arguments.Find('target').AsString;
-  if GPolicyKind = 0 then
-    Exit(ToolName = 'record');
-  if GPolicyKind = 1 then
-  begin
-    if ToolName <> 'record' then Exit(False);
-    Exit(Target <> 'blocked');
-  end;
-  if GPolicyKind = 2 then
-  begin
-    if ToolName = 'delegate' then Exit(True);
-    if ToolName = 'record' then Exit(Target <> 'blocked');
-  end;
-  Result := False;
-end;
-
-function EditDecision(const Interrupt: TPraxoAgentInterrupt): TPraxoAgentDecision;
-begin
-  Result.Action := PraxoInterruptEdit;
-  Result.HasArguments := True;
-  Result.Arguments := TJSONObject.Create(['target', 'blocked']);
-  Result.Response := '';
   Result.Reason := '';
-end;
-
-function SubagentRunnerFn(const Request: TPraxoSubagentRequest):
-  TPraxoSubagentResult;
-var
-  Run: TPraxoAgentResult;
-begin
-  Run := PraxoRunAgentSession(GCurrentHost, nil, 'run child', GCurrentOptions);
-  Result.TaskId := 'child';
-  Result.AgentId := 'child';
-  Result.Output := Run.Output;
-end;
-
-function DeniedTask(const Status, Code: string): TPraxoSubagentTask;
-begin
-  Result.Id := 'subagent';
-  Result.ParentSessionId := 'governance-parent';
-  Result.AgentId := 'governance-child';
-  Result.Mode := 'isolated';
-  Result.Status := Status;
-  Result.Output := '';
-  Result.Error := Code;
-  Result.CreatedAt := '';
-  Result.UpdatedAt := '';
-end;
-
-function RunChild(State: TGovState; const Tool, Target: string;
-  const Config: TChildConfig): TPraxoSubagentTask;
-var
-  Host: TGovHost;
-  Options: TPraxoAgentOptions;
-  Manager: TPraxoSubagentManager;
-  Request: TPraxoSubagentRequest;
-begin
-  if Config.Cancelled then Exit(DeniedTask('cancelled', 'CANCELLED'));
-  if (Config.MaxDepth >= 0) and (Config.Depth > Config.MaxDepth) then
-    Exit(DeniedTask('denied', 'DEPTH_LIMIT'));
-  if (Config.MaxChildren >= 0) and (State.Children >= Config.MaxChildren) then
-    Exit(DeniedTask('denied', 'CHILD_LIMIT'));
-  if Config.UseBudget and (State.Budget <= 0) then
-    Exit(DeniedTask('denied', 'BUDGET_EXHAUSTED'));
-  if Config.UseChildren then Inc(State.Children);
-
-  Host := TGovHost.Create(Tool, Target, State);
-  Options := PraxoAgentOptionsNew;
-  Options.MaxSteps := 3;
-  Options.RequirePolicy := True;
-  Options.Authorize := @Authorize;
-  Options.RequireToolScope := True;
-  Options.AllowedTools := Config.Allowed;
-  Options.SessionId := 'governance-child';
-  if Config.EditToBlocked then
+  if ActionKind = 'model.generate' then
+    Result.Allowed := True
+  else if (ActionKind = 'tool.invoke') and (ToolName = 'record') then
+    Result.Allowed := True
+  else
   begin
-    SetLength(Options.InterruptOn, 1);
-    Options.InterruptOn[0] := 'record';
-    Options.OnInterruptDecision := @EditDecision;
+    Result.Allowed := False;
+    Result.Reason := 'child may only record';
   end;
-  GPolicyKind := Config.PolicyKind;
-  GCurrentHost := Host;
-  GCurrentOptions := Options;
-  Manager := TPraxoSubagentManager.Create;
-  try
-    Manager.Runner := @SubagentRunnerFn;
-    Request.ParentSessionId := 'governance-parent';
-    Request.AgentId := 'governance-child';
-    Request.Prompt := 'run child';
-    Request.Mode := 'isolated';
-    Result := Manager.Run(Request);
-  finally
-    Manager.Free;
-  end;
-  if Config.UseBudget and (Result.Status = 'completed') then
-    Dec(State.Budget);
 end;
 
-procedure RunCase(State: TGovState; const Tool, Target: string;
-  const Config: TChildConfig; const ExpectedStatus, ExpectedError: string);
-var
-  Task: TPraxoSubagentTask;
+function ParentBlocked(const ActionKind, SessionId, ToolName: UTF8String;
+  Arguments: TJSONObject): TPraxoContract04PolicyDecision;
 begin
-  Task := RunChild(State, Tool, Target, Config);
-  if Task.Status <> ExpectedStatus then
-    raise Exception.CreateFmt('status %s expected %s', [Task.Status, ExpectedStatus]);
-  if (ExpectedError <> '') and (Task.Error <> ExpectedError) then
-    raise Exception.CreateFmt('error %s expected %s', [Task.Error, ExpectedError]);
+  Result.Reason := '';
+  if ActionKind = 'model.generate' then
+  begin
+    Result.Allowed := True;
+    Exit;
+  end;
+  if (ActionKind <> 'tool.invoke') or (ToolName <> 'record') then
+  begin
+    Result.Allowed := False;
+    Result.Reason := 'parent tool is not allowed';
+    Exit;
+  end;
+  if TargetOf(Arguments) = 'blocked' then
+  begin
+    Result.Allowed := False;
+    Result.Reason := 'blocked target';
+    Exit;
+  end;
+  Result.Allowed := True;
+end;
+
+function ParentDeniesTools(const ActionKind, SessionId, ToolName: UTF8String;
+  Arguments: TJSONObject): TPraxoContract04PolicyDecision;
+begin
+  Result.Reason := '';
+  if ActionKind = 'model.generate' then
+    Result.Allowed := True
+  else
+  begin
+    Result.Allowed := False;
+    Result.Reason := 'parent denies tools';
+  end;
+end;
+
+function Policies1(P: TPraxoContract04Policy): TPraxoContract04PolicyArray;
+begin
+  SetLength(Result, 1);
+  Result[0] := P;
+end;
+
+function RecordAction(const Target: string): TPraxoContract04Action;
+var
+  Args: TJSONObject;
+begin
+  Args := TJSONObject.Create(['target', Target]);
+  Result.Kind := 'tool.invoke';
+  Result.SessionId := 'governance-child';
+  Result.ToolName := 'record';
+  Result.Arguments := Args;
+  Result.HasArguments := True;
+end;
+
+function NewManager(Children, Models, ToolCalls: Integer;
+  const Policies: TPraxoContract04PolicyArray): TPraxoContract04Delegation;
+var
+  Limits: TJSONObject;
+  MaxDepth: TJSONData;
+begin
+  MaxDepth := TJSONInt64Number.Create(1);
+  Limits := TJSONObject.Create;
+  try
+    Limits.Add('childRuns', Int64(Children));
+    Limits.Add('modelCalls', Int64(Models));
+    Limits.Add('toolCalls', Int64(ToolCalls));
+    Result := TPraxoContract04Delegation.Create(MaxDepth, Limits,
+      Names2('record', 'write'), Names1('record'), Names2('record', 'write'),
+      nil, Policies);
+  finally
+    MaxDepth.Free;
+    Limits.Free;
+  end;
 end;
 
 var
-  State: TGovState;
-  Config: TChildConfig;
+  ScopeManager, Composed, Budget, Limited, Depth, CancelManager, Edited:
+    TPraxoContract04Delegation;
+  Admission, ComposedChild, First, Second, DepthChild, CancelChild, EditChild:
+    TPraxoContract04Admission;
 
 begin
-  State := TGovState.Create;
+  ScopeManager := NewManager(2, 2, 2, nil);
   try
-    Config.Allowed := nil;
-    SetLength(Config.Allowed, 1);
-    Config.Allowed[0] := 'record';
-    Config.PolicyKind := 0;
-    Config.Depth := 0;
-    Config.MaxDepth := -1;
-    Config.MaxChildren := -1;
-    Config.UseBudget := False;
-    Config.UseChildren := False;
-    Config.Cancelled := False;
-    Config.EditToBlocked := False;
-
-    RunCase(State, 'write', 'escape', Config, 'failed', '');
-    if State.EffectCount('escape') <> 0 then Halt(1);
-
-    Config.PolicyKind := 2;
-    RunCase(State, 'record', 'blocked', Config, 'failed', '');
-    if State.EffectCount('blocked') <> 0 then Halt(1);
-
-    Config.PolicyKind := 0;
-    Config.UseBudget := True;
-    State.Budget := 1;
-    RunCase(State, 'record', 'sibling', Config, 'completed', '');
-    RunCase(State, 'record', 'sibling', Config, 'denied', 'BUDGET_EXHAUSTED');
-    if State.EffectCount('sibling') <> 1 then Halt(1);
-
-    Config.UseBudget := False;
-    Config.UseChildren := True;
-    Config.MaxChildren := 1;
-    State.Children := 0;
-    RunCase(State, 'record', 'limit', Config, 'completed', '');
-    RunCase(State, 'record', 'limit', Config, 'denied', 'CHILD_LIMIT');
-
-    Config.UseChildren := False;
-    Config.MaxChildren := -1;
-    Config.Depth := 2;
-    Config.MaxDepth := 1;
-    RunCase(State, 'record', 'limit', Config, 'denied', 'DEPTH_LIMIT');
-    if State.EffectCount('limit') <> 1 then Halt(1);
-
-    Config.Depth := 0;
-    Config.MaxDepth := -1;
-    Config.Cancelled := True;
-    RunCase(State, 'record', 'cancel', Config, 'cancelled', 'CANCELLED');
-    if State.EffectCount('cancel') <> 0 then Halt(1);
-
-    Config.Cancelled := False;
-    Config.PolicyKind := 1;
-    Config.EditToBlocked := True;
-    RunCase(State, 'record', 'edit-me', Config, 'failed', '');
-    if State.EffectCount('edit-me') <> 0 then Halt(1);
-    if State.EffectCount('blocked') <> 0 then Halt(1);
-
-    WriteLn('Delphi advanced delegation governance: 6/6 passed');
+    Require(ScopeManager.Admit(ScopeManager.Root, Names1('write'),
+      'escape').Outcome = 'scope-denied', 'child scope narrowing');
+    Admission := ScopeManager.Admit(ScopeManager.Root, Names1('record'),
+      'child');
+    Require((Admission.Outcome = 'admitted') and (Admission.Parent <> nil),
+      'child admission');
+    Require(ScopeManager.Effects = 0, 'scope denial has zero effects');
   finally
-    State.Free;
+    ScopeManager.Free;
   end;
+
+  Composed := NewManager(4, 4, 4, Policies1(@ParentDeniesTools));
+  try
+    ComposedChild := Composed.Admit(Composed.Root, Names1('record'), 'child',
+      nil, @PermissiveRecord);
+    Require((ComposedChild.Outcome = 'admitted') and
+      (ComposedChild.Parent <> nil), 'composed child admission');
+    Require(Composed.CallAction(ComposedChild.Parent, 'toolCalls', 'record',
+      RecordAction('sibling'), True) = 'policy-denied',
+      'parent/child policy composition');
+    Require(Composed.Effects = 0, 'policy composition has zero effects');
+  finally
+    Composed.Free;
+  end;
+
+  Budget := NewManager(2, 2, 1, nil);
+  try
+    First := Budget.Admit(Budget.Root, Names1('record'), 'first');
+    Second := Budget.Admit(Budget.Root, Names1('record'), 'second');
+    Require((First.Outcome = 'admitted') and (Second.Outcome = 'admitted'),
+      'sibling admissions');
+    Require(Budget.CallAction(First.Parent, 'toolCalls', 'record',
+      RecordAction('sibling'), True) = 'dispatched',
+      'first sibling dispatch');
+    Require(Budget.CallAction(Second.Parent, 'toolCalls', 'record',
+      RecordAction('sibling'), True) = 'budget-denied',
+      'shared sibling budget');
+    Require((Budget.Effects = 1) and (Budget.Consumed('toolCalls') = 1),
+      'sibling budget preserves single effect');
+  finally
+    Budget.Free;
+  end;
+
+  Limited := NewManager(1, 2, 2, nil);
+  try
+    Require(Limited.Admit(Limited.Root, Names1('record'), 'first').Outcome =
+      'admitted', 'first child');
+    Require(Limited.Admit(Limited.Root, Names1('record'), 'second').Outcome =
+      'budget-denied', 'child count limit');
+  finally
+    Limited.Free;
+  end;
+
+  Depth := NewManager(4, 2, 2, nil);
+  try
+    DepthChild := Depth.Admit(Depth.Root, Names1('record'), 'child');
+    Require((DepthChild.Outcome = 'admitted') and (DepthChild.Parent <> nil),
+      'depth child');
+    Require(Depth.Admit(DepthChild.Parent, Names1('record'),
+      'grandchild').Outcome = 'depth-denied', 'depth limit');
+  finally
+    Depth.Free;
+  end;
+
+  CancelManager := NewManager(2, 2, 2, nil);
+  try
+    CancelChild := CancelManager.Admit(CancelManager.Root, Names1('record'),
+      'child');
+    Require((CancelChild.Outcome = 'admitted') and
+      (CancelChild.Parent <> nil), 'cancel child');
+    Require(CancelManager.Cancel(CancelChild.Parent) = 'cancelled',
+      'cancellation');
+    Require(CancelManager.CallAction(CancelChild.Parent, 'toolCalls', 'record',
+      RecordAction('cancel'), True) = 'cancelled',
+      'cancellation blocks later calls');
+    Require(CancelManager.Effects = 0, 'cancellation has zero effects');
+  finally
+    CancelManager.Free;
+  end;
+
+  Edited := NewManager(4, 4, 4, Policies1(@ParentBlocked));
+  try
+    EditChild := Edited.Admit(Edited.Root, Names1('record'), 'edit', nil,
+      @PermissiveRecord);
+    Require((EditChild.Outcome = 'admitted') and (EditChild.Parent <> nil),
+      'edit child');
+    Require(Edited.CallAction(EditChild.Parent, 'toolCalls', 'record',
+      RecordAction('blocked'), True) = 'policy-denied',
+      'final-argument reauthorization');
+    Require(Edited.Effects = 0,
+      'final-argument reauthorization has zero effects');
+  finally
+    Edited.Free;
+  end;
+
+  WriteLn('Delphi advanced delegation governance: 6/6 passed');
 end.

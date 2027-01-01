@@ -13,8 +13,8 @@ Use it when an existing PHP application needs a governed model/tool loop without
 adding a Python or Go sidecar. It is not an HTTP user agent, crawler, hosted
 agent service, or model provider.
 
-- `SPEC_VERSION`: `0.4.0`
-- Framework version: `0.27.0`
+- `SPEC_VERSION`: `0.5.0`
+- Framework version: `0.28.0`
 - Registry: `axisvela/praxo-core` on Packagist (published index may lag source).
 - Tier: core
 - License: MIT
@@ -132,7 +132,11 @@ Planning context: [Tutorial Plan](https://axisvela.github.io/praxo-core/getting-
 
 The Core implements all eleven vector groups: toolcall, jsonschema, plugin,
 checkpoint, event, memory, policy, stream, context, middleware, agent loop, and
-human-in-the-loop interrupt decisions. It includes a public API snapshot and
+human-in-the-loop interrupt decisions. Governed 0.4.0 delegation is implemented
+by `Praxo\Core\Contract04\DelegationManager` and `DelegationNode`; the shared
+`SubagentRequest`, `SubagentResult`, `SubagentTask`, and `SubagentRunner`
+contracts remain the runner seam, and the legacy ungoverned `SubagentManager`
+was removed. It includes a public API snapshot and
 dependency-free tests. The package includes Composer autoload metadata and the optional
 `Praxo\Core\Adapters\OpenAICompatible`, `Anthropic`, and `Gemini` adapters.
 
@@ -218,7 +222,7 @@ composer validate --strict --no-check-publish
 
 ### Release
 
-Tag shape: `php/v0.27.0`. The tag targets `SPEC_VERSION` `0.4.0`. See
+Tag shape: `php/v0.28.0`. The tag targets `SPEC_VERSION` `0.5.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 </details>

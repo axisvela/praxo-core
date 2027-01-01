@@ -1,6 +1,6 @@
 # Public contract04 surface (SPEC 0.4.0)
-# PRAXO-CORE TypeScript API Signatures 0.28.0
-# SPEC_VERSION 0.4.0
+# PRAXO-CORE TypeScript API Signatures 0.29.0
+# SPEC_VERSION 0.5.0
 # Format 1: source declarations and public members
 
 ## AssemblyReport

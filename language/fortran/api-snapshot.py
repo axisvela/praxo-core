@@ -33,6 +33,9 @@ def snapshot(root, candidate=False):
     if not candidate:
         sources = [source for source in sources
                    if source.name != "praxo_candidate.f90"]
+    correlation_sources = sorted((root / "src" / "correlation").glob("*.f90"))
+    adapter_sources = sorted((root / "src" / "adapters").glob("*.f90"))
+    sources = [*sources, *correlation_sources, *adapter_sources]
     for source in sources:
         lines = logical_lines(source)
         module = re.fullmatch(r"module (\w+)", lines[0], re.I).group(1)

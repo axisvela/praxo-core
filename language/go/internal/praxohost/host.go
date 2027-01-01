@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/axisvela/praxo-core-go/v2/internal/governeddelegation"
+	"github.com/axisvela/praxo-core-go/v2/pkg/agent/governeddelegation"
 	"github.com/axisvela/praxo-core-go/v2/internal/portableconfig"
 	"github.com/axisvela/praxo-core-go/v2/pkg/agent"
 	"github.com/axisvela/praxo-core-go/v2/pkg/agent/delegation"

@@ -70,6 +70,9 @@ type
     property TimeoutMs: Integer read FTimeoutMs write FTimeoutMs;
   end;
 
+function SendOtelRequest(const Request: TPraxoOtelRequest;
+  TimeoutMs: Integer): TPraxoOtelResponse;
+
 implementation
 
 uses Classes, DateUtils, fphttpclient;

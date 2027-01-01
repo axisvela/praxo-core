@@ -7,6 +7,8 @@ module praxo_agent
   use praxo_stream, only: stream_part
   use praxo_middleware
   use praxo_agent_types
+  use praxo_agent_hooks
+  use praxo_lifecycle
   implicit none
   private
   public :: agent_options, run_agent
@@ -18,15 +20,28 @@ contains
     character(*), intent(in) :: prompt, run_id
     type(run_result), intent(out) :: result
     type(sdk_error), intent(out) :: error
+    type(lifecycle_scope), target :: observation
+    call lifecycle_enter(observation, options%observe_lifecycle, options%lifecycle_ctx, run_id, string_value(state%id))
+    call run_agent_body(options, state, prompt, run_id, result, error)
+    call lifecycle_leave(observation, error)
+  end subroutine
+
+  recursive subroutine run_agent_body(options, state, prompt, run_id, result, error)
+    type(agent_options), intent(in) :: options
+    type(session), intent(in) :: state
+    character(*), intent(in) :: prompt, run_id
+    type(run_result), intent(out) :: result
+    type(sdk_error), intent(out) :: error
     type(request) :: req
     type(response) :: res
     type(tool_call) :: call
     type(message), allocatable :: compacted(:)
     type(json_document) :: arguments
-    type(sdk_error) :: redaction_error, first_error, hook_error
+    type(sdk_error) :: redaction_error
     character(:), allocatable :: output, redacted, interrupt_response, original_name, original_arguments, active_name, active_arguments
-    integer :: steps, i, j, step_limit, call_count, entered, hook_index
-    logical :: context_ok, first_failure, skip_call, use_parallel, empty_scope
+    integer :: steps, i, j, step_limit, call_count, entered, model_token, tool_token
+    integer, allocatable :: tool_tokens(:)
+    logical :: context_ok, skip_call, use_parallel, empty_scope
     type(tool_call), allocatable :: prepared_calls(:)
     type(tool_batch_result), allocatable :: batch_results(:)
     type(execution_deadline_scope) :: deadline_scope
@@ -112,6 +127,7 @@ contains
     do steps = 1, step_limit
       call check_cancelled()
       if (error%failed()) exit
+      call lifecycle_begin('modelAction', model_token)
       if (.not. authorize('model.generate', '', '')) exit
       if (associated(options%limits)) then
         call options%limits%check(run_id, 'model', error)
@@ -140,6 +156,7 @@ contains
       call move_alloc(compacted, req%messages)
       call run_model(options%provider, options%delta, req, res, error)
       call check_deadline()
+      call lifecycle_end(model_token, error)
       if (error%failed()) exit
       call check_cancelled()
       if (error%failed()) exit
@@ -204,10 +221,13 @@ contains
         return
       end if
       if (use_parallel) then
-        allocate(prepared_calls(call_count))
+        allocate(prepared_calls(call_count), tool_tokens(call_count))
+        tool_tokens = 0
         do i = 1, call_count
           prepared_calls(i) = res%message%tool_calls(i)
+          call lifecycle_begin('toolAction', tool_tokens(i), target=string_value(prepared_calls(i)%name))
           call prepare_call(prepared_calls(i), skip_call, interrupt_response)
+          call lifecycle_target(tool_tokens(i), string_value(prepared_calls(i)%name))
           if (error%failed()) exit
           call agent_sync_tool_call(req%messages, i, prepared_calls(i))
         end do
@@ -216,6 +236,8 @@ contains
             options%max_parallel_tools, batch_results, error)
         end if
         call check_deadline()
+        call lifecycle_batch_end(tool_tokens, batch_results, error)
+        deallocate(prepared_calls, tool_tokens)
         if (.not. error%failed()) then
           if (.not. allocated(batch_results)) then
             error%code = 'INVALID_REQUEST'
@@ -238,16 +260,20 @@ contains
           call = res%message%tool_calls(i)
           call check_cancelled()
           if (error%failed()) exit
+          call lifecycle_begin('toolAction', tool_token, target=string_value(call%name))
           call prepare_call(call, skip_call, interrupt_response)
+          call lifecycle_target(tool_token, string_value(call%name))
           if (error%failed()) exit
           call agent_sync_tool_call(req%messages, i, call)
           if (skip_call) then
+            call lifecycle_end(tool_token, error)
             call append_message(req%messages, text_message( &
               'tool', interrupt_response, string_value(call%id)))
             cycle
           end if
           call options%tools%invoke(call%name, string_value(call%arguments), output, error)
           call check_deadline()
+          call lifecycle_end(tool_token, error)
           if (error%failed()) exit
           if (.not. allocated(output)) output = ''
           if (options%redact_emails .or. options%redact_pii) then
@@ -286,40 +312,10 @@ contains
       integer, intent(in) :: count
       type(run_result), intent(in) :: current
       type(sdk_error), intent(in) :: current_error
-      integer :: item_index
-      first_error%code = ''
-      first_failure = .false.
-      do hook_index = 1, count
-        if (.not. associated(options%middleware(hook_index)%after_run)) cycle
-        hook_error = current_error
-        call options%middleware(hook_index)%after_run(options%middleware(hook_index)%ctx, current, current_error, hook_error)
-        if (hook_error%failed()) then
-          if (.not. first_failure) then
-            first_error = hook_error
-            first_failure = .true.
-          else
-            call sdk_error_attach_secondary(first_error, string_value(hook_error%code))
-            if (allocated(hook_error%secondary)) then
-              do item_index = 1, size(hook_error%secondary)
-                call sdk_error_attach_secondary(first_error, hook_error%secondary(item_index))
-              end do
-            end if
-          end if
-        end if
-      end do
-      if (first_failure) then
-        if (.not. current_error%failed()) then
-          error = first_error
-        else
-          error = current_error
-          call sdk_error_attach_secondary(error, string_value(first_error%code))
-          if (allocated(first_error%secondary)) then
-            do item_index = 1, size(first_error%secondary)
-              call sdk_error_attach_secondary(error, first_error%secondary(item_index))
-            end do
-          end if
-        end if
-      end if
+      type(sdk_error) :: updated
+      updated = current_error
+      call agent_run_after(options, count, current, updated)
+      error = updated
     end subroutine
 
     subroutine finalize_outcome()
@@ -365,8 +361,10 @@ contains
     logical function authorize(kind, name, arguments)
       character(*), intent(in) :: kind, name, arguments
       type(decision) :: verdict
+      integer :: policy_token
       authorize = .true.
       if (.not. associated(options%gate)) return
+      call lifecycle_begin('policy', policy_token)
       verdict = options%gate%check(action(kind, state%id, name, arguments))
       authorize = verdict%allowed
       if (.not. authorize) then
@@ -378,6 +376,7 @@ contains
           error%message = 'policy backend unavailable'
         end if
       end if
+      call lifecycle_end(policy_token, error)
     end function
 
     subroutine emit(kind, name, arguments)

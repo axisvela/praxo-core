@@ -5,17 +5,17 @@
 run() ->
     Install = base_path(os:getenv("PRAXO_ARTIFACT_INSTALL")),
     praxo_spec04_support:check(
-        praxo_models:spec_version() =:= <<"0.4.0">>, artifact_spec_version),
+        praxo_models:spec_version() =:= <<"0.5.0">>, artifact_spec_version),
     praxo_spec04_support:check(
-        praxo_models:sdk_version() =:= <<"0.25.0">>, artifact_version),
+        praxo_models:sdk_version() =:= <<"0.26.0">>, artifact_version),
     praxo_spec04_support:check(
         praxo_contract04_agent:spec_version() =:= <<"0.4.0">>,
         artifact_agent_spec_version),
     praxo_spec04_support:check(
-        praxo_contract04_agent:version() =:= <<"0.25.0">>,
+        praxo_contract04_agent:version() =:= <<"0.26.0">>,
         artifact_agent_version),
     praxo_spec04_support:check(
-        praxo_candidate:version() =:= <<"0.25.0">>,
+        praxo_candidate:version() =:= <<"0.26.0">>,
         artifact_candidate_version),
     praxo_spec04_support:check(
         praxo_candidate:target_spec_version() =:= <<"0.3.0">>,

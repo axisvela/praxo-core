@@ -14,7 +14,7 @@ orchestration platform:
   adapters.
 - No runtime dependencies; Python 3.11 or newer.
 
-Current source is `0.28.0`, bound to `SPEC_VERSION` `0.4.0` with governed
+Current source is `0.29.0`, bound to `SPEC_VERSION` `0.5.0` with governed
 defaults. Local candidate checks do not establish PyPI publication or `1.0`
 acceptance; see [governance migration](../../docs/project/release/migration-governance.md)
 and [SDK stability evidence](../../docs/project/evaluation/sdk-stability-evidence.md).
@@ -231,6 +231,23 @@ adds no authentication, retries, buffering, acknowledgements, ordering, or
 exactly-once delivery. Filter sensitive event data at the caller, and use HTTPS
 for remote endpoints.
 
+## OpenTelemetry lifecycle observer
+
+`praxo.adapters.otel.Lifecycle` consumes Core lifecycle hooks and records real
+`agent.run`, `policy.evaluate`, `model.generate`, `model.attempt`, `tool.invoke`
+and `tool.attempt` spans with durations, nested topology, optional links,
+bounded outcome/error attributes and the `praxo.execution.runs`,
+`praxo.execution.run.duration` and `praxo.execution.attempts` metrics. Pass it
+as `AgentOptions.lifecycle`; call `await observer.flush()` to send buffered
+OTLP/HTTP JSON through a caller-supplied transport. Correlation identifiers are
+omitted by default, and prompts, arguments, results, grants, approval tokens,
+credentials, provider bodies and raw error messages are never collected.
+
+`W3CPropagator` injects and extracts strict lowercase `traceparent`/`tracestate`
+headers; `baggage` is excluded by default and invalid headers fail closed.
+Passing the same `Lifecycle` as both `events` and `lifecycle` deduplicates the
+legacy event projection.
+
 ## MCP client (stdio)
 
 `MCPClient` connects to a local MCP server over newline-delimited JSON-RPC 2.0,
@@ -286,8 +303,8 @@ itself validate arguments or authorize execution.
 ## Contract and status
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
-reference implementation. Current `0.28.0` source binds to `SPEC_VERSION`
-`0.4.0` with governed defaults. Run the version-matched conformance and parity
+reference implementation. Current `0.29.0` source binds to `SPEC_VERSION`
+`0.5.0` with governed defaults. Run the version-matched conformance and parity
 checks below for the checkout being evaluated. Local source checks do not establish publication,
 external-production acceptance, or SDK `1.0` acceptance. See
 [CHANGELOG.md](CHANGELOG.md) and the
@@ -356,7 +373,7 @@ python -m unittest discover -s tests -v
 Run these checks from the matching source checkout, not as installed-package
 smoke tests. The conformance runner defaults to the SDK's `SPEC_VERSION` and
 selects its vector directory through `../../spec/contract-versions.json`:
-current source uses `0.4.0` vectors in `../../spec/vectors/`; supported `0.3.0`
+current source uses `0.5.0` vectors in `../../spec/vectors/`; supported `0.3.0`
 and `0.2.0` contracts resolve to `../../spec/vectors-0.3.0/` and
 `../../spec/vectors-0.2.0/`. Do not evaluate
 an older contract pin against `0.4.0` vectors or treat a manually selected older

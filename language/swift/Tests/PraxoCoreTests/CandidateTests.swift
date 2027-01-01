@@ -525,7 +525,7 @@ final class CandidateTests: XCTestCase {
         let options = AgentOptions(StaticModel("legacy"))
         let agent = try Agent(options)
         XCTAssertEqual(try agent.run(Session(id: "legacy"), "go").output, "legacy")
-        XCTAssertEqual(Candidate.apiVersion, "0.24.0")
+        XCTAssertEqual(Candidate.apiVersion, "0.25.0")
         XCTAssertEqual(Candidate.targetSpecVersion, "0.3.0")
     }
 

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Add native SPEC `0.5.0` ExecutionCorrelation profile modules (`praxo.correlation` and helpers): snapshot/ref/link validation, run/action/attempt lifecycle, retry authorization, context resolution/projection, W3C trace observation propagation, bounded canonical worker/MCP envelopes and adoption, and NOMIVELA/EIDOVELA/SYMBIVELA/RHEOVELA/AEGIVELA/HARMOVELA/ONTOVELA/KELIVELA product mappings. Add D tests consuming the 56 correlation/propagation/mapping vectors and 24 COR model scenarios, and regenerate the API snapshot.
+- Add Core lifecycle observation hooks (`praxo.lifecycle`, `AgentOptions.lifecycle`) for run, policy, model/tool action and attempt spans with bounded outcomes and error classification, and the transport-seam `lifecycle-v1` OpenTelemetry adapter (`praxo.otel_lifecycle`, `praxo.otel_propagation`) emitting OTLP/HTTP JSON spans, lifecycle metrics, W3C trace propagation, optional correlation IDs/links/parent context, and non-blocking bounded export errors. Existing event-sink and failure-metric behavior remains unchanged; regenerate the API snapshot.
+
+## 0.23.0 - 2026-12-30
+
+Source tag `d/v0.23.0`.
+
+- Remove legacy ungoverned `SubagentManager` and `runSubagent` from `praxo.delegation`; migrate tests, examples and documentation to governed `Contract04Delegation`. Shared `SubagentRequest`, `SubagentResult`, `SubagentTask` and `SubagentRunner` DTOs remain.
+
 ## 0.22.0 - 2026-12-28
 
 Source tag `d/v0.22.0`.
@@ -14,7 +23,7 @@ Source tag `d/v0.22.0`.
 
 ## 0.21.0 - 2026-12-25
 
-Staged source tag `d/v0.21.0` (tag not created; registry publication unchanged).
+Source tag `d/v0.21.0` (pushed); DUB publishes `praxo-core==0.21.0`.
 
 - Bind `SPEC_VERSION` `0.4.0` with public native entry points for approval integrity/governance, portable configuration/MCP and governed delegation.
 - Add `praxo.contract04` modules: `meta`, `json_strict`, `config_schema`, `config_validate`, `config_types`, `config_lifecycle`, `config_assembly`, `delegation_types`, `delegation`, `delegation_agent`.

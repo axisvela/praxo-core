@@ -19,7 +19,7 @@ function definition() {
 }
 
 test("package root contract04 namespace matches submodule and runs governed host", async () => {
-  assert.equal(rootApi.SPEC_VERSION, "0.4.0");
+  assert.equal(rootApi.SPEC_VERSION, "0.5.0");
   assert.equal(rootApi.SDK_VERSION, pkg.version);
   assert.equal(typeof rootApi.contract04, "object");
   assert.equal(rootApi.contract04.SPEC_VERSION, "0.4.0");

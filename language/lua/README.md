@@ -67,8 +67,8 @@ reference implementation.
 
 ## Package
 
-- `SPEC_VERSION`: `0.4.0`
-- Core version: `0.23.0-1`
+- `SPEC_VERSION`: `0.5.0`
+- Core version: `0.24.0-1`
 - Tier: core
 - License: MIT
 - Dependencies: Lua standard library only
@@ -127,6 +127,10 @@ agent loop. It includes a public API snapshot and a dependency-free test runner.
 The execution acceptance for EXEC-01 through EXEC-06, ERR-03 effect certainty,
 and OBS-01 bounded metric labels is exercised by named native tests in
 `tests/execution.lua`; `praxo.candidate` is part of the released API.
+
+No legacy ungoverned `SubagentManager` public symbol is exposed. The synchronous
+`subagent_run` helper seam remains as documented, and governed delegation is
+available through `praxo.contract04.delegation`.
 
 Optional agent options add cancellation, stream callbacks, and caller-provided
 batch tool dispatch. `batch_invoke` receives the prepared calls and the maximum
@@ -242,7 +246,7 @@ exactly-once delivery. Use HTTPS and filter sensitive event data first.
 
 ## Release
 
-Tag shape: `lua/v0.23.0`. The tag targets `SPEC_VERSION` `0.4.0`. See
+Tag shape: `lua/v0.24.0`. The tag targets `SPEC_VERSION` `0.5.0`. See
 [CHANGELOG.md](CHANGELOG.md) for per-release changes and compatibility notes.
 
 

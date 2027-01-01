@@ -54,7 +54,7 @@ jobs:
         run: |
           python api-snapshot.py --check
           mkdir -p build/ebin
-          elixirc -o build/ebin lib/praxo/*.ex lib/praxo/adapters/*.ex
+          elixirc -o build/ebin lib/praxo/*.ex lib/praxo/adapters/*.ex lib/praxo/correlation/*.ex
           elixir -pa build/ebin tests/run_tests.exs
           elixir -pa build/ebin tests/governance_candidate.exs
           cd ../..

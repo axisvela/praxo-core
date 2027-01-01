@@ -140,6 +140,22 @@ def main():
         check=True,
         timeout=120,
     )
+    subprocess.run(
+        [
+            erl,
+            "-noshell",
+            "-pa",
+            str(build),
+            "-eval",
+            "praxo_correlation_profile_tests:run().",
+            "-s",
+            "init",
+            "stop",
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=120,
+    )
     for module in (
         "praxo_spec04_governance",
         "praxo_spec04_config",
@@ -163,6 +179,22 @@ def main():
             check=True,
             timeout=240,
         )
+    subprocess.run(
+        [
+            erl,
+            "-noshell",
+            "-pa",
+            str(build),
+            "-eval",
+            "praxo_lifecycle_tests:run().",
+            "-s",
+            "init",
+            "stop",
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=120,
+    )
 
 
 if __name__ == "__main__":

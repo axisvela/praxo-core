@@ -2,19 +2,19 @@
 
 PRAXO-CORE is an embeddable, MIT-licensed agent framework. This package is its
 native Dart Core: an agent loop with tool registration and dispatch, policy
-hooks, typed events, memory, checkpoints, context budgets, middleware, OTel and Harmovela sinks, MCP, retriever and synchronous delegation seams, JSON
+hooks, typed events, memory, checkpoints, context budgets, middleware, OTel and Harmovela sinks, MCP, retriever and governed delegation, JSON
 Schema validation, and plugin manifest parsing. It runs in-process and does not
 require a hosted service.
 
 The normative contract is [`spec/`](../../spec/README.md); Go remains the
 reference implementation.
 
-- `SPEC_VERSION`: `0.4.0`
-- Core version: `0.22.0`
+- `SPEC_VERSION`: `0.5.0`
+- Core version: `0.23.0`
 - Tier: core
 - License: MIT
 - Dependencies: Dart standard library only
-- Published on pub.dev as `praxo_core`; published version `0.21.0`; source tag `dart/v0.22.0`
+- Published on pub.dev as `praxo_core`; published version `0.21.0`; source tag `dart/v0.23.0`
 - Publishing setup: [PUBLISHING.md](PUBLISHING.md)
 
 PRAXO-CORE (also written praxocore) provides an embeddable, MIT-licensed agent framework for Dart, with tool calling, policy hooks, human-in-the-loop approval, checkpoints, and execution events. Use the language-specific scope and verification evidence below; a package listing does not establish Go feature parity or production readiness.
@@ -70,7 +70,7 @@ repository examples. Fifteen runnable themes live under
 | [mcp](https://github.com/axisvela/praxo-core/tree/main/language/dart/examples/mcp) | MCP transport example |
 | [hitl](https://github.com/axisvela/praxo-core/tree/main/language/dart/examples/hitl) | Approval, edit, and reauthorization |
 | [representative-chain](https://github.com/axisvela/praxo-core/tree/main/language/dart/examples/representative-chain) | MCP record, delegation, OTel/Harmovela, denied edit |
-| [advanced-delegation](https://github.com/axisvela/praxo-core/tree/main/language/dart/examples/advanced-delegation) | Parent/child scope and six governance checks |
+| [advanced-delegation](https://github.com/axisvela/praxo-core/tree/main/language/dart/examples/advanced-delegation) | Governed delegation scope and six governance checks |
 
 These are deterministic local checks, not live-provider or production evidence.
 
@@ -80,7 +80,7 @@ These are deterministic local checks, not live-provider or production evidence.
 
 ## Scope
 
-Source `0.22.0`, published tag `dart/v0.22.0`, adds governance, portable
+Source `0.22.0`, published tag `dart/v0.23.0`, adds governance, portable
 configuration/MCP and governed delegation under contract `0.4.0`. The pub.dev
 package is published at `0.21.0`.
 
@@ -106,7 +106,9 @@ Public native entries from `package:praxo_core/praxo_core.dart`:
 
 Keep old definitions on `tool/portable_config.dart` (`0.3.0` only); it rejects
 `0.4.0` rather than upgrading silently. Use `Contract04Config` for new documents.
-The generic `SubagentManager` is unchanged and is not a governed manager.
+The legacy ungoverned `SubagentManager` was removed; migrate to
+`Contract04Delegation`. Shared `SubagentRequest`, `SubagentResult`,
+`SubagentTask` and `SubagentRunner` DTOs remain.
 Neither API provides cross-isolate/process/distributed ledger synchronization.
 
 MCP tests use real stdio and loopback HTTP clients and shared fake servers,
@@ -296,7 +298,7 @@ and typed call errors.
 
 ## Release
 
-Tag shape: `dart/v0.22.0`. The pushed source tag targets `SPEC_VERSION` `0.4.0`.
+Tag shape: `dart/v0.23.0`. The pushed source tag targets `SPEC_VERSION` `0.5.0`.
 
 ## Registry and Coding-Agent Entry
 

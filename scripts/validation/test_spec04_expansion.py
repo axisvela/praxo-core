@@ -58,7 +58,7 @@ class Spec04ExpansionCheckTests(unittest.TestCase):
         self.write_text("language/cpp/tests/test_artifact_consumer.py", "print('ok')\n")
         self.write_text(".github/workflows/ci-native.yml", "- run: python language/cpp/tests/test_artifact_consumer.py\n")
         self.write_json("language/registry-metadata.json", {
-            "C++": {"tag": tag, "spec_version": "0.4.0"},
+            "C++": {"tag": tag, "spec_version": "0.5.0"},
         })
 
     def write_json(self, rel: str, data):

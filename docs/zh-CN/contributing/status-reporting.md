@@ -35,7 +35,8 @@ python -m scripts.discovery.sync_language_registry_docs
 python -m scripts.discovery.sync_support_status
 python -m scripts.discovery.sync_language_registry_docs --check
 python -m scripts.discovery.sync_support_status --check
-python -m unittest scripts.validation.test_roadmap -v
+python -m scripts.checks.check_current_status
+python -m unittest scripts.validation.test_roadmap scripts.validation.test_current_status -v
 ```
 
 投影仅管理[支持政策](../languages/support.md)中的版本对比区段。平台限制、产物检查和

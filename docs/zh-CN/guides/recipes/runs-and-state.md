@@ -143,21 +143,23 @@ Drain 在有界上下文内等待在途调用，Revoke 将 ACTIVE 转为 UNLOADE
 
 ## 委派子 Agent {#delegated-subagents}
 
-`pkg/agent/delegation.SubagentManager` 通过 `SubagentRunner` 启动异步子任务，
-跟踪排队、运行和终态，并支持可选的运行中引导。
+`pkg/agent/governeddelegation` 通过受治理根节点启动异步子任务，跟踪排队、运行和终态，
+并强制策略继承、范围收窄、共享预算与深度限制。旧版 `pkg/agent/delegation.SubagentManager`
+已于 2026-12-30 依据命名兼容例外移除。
 
 ```go
-manager := delegation.NewSubagentManager(runner)
-task, err := manager.Launch(ctx, delegation.SubagentRequest{
-    ParentSessionID: "parent", AgentID: "researcher", Prompt: "inspect the issue",
+root, err := governeddelegation.New(ctx, model, tools, []string{"read"}, []string{"read"}, policyHook, governeddelegation.Limits{
+    ChildRuns: 2, ModelCalls: 4, ToolCalls: 1, MaxDepth: 1,
 })
+manager, err := governeddelegation.NewManager(root, 1, 2)
+handle, err := manager.Launch(manager.Root(), "inspect the issue", []string{"read"}, nil)
 if err != nil {
     return err
 }
-finished, err := manager.Wait(ctx, task.ID)
+finished, err := manager.Wait(ctx, handle)
 ```
 
-只有运行中的任务接受更新；取消是终态；`List` 按父会话筛选；`Prune` 只移除终态任务。
+取消是请求，只有 runner 退出后才进入终态；有进入中的工作时 `Close` 受调用方上下文约束。
 参见[多 Agent 配方](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/recipes/multi-agent-go)
 和[多 Agent 指南](../multi-agent.md)。该管理器提供本地任务协调，不是持久远程 Worker 或跨进程恢复服务。
 

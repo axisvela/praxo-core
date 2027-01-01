@@ -75,7 +75,10 @@ or capability mismatches reject even if optional. Cleanup preserves the primary
 failure and uses a one-second cooperative R elapsed-time limit; arbitrary
 blocking foreign cleanup cannot be forcibly preempted.
 
-The legacy portable_load accepts only contract 0.3.0; generic subagent_run
-remains ungoverned. The old candidate target constant stays historical while
-spec_version and candidate_released_spec_version report 0.4.0.
+The legacy portable_load accepts only contract 0.3.0. No legacy ungoverned
+SubagentManager public symbol is exposed; the synchronous subagent_run helper
+seam remains as documented, and governed delegation is available through
+governed_delegation and delegation04_submit. The old candidate target constant
+stays historical while spec_version and candidate_released_spec_version report
+0.4.0.
 }

@@ -1,0 +1,46 @@
+# PRAXO-CORE Objective-C execution correlation profile exported symbols
+# Unreleased SPEC 0.5.0 profile; published api/0.22.1.txt is unchanged
+
+NSArray<NSDictionary<NSString *, id> *> * _Nullable PXRCorrelationValidateTraceState(id _Nullable value, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationAddCausalLink(id snapshot, id link, BOOL untrusted, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationAddDomainRef(id snapshot, id ref, BOOL untrusted, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationAdoptContext(id incoming, NSString *localRunId, id _Nullable sessionId, id _Nullable hostScopeRef, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationAdoptMCPContext(id meta, NSString *localRunId, id _Nullable sessionId, id _Nullable hostScopeRef, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationAdoptWorkerContext(id payload, NSString *localRunId, id _Nullable sessionId, id _Nullable hostScopeRef, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationAuthorizeRetry(id input, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationDecodeEnvelope(id value, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationDecodeMCPMeta(id meta, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationDecodeObservation(id headers, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationDecodeWorker(id payload, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationEncodeEnvelope(id snapshot, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationEncodeMCPMeta(id snapshot, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationEncodeObservation(id _Nullable traceId, id _Nullable spanId, id flags, id _Nullable tracestate, id _Nullable traceParent, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationMapAegivelaRecord(id record, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationMapEidovelaContext(id record, id profile, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationMapHarmovelaEnvelope(id record, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationMapKelivelaRecord(id record, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationMapNomivelaEvidence(id record, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationMapOntovelaAssertion(id record, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationMapOntovelaEffect(id record, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationMapRef(id product, id kind, id record, BOOL trusted, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationMapRheovelaRecord(id record, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationMapSymbivelaRecord(id record, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationProject(id snapshot, BOOL includeScopeRef, BOOL includeDomainRefs, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationResolveContext(id _Nullable explicitContext, id _Nullable ambient, BOOL untrustedExplicit, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationResumeRun(id previous, NSString *newRunId, id _Nullable checkpointRef, id _Nullable relation, id _Nullable hostScopeRef, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationStartAction(id snapshot, NSString *actionId, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationStartAttempt(id snapshot, NSString *attemptId, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationStartRun(id _Nullable parent, NSString *runId, id _Nullable sessionId, id _Nullable host, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationValidateSnapshot(id value, BOOL untrusted, NSError **error)
+NSDictionary<NSString *, id> * _Nullable PXRCorrelationValidateTraceParent(id value, NSError **error)
+NSString * _Nullable PXRCorrelationEncodeWorker(id snapshot, NSError **error)
+NSString * _Nullable PXRCorrelationFormatTraceParent(id traceId, id spanId, id flags, NSError **error)
+NSString *const PXRCorrelationConflictErrorCode
+NSString *const PXRCorrelationInvalidErrorCode
+NSString *const PXRCorrelationMCPMetaKey
+NSString *const PXRCorrelationProfileName
+NSString *const PXRCorrelationPropagationKind
+NSString *const PXRCorrelationPropagationVersion
+NSString *const PXRCorrelationSpecVersion
+id _Nullable PXRCorrelationValidateCausalLink(id value, BOOL untrusted, NSError **error)
+id _Nullable PXRCorrelationValidateRef(id value, NSArray<NSString *> * _Nullable expectedTypes, BOOL untrusted, NSError **error)

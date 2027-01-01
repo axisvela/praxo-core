@@ -1,9 +1,9 @@
-spec_version <- function() "0.4.0"
-sdk_version <- function() "0.27.0"
+spec_version <- function() "0.5.0"
+sdk_version <- function() "0.28.0"
 
 config04_load <- function(data, bindings, allow_no_policy = FALSE,
                           max_steps_ceiling = NULL,
-                          installed_contract = spec_version()) {
+                          installed_contract = "0.4.0") {
   diagnostics <- portable_validate(data, allow_no_policy)
   if (length(diagnostics)) stop(portable_config_error(diagnostics))
   document <- portable_parse(data)

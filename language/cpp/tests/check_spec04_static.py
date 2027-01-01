@@ -21,11 +21,11 @@ def main() -> None:
         text = (ROOT / build).read_text(encoding="utf-8")
         for source in (ROOT / "src").glob("contract04*.cpp"):
             assert f"src/{source.name}" in text, (build, source)
-    assert (ROOT / "VERSION").read_text().strip() == "0.25.0"
-    assert 'kSpecVersion = "0.4.0"' in (ROOT / "conformance/contract.hpp").read_text()
+    assert (ROOT / "VERSION").read_text().strip() == "0.26.0"
+    assert 'kSpecVersion = "0.5.0"' in (ROOT / "conformance/contract.hpp").read_text()
     assert 'kContractVersion = "0.3.0"' in (ROOT / "src/portable_shared.hpp").read_text()
     assert 'kTargetSpecVersion = "0.3.0"' in (ROOT / "include/praxo/candidate.hpp").read_text()
-    assert "# SPEC_VERSION 0.4.0" in (ROOT / "api/0.25.0.txt").read_text()
+    assert "# SPEC_VERSION 0.5.0" in (ROOT / "api/0.26.0.txt").read_text()
     version = (REPO / "language/go/VERSION").read_text().strip()
     api = (REPO / f"language/go/api/{version}.txt").read_text(encoding="utf-8")
     symbols: dict[str, set[str]] = {}
@@ -54,7 +54,7 @@ def main() -> None:
         if line in ("}", ")"):
             owner, group = "", False
     parity = (REPO / "spec/parity/cpp.md").read_text(encoding="utf-8")
-    assert "- Tier: core" in parity and "- SPEC_VERSION: 0.4.0" in parity
+    assert "- Tier: core" in parity and "- SPEC_VERSION: 0.5.0" in parity
     seen: set[str] = set()
     for line in parity.splitlines():
         if not line.startswith("|") or line.startswith(("| Go symbol", "| ---")):

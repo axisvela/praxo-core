@@ -10,7 +10,7 @@ function PraxoCandidateRunEffective(Host: TPraxoAgentHost; const Prompt: UTF8Str
 
 implementation
 
-uses SysUtils, fpjson, praxo, praxo_execution, praxo_candidate_errors, praxo_candidate_controls, praxo_candidate_model, praxo_candidate_context;
+uses SysUtils, fpjson, praxo, praxo_execution, praxo_candidate_errors, praxo_candidate_controls, praxo_candidate_model, praxo_candidate_context, praxo_lifecycle;
 
 procedure FailCode(const Code, Category, Operation: UTF8String);
 begin
@@ -79,6 +79,7 @@ var
   Name, Id, Encoded, BeforeArgs, LocalCode: UTF8String;
   CallFailed: Boolean;
   Info: TPraxoCandidateClass;
+  Scope: TPraxoLifecycleScope;
 begin
   for I := 0 to Calls.Count - 1 do
   begin
@@ -93,6 +94,9 @@ begin
       FailCode('MODEL_RESPONSE', 'model', Ctx.CurrentOperation);
     RawArgs := TJSONObject(V);
     Call := TPraxoEffectiveCall.Create(Id, Name, TJSONObject(RawArgs.Clone));
+    CallFailed := False;
+    Scope := TPraxoLifecycleScope.Create('tool.invoke');
+    try
     try
       Ctx.CurrentOperation := 'tool.authorize';
       if not AllowedTool(Call.Name, Ctx.Options.AllowedTools) then
@@ -231,7 +235,10 @@ begin
           StreamData.Free;
         end;
       end;
+    except on E: Exception do begin Scope.Fail(E, Ctx.CurrentOperation); raise end end;
     finally
+      if CallFailed then Scope.Finish(LocalCode, 'tool', 'tool.invoke');
+      Scope.Free;
       Call.Free;
     end;
   end;
@@ -252,6 +259,7 @@ var
   Validated: TPraxoCandidateOptions;
   DeadlineScope: TPraxoExecutionDeadlineScope;
   CorrelationScope: TPraxoExecutionCorrelationScope;
+  Scope: TPraxoLifecycleScope;
 begin
   Result.Output := '';
   Result.Steps := 0;
@@ -320,6 +328,9 @@ begin
         else
           Operation := 'model.generate';
         Ctx.CurrentOperation := Operation;
+        Scope := TPraxoLifecycleScope.Create('model.generate');
+        try
+        try
         PraxoCandidateAuthorize(Ctx.Options, 'model.generate', '', nil);
         if Assigned(Options.OnDelta) and (not Options.StreamingSupported) then
         begin
@@ -330,6 +341,8 @@ begin
           Response := Ctx.Chain.Invoke(Messages, @Forward.Deliver)
         else
           Response := Ctx.Chain.Invoke(Messages, nil);
+        except on E: Exception do begin Scope.Fail(E, Operation); raise end end;
+        finally Scope.Free end;
         Ctx.CheckDeadline('run.execute');
         if Response = nil then
         begin

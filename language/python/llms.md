@@ -8,12 +8,12 @@ This is a language-specific discovery entry, not a guarantee of indexing or adop
 
 - package: `praxo-core`
 - registry: [PyPI](https://pypi.org/project/praxo-core/)
-- version: `0.28.0`
+- version: `0.29.0`
 - install: `pip install praxo-core`
 - install_source: `pip install ./language/python`
-- source_tag: `python/v0.28.0`
+- source_tag: `python/v0.29.0`
 - tier: Core
-- contract: `SPEC_VERSION` `0.4.0`
+- contract: `SPEC_VERSION` `0.5.0`
 - documentation: https://axisvela.github.io/praxo-core/languages/python/
 
 ## Start
@@ -73,7 +73,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`praxo.adapters.mcp.MCPClient`; stdio, plus `mcp_http.StreamableHTTPTransport` for Streamable HTTP 2025-03-26)
 - Harmovela sink: native (`praxo.adapters.harmovela.HarmovelaSink`)
 - OpenTelemetry sink: native (transport seam) (`praxo.adapters.otel.OtelSink` and `OtelMetrics`; caller supplies OTLP/HTTP transport)
-- Subagent delegation: native (`praxo.delegation.SubagentManager`)
+- Subagent delegation: native (governed) (`praxo.contract04.DelegationManager`; shared DTOs in `praxo.delegation`; legacy `SubagentManager` removed)
 - Retriever: native (`praxo.retriever.Document` and `Retriever`)
 
 ## Boundaries
