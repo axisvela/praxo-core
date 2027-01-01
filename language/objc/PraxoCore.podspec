@@ -24,6 +24,10 @@ Objective-C process-host wrapper (PraxoPluginProcess) is excluded from this pod.
     config04_semantics config04_validate config04_digest config04_lifetime
     config04_lease config04_preflight config04_runtime config04_assembly
     delegation04_input delegation04_ledger delegation04_node delegation04_manager
+    correlation_json correlation_validation correlation_core correlation_ops
+    correlation_propagation correlation_observation correlation_envelope
+    correlation_mapping correlation_mapping_products correlation_mapping_records
+    correlation_mapping_ontovela otel_lifecycle otel_lifecycle_payload otel_propagation
   ]
   s.source_files     = [
     "language/objc/src/Praxo*.{h,m}",
