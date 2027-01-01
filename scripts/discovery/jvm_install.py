@@ -100,7 +100,9 @@ def mirror_section(entry: dict) -> str:
         gradle_groovy(published),
         "```",
         "",
-        f"`{release_tag(built)}` is not on Maven Central yet. "
+        (f"`{release_tag(built)}` is published on Maven Central. "
+         if built == published else
+         f"`{release_tag(built)}` is not on Maven Central yet. ") +
         f"The [{release_tag(built)} GitHub Release]({release_url(built)}) includes "
         f"`{jar}`, sources and Javadoc JARs, `pom.xml`, and `SHA256.json`. "
         f"Download `{jar}` and use:",

@@ -87,25 +87,28 @@ class MirrorSyncTests(unittest.TestCase):
         entries = {entry["key"]: entry for entry in sync.mirror_entries()}
         java = sync.mirror_readme(entries["java"], has_examples=True)
         self.assertIn("## Gradle and release JAR", java)
-        self.assertIn('implementation("com.axisvela:praxo-core:0.20.0")', java)
-        self.assertIn("implementation 'com.axisvela:praxo-core:0.20.0'", java)
         host = entries["java"]
+        published = host["published_version"]
+        self.assertIn(f'implementation("com.axisvela:praxo-core:{published}")', java)
+        self.assertIn(f"implementation 'com.axisvela:praxo-core:{published}'", java)
         jar_ver = host.get("release_jar_version") or host["source_version"]
-        self.assertIn(f"praxo-core-{jar_ver}.jar", java)
-        self.assertIn(f"https://github.com/axisvela/praxo-core/releases/tag/java/v{jar_ver}", java)
+        if jar_ver != published:
+            self.assertIn(f"praxo-core-{jar_ver}.jar", java)
+            self.assertIn(f"https://github.com/axisvela/praxo-core/releases/tag/java/v{jar_ver}", java)
         self.assertIn('flatDir { dirs("libs") }', java)
         for key in ("kotlin", "clojure", "groovy", "scala"):
             with self.subTest(key=key):
                 readme = sync.sample_mirror_readme(entries[key], sync.ROOT)
                 self.assertIn(
-                    '| Host Gradle | `implementation("com.axisvela:praxo-core:0.20.0")` |',
+                    f'| Host Gradle | `implementation("com.axisvela:praxo-core:{published}")` |',
                     readme,
                 )
-                self.assertIn(f"praxo-core-{jar_ver}.jar", readme)
-                self.assertIn(
-                    f"https://github.com/axisvela/praxo-core/releases/tag/java/v{jar_ver}",
-                    readme,
-                )
+                if jar_ver != published:
+                    self.assertIn(f"praxo-core-{jar_ver}.jar", readme)
+                    self.assertIn(
+                        f"https://github.com/axisvela/praxo-core/releases/tag/java/v{jar_ver}",
+                        readme,
+                    )
         javascript = sync.sample_mirror_readme(entries["javascript"], sync.ROOT)
         self.assertNotIn("Host Gradle", javascript)
         self.assertNotIn(".jar", javascript)
