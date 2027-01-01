@@ -93,8 +93,7 @@ jobs:
         shell: bash
         run: |
           version="$(grep -oP '(?<=<Version>)[^<]+' language/csharp/Praxo.Core/Praxo.Core.csproj)"
-          artifact="$(sha256sum "dist/Praxo.Core.${version}.nupkg" | awk '{print $1}')"
-          python3 -m scripts.release.post_publish_registry_smoke --registry nuget --package Praxo.Core --version "${version}" --expected-sha256 "${artifact}" --attempts 12 --delay 10
+          python3 -m scripts.release.post_publish_registry_smoke --registry nuget --package Praxo.Core --version "${version}" --attempts 12 --delay 10
 
   kelivela-open:
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'kelivela-open'

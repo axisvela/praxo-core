@@ -3,7 +3,7 @@
   "version": 1,
   "date": "2027-01-01",
   "target_spec_version": "0.5.0",
-  "note": "Patch source release plan after the 0.5.0 minor tag push exposed release-gate regressions for Dart pub validation, Elixir/Perl packaged archive fixtures, Lua registry retrieval checks, and R package check source loading. Protected minor tags remain immutable; create patch tags only after this bump PR is merged and CI passes.",
+  "note": "Patch source release plan after the 0.5.0 minor tag push exposed release-gate regressions for C# NuGet post-publication verification, Dart pub validation, Elixir/Perl packaged archive fixtures, Lua registry retrieval checks, and R package check source loading. Protected minor tags remain immutable; create patch tags only after this bump PR is merged and CI passes.",
   "languages": {
     "Dart": {
       "current": "0.23.0",
@@ -48,6 +48,15 @@
       "mirror_repo": "axisvela/praxo-core-r",
       "mirror_tag": "v0.28.1",
       "registry_workflow": "release-r.yml",
+      "bump": "patch"
+    },
+    "C#": {
+      "current": "0.26.0",
+      "target": "0.26.1",
+      "source_tag": "csharp/v0.26.1",
+      "mirror_repo": "axisvela/praxo-core-csharp",
+      "mirror_tag": "v0.26.1",
+      "registry_workflow": "release-csharp.yml",
       "bump": "patch"
     }
   }

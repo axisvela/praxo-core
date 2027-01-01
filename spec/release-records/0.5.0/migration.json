@@ -95,7 +95,7 @@
       }
     },
     "C#": {
-      "releaseTag": "csharp/v0.26.0",
+      "releaseTag": "csharp/v0.26.1",
       "publicReleaseClaims": {
         "governance": true,
         "portable-configuration": true,

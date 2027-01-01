@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import re
 import sys
@@ -9,6 +10,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ElementTree
+import zipfile
 
 VERSION_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.+_-]*$")
 PACKAGE_RE = re.compile(r"^[A-Za-z0-9@][A-Za-z0-9_.@/:-]*$")
@@ -187,7 +190,28 @@ def verify_payload(registry: str, package: str, version: str, body: bytes, *,
 
     if not body:
         raise SmokeError(f"empty package artifact from {url}")
-    if registry in {"nuget", "luarocks", "maven"} and expected_sha256 is not None:
+    if registry == "nuget":
+        if expected_sha256 is not None:
+            raise SmokeError("nuget verification checks package metadata, not archive digest")
+        try:
+            with zipfile.ZipFile(io.BytesIO(body)) as archive:
+                manifests = [name for name in archive.namelist() if name.lower().endswith(".nuspec")]
+                if len(manifests) != 1:
+                    raise SmokeError("nuget package must contain exactly one nuspec")
+                root_element = ElementTree.fromstring(archive.read(manifests[0]))
+        except (zipfile.BadZipFile, ElementTree.ParseError, KeyError) as error:
+            raise SmokeError(f"malformed nuget package from {url}: {error}") from error
+        fields = {}
+        for element in root_element.iter():
+            tag = element.tag.rsplit("}", 1)[-1]
+            if tag in {"id", "version"} and element.text:
+                fields[tag] = element.text.strip()
+        if fields.get("id", "").lower() != package.lower():
+            raise RegistryNotFound(f"nuget package id mismatch: expected {package}, got {fields.get('id')!r}")
+        if fields.get("version") != version:
+            raise RegistryNotFound(f"nuget package version mismatch: expected {version}, got {fields.get('version')!r}")
+        return
+    if registry in {"luarocks", "maven"} and expected_sha256 is not None:
         _require_digest(hashlib.sha256(body).hexdigest(), expected_sha256, f"{registry} artifact sha256")
 
 

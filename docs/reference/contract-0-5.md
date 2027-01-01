@@ -29,7 +29,7 @@ COBOL remains bound to the supported `0.4.0` contract.
 | Java | `0.29.0` | `java/v0.29.0` | `0.5.0` |
 | Rust | `0.28.0` | `rust/v0.28.0` | `0.5.0` |
 | C | `0.31.0` | `c/v0.31.0` | `0.5.0` |
-| C# | `0.26.0` | `csharp/v0.26.0` | `0.5.0` |
+| C# | `0.26.1` | `csharp/v0.26.1` | `0.5.0` |
 | PowerShell | `0.22.0` | `powershell/v0.22.0` | `0.5.0` |
 | PHP | `0.28.0` | `php/v0.28.0` | `0.5.0` |
 | Swift | `0.25.0` | `swift/v0.25.0` | `0.5.0` |

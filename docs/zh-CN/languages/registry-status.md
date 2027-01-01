@@ -53,7 +53,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | TypeScript | npm | `0.28.0` | https://www.npmjs.com/package/@axisvela/praxo-core/v/0.28.0 | staged 批准后已发布 0.28.0；当前源码标签 `typescript/v0.29.0` 暂存于源码元数据，尚未创建；已核验注册表 tarball 摘要及消费者 |
 | Java | Maven Central | `0.20.0` | https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/ | 当前源码标签 `java/v0.29.0` 暂存于源码元数据，尚未创建；此前 0.28.0 JAR Release 已构建；未发布 Maven Central |
 | Rust | crates.io | `0.27.0` | https://crates.io/crates/praxo-core/0.27.0 | 已发布 0.27.0；当前源码标签 `rust/v0.28.0` 暂存于源码元数据，尚未创建；已核验注册表可用性 |
-| C# | NuGet | `0.25.0` | https://www.nuget.org/packages/Praxo.Core/0.25.0 | 已发布 0.25.0；当前源码标签 `csharp/v0.26.0` 暂存于源码元数据，尚未创建；适配器 `Praxo.Core.Kelivela` 仍独立版本化 |
+| C# | NuGet | `0.25.0` | https://www.nuget.org/packages/Praxo.Core/0.25.0 | 已发布 0.25.0；当前源码标签 `csharp/v0.26.1` 暂存于源码元数据，尚未创建；适配器 `Praxo.Core.Kelivela` 仍独立版本化 |
 | C | xmake | `0.16.0` | https://packages.xmake.io/packages/praxo-core | xmake 已发布；当前源码标签 `c/v0.31.0` 暂存于源码元数据，尚未创建；此前源码标签与 Release `c/v0.30.1` 已发布，修正 macOS 源码测试可移植性；`c/v0.30.0` 保持不变；vcpkg 与 Conan 待完成 |
 | C++ | xmake | `0.12.0` | https://packages.xmake.io/packages/praxo-core-cpp | xmake 0.12.0 已发布；当前源码标签 `cpp/v0.26.0` 暂存于源码元数据，尚未创建；vcpkg 与 Conan 待完成 |
 | Elixir | Hex / HexDocs | `0.26.0` | https://hex.pm/packages/praxo_core/0.26.0; https://praxo-core.hexdocs.pm/0.26.0/ | 已发布 0.26.0；当前源码标签 `elixir/v0.27.1` 暂存于源码元数据，尚未创建；已核验注册表可用性 |

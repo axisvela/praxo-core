@@ -131,7 +131,7 @@
       "verify": "dotnet run --project language/csharp/examples/consumer",
       "governed": null,
       "scope": "Deterministic allow/deny starter; governed negative matrix is not included.",
-      "sourceVersion": "0.26.0"
+      "sourceVersion": "0.26.1"
     },
     {
       "language": "Rust",

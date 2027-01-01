@@ -15,7 +15,7 @@
 | PHP | `axisvela/praxo-core` | `0.27.0` | `0.28.0` | [PHP Starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
 | Elixir | `praxo_core` | `0.26.0` | `0.27.1` | [Elixir Starter](https://github.com/axisvela/praxo-core/tree/main/language/elixir/examples/consumer) |
 | Lua | `praxo-core` | `0.23.0-1` | `0.24.1-1` | [Lua Starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
-| C# | `Praxo.Core` | `0.25.0` | `0.26.0` | [C# Starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
+| C# | `Praxo.Core` | `0.25.0` | `0.26.1` | [C# Starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
 | Rust | `praxo-core` | `0.27.0` | `0.28.0` | [Rust Starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
 | R | `praxocore` | `0.27.0` | `0.28.1` | [R Starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 

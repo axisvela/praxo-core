@@ -69,7 +69,6 @@ class VerifyPayloadTests(unittest.TestCase):
     def test_binary_registries_verify_artifact_digest(self):
         body = b"artifact"
         for registry, package, version in (
-            ("nuget", "Praxo.Core", "0.25.0"),
             ("luarocks", "praxo-core", "0.23.0-1"),
             ("maven", "com.axisvela:praxo-core", "0.28.0"),
         ):
@@ -79,6 +78,28 @@ class VerifyPayloadTests(unittest.TestCase):
                     smoke.verify_payload(registry, package, version, body, expected_sha256="0" * 64)
                 with self.assertRaisesRegex(smoke.SmokeError, "empty"):
                     smoke.verify_payload(registry, package, version, b"")
+
+    def test_nuget_verifies_package_identity_and_version(self):
+        import zipfile
+        def package(document):
+            body = io.BytesIO()
+            with zipfile.ZipFile(body, "w") as archive:
+                archive.writestr("Praxo.Core.nuspec", document)
+            return body.getvalue()
+        valid = package(
+            "<package><metadata><id>Praxo.Core</id><version>0.26.1</version>"
+            "</metadata></package>")
+        smoke.verify_payload("nuget", "Praxo.Core", "0.26.1", valid)
+        with self.assertRaisesRegex(smoke.SmokeError, "archive digest"):
+            smoke.verify_payload("nuget", "Praxo.Core", "0.26.1", valid, expected_sha256=SHA256)
+        with self.assertRaisesRegex(smoke.RegistryNotFound, "id mismatch"):
+            smoke.verify_payload("nuget", "Praxo.Core", "0.26.1", package(
+                "<package><metadata><id>Other</id><version>0.26.1</version></metadata></package>"))
+        with self.assertRaisesRegex(smoke.RegistryNotFound, "version mismatch"):
+            smoke.verify_payload("nuget", "Praxo.Core", "0.26.1", package(
+                "<package><metadata><id>Praxo.Core</id><version>0.26.0</version></metadata></package>"))
+        with self.assertRaisesRegex(smoke.SmokeError, "malformed"):
+            smoke.verify_payload("nuget", "Praxo.Core", "0.26.1", b"not a zip")
 
     def test_missing_or_mismatched_metadata_fails_closed(self):
         cases = [
@@ -230,6 +251,8 @@ class SmokeCliAndWorkflowTests(unittest.TestCase):
                 self.assertIn("scripts.release.post_publish_registry_smoke", text)
                 for token in tokens:
                     self.assertIn(token, text)
+                if name == "release-csharp.yml":
+                    self.assertNotIn("--expected-sha256", text)
 
 
 if __name__ == "__main__":

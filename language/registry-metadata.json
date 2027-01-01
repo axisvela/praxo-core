@@ -79,10 +79,10 @@
     "published_version": "0.25.0",
     "registry": "NuGet",
     "source_install": "ProjectReference to language/csharp/Praxo.Core",
-    "source_version": "0.26.0",
+    "source_version": "0.26.1",
     "spec_version": "0.5.0",
-    "status": "published 0.25.0 on NuGet; source tag csharp/v0.26.0; portable configuration; Praxo.Core.Kelivela 0.1.0 published",
-    "tag": "csharp/v0.26.0",
+    "status": "published 0.25.0 on NuGet; source tag csharp/v0.26.1; portable configuration; Praxo.Core.Kelivela 0.1.0 published",
+    "tag": "csharp/v0.26.1",
     "tier": "Core",
     "url": "https://www.nuget.org/packages/Praxo.Core"
   },

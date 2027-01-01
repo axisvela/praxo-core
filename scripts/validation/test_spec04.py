@@ -45,7 +45,7 @@ class Spec04Tests(unittest.TestCase):
         groups = {g["specVersion"]: g["releases"] for g in bindings["releaseGroups"]}
         expected05 = {
             "Go": "go/v2.27.0", "Python": "python/v0.29.0", "TypeScript": "typescript/v0.29.0",
-            "Java": "java/v0.29.0", "Rust": "rust/v0.28.0", "C#": "csharp/v0.26.0",
+            "Java": "java/v0.29.0", "Rust": "rust/v0.28.0", "C#": "csharp/v0.26.1",
             "C": "c/v0.31.0", "PHP": "php/v0.28.0", "Ruby": "ruby/v0.27.0",
             "Lua": "lua/v0.24.1", "Dart": "dart/v0.23.1", "Elixir": "elixir/v0.27.1",
             "Perl": "perl/v0.23.1", "R": "r/v0.28.1", "Erlang": "erlang/v0.26.0",

@@ -138,7 +138,7 @@ Scope: this first 24-row table lists the 24 Core implementations with dedicated 
 | TypeScript | `typescript/v0.29.0` | npm `@axisvela/praxo-core@0.28.0` published as `latest` | source and registry 0.28.0; staged approval, registry tarball digest and isolated consumer passed 2026-12-30 |
 | Java | `java/v0.29.0` | Maven Central `com.axisvela:praxo-core:0.20.0` published | source tag and 0.28.0 GitHub Release JAR/sources/Javadoc built; Maven Central publication excluded; prior 0.20.0 local consumer and service desk evidence retained |
 | Rust | `rust/v0.28.0` | crates.io `praxo-core==0.27.0` published | source and registry 0.27.0; registry presence verified 2026-12-30; local source consumer test could not fetch index due TLS |
-| C# | `csharp/v0.26.0` | NuGet `Praxo.Core==0.25.0` and `Praxo.Core.Kelivela==0.1.0` published | source and registry 0.25.0; registry presence verified 2026-12-30; allow/deny starter passed against NuGet on 2026-12-30 |
+| C# | `csharp/v0.26.1` | NuGet `Praxo.Core==0.25.0` and `Praxo.Core.Kelivela==0.1.0` published | source and registry 0.25.0; registry presence verified 2026-12-30; allow/deny starter passed against NuGet on 2026-12-30 |
 | Elixir | `elixir/v0.27.1` | Hex `praxo_core==0.26.0` published | source and registry 0.26.0; registry presence verified 2026-12-30 |
 | Erlang | `erlang/v0.26.0` | Hex `praxo_core_erlang==0.25.0` published | source and registry 0.25.0; registry presence verified 2026-12-30 |
 | Ruby | `ruby/v0.27.0` | RubyGems `praxo-core==0.26.0` published | source and registry 0.26.0; registry presence verified 2026-12-30 |
@@ -168,7 +168,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Language | Code/manifest version | Recorded distribution version | Version comparison |
 | --- | --- | --- | --- |
 | C | `0.31.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | recorded versions differ |
-| C# | `0.26.0` | [NuGet `0.25.0`](https://www.nuget.org/packages/Praxo.Core) | recorded versions differ |
+| C# | `0.26.1` | [NuGet `0.25.0`](https://www.nuget.org/packages/Praxo.Core) | recorded versions differ |
 | C++ | `0.26.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | recorded versions differ |
 | COBOL | `0.21.0` | no recorded publication | availability not inferred |
 | D | `0.23.0` | [DUB `0.21.0`](https://code.dlang.org/packages/praxo-core) | recorded versions differ |

@@ -90,7 +90,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | TypeScript | `typescript/v0.29.0` | npm `@axisvela/praxo-core@0.28.0` 已作为 `latest` 发布 | 源码与注册表均为 0.28.0；2026-12-30 staged 批准、注册表 tarball 摘要与隔离消费者通过 |
 | Java | `java/v0.29.0` | Maven Central `com.axisvela:praxo-core:0.20.0` 已发布 | 源码标签及 0.28.0 GitHub Release JAR/sources/Javadoc 已构建；不发布 Maven Central；保留此前 0.20.0 本地消费者与服务台证据 |
 | Rust | `rust/v0.28.0` | crates.io `praxo-core==0.27.0` 已发布 | 源码与注册表均为 0.27.0；2026-12-30 核验注册表收录；本地源码消费者测试因 TLS 无法获取索引 |
-| C# | `csharp/v0.26.0` | NuGet `Praxo.Core==0.25.0` 与 `Praxo.Core.Kelivela==0.1.0` 已发布 | 源码与注册表均为 0.25.0；2026-12-30 核验注册表收录，NuGet allow/deny starter 通过 |
+| C# | `csharp/v0.26.1` | NuGet `Praxo.Core==0.25.0` 与 `Praxo.Core.Kelivela==0.1.0` 已发布 | 源码与注册表均为 0.25.0；2026-12-30 核验注册表收录，NuGet allow/deny starter 通过 |
 | Elixir | `elixir/v0.27.1` | Hex `praxo_core==0.26.0` 已发布 | 源码与注册表均为 0.26.0；2026-12-30 核验注册表收录 |
 | Erlang | `erlang/v0.26.0` | Hex `praxo_core_erlang==0.25.0` 已发布 | 源码与注册表均为 0.25.0；2026-12-30 核验注册表收录 |
 | Ruby | `ruby/v0.27.0` | RubyGems `praxo-core==0.26.0` 已发布 | 源码与注册表均为 0.26.0；2026-12-30 核验注册表收录 |
@@ -119,7 +119,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | 语言 | 代码/manifest 版本 | 已记录分发版本 | 版本对比 |
 | --- | --- | --- | --- |
 | C | `0.31.0` | [xmake `0.16.0`](https://packages.xmake.io/packages/praxo-core) | 记录版本不同 |
-| C# | `0.26.0` | [NuGet `0.25.0`](https://www.nuget.org/packages/Praxo.Core) | 记录版本不同 |
+| C# | `0.26.1` | [NuGet `0.25.0`](https://www.nuget.org/packages/Praxo.Core) | 记录版本不同 |
 | C++ | `0.26.0` | [xmake `0.12.0`](https://packages.xmake.io/packages/praxo-core-cpp) | 记录版本不同 |
 | COBOL | `0.21.0` | 未记录发布 | 不推断可获取性 |
 | D | `0.23.0` | [DUB `0.21.0`](https://code.dlang.org/packages/praxo-core) | 记录版本不同 |
