@@ -3,7 +3,21 @@ using JSON
 using PraxoCore
 
 const COR = PraxoCore.Correlation
-const SPEC05_ROOT = normpath(joinpath(@__DIR__, "..", "..", "..", "spec", "contract-0.5.0"))
+function spec05_spec_root()
+    configured = get(ENV, "PRAXO_SPEC_ROOT", "")
+    !isempty(configured) && return abspath(configured)
+    directory = abspath(@__DIR__)
+    for _ in 1:8
+        candidate = joinpath(directory, "spec")
+        isfile(joinpath(candidate, "contract-0.5.0", "correlation.json")) && return candidate
+        parent = dirname(directory)
+        parent == directory && break
+        directory = parent
+    end
+    error("SPEC05: contract fixtures missing")
+end
+
+const SPEC05_ROOT = joinpath(spec05_spec_root(), "contract-0.5.0")
 
 function spec05_read(name)
     return JSON.parse(read(joinpath(SPEC05_ROOT, name), String))

@@ -84,15 +84,15 @@ def payload(root=ROOT):
         copy(root / "spec" / name, "spec/" + name)
     tree(root / "spec/portable-config", "spec/portable-config")
     catalog = json.loads(files["spec/contract-versions.json"])
-    components = catalog["versions"]["0.4.0"].get("components")
-    if components:
-        component_path = PurePosixPath(components)
-        if component_path.is_absolute() or ".." in component_path.parts or not component_path.parts or "\\" in components:
-            raise ValueError("Unsafe contract component directory")
-        tree(root / "spec" / components, "spec/" + components)
     for entry in catalog["versions"].values():
         if entry.get("status") == "proposed":
             continue
+        components = entry.get("components")
+        if components:
+            component_path = PurePosixPath(components)
+            if component_path.is_absolute() or ".." in component_path.parts or not component_path.parts or "\\" in components:
+                raise ValueError("Unsafe contract component directory")
+            tree(root / "spec" / components, "spec/" + components)
         directory = entry["vectors"]
         path = PurePosixPath(directory)
         if path.is_absolute() or ".." in path.parts or not path.parts or "\\" in directory:

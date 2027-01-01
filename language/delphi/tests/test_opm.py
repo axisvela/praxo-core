@@ -40,7 +40,7 @@ class PackageTests(unittest.TestCase):
     def test_current_inventory(self):
         names = validate_package(self.root)
         self.assertEqual(set(names), {
-            f"src/{source.name}" for source in self.src.glob("praxo*.pas")
+            f"src/{source.relative_to(self.src).as_posix()}" for source in self.src.rglob("praxo*.pas")
         })
         self.assertIn("src/praxo_process_io.pas", names)
 

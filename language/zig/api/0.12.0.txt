@@ -1,5 +1,5 @@
 # PRAXO-CORE Zig API 0.12.0
-# SPEC_VERSION 0.4.0
+# SPEC_VERSION 0.5.0
 # Candidate only; target execution contract 0.3.0; not accepted
 
 ASSISTANT
@@ -49,6 +49,8 @@ InterruptApproval
 InterruptDecision
 InterruptHandler
 Json
+Kind
+LifecycleAdapter
 McpError
 MemoryOutcomeLedger
 MemoryRecord
@@ -61,6 +63,7 @@ Model
 ModelHandler
 ModelMiddleware
 MultiSink
+Observer
 Options
 OtelError
 Outcome
@@ -69,6 +72,7 @@ OutcomeRecord
 ParsedToolCall
 PathChecker
 PathGrant
+Phase
 PiiRedactedSink
 PiiRedactor
 PluginError
@@ -94,6 +98,7 @@ STREAM_TASKS
 STREAM_UPDATES
 STREAM_VALUES
 SYSTEM
+Scope
 Session
 Sink
 SinkError
@@ -146,6 +151,7 @@ classify
 clone
 close
 compact
+current
 currentCorrelation
 currentDeadlineMs
 deadlineExpired
@@ -164,6 +170,8 @@ eventSink
 eventWire
 executionState
 filter
+finish
+flush
 generate
 generateStream
 get
@@ -188,14 +196,17 @@ messageWire
 metricLabelAllowed
 metricLabels
 metric_label_names
+metrics
 model
 models
 next
 notify
 object
 observe
+observer
 openaicompat
 otel
+outcomeFor
 parse
 parseInputJson
 parseManifest
@@ -229,6 +240,7 @@ search
 secondaryErrors
 send
 sink
+spanName
 spec
 specs
 start
@@ -242,6 +254,7 @@ stripMarkup
 subagentRun
 toJson
 tools
+traces
 transport
 truncateToTokens
 unmarshal
