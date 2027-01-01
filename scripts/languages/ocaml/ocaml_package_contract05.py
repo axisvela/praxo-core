@@ -38,6 +38,7 @@ def contract05_tests():
     return b"""
 (test
  (name praxo_spec05_correlation)
+ (flags (:standard -g -I src/.praxo_core.objs/byte))
  (modes byte)
  (link_flags (:standard -custom -g))
  (modules praxo_spec05_support praxo_spec05_cor praxo_spec05_correlation)
@@ -47,6 +48,7 @@ def contract05_tests():
 
 (test
  (name praxo_lifecycle)
+ (flags (:standard -g -I src/.praxo_core.objs/byte))
  (modes byte)
  (link_flags (:standard -custom -g))
  (modules praxo_lifecycle)

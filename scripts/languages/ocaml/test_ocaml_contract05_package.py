@@ -36,6 +36,7 @@ class OcamlContract05PackageTests(unittest.TestCase):
         self.assertIn(b"(name praxo_spec05_correlation)", tests)
         self.assertIn(b"(setenv PRAXO_SPEC_ROOT spec", tests)
         self.assertIn(b"(libraries praxo-core praxo-core.otlp unix)", tests)
+        self.assertEqual(tests.count(b"-I src/.praxo_core.objs/byte"), 2)
 
 
 if __name__ == "__main__":
