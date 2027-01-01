@@ -10,7 +10,7 @@ release line is created.
 
 | Level | Current status | Selection |
 | --- | --- | --- |
-| Standard Embedding | Existing embedding behavior; current Go requires policy or explicit opt-out and explicit tool scope | Embed the loop and configure the controls your application needs |
+| Standard Embedding | Existing embedding model. Current `0.5.0` execution governance (`GOV-01..05`) is default on the 30 active Core source bindings unless explicitly opted out (`legacy` / `AllowNoPolicy` / old package versions per implementation); COBOL binds `0.4.0` governance | Embed the loop and configure controls; optional controls still depend on the application |
 | Governed Execution Profile | Proposed acceptance design; partial integration evidence | Require explicit authorization, operation binding and failure handling |
 | Embodied Integration Profile | Proposed design; AKROVELA selected; P1/F5 and E1-E8 pass; G1-G8 applicable deterministic/local gates pass (G2/G6 simulation not-applicable); no accepted P2/P3 run | Add remote-action and observation requirements for the selected embodied consumer |
 
@@ -35,13 +35,26 @@ configure budgets and optional controls, and own deployment and external effects
 | Local model/tool loop, configured policy/HITL, events and cancellation | Declared unit/vector behavior and published-package consumer fixtures | Model adapters, tool implementations, credentials and task-specific controls |
 | Session/checkpoint and sandbox contracts | Serialization, resume/adapter behavior in the named tests | Durable storage, effect reconciliation and actual execution isolation |
 
-Current Go source uses governed defaults: `agent.New` requires Policy unless
-`AllowNoPolicy` is explicit, and requires explicit tool scope. `ToolScopeNone`
-exposes no tools. `NewLegacy` retains the previous permissive behavior, including
-unrestricted scope for empty legacy `AllowedTools`, for migration. Older published
-packages retain their release-specific contract; see [contract evolution](contract-evolution.md).
-These defaults do not establish full Governed Execution Profile acceptance or
-deployment security. Optional controls may still be necessary for an application's risk.
+### Cross-language default governance vs deployment Profile
+
+**Governance-by-default is normative and cross-language; Governed Execution Profile is not.**
+Under active `SPEC_VERSION` `0.5.0` (`spec/execution/requirements.md`), `GOV-01` through `GOV-05`
+require missing-Policy rejection (unless independently opted out), explicit tool scope
+(empty scope = zero tools, omitted scope rejected), assembly-time all-registered snapshots,
+run-entry enforcement of frozen configuration, and independence of opt-outs. `0.5.0` also
+activates the Execution Correlation Profile (`spec/contract-0.5.0/`), which supplies execution
+identity/attempt/revision correlation, not G1-G8 approval or identity proof.
+
+Across Core Framework Implementations, 30 current source bindings bind `0.5.0` (including
+PowerShell through the shared C# Core; Swift and OCaml retain their documented platform or
+runner scope limits) and COBOL remains on supported `0.4.0`. The spec IDs are versioned, but
+source symbols do not all live in one `contract05` package: no `contract05` namespace exists.
+Entry forms vary by language (`agent.New`/`NewGoverned` and `ToolScope` in Go, governed
+`AgentOptions` with `legacy=True` opt-out in Python, `legacy: true` in TypeScript,
+`AgentOptions.legacy` in Java/Rust, and per-language equivalents elsewhere). See
+[contract evolution](contract-evolution.md) and each implementation's release binding.
+Published registry packages can still lag source: consumers must check the installed package's
+bound contract and entry defaults. `GOV-01..05` plus opt-outs do not establish G1-G8 deployment acceptance.
 
 Start with the [consumer starters](../getting-started/index.md) and
 [adoption guide](../getting-started/adoption.md). Pin the actual package version
@@ -125,9 +138,22 @@ requirement, configuration, actual tests/results and remaining gaps. Distinguish
 implemented controls, fixtures, proposed controls and unverified deployment
 properties. This is an evidence description, not a new wire format or certificate.
 
-`agent.Profile` remains a bundle of default options. `model.ProviderProfile`
-describes model capabilities, and workspace runtime profiles describe adapter
-capabilities. None is an execution-profile attestation or automatic enforcement.
+`agent.Profile` in Go is an optional struct of non-security run defaults (`SystemPrompt`,
+`ToolChoice`, `MaxSteps`, `MaxTokens`, retry/context defaults) applied only when set in
+`Options.Profile`; it is not automatically applied and has no Policy or tool-scope fields.
+`model.ProviderProfile` describes model capabilities, and workspace runtime profiles describe
+adapter capabilities. None is an execution-profile attestation or automatic enforcement.
+
+### `contract04` naming is historical, not a version gate
+
+`contract04` (and `*04*` symbol names) were introduced for the `0.4.0` governance/configuration/
+delegation components. Under `0.5.0` those components are retained and bound to current
+`0.5.0` source versions, while `0.5.0` correlation lives in normal `Agent`/correlation APIs
+and each language's equivalent seam. `contract04` is a historical namespace label, not the
+active contract version and not proof that a package only implements `0.4.0`. Embedding `04`
+in public API names was a design mistake; new versionless entry points (`governed_delegation`
+family and separate versionless config/MCP namespaces) and retirement of `contract04` are
+tracked as a near-term P0 item in the [roadmap](../project/planning/roadmap.md#current-priorities).
 
 Prefer existing seams. Any future shared API/wire promotion requires a named
 consumer, negative tests, compatibility review, normative `spec/` updates when

@@ -49,7 +49,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (`mcp.Client`; stdio and curl-backed `HttpTransport` for Streamable HTTP 2025-03-26)
 - Harmovela sink: native (`harmovela`; bounded `std.http` default transport with 30-second whole-request timeout, redirect refusal, response budget, `timeout_ms` option, and loopback fixtures)
 - OpenTelemetry sink: native (`otel.Sink` and `otel.Metrics`; bounded `std.http` default OTLP/HTTP transport with 30-second whole-request timeout, redirect refusal, response budget, `timeout_ms` option, loopback fixtures, and caller-supplied transport)
-- Subagent delegation: native (synchronous seam) (`delegation.subagentRun`; no asynchronous manager)
+- Subagent delegation: native (governed) (`src/contract04/delegation.zig` (`init`, `initFromRoot`, `admit`, `reserve`, `dispatch`, `release`))
 - Retriever: native (`retriever.Document`, `retriever.Retriever`, `retriever.retrieveDocuments`)
 
 ## Boundaries

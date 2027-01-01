@@ -58,7 +58,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (transport seam) (`mcp_client`; base R needs caller-supplied transport for stdio)
 - Harmovela sink: native (`harmovela_sink`)
 - OpenTelemetry sink: native (transport seam) (`otel_sink` and `otel_metrics_record_failure`; caller supplies OTLP/HTTP transport)
-- Subagent delegation: native (synchronous seam) (`subagent_run`; no asynchronous manager)
+- Subagent delegation: native (governed) (`governed_delegation` and `delegation04_submit` (DELEG4-01..06; synchronous queue admission))
 - Retriever: native (`document`, `func_retriever`, `retriever_retrieve`)
 
 ## Boundaries

@@ -251,14 +251,22 @@ OTLP 是 OpenTelemetry 导出协议，不是 OLTP。以下是实现形式，不�
 
 ## 委派
 
-| 语言范围 | 状态 | 说明 |
+| 语言范围 | 状态 | 说明（入口名各语言不同，不再统一叫 `contract04`） |
 | --- | --- | --- |
-| 31 个 Core 实现 | native (governed)，PowerShell 继承 C# | 版本化 `contract04` 治理引擎；30 个活动实现绑定 `0.5.0`，COBOL 保留 `0.4.0` |
+| Go | native (governed) | `pkg/agent/governeddelegation`；`contract04` 仅作保留别名 |
+| Python / TypeScript / Java / Rust / C# / Ruby / PHP / Elixir / Dart / Swift / D / Delphi / V | native (governed) | 各语言受治理委派入口（如 `praxo.contract04.DelegationManager`、`Contract04Delegation` 等），旧 `SubagentManager` 已移除；见英文逐语言符号 |
+| R / C / C++ / Fortran / Haskell / OCaml / Objective-C / Nim / Zig / Julia | native (governed) | R `governed_delegation`/`delegation04_submit`、C `px_deleg04_manager_*`、C++ `praxo::contract04::DelegationManager`、Fortran `praxo_contract04_delegation_*`、Haskell `Praxo.Contract04.Delegation.newDelegationManager`、OCaml `Praxo_contract04_delegation`、ObjC `PXRContract04DelegationManager`、Nim `newDelegation04`（需 `--mm:atomicArc`）、Zig `src/contract04/delegation.zig`、Julia `contract04.DelegationManager` |
+| Perl / Lua / Erlang | native (governed) | Perl `Praxo::Contract04::Delegation`、Lua `praxo.contract04` delegation manager、Erlang `praxo_contract04_delegation` 账本与治理轨迹 |
+| MATLAB / GNU Octave | native (governed) | 共享 `praxo.delegation04_manager` / `praxo.delegation04_root`（串行准入；仅 Octave 有运行证据） |
+| PowerShell | native (C# shared runtime) | 继承 C# Core 治理委派 |
+| COBOL | native (governed) | `praxo-contract04-delegation` / `praxo-contract04-dlg-agent`（串行，绑定 `0.4.0`，不在活动 `0.5.0` 声明内） |
 | 共享运行时示例 | inherited | 继承对应 Core，不是独立框架实现 |
 | Shell / Lisp / Tcl / Prolog | bridge | 通过 Go Core |
 
-治理引擎执行策略继承、冻结并收窄的工具范围、共享预算与深度约束。
-DTO、runner、同步 helper 本身不提供治理；旧非受治理 `SubagentManager` 已按迁移记录移除。
+30 个活动 Core 源码绑定为 `0.5.0` 并保留 DELEG4 受治理委派组件，COBOL 绑定 `0.4.0`。
+治理引擎执行策略继承、冻结并收窄的工具范围、共享预算与深度约束；部分实现是串行准入或模块函数/句柄接口，
+不是所有实现都有异步 `Manager` 类。低层 DTO、裸 `subagent_run` / runner 本身不提供治理。
+后续入口命名统一收敛到无版本 `governed_delegation` 族（见[roadmap P0](../project/planning/roadmap.md)）。
 见[委派与检索](../reference/delegation-and-retrieval.md)；不声明远端 worker 或持久任务服务。
 
 ## 检索

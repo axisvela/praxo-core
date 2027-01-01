@@ -17,7 +17,7 @@ supervisor and sequential composition without durable workflow semantics.
 
 ## Application-Level Delegation Governance
 
-The legacy ungoverned named `SubagentManager` managers were removed on 2026-12-30 from Go and the 14 implementations that exposed them (Python, TypeScript, Java, Rust, C#, PowerShell, PHP, Swift, D, Dart, Delphi, Elixir, Ruby, V); shared `SubagentRunner` contracts and the remaining 16 implementations' synchronous helper seams do not inherit or narrow authority by themselves. Before launching a child on a non-governed seam, the application must:
+The legacy ungoverned named `SubagentManager` managers were removed on 2026-12-30 from Go and the 14 implementations that exposed them (Python, TypeScript, Java, Rust, C#, PowerShell, PHP, Swift, D, Dart, Delphi, Elixir, Ruby, V); apart from each implementation's governed delegation entry point (see the delegation matrix; entry names and serial/threaded forms vary), shared `SubagentRunner` DTO contracts and bare `subagent_run` low-level helpers do not inherit or narrow authority by themselves. Before launching a child on such a low-level non-governed seam, the application must:
 
 - compute the child tool scope as a subset of the parent's delegable scope;
 - compose the parent policy with the child policy so both must allow;

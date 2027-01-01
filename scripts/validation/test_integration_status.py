@@ -129,5 +129,54 @@ class IntegrationStatusTests(unittest.TestCase):
         self.assertEqual(composer["require"]["axisvela/praxo-core"], "0.28.0")
 
 
+    def test_governed_execution_profile_is_cross_language_and_not_default(self):
+        for prefix in ("", "zh-CN/"):
+            overview = page("reference/execution-profiles.md", prefix)
+            detail = page("reference/governed-execution.md", prefix)
+            self.assertIn("GOV-01", overview)
+            self.assertIn("0.5.0", overview)
+            self.assertIn("30", overview)
+            self.assertIn("COBOL", overview)
+            self.assertIn("contract05", overview)
+            self.assertIn("governed_delegation", overview)
+            self.assertIn("roadmap", overview)
+            for text in (overview, detail):
+                self.assertNotIn("agent.New` requires Policy unless\n`AllowNoPolicy` is explicit, and requires explicit tool scope. `ToolScopeNone`", text)
+            self.assertIn("Options.Profile", overview)
+            self.assertIn("G1", detail)
+            self.assertIn("G8", detail)
+            self.assertIn("GOV4", detail)
+
+    def test_versionless_api_naming_plan_is_tracked_as_near_term_priority(self):
+        import json
+
+        for prefix, heading in (("", "## Current Priorities"), ("zh-CN/", "## 当前优先项")):
+            roadmap = page("project/planning/roadmap.md", prefix)
+            priorities = roadmap.split(heading, 1)[1].split("\n## ", 1)[0]
+            import re
+            nums = [int(n) for n in re.findall(r"(?:^|\n)(\d+)\. \*\*", priorities)]
+            self.assertEqual(nums, [1, 2, 3, 4, 5, 6], (prefix, nums))
+            self.assertIn("1. **P0", priorities)
+            self.assertIn("contract04", priorities.split("2. **P0:", 1)[0])
+            self.assertIn("contract05", priorities.split("2. **P0:", 1)[0])
+            self.assertIn("governed_delegation", priorities)
+            policy = page("project/status/compatibility-policy.md", prefix)
+            self.assertIn("contract05", policy)
+            self.assertIn("governed_delegation", policy)
+            self.assertIn("immutable" if not prefix else "不可变", policy + priorities)
+
+        # Delegation matrix must not label implementations with governed engines as bare non-governed helpers.
+        matrix = page("languages/adapter-status.md")
+        section = matrix.split("## Delegation\n", 1)[1].split("\n## ", 1)[0]
+        governed_rows = [line for line in section.splitlines() if line.startswith("| ") and "governed" in line]
+        self.assertGreaterEqual(len(governed_rows), 30)
+        self.assertNotIn("synchronous seam) | `subagent_run`; no asynchronous manager", section)
+        for rel in ("reference/delegation-and-retrieval.md", "zh-CN/reference/delegation-and-retrieval.md"):
+            text = (ROOT / "docs" / rel).read_text(encoding="utf-8")
+            self.assertNotIn("remaining\n16 implementations expose only synchronous helper", text)
+            self.assertNotIn("其余 16 个实现只提供同步 helper", text)
+            self.assertIn("governed_delegation", text)
+
+
 if __name__ == "__main__":
     unittest.main()

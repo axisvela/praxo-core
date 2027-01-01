@@ -70,7 +70,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 | MCP client | native (transport seam) | `mcp_client`; caller supplies transport |
 | Harmovela sink | native (transport seam) | `harmovela`; caller supplies HTTP transport |
 | OpenTelemetry sink | native (transport seam) | `otel_sink` and `otel_metrics`; caller supplies transport |
-| Subagent delegation | native (synchronous seam) | `subagent_run`; no asynchronous manager |
+| Subagent delegation | native (governed) | `praxo_contract04_delegation` and `praxo_contract04_delegation_agent` (serial admission/task execution) |
 | Retriever | native | `document`, `retriever`, `retrieve_documents` |
 
 ## Boundaries

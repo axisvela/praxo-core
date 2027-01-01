@@ -386,37 +386,37 @@ and is not in the active claim. No live external collector is claimed.
 | Java | native (governed) | `portableconfig.Contract04Node`, `portableconfig.Contract04Manager`; shared `agent.delegation` DTOs; legacy `SubagentManager` removed |
 | Rust | native (governed) | `contract04::delegation::DelegationManager`, `contract04::delegation::Node`; shared `delegation` DTOs; legacy `SubagentManager` removed |
 | C# | native (governed) | `Praxo.Core.Delegation.GovernedDelegation04`; shared request/result/task DTOs; legacy `SubagentManager` removed |
-| R | native (synchronous seam) | `subagent_run`; no asynchronous manager |
+| R | native (governed) | `governed_delegation` and `delegation04_submit` (DELEG4-01..06; synchronous queue admission) |
 | Ruby | native (governed) | `Praxo::Contract04::DelegationManager`; shared delegation DTOs; legacy `Delegation::SubagentManager` removed |
 | PHP | native (governed) | `Praxo\Core\Contract04\DelegationManager`; shared request/result/task DTOs; legacy `SubagentManager` removed |
-| Perl | native (synchronous seam) | `subagent_run`; no asynchronous manager |
+| Perl | native (governed) | `Praxo::Contract04::Delegation` (`new`, `launch`, `run_agent`, `cancel`, `task`) |
 | Elixir | native (governed) | `Praxo.Contract04.Delegation`; shared `SubagentRequest`/`SubagentResult`/`SubagentTask`; legacy `Praxo.SubagentManager` removed |
 | Dart | native (governed) | `Contract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `SubagentManager` removed |
-| Lua | native (synchronous seam) | `subagent_run`; no asynchronous manager |
-| C | native (synchronous seam) | `px_subagent_run`; no asynchronous manager |
-| C++ | native (synchronous seam) | `subagent_run`; no asynchronous manager |
-| Fortran | native (synchronous seam) | `subagent_run`; no asynchronous manager |
-| Haskell | native (synchronous seam) | `Praxo.Delegation.subagentRun`; no asynchronous manager |
-| OCaml | native (synchronous seam) | `subagent_run`; no asynchronous manager |
+| Lua | native (governed) | `praxo.contract04` delegation manager (`praxo/contract04/delegation_manager.lua`) |
+| C | native (governed) | `praxo_delegation04.h` (`px_deleg04_manager_create`/`launch`/`cancel`/`wait`) |
+| C++ | native (governed) | `praxo::contract04::DelegationManager`, `DelegationHandle` in `praxo/contract04_delegation.hpp` |
+| Fortran | native (governed) | `praxo_contract04_delegation` and `praxo_contract04_delegation_agent` (serial admission/task execution) |
+| Haskell | native (governed) | `Praxo.Contract04.Delegation.newDelegationManager` |
+| OCaml | native (governed) | `Praxo_contract04_delegation` / `Praxo_contract04_delegation_agent` (native thread admission) |
 | Swift | native (governed) | `Contract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `SubagentManager` removed |
 | D | native (governed) | `praxo.contract04.delegation.Contract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `SubagentManager` removed |
 | Delphi / Free Pascal | native (governed) | `TPraxoContract04Delegation` inherited policy, frozen scope, depth and shared budgets; legacy `TPraxoSubagentManager` removed |
-| Objective-C | native (synchronous seam) | `PXRSubagentRun`; no asynchronous manager |
-| Nim | native (synchronous seam) | `subagentRun`; no asynchronous manager |
+| Objective-C | native (governed) | `PXRContract04DelegationManager` (`spec04.m` evidence) |
+| Nim | native (governed) | `newDelegation04` / worker manager in `adapters/delegation`; external builds need `--mm:atomicArc` |
 | V | native (governed) | `contract04_new_delegation_config`, `Contract04Delegation` launch/wait/cancel; legacy `SubagentManager` removed |
-| Zig | native (synchronous seam) | `delegation.subagentRun`; no asynchronous manager |
-| Julia | native (synchronous seam) | `subagent_run`; no asynchronous manager |
-| MATLAB | native (synchronous seam) | `praxo.subagent_run`; no asynchronous manager |
-| GNU Octave | native (synchronous seam) | Shared `praxo.subagent_run`; no asynchronous manager |
-| Erlang | native (synchronous seam) | `praxo_delegation:subagent_run/2`; no asynchronous manager |
+| Zig | native (governed) | `src/contract04/delegation.zig` (`init`, `initFromRoot`, `admit`, `reserve`, `dispatch`, `release`) |
+| Julia | native (governed) | `contract04.DelegationManager` (`src/contract04/DelegationState.jl`, `DelegationAgent.jl`) |
+| MATLAB | native (governed) | Shared `praxo.delegation04_manager` / `praxo.delegation04_root` (serial admission); Octave-verified, MATLAB unverified |
+| GNU Octave | native (governed) | Shared `praxo.delegation04_manager` / `praxo.delegation04_root` over Octave (serial admission) |
+| Erlang | native (governed) | `praxo_contract04_delegation` process-owned ledger and governed delegation traces |
 | PowerShell | native (C# shared runtime) | Governed 0.4.0 `New-PraxoGovernedDelegation` and helpers; shared C# request/result/task seam; legacy `SubagentManager` removed |
-| COBOL | native (synchronous seam) | `praxo-delegation`; synchronous runner callback; no asynchronous manager |
+| COBOL | native (governed) | `praxo-contract04-delegation`, `praxo-contract04-dlg-agent` (serial `0.4.0` binding, not in active `0.5.0` claim) |
 | All other implementations | not implemented | Add with a named consumer or maintainer |
 
-Delegation means a local child-run manager with queued/running/terminal states,
-wait, optional update, and cancellation. It does not imply durable remote
-workers, cross-process scheduling, or exactly-once execution.
-
+Governed delegation claims follow the DELEG4 ledger/policy/scope rules; not every
+implementation exposes an asynchronous named `Manager` object, and serial admission
+or native-thread execution is documented per row. None of them implies durable remote
+workers, cross-process scheduling, or exactly-once execution. 
 ## Retriever
 
 | Language | Status | Notes |

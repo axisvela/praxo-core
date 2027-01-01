@@ -4,11 +4,15 @@
 profile, new API, wire contract, or production-readiness claim. Current behavior
 is described by the API, [event semantics](events.md), and release notes.
 
-Safe defaults, approval integrity and governed delegation have implementations;
-the active source contract is `0.5.0`, with COBOL retaining `0.4.0`.
-They do not complete deployment obligations such as trusted identity, durable
-approval storage or effect reconciliation. Retained integration evidence is
-version-scoped, not current portfolio-wide or production acceptance.
+**Governance-by-default (`GOV-01..05`) is active cross-language Core behavior; the Governed
+Execution Profile (G1-G8) is not default and has no on/off switch.** The active source contract
+is `0.5.0` (30 Core source bindings, PowerShell via the shared C# Core); COBOL binds `0.4.0`.
+There is no `contract05` namespace: `0.5.0` correlation is exposed through normal Agent/
+correlation APIs, while `contract04` and `*04*` names are retained `0.4.0` component labels
+whose config/delegation surfaces remain bound on `0.5.0` source versions. Version-numbered API
+names are tracked for early versionless replacement in the
+[roadmap](../project/planning/roadmap.md#current-priorities). None of these Core mechanisms
+completes external identity issuance, durable single-use approval arbitration or effect reconciliation.
 
 ## Responsibility Boundary
 
@@ -32,11 +36,14 @@ guarantee.
 
 ## Mandatory Entry Boundary
 
-Current Go source uses governed defaults: `agent.New` requires Policy unless
-`AllowNoPolicy` is explicit, and requires explicit tool scope. `Policy == nil`
-alone is not an opt-out. `NewLegacy` retains
-the previous permissive behavior for migration; older published packages keep
-their release-specific contract. See [contract evolution](contract-evolution.md).
+Default governance across implementations: Go `agent.New` (delegating to
+`NewGoverned`) requires Policy unless `AllowNoPolicy` and an explicit `Scope` or
+named `AllowedTools`; Python, TypeScript, Java and Rust governed `AgentOptions`
+also default to governance and use `legacy=True`, `legacy: true` or
+`AgentOptions.legacy` to opt out. Other Core implementations follow
+[contract evolution](contract-evolution.md) and their own API snapshots. Published
+packages retain their release-time defaults. `GOV4` approval integrity, execution
+correlation and governed delegation are Core-local controls; they do not complete G1-G8 alone.
 A governed product such as PRAXOVELA must additionally provide a mandatory assembly
 entry that rejects missing product controls before model calls, tool discovery/exposure
 and tool execution. A caller must not bypass failed product validation by falling
@@ -49,7 +56,7 @@ trusted identity or approval evidence, or cause the actual operation to differ
 from the authorized one without reauthorization. Untrusted same-process code
 needs an external isolation/enforcement boundary; a Go wrapper cannot contain it.
 
-| Configuration or event | Current Go source defaults | Governed integration requirement |
+| Configuration or event | Current Core default / declared-scope behavior (entry symbols vary by language) | Extra deployment obligation of the G1-G8 Governed Profile |
 | --- | --- | --- |
 | Missing Policy | Reject unless `AllowNoPolicy` is explicit | Reject startup before model/tool access; protected operations require policy |
 | Omitted or empty scope | Omitted scope rejects; explicit `ToolScopeNone` exposes zero tools | Enforce explicit scope at exposure and invocation; distinguish an allowed set, All and None |
@@ -57,11 +64,10 @@ needs an external isolation/enforcement boundary; a Go wrapper cannot contain it
 | HITL edits final arguments | Core reauthorizes edited operations | Also bind approval evidence to final operation, context, validity and permitted use |
 | Authorization revoked during an operation | No guarantee of immediate remote termination | Actual Effect PEP enforces commit-time constraints and the authority confirms stop/outcome |
 
-Go source provides `ToolScopeAllRegistered`, `ToolScopeNone` and `ToolScopeNamed`.
-These source API choices do not create a new wire contract or full-profile switch.
-Consumers must enforce scope at tool exposure and invocation. On the legacy path,
-empty `AllowedTools` means unrestricted, not None; explicit All still requires
-policy for each protected call.
+Go exposes `ToolScopeAllRegistered`, `ToolScopeNone` and `ToolScopeNamed`; Python, TypeScript,
+Java and others expose corresponding `none`/`named`/`all-registered` scopes. Choosing a
+scope satisfies Core scope rules, not a full-profile switch. Only legacy permissive paths
+interpret an empty legacy allow list as unrestricted rather than None.
 
 ## Unified Assembly Design
 
@@ -74,7 +80,7 @@ in a named consumer using existing seams; no new `pkg/...` API is proposed here.
 The entry validates before model requests or tool exposure, then returns only a
 controlled run entry. It must not hand untrusted callers mutable security options
 or unguarded tool handles. Missing controls, unsupported mandatory capabilities
-and conflicting configuration reject construction; no fallback to `agent.New`.
+and conflicting configuration reject construction; no fallback to an ordinary unproduct-guarded constructor (such as bare `agent.New` or `Agent(...)`).
 This protects trusted assembly against mistakes, not malicious same-process code.
 
 The following is an illustrative consumer configuration, not a supported file
@@ -140,14 +146,14 @@ support a narrower experiment, not a full-profile claim.
 
 | ID | Obligation and minimum acceptance |
 | --- | --- |
-| G1 | Trusted mandatory assembly rejects missing controls before model access, discovery/exposure or execution; test alternate entries, fallback and post-validation mutation |
+| G1 | **Product/consumer mandatory assembly (not supplied by default by Core)**: rejects missing controls before model access, discovery/exposure or execution; tests ordinary-constructor bypass, legacy opt-out and post-validation mutation |
 | G2 | Explicit All/None/allowlist scope holds at exposure and invocation; None permits no tools and edits cannot expand scope |
-| G3 | Trusted identity, actor/agent, attenuated delegation, tenant and resource binding; reject missing, expired, replayed or mismatched authority under the declared protocol |
-| G4 | Final-operation and approval binding, validity, consumption and revocation; test edits, queue delay, concurrent single-use consumption and crash recovery |
+| G3 | **External identity/delegation authority + host verification**: trusted actor/agent, attenuated delegation, tenant/resource binding; `0.5.0` correlation references such as `scopeRef` are identifiers, not proof of real-world identity |
+| G4 | **Core approval snapshot/reauthorization + external durable approval service**: Core provides final-argument reauthorization and `GOV4` integrity; single-use consumption, revocation and crash recovery need a durable approval authority and Effect PEP |
 | G5 | Required dependency and pre-effect evidence failures reject new dependent operations; enforce credentials, resource constraints and required isolation at the actual boundary |
 | G6 | Context trust survives assembly, summary, compaction, offload and restore; hostile data cannot gain instruction authority or execution permission |
 | G7 | Stable logical operation identity, guarded retries, authoritative recovery, resource concurrency/fencing and truthful cancellation; test lost responses, stale checkpoints and owners |
-| G8 | Correlated, redacted evidence with defined acknowledgement; separate pre-effect gates, post-commit repair and effect outcome; retain failed attempts |
+| G8 | **Core `0.5.0` correlation + consumer evidence/reconciliation store**: Core provides execution correlation and bounded event/error classification; cross-system durable audit, authoritative outcome confirmation and evidence repair belong to the consumer |
 
 For every applicable G requirement include an allowed path as well as negative
 and fault tests. An implementation rejecting all work cannot pass by exhibiting

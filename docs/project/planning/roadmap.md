@@ -292,31 +292,52 @@ gates and do not require all languages to advance together.
 
 ## Current Priorities
 
-1. **P0: Establish the maintenance baseline.** Prioritize security and correctness
+1. **P0: Remove contract version numbers from public API names (near-term action).**
+   Decision recorded 2027-01-01: embedding `04` in public API names (`contract04`,
+   `*04*` types/functions) was a design mistake because contract versions advance
+   independently of API semantics and `0.5.0` source bindings now reuse those names.
+   Effective immediately, new public API names MUST NOT contain contract version
+   numbers, and `contract05` / `contract06` must not be created. Near-term execution:
+   - **Introduce versionless facades early** as thin, tested wrappers over the existing
+     engines (no engine rewrite): governed delegation converges on the versionless
+     `governed_delegation` family (`governeddelegation` in Go, idiomatic `governed_delegation`
+     / `governedDelegation` / `GovernedDelegation` in other languages); portable
+     configuration and MCP move to versionless config/MCP namespaces, not delegation.
+     Also map other `*04*` public symbols to versionless equivalents.
+   - **Make versionless names the default everywhere in docs and starters:** examples,
+     `llms.*`, `REGISTRY.md`, consumer guides and `agent-integration.json` stop presenting
+     `contract04` as the primary entry; `contract04` is documented only as a compatibility alias.
+   - **Retire through compatibility policy on a defined schedule:** each implementation
+     ships the versionless facade in its next appropriate release (respecting Go's v2
+     compatibility rule and 0.x minor-release migration rules), announces deprecation,
+     keeps `contract04` as an alias for the published deprecation window, and then removes
+     or isolates the version-numbered surface only through a planned compatibility-approved
+     release with a migration guide. Published tags and immutable packages are never rewritten.
+2. **P0: Establish the maintenance baseline.** Prioritize security and correctness
    fixes; close declared-scope maintenance acceptance and candidate-artifact allow/deny,
    cancellation, error and lifecycle regressions for selected Framework Implementations. Verify the
    documented distribution path after publication. A tag or registry listing
    alone does not complete acceptance.
-2. **P0: Stabilize one reference path.** Keep the Spring Boot service desk as the
+3. **P0: Stabilize one reference path.** Keep the Spring Boot service desk as the
    active path unless a named consumer selects another existing application.
    Validate published-package install/run/deny, a real provider tool call and
    host integration, recording failures and author assistance. Rails, Django,
    PHP Laravel and the remaining portfolio stay maintained; there is no automatic
    next-host expansion. Independent reproduction, continued use and production
    adoption remain distinct evidence, not universal release gates.
-3. **P1: Advance Framework Implementations toward 1.0 individually.** Use the
+4. **P1: Advance Framework Implementations toward 1.0 individually.** Use the
    [readiness checklist](../status/compatibility-policy.md#sdk-1-0-readiness)
    to review a selected Framework Implementation's API/behavior scope, maintenance responsibility,
    verified environments, conformance, artifact and migration evidence. Keep
    unready implementations at `0.x`; do not promote from a `complete` label or
    package publication alone. Go retains its `v2` compatibility policy.
-4. **P1: Maintain truthful distribution and upgrade guidance.** Keep source,
+5. **P1: Maintain truthful distribution and upgrade guidance.** Keep source,
    registry and consumer results distinct and align package descriptions,
    coding-agent maps and bilingual documentation. Test the previous published
    version's upgrade path, preserving unchanged-consumer checks where compatible
    and documenting intentional migration. No full portfolio rerun is required
    for documentation-only changes.
-5. **P2: Extend only for demonstrated needs.** New APIs, languages, adapters,
+6. **P2: Extend only for demonstrated needs.** New APIs, languages, adapters,
    deeper host integrations and [selection benchmarks](../evaluation/adoption-baseline.md)
    require a concrete consumer
    need and maintenance capacity. LangChain/LangGraph interoperability does not
@@ -402,6 +423,8 @@ AxisVela mappings.
 
 - Keep the public Go API small and preserve the MIT boundary.
 - Keep shared wire changes explicit in `spec/`.
+- New public package, module, namespace and type names MUST NOT contain contract version numbers.
+  `contract04` is slated for early replacement by versionless names with a bounded alias window.
 - Do not widen the Go API merely to simplify a language port or example.
 - Let each language keep an idiomatic API; ports are not required to mirror Go
   internals.

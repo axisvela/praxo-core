@@ -133,13 +133,16 @@ For the `0.x` Core implementations that exposed legacy ungoverned named
 `SubagentManager` symbols (Python, TypeScript, Java, Rust, C#, PowerShell, PHP,
 Swift, D, Dart, Delphi, Elixir, Ruby, and V), the 2026-12-30 migration removes
 those named manager symbols and migrates in-repo callers, tests, examples, and
-documentation to the versioned `contract04` governed delegation engine. Shared
-`Subagent*` DTO/runner types and update-unsupported error contracts remain.
-This is a breaking source change for those `0.x` lines and requires a minor
-source release and migration note before publication; previously published
-packages retain their earlier APIs. The 16 implementations without a named
-legacy manager expose only synchronous helper seams, which remain documented
-and are not governed delegation. No shared wire format changed.
+documentation to each implementation's governed delegation engine (then exposed
+through `contract04` facades for those 14 languages; see the Versionless API Naming
+section for the planned move to `governed_delegation` names). Shared `Subagent*`
+DTO/runner types and update-unsupported error contracts remain. This was a breaking
+source change for those `0.x` lines and required a minor source release and migration
+note; previously published packages retain their earlier APIs. The other Core
+implementations also provide their own governed delegation entry points (some named
+without `contract04`, such as `px_deleg04_*` or `governed_delegation`), with serial or
+threaded execution documented per row. Only low-level DTO/`subagent_run` helper seams
+lack governance by themselves. No shared wire format changed.
 
 ### Governed-Default Migration Exception
 
@@ -310,3 +313,14 @@ Ask these questions before merging:
 - [Event schema](../../reference/events.md)
 - [Plugin authoring](../../guides/plugins.md)
 - [Plugin trust and SBOM](../../security/plugin-trust.md)
+
+## Versionless API Naming (`contract04` Migration Plan)
+
+Recorded 2027-01-01: naming public APIs after a contract version (`contract04` and `*04*` symbols) was a design mistake. A contract version describes a shared specification baseline, not a permanent package identity; `0.5.0` bindings already reuse that `0.4.0` surface.
+
+Binding rules going forward:
+1. **No version digits in new public names.** New packages, modules, namespaces, classes, functions and methods must not embed contract version numbers (`04`, `05`, `0_5`, etc.), nor version-named Wire field identifiers in normal API namespaces. Do not create `contract05`.
+2. **Governed delegation canonical name:** use the versionless `governed_delegation` concept across Framework Implementations with language-idiomatic spelling (`governeddelegation` for Go package/module, `governed_delegation` in snake_case languages, `governedDelegation` in camelCase functions/modules, `GovernedDelegation` in PascalCase types/classes). `contract04` delegation entry points become compatibility re-exports/aliases.
+3. **Other `0.4.0` components stay separate:** portable configuration and MCP move to versionless configuration/MCP namespaces, not under delegation names. Existing `*04*` public symbols get versionless equivalents in the same area.
+4. **Non-breaking-first sequence:** ship tested versionless facades in the implementation's next minor release (Go v2 changes still obey Go v2 compatibility policy; frozen `pkg/...` roots are not widened without their normal review), switch docs/examples/REGISTRY/llms defaults immediately when facades are available, and label the version-numbered names deprecated aliases with the exact removal release policy. Alias removal happens only in a compatibility-approved breaking release (new Go major line or a documented `0.x` minor bump per `0.x` policy) with consumer migration notes; never rewrite published tags or immutable registry artifacts.
+
