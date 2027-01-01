@@ -88,5 +88,46 @@ class IntegrationStatusTests(unittest.TestCase):
             self.assertIn("0.29.0", interop)
 
 
+    def test_coding_agent_table_and_java_prose_match_registry_metadata(self):
+        import json
+
+        metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        for prefix in ("", "zh-CN/"):
+            text = page("getting-started/coding-agents.md", prefix)
+            rows = {}
+            for line in text.split("\n## ", 2)[1].splitlines():
+                if line.startswith("| ") and line.split("|")[1].strip() in metadata:
+                    cells = [cell.strip() for cell in line.strip("|").split("|")]
+                    if len(cells) == 5:
+                        rows[cells[0]] = cells
+            for language, row in rows.items():
+                expected = metadata[language]["published_version"]
+                expected = expected.removeprefix("v")
+                self.assertEqual(row[2], f"`{expected}`", (prefix, language))
+                self.assertEqual(
+                    row[3], f"`{metadata[language]['source_version'].removeprefix('v')}`",
+                    (prefix, language),
+                )
+            self.assertNotIn("0.20.0", text)
+            self.assertNotIn("java/v0.27.0", text)
+            self.assertNotIn("0.27.0 source-release", text)
+            self.assertIn("0.29.0", text)
+            java_guide = page("getting-started/consumer-java.md", prefix)
+            self.assertIn("excludeGroup", java_guide)
+            self.assertNotIn("is not on Maven Central", java_guide)
+
+    def test_php_published_metadata_and_starter_match_packagist_release(self):
+        import json
+
+        metadata = json.loads((ROOT / "language/registry-metadata.json").read_text(encoding="utf-8"))
+        php = metadata["PHP"]
+        self.assertEqual(php["published_version"], "0.28.0")
+        self.assertEqual(php["source_version"], "0.28.0")
+        composer = json.loads(
+            (ROOT / "language/php/examples/consumer/composer.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(composer["require"]["axisvela/praxo-core"], "0.28.0")
+
+
 if __name__ == "__main__":
     unittest.main()

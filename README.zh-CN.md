@@ -39,15 +39,15 @@ Ruby、PHP、Elixir、Lua 等语言都有独立发布包。它不是 Go 专用�
 
 | 语言 | 包 | 已记录注册表版本 | 开始 |
 | --- | --- | --- | --- |
-| Go（参考实现） | `github.com/axisvela/praxo-core-go/v2` | `v2.26.0` | [Go 独立消费者](docs/zh-CN/getting-started/consumer-go.md) |
+| Go（参考实现） | `github.com/axisvela/praxo-core-go/v2` | `v2.27.0` | [Go 独立消费者](docs/zh-CN/getting-started/consumer-go.md) |
 | Python | `praxo-core` | `0.29.0` | [Python 独立消费者](docs/zh-CN/getting-started/consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | `0.29.0` | [TypeScript 独立消费者](docs/zh-CN/getting-started/consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | `0.29.0` | [Java 独立消费者](docs/zh-CN/getting-started/consumer-java.md) |
 | Rust | `praxo-core` | `0.28.0` | [Rust 实现](docs/zh-CN/languages/rust/index.md) |
 | C# | `Praxo.Core` | `0.26.1` | [C# 实现](docs/zh-CN/languages/csharp/index.md) |
-| R | `praxocore` | `0.28.0` | [R 实现](docs/zh-CN/languages/r/index.md) |
+| R | `praxocore` | `0.28.1` | [R 实现](docs/zh-CN/languages/r/index.md) |
 | Ruby | `praxo-core` | `0.27.0` | [Ruby 独立消费者](docs/zh-CN/getting-started/consumer-ruby.md) |
-| PHP | `axisvela/praxo-core` | `0.27.0` | [PHP 独立消费者](docs/zh-CN/getting-started/consumer-php.md) |
+| PHP | `axisvela/praxo-core` | `0.28.0` | [PHP 独立消费者](docs/zh-CN/getting-started/consumer-php.md) |
 | Elixir | `praxo_core` | `0.27.1` | [Elixir 独立消费者](docs/zh-CN/getting-started/consumer-elixir.md) |
 | Lua | `praxo-core` | `0.24.1-1` | [Lua 独立消费者](docs/zh-CN/getting-started/consumer-lua.md) |
 
@@ -233,11 +233,11 @@ PRAXO-CORE 是独立的 MIT 框架。
 ## 版本与贡献
 
 契约 `SPEC_VERSION` `0.4.0` 于 2026-12-24 随 `2.24.0`（当时的根公共部分与 `go/v2.24.0`）
-激活，包含默认治理、稳定执行分类和按发行版绑定。当前 Go 参考源码/模块版本为 `2.26.0`
-（monorepo 标签 `go/v2.26.0`），根公共部分保持 `2.24.0`（根标签 `v2.24.0`，GitHub Latest）。
+激活，包含默认治理、稳定执行分类和按发行版绑定。当前 Go 参考源码/模块版本为 `2.27.0`
+（monorepo 标签 `go/v2.27.0`），根公共部分保持 `2.24.0`（根标签 `v2.24.0`，GitHub Latest）。
 安装已发布版本使用 `go get github.com/axisvela/praxo-core-go/v2`。Go 模块路径为
-`github.com/axisvela/praxo-core-go/v2`。`go/v2.26.0` 源码标签、`axisvela/praxo-core-go`
-GitHub Release `v2.26.0` 与 Go 模块代理 `v2.26.0` 均已完成发布与下载包消费者核验；其他
+`github.com/axisvela/praxo-core-go/v2`。`go/v2.27.0` 源码标签、`axisvela/praxo-core-go`
+GitHub Release `v2.27.0` 与 Go 模块代理 `v2.27.0` 均已完成发布与下载包消费者核验；其他
 Registry 或发布资产仍按各自发布记录处理。可选适配器发布与根发布分开处理。
 
 [路线图](docs/zh-CN/project/planning/roadmap.md)确立维护导向，不表示弃用或全面禁止新增。

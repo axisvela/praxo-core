@@ -96,6 +96,10 @@ class MirrorSyncTests(unittest.TestCase):
             self.assertIn(f"praxo-core-{jar_ver}.jar", java)
             self.assertIn(f"https://github.com/axisvela/praxo-core/releases/tag/java/v{jar_ver}", java)
         self.assertIn('flatDir { dirs("libs") }', java)
+        if jar_ver == published:
+            self.assertNotIn("not on Maven Central", java)
+            self.assertIn("prefer the Maven Central coordinates", java)
+            self.assertIn('excludeGroup("com.axisvela")', java)
         for key in ("kotlin", "clojure", "groovy", "scala"):
             with self.subTest(key=key):
                 readme = sync.sample_mirror_readme(entries[key], sync.ROOT)

@@ -143,7 +143,7 @@ Scope: this first 24-row table lists the 24 Core implementations with dedicated 
 | Erlang | `erlang/v0.26.0` | Hex `praxo_core_erlang==0.26.0` published | source tag 0.26.0; Hex 0.26.0 registry presence verified 2027-01-01 |
 | Ruby | `ruby/v0.27.0` | RubyGems `praxo-core==0.27.0` published | source tag 0.27.0; RubyGems 0.27.0 registry presence verified 2027-01-01 |
 | Lua | `lua/v0.24.1` | LuaRocks `praxo-core==0.24.1-1` published | source tag 0.24.1; LuaRocks 0.24.1-1 hosted rockspec verified 2027-01-01 |
-| PHP | `php/v0.28.0` | Packagist `axisvela/praxo-core==0.27.0` published | source tag 0.28.0 pushed; 0.28.0 not published; Packagist API verified 0.27.0 pointing to mirror commit `fe93bff14e3e` on 2026-12-30 |
+| PHP | `php/v0.28.0` | Packagist `axisvela/praxo-core==0.28.0` published | source tag `php/v0.28.0` and split `v0.28.0` with GitHub Releases; Packagist metadata and isolated Composer consumer verified 2027-01-01 at `4666a35bab73` |
 | Dart | `dart/v0.23.1` | pub.dev `praxo_core==0.23.1` published | source tag 0.23.1; pub.dev 0.23.1 registry presence verified 2027-01-01 |
 | D | `d/v0.23.0` | DUB `praxo-core==0.21.0` published | source and DUB 0.21.0; DUB listing verified 2026-12-26; DMD conformance and plugin-process tests pass in CI |
 | Swift | `swift/v0.25.0` | SPI `0.23.0` indexed | SPI page Latest Release verified as `0.23.0` on 2026-12-26; consumer smoke not recorded |
@@ -187,7 +187,7 @@ consumer evidence remain in the table above. See [Status Reporting](../contribut
 | Nim | `0.23.0` | no recorded publication | availability not inferred |
 | OCaml | `0.25.0` | no recorded publication | availability not inferred |
 | Objective-C | `0.23.0` | no recorded publication | availability not inferred |
-| PHP | `0.28.0` | [Packagist `0.27.0`](https://packagist.org/packages/axisvela/praxo-core) | recorded versions differ |
+| PHP | `0.28.0` | [Packagist `0.28.0`](https://packagist.org/packages/axisvela/praxo-core) | recorded versions equal |
 | Perl | `0.23.1` | [CPAN (MetaCPAN index) `0.23.1`](https://metacpan.org/dist/Praxo-Core) | recorded versions equal |
 | PowerShell | `0.22.0` | [PowerShell Gallery `0.22.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | recorded versions equal |
 | Python | `0.29.0` | [PyPI `0.29.0`](https://pypi.org/project/praxo-core/) | recorded versions equal |

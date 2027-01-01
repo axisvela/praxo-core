@@ -153,6 +153,10 @@ class LanguageRegistryDocsTests(unittest.TestCase):
         self.assertIn(release_url, readme)
         self.assertIn(f'implementation(files("libs/{jar_name}"))', readme)
         self.assertIn("flatDir { dirs(\"libs\") }", readme)
+        if jar_ver == entry["published_version"]:
+            self.assertNotIn("not on Maven Central", readme)
+            self.assertNotIn("until Maven Central catches up", readme)
+            self.assertIn("Maven Central", readme)
         if jar_ver != entry["source_version"]:
             self.assertNotIn(f"praxo-core-{entry['source_version']}.jar", readme)
             self.assertNotIn(f"releases/tag/java/v{entry['source_version']}", readme)

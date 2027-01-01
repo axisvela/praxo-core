@@ -3,7 +3,7 @@
 在自己的应用中使用 Maven Central 已发布的 `com.axisvela:praxo-core:0.29.0`，
 要求 Java 21 或更新版本；Starter 命令需要 Maven 3.9 或更新版本，或使用带 Java 21
 工具链的 Gradle。无需检出 PRAXO-CORE 源码、API Key、模型服务或 AxisVela 产品。
-安装需要 Maven Central 访问、已有本地仓库缓存，或带标签的 GitHub Release JAR。
+安装需要 Maven Central 访问或已有本地仓库缓存。
 
 ## 选择边界
 
@@ -39,9 +39,10 @@ implementation 'com.axisvela:praxo-core:0.29.0'
 源码替代构建。测试会验证 Framework 版本，并确认 `Version` 来自已发布的
 `praxo-core-0.29.0.jar`。
 
-## Maven Central 发布之前
+## 可选：直接使用 GitHub Release JAR（Maven Central 已发布 `0.29.0`）
 
-源码 `0.29.0` 已发布到 Maven Central 并创建标签与 JAR Release，其
+`0.29.0` 已发布到 Maven Central，日常接入优先使用上面的坐标，不需要下载本地 JAR。
+如果需要离线/内网固定 JAR 路径，可使用对应
 [GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.29.0)
 发布已封存的
 [`praxo-core-0.29.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.29.0/praxo-core-0.29.0.jar)、
@@ -55,11 +56,13 @@ dependencies {
 }
 ```
 
-或使用本地 flat 目录仓库：
+`files(...)` 只加载这一个本地 JAR，不会解析 Maven 传递依赖；若使用 `flatDir`，
+须排除 Maven Central 上的 `com.axisvela` 组，避免本地缓存的 Maven 模块悄悄覆盖本地 JAR：
 
 ```kotlin
 repositories {
     flatDir { dirs("libs") }
+    mavenCentral { content { excludeGroup("com.axisvela") } }
 }
 
 dependencies {
@@ -67,8 +70,8 @@ dependencies {
 }
 ```
 
-此 `0.29.0` JAR 是最新已构建的官方源码发布产物，
-不是源码替代构建，也不会改变上述 Maven Central `0.29.0` Starter 验收。
+JVM 示例 Kotlin、Clojure、Groovy 与 Scala 默认使用 Maven Central 的 Java Core
+坐标，不单独发布包；上面的 `files(...)`/`flatDir` 仅为显式本地 JAR 备选。
 
 ## 应用源码
 

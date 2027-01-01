@@ -7,27 +7,28 @@ language and run the verification commands.
 
 ## Package Map
 
-| Language | Package | Current recommended version | Source version | Starter |
+| Language | Package | Published registry version (recommended) | Source version | Starter |
 | --- | --- | --- | --- | --- |
 | Go | `github.com/axisvela/praxo-core-go/v2` | `2.27.0` | `2.27.0` | [Go consumer](consumer-go.md) |
 | Python | `praxo-core` | `0.29.0` | `0.29.0` | [Python consumer](consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | `0.29.0` | `0.29.0` | [TypeScript consumer](consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | `0.29.0` | `0.29.0` | [Java consumer](consumer-java.md) |
 | Ruby | `praxo-core` | `0.27.0` | `0.27.0` | [Ruby starter](https://github.com/axisvela/praxo-core/tree/main/language/ruby/examples/consumer) |
-| PHP | `axisvela/praxo-core` | `0.27.0` | `0.28.0` | [PHP starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
+| PHP | `axisvela/praxo-core` | `0.28.0` | `0.28.0` | [PHP starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
 | Elixir | `praxo_core` | `0.27.1` | `0.27.1` | [Elixir starter](https://github.com/axisvela/praxo-core/tree/main/language/elixir/examples/consumer) |
 | Lua | `praxo-core` | `0.24.1-1` | `0.24.1-1` | [Lua starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
 | C# | `Praxo.Core` | `0.26.1` | `0.26.1` | [C# starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
 | Rust | `praxo-core` | `0.28.0` | `0.28.0` | [Rust starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
 | R | `praxocore` | `0.28.1` | `0.28.1` | [R starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
-For Java, `0.20.0` is the Maven Central recommended version. The `0.27.0`
-source-release JAR is attached to the
-[`java/v0.27.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)
-for Gradle `files(...)` or `flatDir` use until Maven Central catches up; the
-[Java consumer guide](consumer-java.md) documents the coordinates and checksum
-verification. The JVM samples Kotlin, Clojure, Groovy, and Scala consume this
-Java Core and do not publish separate packages.
+Java `0.29.0` is published on Maven Central and is the recommended installation
+(`com.axisvela:praxo-core:0.29.0`). Use Maven Central coordinates for normal
+consumers and CI verification; the [`java/v0.29.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.29.0)
+JAR with `SHA256.json` is an optional local-JAR fallback, not required to catch up
+with Central. `files(...)` or `flatDir` uses a local file rather than Maven
+transitive dependency resolution. The JVM samples Kotlin, Clojure, Groovy, and
+Scala use the Java Core Maven Central coordinates and do not publish separate
+packages; see the [Java consumer guide](consumer-java.md).
 
 The machine-readable map is
 [`agent-integration.json`](agent-integration.json). CI checks this table against

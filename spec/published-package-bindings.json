@@ -77,9 +77,9 @@
       "language": "Go",
       "registry": "Go module proxy / pkg.go.dev",
       "package": "github.com/axisvela/praxo-core-go/v2",
-      "publishedVersion": "v2.26.0",
-      "sourceTag": "go/v2.26.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "v2.27.0",
+      "sourceTag": "go/v2.27.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Haskell",
@@ -117,9 +117,9 @@
       "language": "PHP",
       "registry": "Packagist",
       "package": "axisvela/praxo-core",
-      "publishedVersion": "0.27.0",
-      "sourceTag": "php/v0.27.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.28.0",
+      "sourceTag": "php/v0.28.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Perl",
@@ -149,8 +149,8 @@
       "language": "R",
       "registry": "r-universe",
       "package": "praxocore",
-      "publishedVersion": "0.28.0",
-      "sourceTag": "r/v0.28.0",
+      "publishedVersion": "0.28.1",
+      "sourceTag": "r/v0.28.1",
       "specVersion": "0.5.0"
     },
     {

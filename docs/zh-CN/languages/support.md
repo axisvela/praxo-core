@@ -95,7 +95,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Erlang | `erlang/v0.26.0` | Hex `praxo_core_erlang==0.26.0` 已发布 | 源标签 0.26.0；2027-01-01 核验 Hex 0.26.0 注册表可用 |
 | Ruby | `ruby/v0.27.0` | RubyGems `praxo-core==0.27.0` 已发布 | 源标签 0.27.0；2027-01-01 核验 RubyGems 0.27.0 注册表可用 |
 | Lua | `lua/v0.24.1` | LuaRocks `praxo-core==0.24.1-1` 已发布 | 源标签 0.24.1；2027-01-01 核验 LuaRocks 0.24.1-1 托管 rockspec |
-| PHP | `php/v0.28.0` | Packagist `axisvela/praxo-core==0.27.0` 已发布 | 源标签 0.28.0 已推送；0.28.0 未发布；2026-12-30 Packagist API 核验 0.27.0 指向镜像提交 `fe93bff14e3e` |
+| PHP | `php/v0.28.0` | Packagist `axisvela/praxo-core==0.28.0` 已发布 | 源码标签 `php/v0.28.0` 与 split `v0.28.0` 均有 GitHub Release；2027-01-01 核验 Packagist 元数据及 `4666a35bab73` 上的隔离 Composer 消费者 |
 | Dart | `dart/v0.23.1` | pub.dev `praxo_core==0.23.1` 已发布 | 源标签 0.23.1；2027-01-01 核验 pub.dev 0.23.1 注册表可用 |
 | D | `d/v0.23.0` | DUB `praxo-core==0.21.0` 已发布 | 源码与 DUB 均为 0.21.0；2026-12-26 已核对 DUB 收录；DMD conformance 与 plugin-process CI 通过 |
 | Swift | `swift/v0.25.0` | SPI 收录 `0.23.0` | 2026-12-26 已核对 SPI 页面 Latest Release 为 `0.23.0`；消费者 smoke 未记录 |
@@ -138,7 +138,7 @@ SDK 分别按 [SDK 1.0 准入清单](../project/status/compatibility-policy.md#s
 | Nim | `0.23.0` | 未记录发布 | 不推断可获取性 |
 | OCaml | `0.25.0` | 未记录发布 | 不推断可获取性 |
 | Objective-C | `0.23.0` | 未记录发布 | 不推断可获取性 |
-| PHP | `0.28.0` | [Packagist `0.27.0`](https://packagist.org/packages/axisvela/praxo-core) | 记录版本不同 |
+| PHP | `0.28.0` | [Packagist `0.28.0`](https://packagist.org/packages/axisvela/praxo-core) | 记录版本一致 |
 | Perl | `0.23.1` | [CPAN (MetaCPAN index) `0.23.1`](https://metacpan.org/dist/Praxo-Core) | 记录版本一致 |
 | PowerShell | `0.22.0` | [PowerShell Gallery `0.22.0`](https://www.powershellgallery.com/packages/praxo-core-ps) | 记录版本一致 |
 | Python | `0.29.0` | [PyPI `0.29.0`](https://pypi.org/project/praxo-core/) | 记录版本一致 |

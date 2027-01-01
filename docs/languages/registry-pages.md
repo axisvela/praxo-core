@@ -103,7 +103,7 @@ README, and [verification evidence](../project/evaluation/verification-evidence.
 | RubyGems / Hex / DUB / Nimble / V / r-universe / Octave | Native description/summary and README | Do not invent unsupported keyword fields; RubyGems metadata URI fields are not tags |
 | LuaRocks | Current rockspec summary/detailed introduction and README | Historical rockspecs are not rewritten; live labels require a separate registry audit |
 | Swift / Julia / C / C++ / Fortran / COBOL / Delphi / Objective-C / Zig / MATLAB | Source README, registry and coding-agent entries, repository topic proposal | No universal keyword field; external package indexes and File Exchange metadata need their own audit |
-| PHP / Packagist | Composer metadata, generated README, registry and coding-agent entries | Split `v0.28.0` is synchronized; recorded Packagist index remains `0.27.0`; rendered-page re-audit pending |
+| PHP / Packagist | Composer metadata, generated README, registry and coding-agent entries | Packagist `v0.28.0` metadata and isolated Composer consumer install verified 2027-01-01; full visual/rendered-page audit pending |
 
 These are source changes, not claims that an already-published artifact or
 rendered registry page has been refreshed. A future authorized release must

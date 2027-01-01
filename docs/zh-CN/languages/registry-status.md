@@ -39,7 +39,7 @@ GitHub Latest 仅代表根 praxo-core 公共部分发布，不代表最近发布
 | Erlang | Hex | `0.26.0` | https://hex.pm/packages/praxo_core_erlang/0.26.0 | 已发布 0.26.0；当前源码标签 `erlang/v0.26.0` 已推送；2027-01-01 核验注册表可用性 |
 | Ruby | RubyGems | `0.27.0` | https://rubygems.org/gems/praxo-core/versions/0.27.0 | 已发布 0.27.0；当前源码标签 `ruby/v0.27.0` 已推送；2027-01-01 核验注册表可用性 |
 | Lua | LuaRocks | `0.24.1-1` | https://luarocks.org/modules/hanhhuiwen/praxo-core/0.24.1-1 | 已发布 0.24.1-1；当前源码标签 `lua/v0.24.1` 已推送；2027-01-01 核验托管 rockspec |
-| PHP | Packagist | `0.27.0` | https://packagist.org/packages/axisvela/praxo-core#v0.27.0 | 源码 `php/v0.28.0` 与 split `v0.28.0` 均有 GitHub Release；split 提交 `4666a35bab73` 与 211 个生成文件一致；2027-01-01 暂存制品的隔离 Composer allow/deny 与缺失文件负控通过；Packagist 仍索引 `fe93bff14e3e` 上的 0.27.0，尚非新 split |
+| PHP | Packagist | `0.28.0` | https://packagist.org/packages/axisvela/praxo-core#v0.28.0 | 源码 `php/v0.28.0` 与 split `v0.28.0` 均有 GitHub Release；2027-01-01 核验 Packagist API 与页面元数据为 `v0.28.0`，指向 split 提交 `4666a35bab73`（211 个生成文件）；无 path 仓库或本地回退的隔离 Packagist Composer 安装 `0.28.0` 通过 allow/deny 消费者测试、autoload 与 `PluginProcessHost.php` 检查 |
 | Dart | pub.dev | `0.23.1` | https://pub.dev/packages/praxo_core/versions/0.23.1 | 已发布 0.23.1；当前源码标签 `dart/v0.23.1` 已推送；2027-01-01 核验 pub.dev 元数据；公共 API 已有 dartdoc 覆盖 |
 | D | DUB | `0.21.0` | https://code.dlang.org/packages/praxo-core | 已记录注册表 0.21.0；当前源码 `d/v0.23.0` 与 split `v0.23.0` 均有 GitHub Release；2027-01-01 核验当前 split 载荷；本次检查不刷新 DUB 索引声明 |
 | Swift | SPM / Swift Package Index | `0.23.0` | https://swiftpackageindex.com/axisvela/praxo-core-swift | 已记录索引 0.23.0；当前源码 `swift/v0.25.0` 与 split `v0.25.0` 均有 GitHub Release；2027-01-01 核验当前 split 载荷；SPI 索引与消费者 smoke 未复核 |
