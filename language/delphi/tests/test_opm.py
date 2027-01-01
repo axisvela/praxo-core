@@ -25,8 +25,10 @@ class PackageTests(unittest.TestCase):
         self.root.mkdir()
         self.src = self.root / "src"
         self.src.mkdir()
-        for source in (ROOT / "src").glob("praxo*.pas"):
-            shutil.copy2(source, self.src / source.name)
+        for source in (ROOT / "src").rglob("praxo*.pas"):
+            destination = self.src / source.relative_to(ROOT / "src")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
         for source in (ROOT / "VERSION", ROOT / DESCRIPTOR):
             shutil.copy2(source, self.root / source.name)
         self.tree = ET.parse(self.root / DESCRIPTOR)

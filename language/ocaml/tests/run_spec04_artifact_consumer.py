@@ -86,7 +86,7 @@ def compile_case(compiler: str, runtime: str, installed: Path, temp: Path,
         fail_compile(proc, module)
         if proc.returncode != 0:
             return
-    for module in ("praxo_candidate_contract", "praxo_candidate_support"):
+    for module in ("praxo_candidate_contract", "praxo_candidate_support", "praxo_candidate_options"):
         proc = ocamlc(["-c", "-I", str(build), "-o", str(build / (module + ".cmo")),
                        str(src / (module + ".ml"))])
         fail_compile(proc, module)
@@ -126,7 +126,7 @@ def compile_case(compiler: str, runtime: str, installed: Path, temp: Path,
     for module in (local.BASE_MODULES + ["praxo_core", "praxo_portable_shared_validation",
                     "praxo_portable_shared_config",
                     "praxo_candidate_contract", "praxo_candidate_support",
-                    "praxo_candidate"] + local.CONTRACT04_MODULES + local.SPEC04_TEST_MODULES):
+                    "praxo_candidate_options", "praxo_candidate"] + local.CONTRACT04_MODULES + local.SPEC04_TEST_MODULES):
         objects.append(str(build / (module + ".cmo")))
     run_env = dict(env)
     run_env["PRAXO_SPEC_ROOT"] = str(installed / "tests" / "spec")

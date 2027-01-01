@@ -22,7 +22,7 @@ end
 
 function snapshot()
     version = version_of(joinpath(@__DIR__, "Project.toml"))
-    spec = PRAXO_CONTRACT_VERSION
+    spec = PraxoCore.SPEC_VERSION
     candidate = getfield(PraxoCore, :Candidate)
     contract = getfield(PraxoCore, :Contract04)
     root_names = exported_names(PraxoCore, "PraxoCore")

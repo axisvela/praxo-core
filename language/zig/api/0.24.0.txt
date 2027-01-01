@@ -16,6 +16,7 @@ AssemblyResult
 Bindings
 Boundary
 CANDIDATE_VERSION
+CONTRACT_VERSION
 CallLimit
 CancelToken
 Candidate

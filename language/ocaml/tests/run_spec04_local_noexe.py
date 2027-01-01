@@ -201,7 +201,7 @@ def main() -> int:
         for module in ("praxo_portable_shared_validation", "praxo_portable_shared_config",
                        "praxo_portable_config"):
             compile_impl(src / "experimental" / (module + ".ml"), module)
-        for module in ("praxo_candidate_contract", "praxo_candidate_support"):
+        for module in ("praxo_candidate_contract", "praxo_candidate_support", "praxo_candidate_options"):
             compile_impl(src / (module + ".ml"), module)
         compile_interface(src / "praxo_candidate.mli", "praxo_candidate")
         compile_impl(src / "praxo_candidate.ml", "praxo_candidate")
@@ -217,7 +217,7 @@ def main() -> int:
         for module in (BASE_MODULES + ["praxo_core", "praxo_portable_shared_validation",
                         "praxo_portable_shared_config", "praxo_portable_config",
                         "praxo_candidate_contract", "praxo_candidate_support",
-                        "praxo_candidate"] + CONTRACT04_MODULES + SPEC04_TEST_MODULES):
+                        "praxo_candidate_options", "praxo_candidate"] + CONTRACT04_MODULES + SPEC04_TEST_MODULES):
             objects.append(str(build / (module + ".cmo")))
         bytecode = temp / "spec04_consumer.byte"
         stub_dll = build_stub_library(

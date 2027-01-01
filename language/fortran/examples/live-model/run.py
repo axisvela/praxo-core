@@ -9,6 +9,7 @@ BUILD = ROOT / "build" / "live-model-example"
 BUILD.mkdir(parents=True, exist_ok=True)
 sources = [
     ROOT / "src" / "praxo_types.f90",
+    ROOT / "src" / "praxo_lifecycle.f90",
     ROOT / "src" / "praxo_unicode.f90",
     ROOT / "src" / "praxo_interfaces.f90",
     ROOT / "src" / "praxo_json.f90",
@@ -19,6 +20,7 @@ sources = [
     ROOT / "src" / "praxo_middleware.f90",
     ROOT / "src" / "praxo_openai.f90",
     ROOT / "src" / "praxo_agent_types.f90",
+    ROOT / "src" / "praxo_agent_hooks.f90",
     ROOT / "src" / "praxo_agent.f90",
     Path(__file__).with_name("live_model_example.f90"),
 ]
