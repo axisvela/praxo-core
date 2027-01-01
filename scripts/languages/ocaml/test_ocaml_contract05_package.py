@@ -23,6 +23,9 @@ class OcamlContract05PackageTests(unittest.TestCase):
             self.assertIn("src/adapters/praxo_otlp" + suffix, self.files)
         self.assertIn(b"(public_name praxo-core.otlp)", self.files["src/adapters/dune"])
         self.assertNotIn(b"praxo_otlp", self.files["src/dune"])
+        private = self.files["src/dune"].decode().split("(private_modules ", 1)[1].split(")", 1)[0].split()
+        self.assertNotIn("praxo_types", private)
+        self.assertNotIn("praxo_observation", private)
 
     def test_packaged_tests_execute_current_contract_and_lifecycle(self):
         for module in SPEC05_TEST_MODULES + ["praxo_lifecycle"]:

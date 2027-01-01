@@ -217,7 +217,7 @@ Policy hooks are not sandbox isolation; checkpoints are not external transaction
     stage_contract05(root, sdk, copy, package_input, files)
     modules = " ".join(SRC_MODULES + OPTIONAL_MODULES + EXPERIMENTAL_MODULES + CONTRACT04_MODULES + CORRELATION_MODULES)
     private_modules = " ".join(module for module in SRC_MODULES
-                               if module not in ("praxo_core", "praxo_candidate"))
+                               if module not in ("praxo_core", "praxo_candidate", "praxo_types", "praxo_observation"))
     files["src/dune"] = f"""(library
  (name praxo_core)
  (public_name praxo-core)
