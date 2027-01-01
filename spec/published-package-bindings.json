@@ -13,9 +13,9 @@
       "language": "C#",
       "registry": "NuGet",
       "package": "Praxo.Core",
-      "publishedVersion": "0.25.0",
-      "sourceTag": "csharp/v0.25.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.26.1",
+      "sourceTag": "csharp/v0.26.1",
+      "specVersion": "0.5.0"
     },
     {
       "language": "C++",
@@ -37,9 +37,9 @@
       "language": "Dart",
       "registry": "pub.dev",
       "package": "praxo_core",
-      "publishedVersion": "0.22.0",
-      "sourceTag": "dart/v0.22.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.23.1",
+      "sourceTag": "dart/v0.23.1",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Delphi / Free Pascal",
@@ -53,17 +53,17 @@
       "language": "Elixir",
       "registry": "Hex",
       "package": "praxo_core",
-      "publishedVersion": "0.26.0",
-      "sourceTag": "elixir/v0.26.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.27.1",
+      "sourceTag": "elixir/v0.27.1",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Erlang",
       "registry": "Hex",
       "package": "praxo_core_erlang",
-      "publishedVersion": "0.25.0",
-      "sourceTag": "erlang/v0.25.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.26.0",
+      "sourceTag": "erlang/v0.26.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "GNU Octave",
@@ -85,25 +85,25 @@
       "language": "Haskell",
       "registry": "Hackage",
       "package": "praxo-core",
-      "publishedVersion": "0.23.0",
-      "sourceTag": "haskell/v0.23.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.24.0",
+      "sourceTag": "haskell/v0.24.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Java",
       "registry": "Maven Central",
       "package": "com.axisvela:praxo-core",
-      "publishedVersion": "0.20.0",
-      "sourceTag": "java/v0.20.0",
-      "specVersion": "0.3.0"
+      "publishedVersion": "0.29.0",
+      "sourceTag": "java/v0.29.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Lua",
       "registry": "LuaRocks",
       "package": "praxo-core",
-      "publishedVersion": "0.23.0-1",
-      "sourceTag": "lua/v0.23.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.24.1-1",
+      "sourceTag": "lua/v0.24.1",
+      "specVersion": "0.5.0"
     },
     {
       "language": "MATLAB",
@@ -125,49 +125,49 @@
       "language": "Perl",
       "registry": "CPAN (MetaCPAN index)",
       "package": "Praxo::Core",
-      "publishedVersion": "0.22.0",
-      "sourceTag": "perl/v0.22.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.23.1",
+      "sourceTag": "perl/v0.23.1",
+      "specVersion": "0.5.0"
     },
     {
       "language": "PowerShell",
       "registry": "PowerShell Gallery",
       "package": "praxo-core-ps",
-      "publishedVersion": "0.21.0",
-      "sourceTag": "powershell/v0.21.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.22.0",
+      "sourceTag": "powershell/v0.22.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Python",
       "registry": "PyPI",
       "package": "praxo-core",
-      "publishedVersion": "0.28.0",
-      "sourceTag": "python/v0.28.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.29.0",
+      "sourceTag": "python/v0.29.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "R",
       "registry": "r-universe",
       "package": "praxocore",
-      "publishedVersion": "0.27.0",
-      "sourceTag": "r/v0.27.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.28.0",
+      "sourceTag": "r/v0.28.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Ruby",
       "registry": "RubyGems",
       "package": "praxo-core",
-      "publishedVersion": "0.26.0",
-      "sourceTag": "ruby/v0.26.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.27.0",
+      "sourceTag": "ruby/v0.27.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Rust",
       "registry": "crates.io",
       "package": "praxo-core",
-      "publishedVersion": "0.27.0",
-      "sourceTag": "rust/v0.27.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.28.0",
+      "sourceTag": "rust/v0.28.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "Swift",
@@ -181,9 +181,9 @@
       "language": "TypeScript",
       "registry": "npm",
       "package": "@axisvela/praxo-core",
-      "publishedVersion": "0.28.0",
-      "sourceTag": "typescript/v0.28.0",
-      "specVersion": "0.4.0"
+      "publishedVersion": "0.29.0",
+      "sourceTag": "typescript/v0.29.0",
+      "specVersion": "0.5.0"
     },
     {
       "language": "V",

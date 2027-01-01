@@ -130,9 +130,9 @@ do not repair them. A new publication and a fresh audit are still required.
 | Language | Published evidence | Version | Observed defect | Acceptance |
 | --- | --- | --- | --- | --- |
 | Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.26.0) | `v2.26.0` | Published 2026-12-30; Go proxy module download, consumer upgrade and allow/deny verified | Rendered-page re-audit pending |
-| Python | [PyPI](https://pypi.org/project/praxo-core/0.28.0/) | `0.28.0` | Published 2026-12-30; downloaded wheel digest, isolated installed consumer and conformance verified | Rendered-page re-audit pending |
-| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.28.0) | `0.28.0` | Published 2026-12-30 after staged approval; tarball digest and isolated consumer verified | Rendered-page re-audit pending |
-| Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/praxo-core-0.20.0.pom) | `0.20.0` | Published 2026-12-19; SCM tag is `java/v0.20.0`; page re-audit pending | Rendered-page re-audit pending |
+| Python | [PyPI](https://pypi.org/project/praxo-core/0.29.0/) | `0.29.0` | Published 2027-01-01; PyPI version metadata verified; rendered-page re-audit pending | Rendered-page re-audit pending |
+| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.29.0) | `0.29.0` | Published 2027-01-01 after staged approval; npm version metadata verified; rendered-page re-audit pending | Rendered-page re-audit pending |
+| Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.29.0/praxo-core-0.29.0.pom) | `0.29.0` | Published 2027-01-01; SCM tag is `java/v0.29.0`; GitHub Release JAR built; rendered-page re-audit pending | Rendered-page re-audit pending |
 | Rust | [crates.io](https://crates.io/crates/praxo-core/0.13.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.12.0) | `0.12.0` | Published 2026-11-29; page re-audit pending | Rendered-page re-audit pending |
 | Dart | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.10.0) | `0.10.0` | 0.8.0 snapshot recorded a stale README install; 0.10.0 page not re-audited | Rendered-page re-audit pending |

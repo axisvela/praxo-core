@@ -2,7 +2,7 @@
 
 - Tier: core
 - SPEC_VERSION: 0.5.0
-- Source version: 0.22.0 (`powershell/v0.22.0`, source tag not created yet; staged in source metadata)
+- Source version: 0.22.0 (`powershell/v0.22.0`, source tag pushed to origin)
 
 The PowerShell Core is a shared-runtime wrapper over the C# Core. The agent
 loop, policy, middleware, checkpoints, and event contracts execute in the C#

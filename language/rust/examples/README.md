@@ -1,6 +1,6 @@
 # Rust Examples
 
-- [`consumer/`](consumer/): published crates.io `praxo-core@0.27.0` starter with
+- [`consumer/`](consumer/): published crates.io `praxo-core@0.28.0` starter with
   deterministic allow/deny checks.
 - [`live-model/`](live-model/): published-package OpenAI-compatible endpoint using
   the optional `http-ureq` feature and `qwen3.5:4b` via Ollama.

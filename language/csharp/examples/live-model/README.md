@@ -1,6 +1,6 @@
 # C# Live Model
 
-This example uses published NuGet `Praxo.Core==0.25.0` to connect the C# Core to
+This example uses published NuGet `Praxo.Core==0.26.1` to connect the C# Core to
 an OpenAI-compatible endpoint and registers one low-risk `get_time` tool.
 
 ## Run

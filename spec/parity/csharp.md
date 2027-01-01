@@ -2,14 +2,14 @@
 
 - Tier: core
 - SPEC_VERSION: 0.5.0
-- Source version: 0.26.1 (`csharp/v0.26.1`, source tag not created yet; staged in source metadata)
+- Source version: 0.26.1 (`csharp/v0.26.1`, source tag pushed to origin)
 
 The C# core passes all eleven vectors and checks a public API snapshot. The
 rows below map the implemented surface to the Go reference. `partial` means the
 C# API covers the vector behavior and the common path, but not every optional
 Go hook or adapter feature.
 
-Source version `0.26.1` (source tag `csharp/v0.26.1`, source tag not created yet; staged in source metadata) targets `SPEC_VERSION` `0.4.0`. It
+Source version `0.26.1` (source tag `csharp/v0.26.1`, source tag pushed to origin) targets `SPEC_VERSION` `0.4.0`. It
 passes all 11 common `governance` vectors on real `Agent` runs (skipping only the
 Go-only `on-tool-call` seam without counting it as a pass) and adds public native
 `0.4.0` portable configuration with host-bound MCP lifecycle

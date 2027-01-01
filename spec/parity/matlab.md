@@ -4,7 +4,7 @@
 - SPEC_VERSION: 0.5.0
 
 `matlab/v0.24.0` ships the core loop plus the governed execution path bound to
-active `SPEC_VERSION` 0.4.0. The source release (source tag not created yet (staged in source metadata)) adds the three public
+active `SPEC_VERSION` 0.4.0. The source release (source tag pushed to origin) adds the three public
 `0.4.0` component surfaces in the shared MATLAB/Octave Core: approval-integrity
 governance on the public Agent path, strict portable configuration/MCP
 preflight and lifecycle, and governed delegation with shared root budgets,

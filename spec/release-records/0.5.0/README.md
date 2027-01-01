@@ -27,9 +27,9 @@ record; this file is the activation narrative context and is not a runtime fixtu
 (`spec/contract-0.5.0/`). The `0.4.0` vectors, wire, execution and component
 fixtures are frozen in `spec/vectors-0.4.0`, `spec/wire-0.4.0`,
 `spec/execution-0.4.0` and `spec/contract-0.4.0` as a supported contract.
-The Go reference source candidate `go/v2.27.0` and the 29 non-Go Core
-implementations carry active `0.5.0` source bindings; their 30 new minor source
-tags are staged in source metadata and not created. COBOL remains bound to the
+The Go reference source `go/v2.27.0` and the 29 non-Go Core
+implementations carry active `0.5.0` source bindings; all 30 current source
+tags, including patch tags for C#, Dart, Elixir, Lua, Perl and R, are pushed. COBOL remains bound to the
 supported `0.4.0` contract. All 30 active implementations pass the 56 correlation
 vectors and 24 COR model scenarios; lifecycle-v1 OTel adapter sources exist in
 Go, Python, TypeScript, Java, Rust, C, C++, C#, D, Elixir, Julia,

@@ -4,12 +4,12 @@
 - SPEC_VERSION: 0.5.0
 
 Source version `0.24.1` (distribution `0.24.1-1`,
-source tag `lua/v0.24.1` not created yet (staged in source metadata)) targets `SPEC_VERSION` `0.4.0`
+source tag `lua/v0.24.1` pushed to origin (pushed to origin)) targets `SPEC_VERSION` `0.4.0`
 with native support for the 11 common `0.4.0` governance vectors, public `0.4.0`
 portable configuration with host-bound MCP preflight/lifecycle, and public `0.4.0`
 governed delegation over real Agent runs (`praxo.contract04`).
 
-`lua/v0.1.0` shipped the core loop; source `0.24.1-1` (tag `lua/v0.24.1` staged in source metadata and not created to
+`lua/v0.1.0` shipped the core loop; source `0.24.1-1` (tag `lua/v0.24.1` pushed to origin to
 origin) targets the `0.4.0` execution contract. The Core passes all eleven vector groups, its core and execution
 tests, its public API snapshot, and an isolated packaged consumer. `partial`
 marks a surface that covers the vector behavior and common path but not every

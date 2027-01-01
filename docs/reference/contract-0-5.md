@@ -9,7 +9,7 @@ The [0.5.0 specification record](https://github.com/axisvela/praxo-core/blob/mai
 and [scope manifest](https://github.com/axisvela/praxo-core/blob/main/spec/release-records/0.5.0/contract.json)
 activate the execution correlation profile for its declared scope. The Go
 reference source candidate `go/v2.27.0` and 29 non-Go Core Framework
-Implementations carry active `0.5.0` source bindings with staged source tags;
+Implementations carry active `0.5.0` source bindings with pushed source tags;
 COBOL remains bound to the supported `0.4.0` contract.
 
 ## Activated Scope

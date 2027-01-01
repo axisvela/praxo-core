@@ -33,18 +33,19 @@ design.
   synchronous-helper-only implementations remain documented and are not
   automatically governed.
 - **Distribution:** all 31 current Core source tags and the 12 Bridge/Sample
-  snapshot tags exist on origin. Go module `v2.25.0`, PyPI `0.27.0` and npm
-  `0.27.0` are published; Java source tag `java/v0.27.0` was built while Maven
-  Central remains at `0.20.0`. Historical tags and release notes retain their
+  snapshot tags exist on origin. Go module `v2.26.0`, PyPI `0.29.0` and npm
+  `0.29.0` are published; Java source tags through `java/v0.29.0` were built
+  while Maven Central remains at `0.20.0`. Historical tags and release notes retain their
   recorded versions. Planned implementations remain without release bindings.
-- **Staged 2026-12-30 source versions:** the 14 implementations that removed
-  legacy `SubagentManager` after their last published tags are staged for the
-  next 0.x minor source version without rewriting any published API snapshot:
-  Python/TypeScript/Java `0.29.0`, Rust `0.28.0`, C# `0.26.0`,
+- **0.5.0 source tags created 2027-01-01:** the 14 implementations that removed
+  legacy `SubagentManager` after their last published tags received source tags
+  for the next 0.x minor source version without rewriting any published API
+  snapshot: Python/TypeScript/Java `0.29.0`, Rust `0.28.0`, C# `0.26.0`,
   PowerShell `0.22.0`, PHP `0.28.0`, Swift `0.25.0`, D `0.23.0`, Dart `0.23.0`,
-  Delphi `0.24.0`, Elixir `0.27.0`, Ruby `0.27.0`, and V `0.23.0`. Published
-  versioned snapshots remain immutable; new source snapshots are generated at
-  the target version and the staged source tags are not created.
+  Delphi `0.24.0`, Elixir `0.27.0`, Ruby `0.27.0`, and V `0.23.0`. Patch tags
+  `csharp/v0.26.1`, `dart/v0.23.1`, `elixir/v0.27.1`, `lua/v0.24.1`,
+  `perl/v0.23.1` and `r/v0.28.1` supersede release-gate failures without moving
+  any immutable tag. Published versioned snapshots remain immutable.
 
 ## Go
 

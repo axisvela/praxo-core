@@ -7,7 +7,7 @@
 [0.5.0 规范记录](https://github.com/axisvela/praxo-core/blob/main/spec/release-records/0.5.0/README.md)
 和[范围清单](https://github.com/axisvela/praxo-core/blob/main/spec/release-records/0.5.0/contract.json)
 在声明范围内激活执行关联 profile。Go 参考源码候选 `go/v2.27.0` 与 29 个非 Go
-Core 框架实现均携带活动 `0.5.0` 源码绑定及暂存源码标签；COBOL 仍绑定 supported
+Core 框架实现均携带活动 `0.5.0` 源码绑定及已推送源码标签；COBOL 仍绑定 supported
 `0.4.0` 契约。
 
 ## 激活范围

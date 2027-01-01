@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.5.0
 
-Source version `0.31.0` (source tag `c/v0.31.0`, not created yet (staged in source metadata)) binds active `SPEC_VERSION` `0.4.0` and adds public native `0.4.0` portable configuration/host-bound MCP (`include/praxo_config04.h`) and governed delegation (`include/praxo_delegation04.h`) alongside governance `v1` common-vector execution on the real C agent loop. Registry versions remain separate. The C11 Core exercises all eleven vector groups through a
+Source version `0.31.0` (source tag `c/v0.31.0`, pushed to origin (pushed to origin)) binds active `SPEC_VERSION` `0.4.0` and adds public native `0.4.0` portable configuration/host-bound MCP (`include/praxo_config04.h`) and governed delegation (`include/praxo_delegation04.h`) alongside governance `v1` common-vector execution on the real C agent loop. Registry versions remain separate. The C11 Core exercises all eleven vector groups through a
 public Core API for memory, events, checkpoints, policy, context, middleware, and
 the agent loop. JSON remains the wire-level primitive; `partial` marks a surface
 that is narrower than the corresponding Go type or provider integration.

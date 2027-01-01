@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.5.0
 
-Source `perl/v0.23.1` (version `0.23.1`, source tag not created yet (staged in source metadata)) ships the core loop and execution contract 0.4.0
+Source `perl/v0.23.1` (version `0.23.1`, source tag pushed to origin) ships the core loop and execution contract 0.4.0
 governance, native portable configuration/MCP, and governed delegation.
 The Core passes all eleven vector groups at `SPEC_VERSION` 0.4.0,
 its native test suite, and its public API snapshot, which
@@ -102,7 +102,7 @@ The ledger uses `threads::shared` locking; callback policies must be available
 in the executing interpreter or fail closed. Queue workers run one Agent at a
 time through `run_next`; thread-safe admission is not parallel tool execution.
 Non-ithreads Perl and non-Windows operating systems have not been runtime tested.
-CPAN publication is recorded separately from the staged source tag not created.
+CPAN publication is recorded separately from the pushed source tag release.
 
 ## Execution Contract 0.3.0
 

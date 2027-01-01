@@ -3,7 +3,7 @@
 - Tier: core
 - SPEC_VERSION: 0.5.0
 
-Source tag `fortran/v0.25.0` (source version `0.24.0`, source tag not created yet (staged in source metadata); no registry publication inferred) binds SPEC 0.4.0. All 65 vectors in eleven groups against active SPEC `0.4.0`, native
+Source tag `fortran/v0.25.0` (source version `0.24.0`, source tag pushed to origin; no registry publication inferred) binds SPEC 0.4.0. All 65 vectors in eleven groups against active SPEC `0.4.0`, native
 regression tests, the `spec04-tests` native suite, and the API declaration snapshot
 `api/0.24.0.txt` pass locally; the remote `fortran-conformance` job runs the same
 suite plus the native packaged-artifact consumer. `partial` marks a surface that

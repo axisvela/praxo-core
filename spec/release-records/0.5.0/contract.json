@@ -209,36 +209,5 @@
     "gitTagsCreatedInActivationChange": false,
     "registryPublicationPerformedByActivation": false
   },
-  "stagedSourceTags": {
-    "Go": "go/v2.27.0",
-    "Python": "python/v0.29.0",
-    "TypeScript": "typescript/v0.29.0",
-    "Java": "java/v0.29.0",
-    "Rust": "rust/v0.28.0",
-    "C#": "csharp/v0.26.1",
-    "C": "c/v0.31.0",
-    "PHP": "php/v0.28.0",
-    "Ruby": "ruby/v0.27.0",
-    "Lua": "lua/v0.24.1",
-    "Dart": "dart/v0.23.1",
-    "Elixir": "elixir/v0.27.1",
-    "Perl": "perl/v0.23.1",
-    "R": "r/v0.28.1",
-    "Erlang": "erlang/v0.26.0",
-    "Julia": "julia/v0.25.0",
-    "PowerShell": "powershell/v0.22.0",
-    "MATLAB": "matlab/v0.24.0",
-    "Octave": "octave/v0.24.0",
-    "C++": "cpp/v0.26.0",
-    "D": "d/v0.23.0",
-    "Nim": "nim/v0.23.0",
-    "Objective-C": "objc/v0.23.0",
-    "Zig": "zig/v0.24.0",
-    "OCaml / Caml": "ocaml/v0.25.0",
-    "Haskell": "haskell/v0.24.0",
-    "V": "v/v0.23.0",
-    "Delphi": "delphi/v0.24.0",
-    "Swift": "swift/v0.25.0",
-    "Fortran": "fortran/v0.25.0"
-  }
+  "stagedSourceTags": {}
 }

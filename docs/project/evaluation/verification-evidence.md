@@ -1,6 +1,6 @@
 # Verification Evidence
 
-**Status:** public evidence summary, current-state reconciliation 2026-12-30. Root common part release: `2.24.0` (root tag `v2.24.0`, GitHub Latest). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` staged in source metadata and not created; published Go module proxy `v2.26.0`). Earlier records retain
+**Status:** public evidence summary, current-state reconciliation 2027-01-01. Root common part release: `2.24.0` (root tag `v2.24.0`, GitHub Latest). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` pushed to origin with GitHub Release; published Go module proxy `v2.26.0`). Earlier records retain
 their original revisions and limits.
 
 This page indexes the verification claims PRAXO-CORE can support today. It is a
@@ -81,21 +81,21 @@ Registry links name the current published version; the consumer-smoke rows above
 name the version that was actually installed.
 
 - [Current registry versions and addresses](../../languages/registry-status.md)
-- [praxo-core 0.28.0 on PyPI](https://pypi.org/project/praxo-core/0.28.0/)
-- [@axisvela/praxo-core 0.28.0 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.28.0)
-- [praxo-core 0.27.0 on crates.io](https://crates.io/crates/praxo-core/0.27.0)
-- [praxo_core 0.22.0 on pub.dev](https://pub.dev/packages/praxo_core/versions/0.22.0)
-- [praxo-core 0.26.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.26.0)
-- [praxo-core 0.23.0-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.23.0-1)
-- [praxo_core 0.26.0 on Hex](https://hex.pm/packages/praxo_core/0.26.0)
-- [praxo-core 0.23.0 on Hackage](https://hackage.haskell.org/package/praxo-core-0.23.0)
-- [Praxo.Core 0.25.0 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.25.0)
+- [praxo-core 0.29.0 on PyPI](https://pypi.org/project/praxo-core/0.29.0/)
+- [@axisvela/praxo-core 0.29.0 on npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.29.0)
+- [praxo-core 0.28.0 on crates.io](https://crates.io/crates/praxo-core/0.28.0)
+- [praxo_core 0.23.1 on pub.dev](https://pub.dev/packages/praxo_core/versions/0.23.1)
+- [praxo-core 0.27.0 on RubyGems](https://rubygems.org/gems/praxo-core/versions/0.27.0)
+- [praxo-core 0.24.1-1 on LuaRocks](https://luarocks.org/modules/hanhhuiwen/praxo-core/0.24.1-1)
+- [praxo_core 0.27.1 on Hex](https://hex.pm/packages/praxo_core/0.27.1)
+- [praxo-core 0.24.0 on Hackage](https://hackage.haskell.org/package/praxo-core-0.24.0)
+- [Praxo.Core 0.26.1 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.26.1)
 - [axisvela/praxo-core 0.27.0 on Packagist](https://packagist.org/packages/axisvela/praxo-core#v0.27.0)
-- [praxo_core_erlang 0.25.0 on Hex](https://hex.pm/packages/praxo_core_erlang/0.25.0)
-- [praxo-core-ps 0.21.0 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.21.0)
-- [Praxo-Core 0.22.0 on MetaCPAN](https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.22.0)
+- [praxo_core_erlang 0.26.0 on Hex](https://hex.pm/packages/praxo_core_erlang/0.26.0)
+- [praxo-core-ps 0.22.0 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.22.0)
+- [Praxo-Core 0.23.1 on MetaCPAN](https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.23.1)
 - [praxo-core 0.21.0 on DUB](https://code.dlang.org/packages/praxo-core)
-- [com.axisvela:praxo-core 0.20.0 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.20.0/)
+- [com.axisvela:praxo-core 0.29.0 on Maven Central](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.29.0/)
 - [Governed workspace example](https://github.com/axisvela/praxo-core/tree/main/language/go/examples/governed-workspace)
 - [Governed execution design](../../reference/governed-execution.md)
 - [OpenTelemetry runnable example](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/otel/example)
@@ -105,6 +105,12 @@ name the version that was actually installed.
 - [Workspace adapter directory](https://github.com/axisvela/praxo-core/tree/main/language/go/adapters/workspace)
 - [Containment assessment](../../security/containment.md)
 - [RHEOVELA](https://github.com/axisvela/rheovela), [PRAXOVELA](https://github.com/axisvela/praxovela), and [AKROVELA](https://github.com/axisvela/akrovela) repositories
+
+## 0.5.0 Source Tag and Registry Verification (2027-01-01)
+
+- All 30 current Core source tags were pushed to origin; the six release-gate patch tags are `csharp/v0.26.1`, `dart/v0.23.1`, `elixir/v0.27.1`, `lua/v0.24.1`, `perl/v0.23.1` and `r/v0.28.1`. Release-language-audit runs passed for the tags and `spec/v0.5.0`.
+- Registry workflows passed for the six patch tags and the earlier 0.5.0 tag workflows; verified registry versions are recorded in [Registry Publication Status](../../languages/registry-status.md). Python, TypeScript, Rust, C#, Ruby, Elixir, Erlang, Lua, Perl, Haskell and PowerShell metadata/pages were checked on 2027-01-01; Java Maven Central publishes `0.29.0` with `java/v0.29.0` JAR/Release assets; Packagist remains `0.27.0`; R r-universe remains `0.28.0` with the `0.28.1` rebuild pending; Go module proxy remains `v2.26.0` with source release `go/v2.27.0`.
+- These checks establish source-tag, workflow, and registry metadata presence where stated; they do not claim a fresh package-install or production acceptance run for every registry version.
 
 ## Post-Publication Registry Retrieval (2026-12-25)
 

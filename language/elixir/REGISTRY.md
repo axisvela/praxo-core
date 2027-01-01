@@ -15,7 +15,7 @@ the installed package version before relying on a feature.
 | Package | `praxo_core` |
 | Registry | [Hex](https://hex.pm/packages/praxo_core) |
 | Version | `0.27.1` |
-| Install | `{:praxo_core, "~> 0.26.0"}` |
+| Install | `{:praxo_core, "~> 0.27.1"}` |
 | Install (source/release prepared) | `{:praxo_core, path: "language/elixir"}` |
 | Source tag | `elixir/v0.27.1` |
 | Tier | Core |

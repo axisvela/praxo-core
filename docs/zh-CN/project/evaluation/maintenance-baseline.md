@@ -11,8 +11,8 @@
 12 个绑定 `0.2.0`、31 个绑定 `0.3.0`、13 个条目绑定 `0.4.0`（COBOL 与 12 个
 Bridge/Sample 快照）、30 个 Core 条目绑定 `0.5.0`，另有 67 个保留的历史 `0.4.0` Core 绑定。
 12 个 Bridge/Sample 快照标签、COBOL、此前 Core 标签及 C 补丁标签 `c/v0.30.1` 存在于 origin；
-30 个新的 minor Core 源码标签暂存于源码元数据，尚未创建；Objective-C CocoaPods 补丁
-`objc/v0.22.1` 也已推送。本次元数据/标签核对不刷新下述历史运行或 STAB 结果。
+全部 30 个当前 Core 源码标签（含 C#、Dart、Elixir、Lua、Perl 与 R 补丁标签）均已推送；
+Objective-C CocoaPods 补丁 `objc/v0.22.1` 也已推送。本次元数据/标签核对不刷新下述历史运行或 STAB 结果。
 
 ## 当前源码检查（2026-12-27）
 

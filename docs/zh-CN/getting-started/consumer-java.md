@@ -1,6 +1,6 @@
 # Java 独立消费者
 
-在自己的应用中使用 Maven Central 已发布的 `com.axisvela:praxo-core:0.20.0`，
+在自己的应用中使用 Maven Central 已发布的 `com.axisvela:praxo-core:0.29.0`，
 要求 Java 21 或更新版本；Starter 命令需要 Maven 3.9 或更新版本，或使用带 Java 21
 工具链的 Gradle。无需检出 PRAXO-CORE 源码、API Key、模型服务或 AxisVela 产品。
 安装需要 Maven Central 访问、已有本地仓库缓存，或带标签的 GitHub Release JAR。
@@ -19,39 +19,39 @@
 <dependency>
   <groupId>com.axisvela</groupId>
   <artifactId>praxo-core</artifactId>
-  <version>0.20.0</version>
+  <version>0.29.0</version>
 </dependency>
 ```
 
 Gradle 使用相同的 Maven Central 坐标。Kotlin DSL：
 
 ```kotlin
-implementation("com.axisvela:praxo-core:0.20.0")
+implementation("com.axisvela:praxo-core:0.29.0")
 ```
 
 Groovy DSL：
 
 ```groovy
-implementation 'com.axisvela:praxo-core:0.20.0'
+implementation 'com.axisvela:praxo-core:0.29.0'
 ```
 
-对于此 Maven Central `0.20.0` 验收路径，不要使用 `system` scope、本地 JAR 路径或框架
+对于此 Maven Central `0.29.0` 验收路径，不要使用 `system` scope、本地 JAR 路径或框架
 源码替代构建。测试会验证 Framework 版本，并确认 `Version` 来自已发布的
-`praxo-core-0.20.0.jar`。
+`praxo-core-0.29.0.jar`。
 
 ## Maven Central 发布之前
 
-源码 `0.28.0` 已创建标签并构建 JAR Release，但尚未发布到 Maven Central，其
-[GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.28.0)
+源码 `0.29.0` 已发布到 Maven Central 并创建标签与 JAR Release，其
+[GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.29.0)
 发布已封存的
-[`praxo-core-0.28.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.28.0/praxo-core-0.28.0.jar)、
+[`praxo-core-0.29.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.29.0/praxo-core-0.29.0.jar)、
 源码与 Javadoc JAR、`pom.xml` 和
-[`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.28.0/SHA256.json)。
+[`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.29.0/SHA256.json)。
 请对照 `SHA256.json` 校验 JAR 的 SHA-256，然后直接加入 Gradle：
 
 ```kotlin
 dependencies {
-    implementation(files("libs/praxo-core-0.28.0.jar"))
+    implementation(files("libs/praxo-core-0.29.0.jar"))
 }
 ```
 
@@ -63,12 +63,12 @@ repositories {
 }
 
 dependencies {
-    implementation("com.axisvela:praxo-core:0.28.0")
+    implementation("com.axisvela:praxo-core:0.29.0")
 }
 ```
 
-Java 镜像发布 `v0.28.0` 链接规范资产。此 `0.28.0` JAR 是最新已构建的官方源码发布产物，
-不是源码替代构建，也不会改变上述 Maven Central `0.20.0` Starter 验收。
+此 `0.29.0` JAR 是最新已构建的官方源码发布产物，
+不是源码替代构建，也不会改变上述 Maven Central `0.29.0` Starter 验收。
 
 ## 应用源码
 
@@ -121,7 +121,7 @@ mvn -B -Dtest=GovernedAcceptanceTest test
 
 使用[受测源码](https://github.com/axisvela/praxo-core/blob/main/language/java/examples/consumer/src/test/java/starter/GovernedAcceptanceTest.java)。
 Fixture 守卫属于应用层，并主动拒绝空列表；它不等同于 Core 的显式 None 范围。
-已发布 `0.20.0` 要求 Policy 与范围，除非选择文档中的 legacy 或独立 Policy 退出路径。
+已发布 `0.29.0` 要求 Policy 与范围，除非选择文档中的 legacy 或独立 Policy 退出路径。
 这些检查不证明真实身份、持久审批、
 效果对账或通用安全 Profile。
 
