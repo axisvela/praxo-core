@@ -40,7 +40,7 @@ AllRegistered 在组装时快照、直接运行入口强制冻结配置，且 Po
 
 当前 31 个 Core 实现中，30 个源码绑定为 `0.5.0`（PowerShell 通过共享 C# Core 继承，Swift、OCaml 保留各自平台/运行器范围限制），
 COBOL 绑定受支持的 `0.4.0`。**源码中没有统一的 `contract05` 包/命名空间**：规范 ID 用版本号，
-实现入口按语言惯例分布——Go `agent.New`/`NewGoverned` + `ToolScope`，Python 受治理 `AgentOptions`（`legacy=True` 退出），
+实现入口按语言惯例分布——Go `agent.New`/`NewGoverned` + `ToolScope`（或具名 `AllowedTools`；`Policy == nil` 单独出现不算显式退出，须显式 `AllowNoPolicy`，只有 legacy 路径把空 `AllowedTools` 当作不限制），Python 受治理 `AgentOptions`（`legacy=True` 退出），
 TypeScript `legacy: true`，Java/Rust `AgentOptions.legacy` 等，见[契约演进](contract-evolution.md)和各语言矩阵。
 已发布注册表包可能落后于源码，消费者必须核对所安装包的契约绑定与构造器默认值。
 `GOV-01..05` 默认治理只覆盖 Core 局部强制点，不等于完整 Governed Execution Profile（G1–G8）验收，也不等于部署安全。

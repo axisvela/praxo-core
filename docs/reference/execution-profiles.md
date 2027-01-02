@@ -49,7 +49,7 @@ Across Core Framework Implementations, 30 current source bindings bind `0.5.0` (
 PowerShell through the shared C# Core; Swift and OCaml retain their documented platform or
 runner scope limits) and COBOL remains on supported `0.4.0`. The spec IDs are versioned, but
 source symbols do not all live in one `contract05` package: no `contract05` namespace exists.
-Entry forms vary by language (`agent.New`/`NewGoverned` and `ToolScope` in Go, governed
+Entry forms vary by language (`agent.New`/`NewGoverned`, `ToolScope` or named `AllowedTools` in Go — where `Policy == nil` alone is not an opt-out, `AllowNoPolicy` is explicit, and only legacy paths treat empty `AllowedTools` as unrestricted — governed
 `AgentOptions` with `legacy=True` opt-out in Python, `legacy: true` in TypeScript,
 `AgentOptions.legacy` in Java/Rust, and per-language equivalents elsewhere). See
 [contract evolution](contract-evolution.md) and each implementation's release binding.

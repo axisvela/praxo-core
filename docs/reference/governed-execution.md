@@ -38,7 +38,7 @@ guarantee.
 
 Default governance across implementations: Go `agent.New` (delegating to
 `NewGoverned`) requires Policy unless `AllowNoPolicy` and an explicit `Scope` or
-named `AllowedTools`; Python, TypeScript, Java and Rust governed `AgentOptions`
+named `AllowedTools` (`Policy == nil` alone is not an explicit opt-out); Python, TypeScript, Java and Rust governed `AgentOptions`
 also default to governance and use `legacy=True`, `legacy: true` or
 `AgentOptions.legacy` to opt out. Other Core implementations follow
 [contract evolution](contract-evolution.md) and their own API snapshots. Published

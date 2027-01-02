@@ -29,7 +29,7 @@ Core 构造器或扩展 `policy.Action`。
 ## 强制入口边界
 
 跨语言默认治理入口按实现区分：Go `agent.New`（委托 `NewGoverned`）要求 Policy（除非 `AllowNoPolicy`）与显式 `Scope`
-或具名 `AllowedTools`；Python/TypeScript/Java/Rust 默认构造 `AgentOptions` 也采用受治理模式，分别以 `legacy=True`、`legacy: true`、
+或具名 `AllowedTools`（`Policy == nil` 单独出现不代表显式退出；仅 `NewLegacy` 等 legacy 路径把空 `AllowedTools` 解释为不限制）；Python/TypeScript/Java/Rust 默认构造 `AgentOptions` 也采用受治理模式，分别以 `legacy=True`、`legacy: true`、
 `AgentOptions.legacy` 等显式退出；其他 Core 实现按[契约演进](contract-evolution.md)和各自 API 快照核对。旧发布包保留其发布时的契约默认值。
 当前源码还有 `GOV4` 审批完整性、执行关联和受治理委派，但它们属于 Core 局部控制，不等于下表 G1–G8 全部由框架独立完成。PRAXOVELA 等治理产品还须提供强制装配入口，在模型调用、
 工具发现/暴露和工具执行前拒绝缺失的产品控制。产品校验失败后不得通过回退 `agent.New` 或
