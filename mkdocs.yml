@@ -384,5 +384,5 @@ nav:
       - Release Overview: releases/index.md
       - Root Common Release 2.24.0: releases/2.24.0.md
       - Go 2.26.0 Source Release: releases/2.26.0.md
-      - Go 2.27.0 Prepared Source Notes: releases/2.27.0.md
+      - Go 2.27.0 Source Release: releases/2.27.0.md
       - Release Process: project/release/releasing.md

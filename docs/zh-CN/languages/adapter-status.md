@@ -54,8 +54,6 @@ loopback/远端测试证据和制品来源分别记录。调用方 transport sea
 | Swift | native | `OpenAICompatibleModel`，使用 URLSession transport |
 | OCaml | native (transport seam) | 调用方提供 `transport`，不内置 HTTP client |
 | Delphi / Free Pascal | native | `TPraxoOpenAIAdapter`，FPC `fphttpclient` 默认传输；拒绝重定向、读取时执行预算与 30 秒连接/I/O 超时、支持 `TimeoutMs`，并重组 SSE；默认 loopback 夹具覆盖成功、重定向和超时 |
-| Delphi / Free Pascal | native | `TPraxoAnthropicAdapter`；FPC HTTP transport |
-| Delphi / Free Pascal | native | `TPraxoGeminiAdapter`；FPC HTTP transport |
 | Objective-C | native | `PXROpenAIGenerate`，可注入 transport；默认 NSURLConnection transport 拒绝重定向、增量限制读取（普通 16 MiB，流 64 MiB），并随 SSE 行到达增量触发 delta 回调 |
 | MATLAB | native | `praxo.openai_compatible`；JVM `HttpURLConnection` 拒绝重定向，配置连接/读取超时，在字节读取过程中执行普通 16 MiB / SSE 64 MiB 预算（单行上限 1 MiB、错误诊断 64 KiB），并随 SSE 行到达触发回调。无 JVM 时默认传输在发送前失败并要求注入 transport。整体请求/写入期限未确立；未记录 MATLAB 原生运行时验收 |
 | GNU Octave | native | 共享 `praxo.openai_compatible`；默认 Java `HttpURLConnection` 需要 JVM，发送原始 JSON，拒绝重定向，在字节读取过程中执行普通 16 MiB / SSE 64 MiB 预算（单行上限 1 MiB、错误诊断 64 KiB），并随 SSE 行到达触发回调。整体请求/写入期限未确立 |
