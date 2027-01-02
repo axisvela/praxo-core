@@ -58,8 +58,8 @@ PRAXO-CORE 是多语言框架。Go 是参考实现；其他语言有独立发布
 
 每个示例镜像都有一个仅用于标签绑定的镜像 tag（JavaScript 为 `v0.9.0`；Kotlin、Clojure、
 Groovy、Scala 为 `v0.11.0`），绑定到规范示例源码 tag 与同步的 monorepo 提交；这些 tag
-不发布包或 registry 版本。以 Java 为宿主的示例镜像记录 Java Core 的 Gradle 坐标，以及在
-Maven Central 仍为 `0.20.0` 时使用 `java/v0.27.0` GitHub Release JAR 的备用方式。
+不发布包或 registry 版本。以 Java 为宿主的示例镜像记录 Java Core 的 Maven Central 坐标（`0.29.0` 已发布）；
+构建的 GitHub Release JAR 仅记录为可选本地 JAR 备选，不是等待 Central 追上的必需备用方式。
 
 Go 保持仓库根目录，因为其模块路径为 `github.com/axisvela/praxo-core-go/v2`。
 发现镜像复制根模块与 `language/go/`，包括示例、教程和应用源码。

@@ -57,6 +57,31 @@ class RegistryPageTests(unittest.TestCase):
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         self.assertTrue(any("Java" in error for error in self.errors()))
 
+    def test_guidance_can_delegate_versions_to_publication_status(self):
+        self.build()
+        path = self.root / "docs/languages/registry-pages.md"
+        status = path.with_name("registry-status.md")
+        status.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        path.write_text(
+            "[Publication](registry-status.md); language/registry-metadata.json\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(self.errors(), [])
+        status.write_text(
+            status.read_text(encoding="utf-8").replace("`0.3.2`", "`0.3.1`"),
+            encoding="utf-8",
+        )
+        self.assertTrue(any("Python" in error for error in self.errors()))
+
+    def test_missing_delegated_page_is_rejected(self):
+        self.build()
+        path = self.root / "docs/languages/registry-pages.md"
+        path.write_text(
+            "[Publication](registry-status.md); language/registry-metadata.json\n",
+            encoding="utf-8",
+        )
+        self.assertIn("missing linked registry-status.md", self.errors())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -100,30 +100,28 @@ def mirror_section(entry: dict) -> str:
         gradle_groovy(published),
         "```",
         "",
-        (f"`{release_tag(built)}` is published on Maven Central. "
+        (f"`{release_tag(built)}` is published on Maven Central; prefer the Maven Central coordinates above. "
          if built == published else
-         f"`{release_tag(built)}` is not on Maven Central yet. ") +
-        f"The [{release_tag(built)} GitHub Release]({release_url(built)}) includes "
-        f"`{jar}`, sources and Javadoc JARs, `pom.xml`, and `SHA256.json`. "
-        f"Download `{jar}` and use:",
+         f"`{release_tag(built)}` is not on Maven Central yet; use Maven Central `{published}` unless you intentionally select the built JAR. ") +
+        f"If you intentionally use the built JAR, download `{jar}` from the [{release_tag(built)} GitHub Release]({release_url(built)}) "
+        "and verify its SHA-256 against `SHA256.json`. `files(...)` or `flatDir` is a local-JAR path, not Maven Central resolution "
+        "and does not run transitive Maven dependencies:",
         "",
         "```kotlin",
         f'implementation(files("libs/{jar}"))',
         "```",
         "",
-        "Or use a flat repository:",
+        "If using `flatDir`, also exclude that group from Maven Central resolution so the cached Maven module cannot silently shadow `libs`, and pin the module name:",
         "",
         "```kotlin",
         "repositories {",
         '    flatDir { dirs("libs") }',
+        "    mavenCentral { content { excludeGroup(\"com.axisvela\") } }",
         "}",
         "dependencies {",
         f'    implementation("{JAVA_PACKAGE}:{built}")',
         "}",
         "```",
-        "",
-        "Verify the JAR against `SHA256.json`. Maven Central "
-        f"`{published}` remains the published registry version.",
     ]) + "\n"
 
 

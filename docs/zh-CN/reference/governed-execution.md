@@ -1,7 +1,15 @@
 # Governed Execution Profile
 
-**状态：** 验收设计提案，2026-11-08 更新。本文不代表已实现 Profile、新 API、wire 契约或生产就绪。
+**状态：** 验收设计提案起于 2026-11-08；2027-01-01 核对源码边界。本文不代表已实现 Profile、新 API、wire 契约或生产就绪。
 当前行为以 API、[事件语义](events.md)和发布说明为准。
+
+**默认治理（`GOV-01..05`）已经是跨语言生效的 Core 规范默认值，但 Governed Execution Profile（G1–G8）不是默认，也没有总开关。**
+活动源码契约为 `0.5.0`：30 个 Core 源码绑定为 `0.5.0`（PowerShell 共享 C# Core），COBOL 保留 `0.4.0`。
+规范 `GOV-01..05`、`GOV4-01..03`（审批快照完整性/最终操作重授权）与 DELEG4 受治理委派表面已在声明范围内实现；
+`0.5.0` 另激活 Execution Correlation Profile。它们都不自动完成可信身份签发、持久单次审批仲裁、目标端撤销/fencing 或业务效果对账。
+另请注意 `contract04` 是 `0.4.0` 时期留下的入口命名（`0.5.0` 继续复用），不代表这些实现只支持 `0.4.0`，也不代表存在 `contract05` 包；
+带 `04` 的命名已列入[roadmap P0 无版本迁移计划](../project/planning/roadmap.md)。
+本页保留的集成证据只适用于原记录版本，不能视为当前全语言或生产验收。
 
 ## 责任边界
 
@@ -20,10 +28,10 @@ Core 构造器或扩展 `policy.Action`。
 
 ## 强制入口边界
 
-当前 Go 源码默认受治理：`agent.New` 要求 Policy，除非显式设置 `AllowNoPolicy`，并要求
-显式工具范围。仅 `Policy == nil` 不代表显式退出。`NewLegacy` 为迁移保留旧宽松行为；
-旧发布包保留各自发行版的契约。
-见[契约演进](contract-evolution.md)。PRAXOVELA 等治理产品还须提供强制装配入口，在模型调用、
+跨语言默认治理入口按实现区分：Go `agent.New`（委托 `NewGoverned`）要求 Policy（除非 `AllowNoPolicy`）与显式 `Scope`
+或具名 `AllowedTools`（`Policy == nil` 单独出现不代表显式退出；仅 `NewLegacy` 等 legacy 路径把空 `AllowedTools` 解释为不限制）；Python/TypeScript/Java/Rust 默认构造 `AgentOptions` 也采用受治理模式，分别以 `legacy=True`、`legacy: true`、
+`AgentOptions.legacy` 等显式退出；其他 Core 实现按[契约演进](contract-evolution.md)和各自 API 快照核对。旧发布包保留其发布时的契约默认值。
+当前源码还有 `GOV4` 审批完整性、执行关联和受治理委派，但它们属于 Core 局部控制，不等于下表 G1–G8 全部由框架独立完成。PRAXOVELA 等治理产品还须提供强制装配入口，在模型调用、
 工具发现/暴露和工具执行前拒绝缺失的产品控制。产品校验失败后不得通过回退 `agent.New` 或
 `NewLegacy` 绕过校验。Core 构造器及其治理默认值不提供此产品入口。
 
@@ -31,7 +39,7 @@ Core 构造器或扩展 `policy.Action`。
 替换可信身份或审批证据，或让实际操作偏离已授权操作而不重新授权。同进程不可信代码需要外部隔离/
 执行边界；Go wrapper 本身不能约束恶意同进程代码。
 
-| 配置或事件 | 当前 Go 源码默认行为 | 治理集成要求 |
+| 配置或事件 | 当前 Core 默认/声明范围行为（跨语言，具体入口见各语言 API） | G1–G8 治理 Profile 额外要求的部署义务 |
 | --- | --- | --- |
 | 缺少 Policy | 拒绝，除非显式设置 `AllowNoPolicy` | 启动时拒绝，在模型/工具访问之前失败；受保护操作必须有策略 |
 | 缺失或空范围 | 缺失范围拒绝；显式 `ToolScopeNone` 不暴露工具 | 在暴露与调用处执行显式范围，区分允许集合、All 与 None |
@@ -39,9 +47,8 @@ Core 构造器或扩展 `policy.Action`。
 | HITL 修改最终参数 | Core 对修改后操作重授权 | 另需绑定审批证据、最终操作、上下文、有效期与允许使用次数 |
 | 操作期间撤销授权 | 不保证远程操作立即终止 | 实际 Effect PEP 执行提交时约束，由执行权威确认停止/结果 |
 
-Go 源码提供 `ToolScopeAllRegistered`、`ToolScopeNone` 和 `ToolScopeNamed`。
-这些源码 API 选择不产生新 Wire 契约或完整 Profile 开关。消费者必须在工具暴露和调用处执行范围。
-旧路径的空 `AllowedTools` 表示不限制，而非 None；显式 All 仍要求每次受保护调用经过 Policy。
+Go 提供 `ToolScopeAllRegistered`、`ToolScopeNone`、`ToolScopeNamed`；Python/TS/Java 等提供对应的 `none`/`named`/`all-registered` 范围。
+选择这些范围只满足 `GOV-02`/`GOV-05` 等 Core 规则，不开启完整 Profile 开关。仅在旧式 legacy 路径中空 `AllowedTools` 才表示不限制，而非 None。
 
 ## 统一装配设计
 
@@ -50,7 +57,7 @@ Go 源码提供 `ToolScopeAllRegistered`、`ToolScopeNone` 和 `ToolScopeNamed`�
 先在明确消费者中通过既有接缝验证，不在此提议新增 `pkg/...` API。
 
 入口必须在模型请求与工具暴露前校验，只返回受控运行入口，不向不可信调用者暴露可变安全选项
-或未受保护的工具句柄。缺失控制、不支持必需能力或配置冲突时拒绝构建，不回退 `agent.New`。
+或未受保护的工具句柄。缺失控制、不支持必需能力或配置冲突时拒绝构建，不回退到不带产品强校验的普通构造器（例如仅调用 Go `agent.New`、Python `Agent(...)` 等）。
 这防止可信装配误配置，不隔离同进程恶意代码。
 
 以下仅为消费者配置示意，不是已支持的文件格式、Core 选项或共享 Wire schema：
@@ -108,14 +115,14 @@ G1-G8 是稳定文档引用，不是 Core 符号或 Wire code。完整治理集�
 
 | ID | 义务与最低验收 |
 | --- | --- |
-| G1 | 可信强制装配在模型访问、工具发现/暴露和执行前拒绝缺失控制；测试其他入口、回退与校验后变更 |
+| G1 | **产品/消费者强制装配（非 Core 默认提供）**：在模型访问、工具发现/暴露和执行前拒绝缺失控制；测试绕过 Core 普通构造器、legacy 退出与校验后配置变更 |
 | G2 | 暴露和调用均执行 All/None/allowlist；None 不允许工具，编辑不能扩大范围 |
-| G3 | 可信身份、调用者/Agent、衰减委托、租户与资源绑定；按声明协议拒绝缺失、过期、重放或不匹配权限 |
-| G4 | 最终操作与审批绑定、有效性、消费和撤销；测试编辑、排队延迟、并发单次消费与崩溃恢复 |
+| G3 | **外部身份/委托权威 + 宿主校验**：可信身份、调用者/Agent、衰减委托、租户与资源绑定；`0.5.0` correlation 的 `scopeRef`/`principal` 等只是引用，Core 不签发也不验证现实身份 |
+| G4 | **Core 审批快照/重授权 + 外部持久审批服务**：Core 提供最终参数重授权与 `GOV4` 完整性；审批单次消费、撤销传播与跨进程崩溃恢复须由持久审批权威与 Effect PEP 提供 |
 | G5 | 必需依赖和执行前证据失败拒绝新的依赖操作；实际边界执行凭据、资源约束与必需隔离 |
 | G6 | 上下文信任贯穿装配、摘要、压缩、offload 与恢复；恶意数据不能获得指令权威或执行权限 |
 | G7 | 稳定逻辑操作身份、受控重试、权威恢复、资源并发/fencing 与真实取消语义；测试响应丢失、旧 Checkpoint 与旧所有者 |
-| G8 | 关联、脱敏证据及明确确认语义；分开执行前门禁、提交后修复与效果结果，保留失败尝试 |
+| G8 | **Core `0.5.0` correlation + 消费者证据/对账存储**：Core 提供执行关联与有界事件/错误分类；跨系统持久审计、权威效果确认与补证由消费者完成 |
 
 每项适用 G 要求都包含允许路径、负向与故障测试。拒绝所有工作的实现不能仅凭未授权效果为零通过。
 每个测试定义初始状态、注入点、有界等待、预期/实际效果及权威结果断言。

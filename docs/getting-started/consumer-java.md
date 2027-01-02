@@ -4,8 +4,7 @@ Use the published `com.axisvela:praxo-core:0.29.0` artifact from Maven Central i
 your own application. Java 21 or newer is required, with Maven 3.9 or newer for
 the starter commands or Gradle with a Java 21 toolchain. No PRAXO-CORE source
 checkout, API key, model service, or AxisVela product is needed. Installation
-needs Maven Central access, a populated local repository, or the tagged GitHub
-Release JAR.
+needs Maven Central access or a populated local repository.
 
 ## Choose the Boundary
 
@@ -51,7 +50,7 @@ publishes the sealed
 [`praxo-core-0.29.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.29.0/praxo-core-0.29.0.jar),
 sources and Javadoc JARs, `pom.xml`, and
 [`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.29.0/SHA256.json).
-Verify the JAR SHA-256 against `SHA256.json`, then add it directly to Gradle:
+`0.29.0` is on Maven Central; prefer the coordinates above. Use the Release JAR only when you intentionally need a local file path. Verify its SHA-256 against `SHA256.json`, then add it directly to Gradle:
 
 ```kotlin
 dependencies {
@@ -59,11 +58,12 @@ dependencies {
 }
 ```
 
-Or use a flat directory repository:
+`files(...)` does not resolve Maven transitive dependencies. If using `flatDir`, exclude `com.axisvela` from Maven Central so a cached Maven module cannot silently shadow the local JAR:
 
 ```kotlin
 repositories {
     flatDir { dirs("libs") }
+    mavenCentral { content { excludeGroup("com.axisvela") } }
 }
 
 dependencies {
@@ -71,10 +71,7 @@ dependencies {
 }
 ```
 
-This
-`0.29.0` JAR is the latest built official source-release artifact, not a
-substitute source build, and it does not change the Maven Central `0.29.0` starter verification
-above.
+The JVM samples for Kotlin, Clojure, Groovy, and Scala use the Java Core Maven Central coordinates by default and do not publish separate packages.
 
 ## Application Source
 

@@ -13,7 +13,7 @@ PRAXO-CORE（praxo-core、praxocore）是一个可嵌入、MIT 许可的 Agent �
 | 源码标签 | `php/v0.28.0` |
 | 契约 | `SPEC_VERSION` `0.5.0` |
 | 注册表 | Packagist |
-| 发布状态 | 已发布 `0.26.0`；published 0.26.0 on Packagist; source tag php/v0.27.0; portable configuration |
+| 发布状态 | 已在 Packagist 发布 `0.28.0`（源码与 split tag 均有 GitHub Release；2027-01-01 核验隔离 Composer 安装通过，TLS 校验开启） |
 | 许可证 | MIT |
 | 文档 | [中文](https://axisvela.github.io/praxo-core/zh-CN/languages/php/) / [English](https://axisvela.github.io/praxo-core/languages/php/) |
 

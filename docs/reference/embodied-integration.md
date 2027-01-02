@@ -25,12 +25,18 @@ selecting an "experimental" label. Development fixtures are not safety controls.
 
 ## Delivery and Contract Scope
 
+The product versions and P1/F5/E1-E8/G1-G8 results below are retained
+2026-11-22 evidence, not current product-version claims. The 2027-01-01
+documentation review does not re-run that pilot or establish P2/P3 acceptance.
+Current Core `0.5.0` correlation and delegation do not supply physical
+execution authority, an independent observer or a safety certification.
+
 AKROVELA is the selected pilot consumer and owns the product-side PRAXO-CORE
 embedding adapter. Like PRAXOVELA, AKROVELA embeds PRAXO-CORE as a component of
 its own product; the products retain different positioning and state. Core stays
 a product-neutral MIT kernel and does not acquire AKROVELA operation, product,
-Mission or safety state. AKROVELA is a `0.13.0` component release and embeds
-PRAXO-CORE `v2.10.0`; DIDACTOVELA remains an unreleased `0.1.0` product. The
+Mission or safety state. The recorded AKROVELA `0.13.0` component release embeds
+PRAXO-CORE `v2.10.0`; DIDACTOVELA was recorded as unreleased `0.1.0`. The
 AKROVELA adapter and F5 local component evidence exist, but no accepted pilot run
 closes a governed/embodied gate. Selection does not replace retained execution
 paths.

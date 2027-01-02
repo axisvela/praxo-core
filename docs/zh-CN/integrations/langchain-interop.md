@@ -3,6 +3,11 @@
 **状态：** 实验性示例；已在离线测试中验证固定 `langchain-core` `1.9.2` 消息/模型类与
 `langgraph` `1.2.25` 节点编排。未验证真实 Provider、真实模型端点或已部署图。本页定义边界。
 
+2027-01-01 核对源码：示例安装依赖仍固定 `praxo-core==0.14.0`；
+文档中的 `PYTHONPATH=language/python` 测试命令使用 checkout 源码。
+两者均不等于当前公开包 `0.29.0` 的隔离验收；固定版本离线证据也不覆盖任意
+LangChain/LangGraph 新版本。
+
 PRAXO-CORE（praxo-core、praxocore）与 LangChain 属于不同层次。Core 负责受治理的 Agent
 运行：工具授权、范围、取消、Checkpoint 与事件。LangChain 风格库提供模型访问、提示词、
 检索和可选的图编排。只有双方各自保留职责时，组合才有价值。

@@ -5,25 +5,27 @@
 
 ## 包映射
 
-| 语言 | 包 | 当前推荐版本 | 源码版本 | Starter |
+| 语言 | 包 | 已发布注册表版本（推荐） | 源码版本 | Starter |
 | --- | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core-go/v2` | `2.26.0` | `2.27.0` | [Go 消费者](consumer-go.md) |
+| Go | `github.com/axisvela/praxo-core-go/v2` | `2.27.0` | `2.27.0` | [Go 消费者](consumer-go.md) |
 | Python | `praxo-core` | `0.29.0` | `0.29.0` | [Python 消费者](consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | `0.29.0` | `0.29.0` | [TypeScript 消费者](consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | `0.29.0` | `0.29.0` | [Java 消费者](consumer-java.md) |
 | Ruby | `praxo-core` | `0.27.0` | `0.27.0` | [Ruby Starter](https://github.com/axisvela/praxo-core/tree/main/language/ruby/examples/consumer) |
-| PHP | `axisvela/praxo-core` | `0.27.0` | `0.28.0` | [PHP Starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
+| PHP | `axisvela/praxo-core` | `0.28.0` | `0.28.0` | [PHP Starter](https://github.com/axisvela/praxo-core/tree/main/language/php/examples/consumer) |
 | Elixir | `praxo_core` | `0.27.1` | `0.27.1` | [Elixir Starter](https://github.com/axisvela/praxo-core/tree/main/language/elixir/examples/consumer) |
 | Lua | `praxo-core` | `0.24.1-1` | `0.24.1-1` | [Lua Starter](https://github.com/axisvela/praxo-core/tree/main/language/lua/examples/consumer) |
 | C# | `Praxo.Core` | `0.26.1` | `0.26.1` | [C# Starter](https://github.com/axisvela/praxo-core/tree/main/language/csharp/examples/consumer) |
 | Rust | `praxo-core` | `0.28.0` | `0.28.0` | [Rust Starter](https://github.com/axisvela/praxo-core/tree/main/language/rust/examples/consumer) |
-| R | `praxocore` | `0.28.0` | `0.28.1` | [R Starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
+| R | `praxocore` | `0.28.1` | `0.28.1` | [R Starter](https://github.com/axisvela/praxo-core/tree/main/language/r/examples/consumer) |
 
-对于 Java，`0.20.0` 是 Maven Central 当前推荐版本。`0.27.0` 源码发布 JAR 附在
-[`java/v0.27.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.27.0)，
-可在 Maven Central 追上前通过 Gradle `files(...)` 或 `flatDir` 使用；
-[Java 消费者指南](consumer-java.md) 记录坐标与校验和验证方式。JVM 示例 Kotlin、Clojure、
-Groovy 与 Scala 消费该 Java Core，不单独发布包。
+Java `0.29.0` 已发布到 Maven Central，也是推荐安装版本
+（`com.axisvela:praxo-core:0.29.0`）。普通消费者和 CI 验证使用 Maven Central 坐标；
+[`java/v0.29.0` GitHub Release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.29.0)
+的 JAR 与 `SHA256.json` 只是可选的本地 JAR 备选，不需要等待 Central 追上。
+`files(...)` 或 `flatDir` 加载本地文件，不走 Maven 传递依赖解析。
+JVM 示例 Kotlin、Clojure、Groovy 与 Scala 默认使用 Java Core 的 Maven Central 坐标，
+不单独发布包；详见 [Java 消费者指南](consumer-java.md)。
 
 机器可读映射见 [`agent-integration.json`](agent-integration.json)，CI 会校验本表与该文件
 一致。安装前请重新核对 Registry；源码标签不能证明包仓库可用。Registry 页面是发布快照，

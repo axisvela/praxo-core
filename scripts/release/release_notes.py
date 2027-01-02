@@ -75,8 +75,8 @@ def mirror_release_body(
         "`github.com/axisvela/praxo-core-go/v2`; source is synchronized from "
         "`language/go` in the canonical monorepo."
         if name == "Go"
-        else "Mirror content tracks the canonical monorepo; registry packages are "
-        "published from the canonical source workflow."
+        else "Mirror/split content is generated from the canonical monorepo. "
+        "Registry publication and indexing are separate from this source release."
     )
     return (
         f"PRAXO-CORE {name} {version}.\n\n"

@@ -1,9 +1,16 @@
 # Framework Threat Model
 
 **Status:** working security baseline for the `2.27.x` Go reference source/module line
-— Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` pushed to origin with GitHub Release; published Go module proxy `v2.26.0`);
-root common part release: `2.24.0` (GitHub Latest), reconciled 2026-12-30. This is a threat model,
+— Go reference source/module release: `2.27.0` (source tag `go/v2.27.0`, published module/proxy `v2.27.0`);
+root common part release: `2.24.0` (GitHub Latest), reconciled 2027-01-01. This is a threat model,
 not independent security sign-off or re-verification of every Framework Implementation.
+
+Contract `0.5.0` correlation, lifecycle observation and governed delegation do
+not create an authentication boundary. Correlation identifiers are untrusted
+metadata, not credentials; telemetry export needs an explicit data/identifier
+allowlist and a caller-owned trusted transport. Delegated scope and shared
+budgets do not isolate hostile in-process code. KELIVELA adapters map a service
+contract; actual provider isolation and physical safety remain external.
 
 ## Assets
 

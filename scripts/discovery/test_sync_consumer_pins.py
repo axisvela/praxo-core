@@ -51,6 +51,29 @@ class ConsumerPinSyncTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(main(["--check"], root), 0)
 
+    def test_go_guides_sync_both_prose_and_install_commands(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, _ = self.fixture(directory)
+            metadata = root / "docs/getting-started/agent-integration.json"
+            data = json.loads(metadata.read_text(encoding="utf-8"))
+            data["languages"].append({"language": "Go", "version": "2.27.0"})
+            metadata.write_text(json.dumps(data), encoding="utf-8")
+            for prefix, prose in (("", "published Core"), ("zh-CN/", "已发布的 Core")):
+                path = root / "docs" / prefix / "getting-started/consumer-go.md"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(
+                    f"{prose} `2.26.0`\n"
+                    "go get github.com/axisvela/praxo-core-go/v2@v2.26.0\n",
+                    encoding="utf-8",
+                )
+            synchronize(root)
+            for prefix in ("", "zh-CN/"):
+                text = (root / "docs" / prefix / "getting-started/consumer-go.md").read_text(encoding="utf-8")
+                self.assertIn("`2.27.0`", text)
+                self.assertIn("@v2.27.0", text)
+                self.assertNotIn("2.26.0", text)
+            self.assertEqual(synchronize(root), [])
+
 
 if __name__ == "__main__":
     unittest.main()

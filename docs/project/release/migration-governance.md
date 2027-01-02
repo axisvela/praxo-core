@@ -1,7 +1,7 @@
 # Governed Defaults Migration
 
 **Status:** active source contract, 2026-12-25. The governed defaults introduced
-in `0.3.0` continue in the active `SPEC_VERSION` `0.4.0`; published packages may
+in `0.3.0` continue in the active `SPEC_VERSION` `0.5.0` (retaining `0.3.0`/`0.4.0` governance semantics); published packages may
 still implement an older contract. Pin a version before upgrading. See
 [Execution Contract 0.4.0](../../reference/contract-0-4.md),
 [Execution Contract Evolution](../../reference/contract-evolution.md) and
@@ -35,7 +35,7 @@ design.
 - **Distribution:** all 31 current Core source tags and the 12 Bridge/Sample
   snapshot tags exist on origin. Go module `v2.26.0`, PyPI `0.29.0` and npm
   `0.29.0` are published; Java source tags through `java/v0.29.0` were built
-  while Maven Central remains at `0.20.0`. Historical tags and release notes retain their
+  and Maven Central now publishes `0.29.0` (verified 2027-01-01). Historical tags and release notes retain their
   recorded versions. Planned implementations remain without release bindings.
 - **0.5.0 source tags created 2027-01-01:** the 14 implementations that removed
   legacy `SubagentManager` after their last published tags received source tags

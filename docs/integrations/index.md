@@ -1,8 +1,9 @@
 # Adapter Index
 
-PRAXO-CORE keeps the core `pkg/...` API frozen while adapters live in optional
-packages and modules. This page lists the supported adapters and their current
-tags.
+PRAXO-CORE keeps Core and optional adapters separate. Core API changes follow the
+compatibility policy; optional modules version independently. Source/tag
+reconciliation: 2027-01-01, not fresh live-service acceptance.
+See the [language matrix](../languages/adapter-status.md) for non-Go implementations.
 
 ## Model Adapters
 
@@ -10,7 +11,7 @@ tags.
 | --- | --- | --- | --- |
 | OpenAI-compatible | `github.com/axisvela/praxo-core-go/v2/adapters/openaicompat` | `model.Model`, `model.StreamingModel` | in the core module |
 | Anthropic | `github.com/axisvela/praxo-core-go/adapters/anthropic` | `model.Model`, `model.StreamingModel` | `adapters/anthropic/v0.1.0` |
-| Gemini | `github.com/axisvela/praxo-core-go/adapters/gemini` | `model.Model`, `model.StreamingModel` | `adapters/gemini/v0.1.0` |
+| Gemini | `github.com/axisvela/praxo-core-go/adapters/gemini` | `model.Model`, `model.StreamingModel` | `adapters/gemini/v0.1.1` |
 
 The OpenAI-compatible adapter uses only the standard library and works with
 Ollama, vLLM, and hosted OpenAI-compatible endpoints. Set `IncludeUsage` for
@@ -24,11 +25,19 @@ for their respective APIs.
 
 | Adapter | Import | Seam | Status |
 | --- | --- | --- | --- |
-| MCP | `github.com/axisvela/praxo-core-go/adapters/mcp` | `tool.Gateway`, resources, prompts | `adapters/mcp/v0.3.0` |
+| MCP | `github.com/axisvela/praxo-core-go/adapters/mcp` | `tool.Gateway`, resources, prompts | `adapters/mcp/v0.4.0` |
 | OpenTelemetry | `github.com/axisvela/praxo-core-go/adapters/otel` | `event.Sink` | `adapters/otel/v0.2.0` |
 | Harmovela | `github.com/axisvela/praxo-core-go/adapters/harmovela` | `event.Sink` | `adapters/harmovela/v0.1.0` |
 | A2A | `github.com/axisvela/praxo-core-go/adapters/a2a` | `a2asrv.AgentExecutor` | `adapters/a2a/v0.1.0` |
 | Multi-agent | `github.com/axisvela/praxo-core-go/adapters/multiagent` | supervisor and sequential delegation | `adapters/multiagent/v0.2.0` |
+| KELIVELA | `github.com/axisvela/praxo-core-go/adapters/kelivela` | VFS, executor, sandbox, workspace session | `adapters/kelivela/v0.1.0` |
+| Workspace | `github.com/axisvela/praxo-core-go/adapters/workspace` | workspace provider/session | `adapters/workspace/v0.1.0` |
+
+OpenTelemetry/OTLP lifecycle observation and failure metrics have separate
+per-language transport and version boundaries; see the
+[OpenTelemetry matrix](../languages/adapter-status.md#opentelemetry).
+KELIVELA is an optional service adapter, not built-in isolation; see the
+[sandbox matrix](../languages/adapter-status.md#sandbox-kelivela).
 
 The MCP module exposes tools through `tool.Gateway` and provides module-level
 helpers for resources and prompts. Use `NewTools` for model-facing registration:
@@ -80,9 +89,9 @@ HTTP events protocol directly and does not need the heavier Harmovela Go module.
 ## Framework Interoperability
 
 - [LangChain and LangGraph interoperability](langchain-interop.md): experimental
-  seam verified against pinned `langchain-core` `1.9.2` message/model classes.
-  Core keeps tool authorization and execution; no live provider or graph
-  orchestration is verified.
+  examples with pinned `langchain-core` `1.9.2` message/model mapping and
+  `langgraph` `1.2.25` offline node orchestration. Core keeps tool authorization
+  and execution; no live provider, deployed graph or checkpointer is verified.
 
 ## Conformance Checks
 

@@ -39,15 +39,15 @@ before your first run.
 
 | Language | Package | Recorded registry version | Start |
 | --- | --- | --- | --- |
-| Go | `github.com/axisvela/praxo-core-go/v2` | `v2.26.0` | [Go module repository](https://github.com/axisvela/praxo-core-go) |
+| Go | `github.com/axisvela/praxo-core-go/v2` | `v2.27.0` | [Go module repository](https://github.com/axisvela/praxo-core-go) |
 | Python | `praxo-core` | `0.29.0` | [Python consumer](docs/getting-started/consumer-python.md) |
 | TypeScript | `@axisvela/praxo-core` | `0.29.0` | [TypeScript consumer](docs/getting-started/consumer-typescript.md) |
 | Java | `com.axisvela:praxo-core` | `0.29.0` | [Java consumer](docs/getting-started/consumer-java.md) |
 | Rust | `praxo-core` | `0.28.0` | [Rust implementation](docs/languages/rust/index.md) |
 | C# | `Praxo.Core` | `0.26.1` | [C# implementation](docs/languages/csharp/index.md) |
-| R | `praxocore` | `0.28.0` | [R implementation](docs/languages/r/index.md) |
+| R | `praxocore` | `0.28.1` | [R implementation](docs/languages/r/index.md) |
 | Ruby | `praxo-core` | `0.27.0` | [Ruby consumer](docs/getting-started/consumer-ruby.md) |
-| PHP | `axisvela/praxo-core` | `0.27.0` | [PHP consumer](docs/getting-started/consumer-php.md) |
+| PHP | `axisvela/praxo-core` | `0.28.0` | [PHP consumer](docs/getting-started/consumer-php.md) |
 | Elixir | `praxo_core` | `0.27.1` | [Elixir consumer](docs/getting-started/consumer-elixir.md) |
 | Lua | `praxo-core` | `0.24.1-1` | [Lua consumer](docs/getting-started/consumer-lua.md) |
 

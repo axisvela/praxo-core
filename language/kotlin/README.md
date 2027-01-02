@@ -24,8 +24,10 @@ Groovy DSL: `implementation 'com.axisvela:praxo-core:0.29.0'`.
 `java/v0.29.0` is published on Maven Central. Download `praxo-core-0.29.0.jar`
 from the [java/v0.29.0 release](https://github.com/axisvela/praxo-core/releases/tag/java/v0.29.0),
 verify it against `SHA256.json`, and use
-`implementation(files("libs/praxo-core-0.29.0.jar"))` or a
-`flatDir { dirs("libs") }` repository with `com.axisvela:praxo-core:0.29.0`.
+`implementation(files("libs/praxo-core-0.29.0.jar"))`. Maven Central `0.29.0` is
+already published, so the local JAR is optional and does not resolve Maven
+transitive dependencies. If using `flatDir`, also exclude `com.axisvela` from
+`mavenCentral()` so the cached Maven module does not shadow `libs`.
 The Java mirror release `v0.29.0` may carry the same assets when available.
 
 ## Governance

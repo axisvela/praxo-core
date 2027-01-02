@@ -104,7 +104,7 @@ literal，否则视为破坏性变更。
 
 ### 非 Go 旧版管理器移除迁移（2026-12-30）
 
-对于曾暴露旧的非受治理具名 `SubagentManager` 符号的 `0.x` Core 实现（Python、TypeScript、Java、Rust、C#、PowerShell、PHP、Swift、D、Dart、Delphi、Elixir、Ruby 与 V），2026-12-30 的迁移移除这些具名管理器符号，并把仓库内调用方、测试、示例和文档迁移到带版本的 `contract04` 受治理委派引擎。共享 `Subagent*` DTO/runner 类型与 update-unsupported 错误契约保留。对这些 `0.x` 版本线而言这是破坏性源码变更，发布前需要 minor 源码版本与迁移说明；此前已发布包保留更早的 API。没有具名旧管理器的 16 个实现只暴露同步 helper seam，仍保持文档化，且不属于受治理委派。未改变共享 wire 格式。
+对于曾暴露旧的非受治理具名 `SubagentManager` 符号的 `0.x` Core 实现（Python、TypeScript、Java、Rust、C#、PowerShell、PHP、Swift、D、Dart、Delphi、Elixir、Ruby 与 V），2026-12-30 的迁移移除这些具名管理器符号，并把仓库内调用方、测试、示例和文档迁移到受治理委派入口（当时经 `contract04` facade 暴露；后续无版本 `governed_delegation` 命名迁移见下文专节）。共享 `Subagent*` DTO/runner 类型与 update-unsupported 错误契约保留。对这些 `0.x` 版本线而言这是破坏性源码变更，发布前需要 minor 源码版本与迁移说明；此前已发布包保留更早的 API。未暴露旧具名 `SubagentManager` 的其他实现也提供各自的受治理委派入口（名称可能不带 `contract04`，如 `px_deleg04_*` 或 `governed_delegation`）；低层裸 `subagent_run` helper 本身不受治理。未改变共享 wire 格式。
 
 ### 默认治理迁移例外
 
@@ -240,3 +240,14 @@ Core 实现可以在尚未发布 `1.0` 前声明稳定 API；承诺范围由声�
 - [事件 schema](../../reference/events.md)
 - [插件编写](../../guides/plugins.md)
 - [插件信任与 SBOM](../../security/plugin-trust.md)
+
+## 无版本 API 命名（`contract04` 迁移计划）
+
+2027-01-01 记录：用契约版本命名公共 API（`contract04` 及 `*04*` 符号）是设计失误。契约版本表示共享规范基线，不是永久包标识；`0.5.0` 绑定已经在复用这套 `0.4.0` 表面。
+
+后续约束：
+1. **新增公共名称禁止带版本数字。** 新包、模块、命名空间、类、函数和方法不得嵌入契约版本数字（`04`、`05`、`0_5` 等），不创建 `contract05`。
+2. **受治理委派规范名：** 统一采用无版本 `governed_delegation` 语义，按语言惯例书写（Go 包/模块 `governeddelegation`，snake_case 语言 `governed_delegation`，camelCase 模块/函数 `governedDelegation`，PascalCase 类型 `GovernedDelegation`）。`contract04` 委派入口改为兼容重导出/别名。
+3. **其余 `0.4.0` 组件保持分离：** 可移植配置与 MCP 迁入各自无版本配置/MCP 命名空间，不并入委派命名；其余公开 `*04*` 符号在所属领域提供无版本等价名。
+4. **先兼容、后退役顺序：** 在各实现下一合适 minor 版本提供经测试的无版本 facade（Go v2 变更仍遵守 Go v2 兼容政策；未经正常评审不扩大冻结的 `pkg/...` 根目录），facade 可用后文档、示例、`REGISTRY`/`llms` 默认入口立即切换为无版本名，并把带版本数字的旧名标为已弃用别名、写明计划移除版本策略。别名移除只发生在符合兼容政策的破坏性版本（新 Go major 线，或按 `0.x` 规则做有迁移说明的 minor 递增），绝不改写已发布 tag 或不可变注册表制品。
+

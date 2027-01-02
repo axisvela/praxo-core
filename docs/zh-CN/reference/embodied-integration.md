@@ -18,10 +18,14 @@ Dora、Zenoh 适配器；独立消费者仍可使用 AxisVela 之外的产品。
 
 ## 交付与契约范围
 
+以下产品版本与 P1/F5/E1-E8/G1-G8 结果保留为 2026-11-22 证据，不声明为当前产品版本。
+2027-01-01 文档核对未重跑该试点，也不新增 P2/P3 验收。
+当前 Core `0.5.0` 的关联与委派不提供物理执行权威、独立观测者或安全认证。
+
 AKROVELA 已选定为试点消费者，并拥有产品侧 PRAXO-CORE 嵌入适配器。与 PRAXOVELA 一样，
 AKROVELA 将 PRAXO-CORE 作为自身产品组件嵌入；两者产品定位和状态不同。Core 保持产品中立的
-MIT 内核，不获取 AKROVELA 的操作、产品、Mission 或安全状态。AKROVELA 为 `0.13.0` 组件
-发布，嵌入 PRAXO-CORE `v2.10.0`；DIDACTOVELA 仍为未发布 `0.1.0` 产品。AKROVELA 适配器与
+MIT 内核，不获取 AKROVELA 的操作、产品、Mission 或安全状态。记录中的 AKROVELA `0.13.0` 组件
+发布嵌入 PRAXO-CORE `v2.10.0`；当时 DIDACTOVELA 记录为未发布 `0.1.0` 产品。AKROVELA 适配器与
 F5 本地组件证据已存在，但没有已接受的试点运行通过治理/具身门禁。选定不替换已有执行路径。
 KINETOVELA Mission、PEIRAVELA 实验身份与节点尝试、学习来源保持分离。
 

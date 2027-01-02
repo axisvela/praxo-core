@@ -1,7 +1,7 @@
 # 受治理默认值迁移
 
 **状态：** 生效源码契约，2026-12-25。`0.3.0` 引入的受治理默认值在当前 active
-`SPEC_VERSION` `0.4.0` 中继续生效；已发布包可能仍实现旧契约。升级前请固定版本。参见
+`SPEC_VERSION` `0.5.0` 中继续生效（保留 `0.3.0`/`0.4.0` 治理语义）；已发布包可能仍实现旧契约。升级前请固定版本。参见
 [执行契约 0.4.0](../../reference/contract-0-4.md)、[执行契约演进](../../reference/contract-evolution.md)
 与[执行错误](../../reference/execution-errors.md)。
 
@@ -20,10 +20,10 @@
   等待 preflight。
 - **DELEG4：** 显式受控委派 manager 执行继承策略、收窄冻结范围、共享
   `childRuns`/`modelCalls`/`toolCalls` 预算、不可改深度与取消不退还已开始工作。
-  旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go 及 14 个语言实现移除；共享 DTO 与其余 16 个仅含同步 helper 的实现按文档保留，不会自动获得受治理委派。
+  旧版非受治理命名 `SubagentManager` 已于 2026-12-30 从 Go 及 14 个语言实现移除；各语言仍有各自的受治理委派入口（命名与串行/线程形态见委派矩阵）；共享 DTO 与裸 `subagent_run` helper 本身不自动获得治理。
 - **分发：** 全部 31 个当前 Core 源码标签与 12 个 Bridge/Sample 快照标签均存在于 origin。
   Go 模块 `v2.26.0`、PyPI `0.29.0` 与 npm `0.29.0` 已发布；Java 源码标签至 `java/v0.29.0`
-  已构建而 Maven Central 仍为 `0.20.0`。历史标签与发布说明保留各自记录版本；尚无发布绑定的
+  已构建，Maven Central 已发布 `0.29.0`（2027-01-01 核验）。历史标签与发布说明保留各自记录版本；尚无发布绑定的
   planned 实现保持 planned。
 - **2027-01-01 创建 0.5.0 源码标签：** 在最后已发布 tag 之后移除 legacy `SubagentManager` 的 14 个实现已获得下一个 0.x minor 源码版本标签，不改写任何已发布 API 快照：Python/TypeScript/Java `0.29.0`、Rust `0.28.0`、C# `0.26.0`、PowerShell `0.22.0`、PHP `0.28.0`、Swift `0.25.0`、D `0.23.0`、Dart `0.23.0`、Delphi `0.24.0`、Elixir `0.27.0`、Ruby `0.27.0`、V `0.23.0`。补丁标签 `csharp/v0.26.1`、`dart/v0.23.1`、`elixir/v0.27.1`、`lua/v0.24.1`、`perl/v0.23.1` 与 `r/v0.28.1` 在不移动任何不可变标签的前提下替代发布门禁失败版本。已发布版本快照保持不可变。
 

@@ -3,12 +3,23 @@
 These are optional adapter seams. They do not add a durable worker service, a
 vector database, or new Core wire contracts.
 
+Source-boundary review: 2027-01-01. Active `SPEC_VERSION` is `0.5.0` (30 active Core
+source bindings; COBOL is on `0.4.0`). There is no `contract05` package: `contract04`
+is one retained historical namespace label, not the universal engine symbol across
+languages. Version-numbered names are tracked for early versionless replacement in
+the [roadmap](../project/planning/roadmap.md#current-priorities).
+
 ## Delegation
 
-Governed delegation is available through each Core implementation's versioned
-`contract04` engine: inherited policy, narrowed frozen tool scope, shared
-`childRuns`/`modelCalls`/`toolCalls` budgets, immutable depth, cancellation as a
-request until the runner exits, late-result suppression, and bounded `close`.
+Governed delegation (DELEG4 policy inheritance, narrowed frozen tool scope, shared
+`childRuns`/`modelCalls`/`toolCalls` budgets, immutable depth, cancellation and ledger
+rules) is claimed in source across all 31 Core implementations: 30 bind `0.5.0` and
+retain the `0.4.0` component surface, and COBOL binds `0.4.0`. Entry symbols vary:
+Go `pkg/agent/governeddelegation` (also re-exported by `contract04`), R `governed_delegation`
+and `delegation04_submit`, C `px_deleg04_manager_*`, Fortran `praxo_contract04_delegation_*`,
+Nim `newDelegation04`, MATLAB/Octave `praxo.delegation04_manager`, and others (serial
+admission and native worker forms included). See the [delegation matrix](../languages/adapter-status.md).
+Source claims do not mean every current registry package already contains the entry.
 
 Shared `SubagentMode`, `SubagentStatus`, `SubagentRequest`, `SubagentResult`,
 `SubagentTask`, `SubagentRunner`, `ControllableRunner`, and update-unsupported
@@ -25,10 +36,11 @@ Delphi, Elixir, Ruby, and V as documented in their migration changelogs. The Go
 reference keeps shared DTOs in `pkg/agent/delegation` and exposes the public
 governed engine in `pkg/agent/governeddelegation` (`New`, `NewManager`, `Node`,
 `Manager`, `Handle`, `Limits`, `ParseLimits`), also re-exported by `contract04`;
-`adapters/multiagent.Supervisor` manages its runner workers directly. The other
-16 implementations expose only synchronous helper seams (for example
-`subagent_run`), not named managers; those helper seams remain as documented and
-are not governed delegation.
+`adapters/multiagent.Supervisor` manages its runner workers directly. Other languages
+likewise expose governed delegation entry points (some as module functions, queue/handle
+APIs or serial workers rather than an async `Manager` class). Low-level bare `subagent_run`
+and `SubagentRunner` DTO seams retained for compatibility do not provide governance by
+themselves; callers bypassing a governed engine must supply governance at the application boundary.
 
 ### Legacy cancellation and removal migration
 
@@ -36,9 +48,9 @@ The removed legacy managers had local lifecycle fixes documented in earlier
 releases (queued cancellation before runner start, running cancellation kept
 `running` until runner exit, terminal snapshots preserved, late output
 discarded). Those legacy classes no longer exist in current source; callers must
-migrate to `contract04` governed delegation or, for synchronous-helper-only
-implementations, retain the documented non-governed seam and supply governance
-at the application boundary. Governed delegation releases canceled queued slots
+migrate to the language's governed delegation entry point (prefer the versionless
+`governed_delegation` entry where available, or the documented `contract04` compatibility
+alias during migration) rather than treating a bare `subagent_run` helper as governed. Governed delegation releases canceled queued slots
 without refunding cumulative `childRuns`, and bounded `close` reports incomplete
 while entered work is still active. These are local lifecycle boundaries, not
 remote stop, rollback, effect certainty, or a durable audit record.
@@ -72,7 +84,7 @@ surfaces.
 ## Baseline Status
 
 The canonical per-language list is the
-[adapter status](../languages/adapter-status.md#delegation) and
+[adapter status](../languages/adapter-status.md) and
 [retriever](../languages/adapter-status.md#retriever) tables. Current evidence
 is deterministic fixture or fake-runner coverage, not live worker or search
 systems.

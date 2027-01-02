@@ -17,6 +17,10 @@ def _targets(root):
     yield "Go", "language/go/tests/consumer/README.md", re.compile(
         r"pins Core `([^`]+)`"
     )
+    for prefix in ("", "zh-CN/"):
+        path = f"docs/{prefix}getting-started/consumer-go.md"
+        yield "Go", path, re.compile(r"(?:published Core|已发布的 Core) `([^`]+)`")
+        yield "Go", path, re.compile(r"go get github\.com/axisvela/praxo-core-go/v2@v([0-9.]+)")
     yield "Python", "language/python/examples/consumer/requirements.txt", pins.PY_REQ
     for path in (
         "language/python/examples/consumer/README.md",

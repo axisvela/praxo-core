@@ -64,9 +64,9 @@ Implementation repository and documentation:
 Each sample mirror carries a tag-only mirror tag (`v0.9.0` for JavaScript;
 `v0.11.0` for Kotlin, Clojure, Groovy, and Scala) bound to its canonical sample
 source tag and synchronizing monorepo commit. These tags do not publish packages
-or registry releases. The Java-hosted sample mirrors document Gradle coordinates
-for the Java Core and the `java/v0.27.0` GitHub Release JAR fallback while Maven
-Central remains at `0.20.0`.
+or registry releases. The Java-hosted sample mirrors document Java Core Maven Central coordinates
+(`0.29.0`, published on Maven Central); built GitHub Release JARs are documented
+as optional local-JAR alternatives, not required Central fallbacks.
 
 The Go implementation lives under `language/go/` and is published as module
 `github.com/axisvela/praxo-core-go/v2` from `axisvela/praxo-core-go`. The mirror

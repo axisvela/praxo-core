@@ -1,6 +1,6 @@
 # Verification Evidence
 
-**Status:** public evidence summary, current-state reconciliation 2027-01-01. Root common part release: `2.24.0` (root tag `v2.24.0`, GitHub Latest). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` pushed to origin with GitHub Release; published Go module proxy `v2.26.0`). Earlier records retain
+**Status:** public evidence summary, current-state reconciliation 2027-01-01. Root common part release: `2.24.0` (root tag `v2.24.0`, GitHub Latest). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0`, module tag and proxy `v2.27.0`; isolated consumer passed). Earlier records retain
 their original revisions and limits.
 
 This page indexes the verification claims PRAXO-CORE can support today. It is a
@@ -90,7 +90,7 @@ name the version that was actually installed.
 - [praxo_core 0.27.1 on Hex](https://hex.pm/packages/praxo_core/0.27.1)
 - [praxo-core 0.24.0 on Hackage](https://hackage.haskell.org/package/praxo-core-0.24.0)
 - [Praxo.Core 0.26.1 on NuGet](https://www.nuget.org/packages/Praxo.Core/0.26.1)
-- [axisvela/praxo-core 0.27.0 on Packagist](https://packagist.org/packages/axisvela/praxo-core#v0.27.0)
+- [axisvela/praxo-core 0.28.0 on Packagist](https://packagist.org/packages/axisvela/praxo-core#v0.28.0)
 - [praxo_core_erlang 0.26.0 on Hex](https://hex.pm/packages/praxo_core_erlang/0.26.0)
 - [praxo-core-ps 0.22.0 on PowerShell Gallery](https://www.powershellgallery.com/packages/praxo-core-ps/0.22.0)
 - [Praxo-Core 0.23.1 on MetaCPAN](https://metacpan.org/release/HANHUIWEN/Praxo-Core-0.23.1)
@@ -109,7 +109,7 @@ name the version that was actually installed.
 ## 0.5.0 Source Tag and Registry Verification (2027-01-01)
 
 - All 30 current Core source tags were pushed to origin; the six release-gate patch tags are `csharp/v0.26.1`, `dart/v0.23.1`, `elixir/v0.27.1`, `lua/v0.24.1`, `perl/v0.23.1` and `r/v0.28.1`. Release-language-audit runs passed for the tags and `spec/v0.5.0`.
-- Registry workflows passed for the six patch tags and the earlier 0.5.0 tag workflows; verified registry versions are recorded in [Registry Publication Status](../../languages/registry-status.md). Python, TypeScript, Rust, C#, Ruby, Elixir, Erlang, Lua, Perl, Haskell and PowerShell metadata/pages were checked on 2027-01-01; Java Maven Central publishes `0.29.0` with `java/v0.29.0` JAR/Release assets; Packagist remains `0.27.0`; R r-universe remains `0.28.0` with the `0.28.1` rebuild pending; Go module proxy remains `v2.26.0` with source release `go/v2.27.0`.
+- Registry workflows passed for the six patch tags and the earlier 0.5.0 tag workflows; verified registry versions are recorded in [Registry Publication Status](../../languages/registry-status.md). Python, TypeScript, Rust, C#, Ruby, Elixir, Erlang, Lua, Perl, Haskell and PowerShell metadata/pages were checked on 2027-01-01; Java Maven Central publishes `0.29.0` with `java/v0.29.0` JAR/Release assets. Packagist serves `v0.28.0` from split commit `4666a35bab73`; an isolated Composer install of `0.28.0` (no path repository or local fallback, TLS verification enabled) passed consumer allow/deny tests and `PluginProcessHost.php` presence. R r-universe serves `0.28.1` source and platform artifacts (source/Wasm checks OK; Linux/macOS/Windows WARNING). Go proxy serves `v2.27.0`; its isolated consumer passed nine tests, vet, build and run without a replace directive on 2027-01-01. These checks do not reaccept every registry package or establish production readiness.
 - These checks establish source-tag, workflow, and registry metadata presence where stated; they do not claim a fresh package-install or production acceptance run for every registry version.
 
 ## Post-Publication Registry Retrieval (2026-12-25)

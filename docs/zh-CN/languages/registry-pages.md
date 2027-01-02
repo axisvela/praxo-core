@@ -1,6 +1,6 @@
 # Registry 页面与包介绍
 
-**状态：** 公开审计，2026-11-27。包 Registry 页面是发布时生成的快照。源码 README、
+**状态：** 2027-01-01 核对源码与状态引用，非重新完成线上页面验收。包 Registry 页面是发布时生成的快照。源码 README、
 清单和文档站可能更新。不要从陈旧页面推断当前行为，也不要假设本仓库的修改会自动更新
 已发布页面。
 
@@ -9,10 +9,9 @@ crates.io、NuGet、RubyGems、Packagist、Hex、pub.dev 等 Registry 页面，�
 
 ## Python 0.26.0 介绍后续核对（2026-12-27）
 
-[PyPI 0.26.0 元数据](https://pypi.org/pypi/praxo-core/0.26.0/json)仍把当前源码向量描述为
-`0.3.0`，quickstart 正文还写 `0.19.0`，但该包发布绑定为 `0.4.0`。
-Canonical README 已修正，不代表替换已经发布的 wheel、sdist 或介绍。
-页面缺陷与安装包行为分开记录，在下一次发布后复查介绍。
+仅为历史发现：2026-12-27 对 Python `0.26.0` 的审计记录了陈旧契约与 quickstart 文案，
+不是对当前 Python `0.29.0` 的缺陷判断。当前版本见[Registry 发布状态](registry-status.md)；
+新发布必须单独核对线上页面，不能继承旧版本的通过或失败结论。
 
 ## 各 Registry 页面来源
 
@@ -94,40 +93,21 @@ python -m unittest discover -s scripts -t . -p test_discovery.py -v
 | RubyGems / Hex / DUB / Nimble / V / r-universe / Octave | 原生描述与 README | 不添加不支持的关键词字段，URI 元数据不是 tags |
 | LuaRocks | 当前 rockspec 简介、详细说明与 README | 不重写历史 rockspec，线上 labels 仍需单独审计 |
 | Swift / Julia / C / C++ / Fortran / COBOL / Delphi / Objective-C / Zig / MATLAB | README、Registry 与编程工具入口、topics 提案 | 无通用关键词字段，外部索引和 File Exchange 元数据需要单独审核 |
-| PHP / Packagist | 生成的 README、Registry 与编程工具入口、topics 提案 | Composer 元数据与完整运行时载荷已在 `0.13.0` 发布；渲染页面复审待完成 |
+| PHP / Packagist | Composer 元数据、生成的 README、Registry 与编程工具入口 | 2027-01-01 核验 Packagist `v0.28.0` 元数据与隔离 Composer 安装；完整页面展示复审待完成 |
 
 源码更新不会刷新既有包或 Registry 页面。后续经授权发布时，必须检查实际包内容、页面、关键词、
 topics 和消费者安装再记录验收。发布源码拆分仓库需要独立审核更新；镜像分支同步不会更新这些布局或 topics。
 
 ## 公开页面审计
 
-2026-11-26 已将 GitHub Latest 恢复到现有的
-[Go `v2.9.0` Release](https://github.com/axisvela/praxo-core/releases/tag/v2.9.0)。
-Go proxy 已有 `v2.11.3`，对应 GitHub Release 已发布为 latest。此次仅修正语言发布占用
-Latest 的问题，不代表已补齐 Core Release 或修复不可变包 README 快照。
-`scripts/release/check_public_release.py` 独立检查线上 Latest 和预期 Core Release。
+当前版本与有日期的发布证据统一维护于[Registry 发布状态](registry-status.md)，
+其元数据来源为 `language/registry-metadata.json`。本页不再维护第二份易漂移的版本表。
+根 GitHub Latest 为公共部分 `v2.24.0`，不是 Go 语言发行版；
+`scripts/release/check_public_release.py` 单独检查该指定状态。
 
-审计日期：2026-11-27。发布可用性不等于页面验收。以下不可变发布快照仍有已知缺陷；
-源码修改不会修复它们，仍需新版本发布并重新核对。
-
-| 语言 | 发布证据 | 已发布版本 | 观察到的缺陷 | 验收 |
-| --- | --- | --- | --- | --- |
-| Go | [pkg.go.dev](https://pkg.go.dev/github.com/axisvela/praxo-core-go/v2@v2.26.0) | `v2.26.0` | 2026-12-30 已发布；Go proxy 模块下载、消费者升级与 allow/deny 已验证；页面复审待完成 | 页面复审待完成 |
-| Python | [PyPI](https://pypi.org/project/praxo-core/0.29.0/) | `0.29.0` | 2027-01-01 已发布；已核验 PyPI 版本元数据；页面复审待完成 | 页面复审待完成 |
-| TypeScript | [npm](https://www.npmjs.com/package/@axisvela/praxo-core/v/0.29.0) | `0.29.0` | 2027-01-01 staged 批准后已发布；已核验 npm 版本元数据；页面复审待完成 | 页面复审待完成 |
-| Java | [Maven POM](https://repo1.maven.org/maven2/com/axisvela/praxo-core/0.29.0/praxo-core-0.29.0.pom) | `0.29.0` | 2027-01-01 已发布；SCM tag 为 `java/v0.29.0`；已构建 GitHub Release JAR；页面复审待完成 | 页面复审待完成 |
-| Rust | [crates.io](https://crates.io/crates/praxo-core/0.13.0) | `0.13.0` | 0.11.0 快照记录 README 安装命令陈旧；0.13.0 页面尚未复审计 | 待复审计 |
-| C# | [NuGet](https://www.nuget.org/packages/Praxo.Core/0.13.0) | `0.13.0` | 源码未记录缺陷 | 页面复审待完成 |
-| Dart | [pub.dev](https://pub.dev/packages/praxo_core/versions/0.10.0) | `0.10.0` | 0.8.0 快照记录 README 安装命令陈旧；0.10.0 页面尚未复审计 | 待复审计 |
-| Haskell | [Hackage](https://hackage.haskell.org/package/praxo-core-0.9.0) | `0.9.0` | 包内 README 安装 `0.7.1` | 未通过 |
-
-Go 发布文档日期为 2026-11-27；
-[proxy 发布时间戳](https://proxy.golang.org/github.com/axisvela/praxo-core-go/v2/@v/v2.11.3.info)
-为 2026-11-27 UTC，均不支持此前的 2026-11-16 页面验收或 2026-11-20 发布日期。
-本次不声称远端修复完成。
-
-其他发布证据见[Registry 发布状态](registry-status.md)。SPI 已索引 Swift split 包 `0.9.0`（含流式范围）。
-R r-universe `0.12.0` 由实际构建 HEAD `9b417e3` 产生；检查有 warnings，并非全部通过且无警告。Registry 可用性不代表页面质量或运行时兼容性。
+11 月审计与 Python `0.26.0` 后续检查是限定版本的历史发现，不是当前包验收。
+新版本既不自动继承旧缺陷，也不继承旧验收。Go proxy `v2.27.0` 消费者通过、
+R `0.28.1` 制品可获取均不等于页面展示验收；R 的平台 WARNING 限制仍保留。
 
 ## 面向编程 Agent
 

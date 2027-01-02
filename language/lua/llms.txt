@@ -53,7 +53,7 @@ Application source is not end-to-end portfolio acceptance; read each README for 
 - MCP client: native (transport seam) (`praxo.adapters.mcp`; caller supplies transport)
 - Harmovela sink: native (`praxo.harmovela_sink`)
 - OpenTelemetry sink: native (transport seam) (`adapters.otel_sink`; caller supplies OTLP/HTTP transport)
-- Subagent delegation: native (synchronous seam) (`subagent_run`; no asynchronous manager)
+- Subagent delegation: native (governed) (`praxo.contract04` delegation manager (`praxo/contract04/delegation_manager.lua`))
 - Retriever: native (`document`, `func_retriever`, `retriever_retrieve`)
 
 # Boundaries

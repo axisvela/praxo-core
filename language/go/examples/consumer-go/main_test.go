@@ -63,7 +63,7 @@ func TestPublishedDependency(t *testing.T) {
 		}
 		if dependency.Path == "github.com/axisvela/praxo-core-go/v2" {
 			found = true
-			if dependency.Version != "v2.26.0" {
+			if dependency.Version != "v2.27.0" {
 				t.Fatalf("Core version=%q, want v2.26.0", dependency.Version)
 			}
 		}

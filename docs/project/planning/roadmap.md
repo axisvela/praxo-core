@@ -1,10 +1,10 @@
 # Public Roadmap
 
-Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest, verified 2026-12-25). Go reference source/module release: `2.27.0` (source tag `go/v2.27.0` pushed to origin with GitHub Release; latest published module `v2.26.0`) (`go/v2.26.0` and Go module proxy `v2.26.0`, verified 2026-12-30). Contract `0.5.0` is active.
+Root common part release: `2.24.0` (published root tag `v2.24.0` and GitHub Release Latest). Go reference source/module release: `2.27.0` (source `go/v2.27.0` and module `v2.27.0` with GitHub Releases; proxy and isolated consumer verified 2027-01-01). Contract `0.5.0` is active.
 
 ## Current Source and Distribution
 
-**Status reconciliation: 2026-12-30.** The active source contract is
+**Status reconciliation: 2027-01-01.** The active source contract is
 `SPEC_VERSION` `0.5.0`. Go `agent.New` requires an explicit tool scope and rejects
 missing Policy unless `AllowNoPolicy` is explicit; `NewLegacy` retains the old defaults for migration.
 See [governance migration](../release/migration-governance.md).
@@ -13,14 +13,14 @@ The `v2.24.0` root tag and matching GitHub Release (Latest) are published
 (verified 2026-12-25) and remain the latest root common-part release; existing
 tags remain immutable. `go/v2.24.0` was the Go source release that activated
 `0.4.0` on 2026-12-24, and Go source/module releases have since advanced to
-`go/v2.26.0` and module `v2.26.0` on `axisvela/praxo-core-go`. The
+`go/v2.27.0` and module `v2.27.0` on `axisvela/praxo-core-go`. The
 Go reference implementation has moved to `language/go/` with module path
 `github.com/axisvela/praxo-core-go/v2`; the legacy module path remains frozen at
 `v2.19.1` and new Go module releases are published from the
 `axisvela/praxo-core-go` repository. All 30 released Core Framework Implementations are bound to `0.5.0` in current source metadata; their 30 new minor source tags
 are pushed to origin, while prior Core source tags remain historical bindings.
 COBOL remains bound to supported `0.4.0`. C patch `c/v0.30.1` remains immutable history; `c/v0.30.0` remains immutable.
-Go module `v2.26.0`, PyPI `0.28.0` and npm `0.28.0` passed published-package consumer checks.
+Go module `v2.27.0` passed isolated published-package consumer checks on 2027-01-01; PyPI/npm `0.28.0` consumer evidence remains historical and does not verify every newer package.
 MATLAB shares code exercised under GNU Octave 11.3.0; native MATLAB remains
 unverified. The 12 released Bridge/Sample entries carry new `0.4.0` tags while
 their old `0.2.0` bindings remain historical, and six planned entries have no
@@ -111,9 +111,9 @@ adoption remain separate milestones. This paragraph is preserved as the dated
 2026-12-27 review of `0.27.0`; the 2026-12-30 baseline decision below governs
 current `1.0` planning.
 
-**Baseline decision: 2026-12-30.** The 2026-12-27 STAB pass for Python `0.27.0` and
+**Baseline decision: 2026-12-30 (historical decision context).** The 2026-12-27 STAB pass for Python `0.27.0` and
 TypeScript `0.27.0` remains their version-scoped historical "ready for a separate
-1.0 release decision" record, and no `1.0.0` was released. Current `0.28.0` is
+1.0 release decision" record, and no `1.0.0` was released. At that decision, `0.28.0` was
 **not** an approved `1.0` candidate: since the `0.27.0` review it added read-only
 execution correlation and tightened policy/delegation lifecycle, and the project
 next activates contract `0.5.0` (Execution Correlation Profile), introduces
@@ -128,6 +128,14 @@ Central target is no longer pinned to `0.27.0` (superseded by `java/v0.28.0`):
 it is the release-window-selected stable Java version (minimum `0.28.0` or a
 later reviewed candidate), with STAB-07/08 pending until that immutable Central
 payload is retrieved and verified.
+
+**Current follow-up: 2027-01-01.** Contract `0.5.0`, cross-process correlation
+and the unified governed delegation baseline have landed in the declared source
+scope. Python/TypeScript `0.29.0` need a fresh implementation-specific STAB review;
+they do not inherit `0.27.0` approval. Java Maven Central `0.29.0` is published,
+but the new Central payload's STAB-07/08 and `0.20.0` upgrade acceptance must be
+recorded separately. Next work remains selected package/upgrade acceptance and
+the Spring Boot reference path, not more languages or another contract expansion.
 
 **Planning update: 2026-11-13.** The immediate priority is to shorten the path
 from discovery to a useful project. New users should not need to understand the
@@ -277,38 +285,59 @@ orchestration. A conformance pass or package publication is not adoption.
 | 2. Prototype | Build one coherent local application with tools, streaming, structured output, MCP, workspace access, or telemetry | Thirteen example themes have source entries across thirty-one languages. The catalog is grouped by task, and a first-pass source-depth audit now labels Core references, mechanism checks, and transport-neutral handlers; it does not certify execution. End-to-end prototype tutorials now include the Go Workspace Agent and the Python structured-output application; most other examples remain integration checks | Turn the source-depth audit into recorded runs for one consumer-selected application path; external validation is tracked in [#32](https://github.com/axisvela/praxo-core/issues/32) |
 | 3. Embed | Integrate Core into an existing service with application-owned identity, policy, persistence, events, and shutdown | Vendor-neutral Go/Python/TypeScript/C# HTTP services and authenticated identity/policy services; Go, Python, TypeScript, C#, Java, Ruby, PHP, and Rust support OIDC/JWKS with provider discovery (the Java example passes its OIDC/JWKS tests in Linux CI, while its local Windows JVM is blocked); 30 of 31 declared implementations have source-level RFC 7662 introspection and RFC 7009 revocation, with 29 runtime-verified locally (28 native runtimes plus Octave for the shared MATLAB/Octave module), native MATLAB unverified, and COBOL boundary-only; an optional external Python policy decision service, verified-identity and durable-checkpoint variants, a risk-tiered checklist, and a checkpoint-continuation guide connecting message history, allowlisted stores, and operation state exist | Extend OIDC/external identity to further Framework Implementations, close registry publication gaps for consumer-selected languages, record native MATLAB separately, and validate the checkpoint store for a real consumer |
 | 4. Harden | Make the specific integration safe to upgrade, fail, cancel, and recover | Negative, upgrade, containment, and recovery assets exist. The Go memory-role fix is released in `2.9.0`; retry hazard tests have local deterministic coverage. A source audit found no automatic recall in other Framework Implementation agent paths or in the Bridge `run`/`event stream` paths. The consumer test template now covers two-run memory trust, unknown-effect retry/reconciliation, and language-specific starting points. It has been run against 9 of 10 maintainer-owned fixtures; the local Java run timed out, and these are not external consumers | Apply the template to an external consumer; repository fixtures are not a substitute. Tracked in [#32](https://github.com/axisvela/praxo-core/issues/32) |
-| 5. Extend | Adopt plugins, delegation, long-running operations, workspace providers, or embodied integrations when needed | Application-level delegation examples and Go long-running/workspace/plugin examples exist. Unified governed delegation is part of contract `0.5.0`: 30 active Core implementations claim it on pushed 0.5.0 source bindings (current source tags are pushed; COBOL remains bound to `0.4.0`; latest published packages include Go module `v2.26.0`, PyPI/npm `0.29.0`, crates.io `0.28.0`, NuGet `0.26.1`, Hex `0.27.1`/`0.26.0`, RubyGems `0.27.0`, Hackage `0.24.0`, LuaRocks `0.24.1-1` and Perl `0.23.1`, while Java Maven Central remains at `0.20.0`; historical tags retain earlier claims), and the legacy ungoverned `SubagentManager` was removed under the dated compatibility exception | Validate the selected implementation's declared governed path and published payload; a generic subagent manager or an application-level example does not establish inherited governance |
+| 5. Extend | Adopt plugins, delegation, long-running operations, workspace providers, or embodied integrations when needed | Application-level delegation examples and Go long-running/workspace/plugin examples exist. Unified governed delegation has 30 active Core source claims under `0.5.0`; COBOL retains `0.4.0`. Current Core source and distribution tags/Releases are present; registry versions and artifact acceptance are recorded separately in the Language Release Index. The legacy ungoverned `SubagentManager` was removed under the dated compatibility exception | Validate the selected implementation's declared governed path and published payload; a generic subagent manager or an application-level example does not establish inherited governance |
 
 The stages describe the recommended order for adoption. They are not release
 gates and do not require all languages to advance together.
 
 ## Current Priorities
 
-1. **P0: Establish the maintenance baseline.** Prioritize security and correctness
+1. **P0: Remove contract version numbers from public API names (near-term action).**
+   Decision recorded 2027-01-01: embedding `04` in public API names (`contract04`,
+   `*04*` types/functions) was a design mistake because contract versions advance
+   independently of API semantics and `0.5.0` source bindings now reuse those names.
+   Effective immediately, new public API names MUST NOT contain contract version
+   numbers, and `contract05` / `contract06` must not be created. Near-term execution:
+   - **Introduce versionless facades early** as thin, tested wrappers over the existing
+     engines (no engine rewrite): governed delegation converges on the versionless
+     `governed_delegation` family (`governeddelegation` in Go, idiomatic `governed_delegation`
+     / `governedDelegation` / `GovernedDelegation` in other languages); portable
+     configuration and MCP move to versionless config/MCP namespaces, not delegation.
+     Also map other `*04*` public symbols to versionless equivalents.
+   - **Make versionless names the default everywhere in docs and starters:** examples,
+     `llms.*`, `REGISTRY.md`, consumer guides and `agent-integration.json` stop presenting
+     `contract04` as the primary entry; `contract04` is documented only as a compatibility alias.
+   - **Retire through compatibility policy on a defined schedule:** each implementation
+     ships the versionless facade in its next appropriate release (respecting Go's v2
+     compatibility rule and 0.x minor-release migration rules), announces deprecation,
+     keeps `contract04` as an alias for the published deprecation window, and then removes
+     or isolates the version-numbered surface only through a planned compatibility-approved
+     release with a migration guide. Published tags and immutable packages are never rewritten.
+2. **P0: Establish the maintenance baseline.** Prioritize security and correctness
    fixes; close declared-scope maintenance acceptance and candidate-artifact allow/deny,
    cancellation, error and lifecycle regressions for selected Framework Implementations. Verify the
    documented distribution path after publication. A tag or registry listing
    alone does not complete acceptance.
-2. **P0: Stabilize one reference path.** Keep the Spring Boot service desk as the
+3. **P0: Stabilize one reference path.** Keep the Spring Boot service desk as the
    active path unless a named consumer selects another existing application.
    Validate published-package install/run/deny, a real provider tool call and
    host integration, recording failures and author assistance. Rails, Django,
    PHP Laravel and the remaining portfolio stay maintained; there is no automatic
    next-host expansion. Independent reproduction, continued use and production
    adoption remain distinct evidence, not universal release gates.
-3. **P1: Advance Framework Implementations toward 1.0 individually.** Use the
+4. **P1: Advance Framework Implementations toward 1.0 individually.** Use the
    [readiness checklist](../status/compatibility-policy.md#sdk-1-0-readiness)
    to review a selected Framework Implementation's API/behavior scope, maintenance responsibility,
    verified environments, conformance, artifact and migration evidence. Keep
    unready implementations at `0.x`; do not promote from a `complete` label or
    package publication alone. Go retains its `v2` compatibility policy.
-4. **P1: Maintain truthful distribution and upgrade guidance.** Keep source,
+5. **P1: Maintain truthful distribution and upgrade guidance.** Keep source,
    registry and consumer results distinct and align package descriptions,
    coding-agent maps and bilingual documentation. Test the previous published
    version's upgrade path, preserving unchanged-consumer checks where compatible
    and documenting intentional migration. No full portfolio rerun is required
    for documentation-only changes.
-5. **P2: Extend only for demonstrated needs.** New APIs, languages, adapters,
+6. **P2: Extend only for demonstrated needs.** New APIs, languages, adapters,
    deeper host integrations and [selection benchmarks](../evaluation/adoption-baseline.md)
    require a concrete consumer
    need and maintenance capacity. LangChain/LangGraph interoperability does not
@@ -394,6 +423,8 @@ AxisVela mappings.
 
 - Keep the public Go API small and preserve the MIT boundary.
 - Keep shared wire changes explicit in `spec/`.
+- New public package, module, namespace and type names MUST NOT contain contract version numbers.
+  `contract04` is slated for early replacement by versionless names with a bounded alias window.
 - Do not widen the Go API merely to simplify a language port or example.
 - Let each language keep an idiomatic API; ports are not required to mirror Go
   internals.

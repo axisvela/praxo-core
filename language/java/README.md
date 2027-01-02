@@ -121,10 +121,10 @@ contains the sealed release payload:
 [`praxo-core-0.29.0.jar`](https://github.com/axisvela/praxo-core/releases/download/java/v0.29.0/praxo-core-0.29.0.jar),
 `praxo-core-0.29.0-sources.jar`, `praxo-core-0.29.0-javadoc.jar`, `pom.xml`, and
 [`SHA256.json`](https://github.com/axisvela/praxo-core/releases/download/java/v0.29.0/SHA256.json).
-Download `praxo-core-0.29.0.jar`, verify
-its SHA-256 against `SHA256.json`, and use it without building the source.
-
-Use the downloaded JAR directly with Gradle:
+Maven Central `0.29.0` is published, so prefer the Maven or Gradle coordinates
+above. If you intentionally use the GitHub Release JAR, download
+`praxo-core-0.29.0.jar`, verify its SHA-256 against `SHA256.json`, and use it
+without building the source:
 
 ```kotlin
 dependencies {
@@ -132,11 +132,14 @@ dependencies {
 }
 ```
 
-Or add a local flat repository:
+If using `flatDir`, exclude `com.axisvela` from Maven Central so the cached Maven
+module cannot silently shadow the local JAR; this local-JAR path does not run
+transitive Maven dependencies. Use `com.axisvela:praxo-core:0.29.0` coordinates:
 
 ```kotlin
 repositories {
     flatDir { dirs("libs") }
+    mavenCentral { content { excludeGroup("com.axisvela") } }
 }
 
 dependencies {
@@ -144,9 +147,8 @@ dependencies {
 }
 ```
 
-The same `flatDir` repository works with the Groovy DSL using
-`implementation 'com.axisvela:praxo-core:0.29.0'`. This requires the downloaded
-JAR in `libs`; `com.axisvela:praxo-core:0.29.0` is not on Maven Central.
+The Groovy DSL uses `implementation 'com.axisvela:praxo-core:0.29.0'` with the
+same `flatDir` and `mavenCentral` exclusions.
 
 ## Requirements
 
